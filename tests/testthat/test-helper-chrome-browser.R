@@ -83,6 +83,26 @@ describe("app_driver()", {
     expect_equal(second$get_js("1 + 1"), 2)
   })
 
+  it("says where the start stopped when the app does not come up in time", {
+    skip_without_chrome()
+    skip_if_not_installed("shinytest2")
+    local_chrome_restarts()
+    slow <- shiny::shinyApp(
+      shiny::fluidPage(shiny::textOutput("late")),
+      function(input, output) {
+        output$late <- shiny::renderText({
+          Sys.sleep(8)
+          "late"
+        })
+      }
+    )
+    failure <- tryCatch(app_driver(slow, load_timeout = 2000), error = function(e) e)
+    expect_match(conditionMessage(failure), "The app did not start", fixed = TRUE)
+    expect_match(conditionMessage(failure), "connected:true", fixed = TRUE)
+    expect_match(conditionMessage(failure), "busy:true", fixed = TRUE)
+    expect_match(conditionMessage(failure), "limit 2 s", fixed = TRUE)
+  })
+
   it("skips with the reason once the run's restarts are used up", {
     skip_without_chrome()
     skip_if_not_installed("shinytest2")

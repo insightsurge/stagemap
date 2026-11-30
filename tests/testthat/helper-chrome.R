@@ -40,13 +40,74 @@ browser_timeout <- 30000
 # The app is stopped when the calling test ends, pass or fail: a test that fails before its own `app$stop()`
 # would otherwise leave the app's R process running until the whole suite ends. Stopping twice is harmless.
 # chromote's default Chrome is checked first, because shinytest2 opens every app in it.
-app_driver <- function(..., env = parent.frame()) {
+# When the app does not start in `load_timeout`, the error says where the start stopped (see app_start_state()):
+# shinytest2 reports only "timed out waiting for shinytest2.ready".
+app_driver <- function(..., load_timeout = browser_timeout, env = parent.frame()) {
+  checkmate::assert_count(load_timeout, positive = TRUE)
   checkmate::assert_environment(env)
   testthat::skip_if_not_installed("shinytest2")
   chrome_ensure_default()
-  app <- shinytest2::AppDriver$new(..., load_timeout = browser_timeout, timeout = browser_timeout)
+  started <- Sys.time()
+  app <- tryCatch(
+    shinytest2::AppDriver$new(..., load_timeout = load_timeout, timeout = browser_timeout),
+    error = function(e) {
+      failed <- e$app
+      if (!inherits(failed, "AppDriver")) {
+        stop(e)
+      }
+      state <- app_start_state(failed)
+      waited <- format(round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1))
+      withr::defer(tryCatch(failed$stop(), error = function(e) NULL), envir = env)
+      cli::cli_abort(
+        c(
+          "The app did not start.",
+          "x" = "It gave up after {waited} s (limit {load_timeout / 1000} s).",
+          "i" = "The page: {state}",
+          "i" = "The default Chrome: {chrome_problem(chromote::default_chromote_object()) %||% 'running'}.",
+          "i" = "App logs:\n{app_logs_text(failed)}"
+        ),
+        parent = e
+      )
+    }
+  )
   withr::defer(app$stop(), envir = env)
   app
+}
+
+# The last lines of the app's logs, to report a failure with.
+app_logs_text <- function(app) {
+  checkmate::assert_r6(app, "AppDriver")
+  logs <- tryCatch(as.data.frame(app$get_logs()), error = function(e) NULL)
+  if (is.null(logs) || nrow(logs) == 0L) {
+    return("(no app logs captured)")
+  }
+  lines <- paste(logs$location, logs$level, logs$message, sep = ": ")
+  paste(utils::tail(lines, 20L), collapse = "\n")
+}
+
+# What the page of an app that did not start looks like, as one line: whether the page has loaded, Shiny's script is
+# there, the websocket is connected (a connected, busy page is a server still computing; an unconnected one never
+# reached the server) and the page's own errors. It asks with a short limit and says so when the page does not answer.
+app_start_state <- function(app) {
+  checkmate::assert_r6(app, "AppDriver")
+  reply <- tryCatch(
+    app$get_chromote_session()$Runtime$evaluate(
+      "JSON.stringify({ page: document.readyState, shiny: typeof Shiny,
+         connected: typeof Shiny !== 'undefined' && Shiny.shinyapp ? Shiny.shinyapp.isConnected() : null,
+         busy: document.documentElement.classList.contains('shiny-busy'),
+         url: location.origin })",
+      returnByValue = TRUE,
+      timeout_ = 5
+    ),
+    error = function(e) e
+  )
+  if (inherits(reply, "error")) {
+    return(paste("it did not answer:", conditionMessage(reply)))
+  }
+  if (length(reply$exceptionDetails) > 0L || is.null(reply$result$value)) {
+    return("it gave no state")
+  }
+  gsub("[{}\"]", "", reply$result$value)
 }
 
 # Click the element `selector` names, found and clicked in one step in the page, as a person's click is. Use it for

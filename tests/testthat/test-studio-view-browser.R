@@ -971,7 +971,7 @@ describe("keyboard-only inspector flow and layout at narrow and phone widths", {
     expect_gt(length(phone_controls), 0L)
     for (ctrl in phone_controls) {
       expect_identical(ctrl$fontSize, "16px")
-      expect_gte(ctrl$height, 44)
+      expect_gte(ctrl$height, touch_target_min)
     }
 
     # 375px with an open room: one sheet at a time, so the room covers the form (hidden and inert) until it closes

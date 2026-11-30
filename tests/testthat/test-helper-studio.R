@@ -35,6 +35,14 @@ describe("the studio fixtures", {
   })
 })
 
+describe("touch_target_min", {
+  it("is a hair under 44, so a 44px target that a browser reports as 43.999969 passes and 43 does not", {
+    expect_gte(43.999969, touch_target_min)
+    expect_lt(43, touch_target_min)
+    expect_lt(touch_target_min, 44)
+  })
+})
+
 describe("the studio helper argument checks", {
   fake_app <- structure(new.env(), class = c("AppDriver", "R6"))
 
@@ -96,6 +104,8 @@ describe("the studio helper argument checks", {
     expect_error(studio_wait_copy("x"), "app")
     expect_error(studio_open_code("x"), "app")
     expect_error(studio_console("x"), "app")
+    expect_error(studio_read("x", "1"), "app")
+    expect_error(studio_read(fake_app, ""), "js")
     expect_error(expect_studio_clean("x"), "app")
     expect_error(expect_studio_clean(fake_app, closed = "yes"), "closed")
     expect_error(expect_studio_clean(fake_app, ignore = 1), "ignore")
