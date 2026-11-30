@@ -101,7 +101,7 @@ describe("the studio on a phone", {
            .map((el) => ({ cls: el.className, name: el.dataset.smsRoom ?? (el.matches('.sms-done') ? 'done' : ''), h: el.getBoundingClientRect().height })))"
       ))
       expect_identical(dock$name, c("ask", "check", "code", "done"))
-      expect_true(all(dock$h >= 44))
+      expect_true(all(dock$h >= touch_target_min))
       expect_true(app$get_js("getComputedStyle(document.querySelector('.sms-phone-map')).display !== 'none'"))
       expect_true(app$get_js("getComputedStyle(document.querySelector('.sms-phone-theme')).display !== 'none'"))
       expect_identical(app$get_js("getComputedStyle(document.querySelector('.sms-block .sms-theme')).display"), "none")
@@ -272,8 +272,8 @@ describe("the studio on a phone", {
           jsonlite::toJSON(selector, auto_unbox = TRUE)
         )))
       }
-      expect_true(all(heights(".sms-block button") >= 44))
-      expect_true(all(heights(".sms-top .sms-btn, .sms-outline .sms-btn") >= 44))
+      expect_true(all(heights(".sms-block button") >= touch_target_min))
+      expect_true(all(heights(".sms-top .sms-btn, .sms-outline .sms-btn") >= touch_target_min))
 
       # Two edits: the journal shows the newest entry and Undo, and Undo marks it with its word, whole and on screen
       studio_do(app, studio_click_js("[data-sms-action='+ Card']"))
@@ -283,7 +283,7 @@ describe("the studio on a phone", {
         "[...document.querySelectorAll('.sms-ev')].filter((el) => getComputedStyle(el).display !== 'none').length"
       )
       expect_identical(visible_entries, 1L)
-      expect_gte(heights(".sms-undo"), 44)
+      expect_gte(heights(".sms-undo"), touch_target_min)
       # The focus ring of the entry has room in the ribbon
       app$run_js("document.querySelector('.sms-ev:last-child .sms-ev-btn')?.focus()")
       ring <- app$get_js(
@@ -308,7 +308,7 @@ describe("the studio on a phone", {
       expect_true(undone$shown)
       expect_true(undone$inside)
       expect_true(undone$whole)
-      expect_gte(tail(heights(".sms-ev-btn, .sms-ev-item"), 1L), 44)
+      expect_gte(tail(heights(".sms-ev-btn, .sms-ev-item"), 1L), touch_target_min)
 
       # The Check count fits its cell, for one problem and for a longer number
       fit <- function() {
@@ -343,7 +343,10 @@ describe("the studio on a phone", {
       for (selector in c(".sms-inspector .sms-seg-face", ".sms-inspector .sms-toggle")) {
         selected <- heights(selector)
         expect_gt(length(selected), 0L, label = selector)
-        expect_true(all(selected >= 44), label = paste(selector, "heights", paste(selected, collapse = ", ")))
+        expect_true(
+          all(selected >= touch_target_min),
+          label = paste(selector, "heights", paste(selected, collapse = ", "))
+        )
       }
       studio_do(app, studio_click_js(".sms-inspector .sms-insp-acts button"))
       for (room in c("ask", "map")) {
@@ -351,15 +354,15 @@ describe("the studio on a phone", {
         expect_true(all(sizes() >= 16))
         room_heights <- heights(sprintf("[data-sms-room-of='%s'] .sms-in", room))
         expect_gt(length(room_heights), 0L)
-        expect_true(all(room_heights >= 44))
+        expect_true(all(room_heights >= touch_target_min))
       }
       # The Ask room's segments, and the Map room's Bundle links and Legend switches
       open_room(app, "ask")
       expect_gt(length(heights("[data-sms-room-of='ask'] .sms-seg-face")), 0L)
-      expect_true(all(heights("[data-sms-room-of='ask'] .sms-seg-face") >= 44))
+      expect_true(all(heights("[data-sms-room-of='ask'] .sms-seg-face") >= touch_target_min))
       open_room(app, "map")
       expect_gt(length(heights("[data-sms-room-of='map'] .sms-toggle")), 0L)
-      expect_true(all(heights("[data-sms-room-of='map'] .sms-toggle") >= 44))
+      expect_true(all(heights("[data-sms-room-of='map'] .sms-toggle") >= touch_target_min))
       click_now(app, "[data-sms-close='map']")
 
       # Menus open inside the screen, with items 44px high
@@ -374,7 +377,7 @@ describe("the studio on a phone", {
         expect_lte(pop$right, pop$w)
         items <- heights(sprintf("#studio-menu-%s .sms-menu-item", menu))
         expect_gt(length(items), 0L)
-        expect_true(all(items >= 44))
+        expect_true(all(items >= touch_target_min))
         expect_no_sideways(app, paste(width, menu, "menu"))
         click_now(app, sprintf("[data-sms-menu='%s']", menu))
       }

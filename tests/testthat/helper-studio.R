@@ -12,6 +12,10 @@ studio_root <- function(app) {
   ".sms"
 }
 
+# The least height, in CSS pixels, that counts as a 44px touch target. A browser lays a 44px box out in device pixels, so
+# at a display scale such as Windows' it reports a height a hair under 44 (43.999969); the target is still 44px.
+touch_target_min <- 44 - 0.01
+
 # Fixtures, built by arithmetic with no random numbers.
 
 # The small studio fixture: full_map() with a title.
