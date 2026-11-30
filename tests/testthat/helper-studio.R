@@ -262,22 +262,12 @@ studio_count_shim <- function() {
   )
 }
 
-# Formats the app's logs for failure reporting when startup or initial draw fails.
-studio_format_logs <- function(app) {
-  logs <- tryCatch(as.data.frame(app$get_logs()), error = function(e) NULL)
-  if (is.null(logs) || nrow(logs) == 0L) {
-    return("(no app logs captured)")
-  }
-  lines <- paste(logs$location, logs$level, logs$message, sep = ": ")
-  paste(utils::tail(lines, 20L), collapse = "\n")
-}
-
 # Aborts when the studio app fails to draw, interpolating message and logs through variables so braces are not parsed.
 studio_abort_draw <- function(app, e) {
   checkmate::assert_r6(app, "AppDriver")
   checkmate::assert_class(e, "condition")
   msg <- conditionMessage(e)
-  logs <- studio_format_logs(app)
+  logs <- app_logs_text(app)
   cli::cli_abort(
     c(
       "The studio app did not draw in time.",
@@ -858,7 +848,7 @@ studio_read <- function(app, js) {
     "the script returned no value"
   }
   if (!is.null(problem)) {
-    logs <- studio_format_logs(app)
+    logs <- app_logs_text(app)
     cli::cli_abort(
       c(
         "The studio page gave no value.",

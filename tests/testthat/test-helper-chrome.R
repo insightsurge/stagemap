@@ -1,6 +1,9 @@
 describe("app_driver()", {
   it("checks its arguments", {
     expect_error(app_driver(env = "x"), "env")
+    expect_error(app_driver(load_timeout = 0), "load_timeout")
+    expect_error(app_start_state("x"), "app")
+    expect_error(app_logs_text("x"), "app")
   })
 })
 
