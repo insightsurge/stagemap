@@ -835,6 +835,41 @@ studio_console <- function(app) {
   page$message[page$level %in% c("error", "throw") | grepl("Uncaught|exception", page$message)]
 }
 
+# Reads the value the script `js` returns, and stops with the reason when the page gives none. shinytest2's
+# `app$get_js()` returns NULL both when the script threw and when the page did not answer in time, so a state read
+# that used it reported only "actual is NULL" for each field. This one says which of the two happened.
+studio_read <- function(app, js) {
+  checkmate::assert_r6(app, "AppDriver")
+  checkmate::assert_string(js, min.chars = 1L)
+  reply <- tryCatch(
+    app$get_chromote_session()$Runtime$evaluate(
+      js,
+      awaitPromise = TRUE,
+      returnByValue = TRUE,
+      timeout_ = browser_timeout / 1000
+    ),
+    error = function(e) e
+  )
+  problem <- if (inherits(reply, "error")) {
+    paste("the page did not answer:", conditionMessage(reply))
+  } else if (length(reply$exceptionDetails) > 0L) {
+    paste("the script threw:", reply$exceptionDetails$exception$description %||% reply$exceptionDetails$text)
+  } else if (is.null(reply$result$value)) {
+    "the script returned no value"
+  }
+  if (!is.null(problem)) {
+    logs <- studio_format_logs(app)
+    cli::cli_abort(
+      c(
+        "The studio page gave no value.",
+        "x" = "{problem}",
+        "i" = "App logs:\n{logs}"
+      )
+    )
+  }
+  reply$result$value
+}
+
 # Expects the page to be clean: no console error, nothing busy, nothing inert that is shown (a closed room is
 # hidden as well as inert), and focus is inside the page (not inside a hidden or inert container). After Done
 # (`closed = TRUE`) the page siblings (except toast/closed) are inert on purpose; while the start modal is shown,
@@ -848,8 +883,13 @@ expect_studio_clean <- function(app, closed = FALSE, ignore = NULL) {
     console <- console[!grepl(ignore, console)]
   }
   testthat::expect_identical(console, character())
-  state <- app$get_js(sprintf(
-    "(() => { const r = %s; const shown = (n) => !n.closest('[hidden]');
+  # The first report from the server has come in (the page has drawn and acknowledged a message), so the root exists
+  # and answers; an app that has stood idle while other apps started is read the same way as a new one.
+  app$wait_for_js(sprintf("%s !== null && %s.dataset.smsAck !== undefined", studio_root_js, studio_root_js))
+  state <- studio_read(
+    app,
+    sprintf(
+      "(() => { const r = %s; const shown = (n) => !n.closest('[hidden]');
       const closed = %s;
       const modal = Boolean(r.querySelector('.sms-start') && !r.querySelector('.sms-start').hidden);
       const a = document.activeElement;
@@ -861,9 +901,10 @@ expect_studio_clean <- function(app, closed = FALSE, ignore = NULL) {
                  !(n.matches('.sms-tray') && (closed || modal || r.dataset.smsTray === undefined)) &&
                  !(closed && n.matches('.sms-skip, .sms-sheet, .sms-inspector, .sms-block')) &&
                  !(modal && (n.matches('.sms-skip, .sms-inspector, .sms-block') || n.parentElement?.matches('.sms-sheet')))).map((n) => n.className) }; })()",
-    studio_root_js,
-    tolower(closed)
-  ))
+      studio_root_js,
+      tolower(closed)
+    )
+  )
   testthat::expect_false(state$busy)
   testthat::expect_true(state$focus_ok)
   testthat::expect_length(state$inert, 0L)

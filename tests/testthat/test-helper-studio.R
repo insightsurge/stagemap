@@ -96,6 +96,8 @@ describe("the studio helper argument checks", {
     expect_error(studio_wait_copy("x"), "app")
     expect_error(studio_open_code("x"), "app")
     expect_error(studio_console("x"), "app")
+    expect_error(studio_read("x", "1"), "app")
+    expect_error(studio_read(fake_app, ""), "js")
     expect_error(expect_studio_clean("x"), "app")
     expect_error(expect_studio_clean(fake_app, closed = "yes"), "closed")
     expect_error(expect_studio_clean(fake_app, ignore = 1), "ignore")
