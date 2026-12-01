@@ -41,6 +41,10 @@
 #   rc-tbl for a table, so the page can underline values dashed and tables dotted):
 #     <button type="button" class="rc-add" data-add="<call>:<arg>">+ <arg></button>   an argument not written yet,
 #                    placed after its call; the Inspector opens it with its default
+#     <button type="button" class="rc-add rc-kept" data-add="<call>:kept">kept as written</button>   one chip after the
+#                    last + chip of a call that has kept arguments (the ones the app leaves as the recipe writes them:
+#                    statuses, motion, dismiss, player, panels, width, height, element_id on stage_map()); the
+#                    Inspector lists them with their reasons
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
 #                    after each removable call's name
 #     <button type="button" class="rc-addcall" data-addcall="<fn>">+ <fn>()</button>   a call not in the chain,
@@ -124,7 +128,8 @@ rc_args_of <- function(parts) {
 
 # What a selected key means, from the recipe's current parts, its call list `calls` (recipe_calls()) and `args_of`, a
 # function that gives the argument table of a call by name (rc_args_of()):
-# type "none", "call" (`call`, `fn`, `about`, `removable`), "arg" (`call`, `fn`, `name`; `table` is the table of the
+# type "none", "call" (`call`, `fn`, `about`, `removable`), "kept" (`call`, `fn`: the list of the call's kept arguments,
+# key "<call>:kept"), "arg" (`call`, `fn`, `name`; `table` is the table of the
 # same name, if any), "table" (`name`, `call`) or "other" (a key that names nothing here).
 rc_resolve_key <- function(key, parts, calls, args_of) {
   checkmate::assert_list(parts, names = "unique")
@@ -145,6 +150,9 @@ rc_resolve_key <- function(key, parts, calls, args_of) {
   }
   in_tables <- split$arg %in% names(parts$tables)
   args <- args_of(fn)
+  if (identical(split$arg, "kept") && !"kept" %in% args$name && any(args$kind == "kept")) {
+    return(list(type = "kept", call = split$call, fn = fn))
+  }
   row <- args[args$name == split$arg & args$kind != "table", , drop = FALSE]
   if (nrow(row) == 1L) {
     return(list(type = "arg", call = split$call, fn = fn, name = split$arg, table = if (in_tables) split$arg))
@@ -156,14 +164,18 @@ rc_resolve_key <- function(key, parts, calls, args_of) {
 }
 
 # The arguments each present call does not write yet and that have a control, for the `+ <arg>` chips: a list named by
-# the call's key, of argument names; a call with none is left out.
+# the call's key, of argument names; a call with none is left out. A call that has kept arguments (the ones the app
+# leaves as the recipe writes them) gets one more name last, "kept", for the one `kept as written` chip.
 rc_add_chips <- function(calls, args_of) {
   checkmate::assert_data_frame(calls)
   checkmate::assert_function(args_of)
   present <- calls[!is.na(calls$key), , drop = FALSE]
   chips <- lapply(present$fn, function(fn) {
     args <- args_of(fn)
-    args$name[!args$written & args$kind %in% c("text", "choice", "flag", "count")]
+    c(
+      args$name[!args$written & args$kind %in% c("text", "choice", "flag", "count")],
+      if (any(args$kind == "kept")) "kept"
+    )
   })
   names(chips) <- present$key
   chips[lengths(chips) > 0L]
@@ -266,10 +278,12 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
         return("")
       }
       chips <- unlist(lapply(keys, function(key) {
+        kept <- adds[[key]] == "kept"
         sprintf(
-          '<button type="button" class="rc-add" data-add="%s">+ %s</button>',
+          '<button type="button" class="rc-add%s" data-add="%s">%s</button>',
+          ifelse(kept, " rc-kept", ""),
           esc(paste0(key, ":", adds[[key]]), TRUE),
-          esc(adds[[key]])
+          ifelse(kept, "kept as written", paste("+", esc(adds[[key]])))
         )
       }))
       sprintf('<span class="rc-line rc-adds">  %s</span>', paste(chips, collapse = " "))
@@ -496,7 +510,8 @@ rc_edit <- function(parts, name, answer, fn = "stage_map") {
 }
 
 # A click on a `+ <arg>` chip (`token`, "<call>:<arg>") as list(parts, key): the argument written with its default, and
-# the key to open. NULL when the token names no argument of a present call that is not written yet and has a control.
+# the key to open. The `kept as written` chip ("<call>:kept") changes nothing and opens the list of kept arguments.
+# NULL when the token names no argument of a present call that is not written yet and has a control.
 rc_add_arg <- function(parts, calls, token, args_of) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
@@ -511,11 +526,15 @@ rc_add_arg <- function(parts, calls, token, args_of) {
   }
   fn <- calls$fn[[i]]
   args <- args_of(fn)
+  if (identical(split$arg, "kept") && !"kept" %in% args$name && any(args$kind == "kept")) {
+    return(list(parts = parts, key = token))
+  }
   row <- args[args$name == split$arg, , drop = FALSE]
   if (nrow(row) != 1L || row$written || !row$kind %in% c("text", "choice", "flag", "count")) {
     return(NULL)
   }
-  list(parts = recipes$recipe_set_arg(parts, split$arg, rc_parse_value(row$value), fn), key = token)
+  value <- rc_parse_value(row$value)
+  list(parts = recipes$recipe_set_arg(parts, split$arg, value, fn, keep_default = TRUE), key = token)
 }
 
 # The parts with call `fn` taken out ("drop") or put back ("add"), or NULL when that cannot be done: the call is not
@@ -567,6 +586,18 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
           actionButton(paste0("rc_dropbtn_", drawing), paste0("Take out ", view$fn, "()"))
         )
       }
+    ))
+  }
+  if (identical(view$type, "kept")) {
+    rows <- args_of(view$fn)
+    rows <- rows[rows$kind == "kept", , drop = FALSE]
+    items <- lapply(seq_len(nrow(rows)), function(i) {
+      tags$li(tags$code(rows$name[[i]]), " ", if (is.na(rows$why[[i]])) "Kept as written." else rows$why[[i]])
+    })
+    return(tagList(
+      heading("kept as written"),
+      line(sprintf("The app leaves these arguments of %s() as the recipe sets them.", view$fn)),
+      tags$ul(class = "rc-kept-list", items)
     ))
   }
   if (identical(view$type, "table")) {
@@ -725,7 +756,7 @@ server <- function(input, output, session) {
       return()
     }
     parts_rv(added$parts)
-    select_key(added$key, list(type = "arg"))
+    select_key(added$key, rc_resolve_key(added$key, added$parts, calls(), rc_args_of(added$parts)))
   })
 
   # Taking a call out or putting it back changes the numbers of the calls and the tables, so the selection starts again.

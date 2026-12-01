@@ -104,6 +104,16 @@ describe("rc_code_html() with the call list", {
     expect_equal(chip_lines[[2L]], length(lines))
   })
 
+  it("draws the kept chip as one button with its own class and words", {
+    html <- html(adds = list("1" = c("layout", "kept")))
+    expect_match(
+      html,
+      '<button type="button" class="rc-add rc-kept" data-add="1:kept">kept as written</button>',
+      fixed = TRUE
+    )
+    expect_match(html, 'class="rc-add" data-add="1:layout">+ layout<', fixed = TRUE)
+  })
+
   it("leaves the text of the code as it was", {
     text <- gsub("<[^>]*>", "", as.character(app$rc_code_html(code, adds = list("1" = "layout"))))
     expect_match(text, "stage_map(cards, title = \"A\") |&gt;\n  + layout\n  add_links(links)", fixed = TRUE)
@@ -155,7 +165,7 @@ describe("rc_table_html()", {
 })
 
 describe("rc_resolve_key()", {
-  resolve <- function(key, id = "shed") {
+  resolve <- function(key, id = "submission") {
     parts <- parts_of(id)
     app$rc_resolve_key(key, parts, app$recipes$recipe_calls(parts), app$rc_args_of(parts))
   }
@@ -176,8 +186,20 @@ describe("rc_resolve_key()", {
     expect_true(call$removable)
     expect_false(resolve("1")$removable)
     expect_equal(resolve("2:zones")$call, "2")
-    arg <- resolve("2:intro", "tomatoes")
+    arg <- resolve("2:intro", "overnight")
     expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_steps", "intro"))
+  })
+
+  it("opens the statuses table from the key of a kept argument that is a table", {
+    statuses <- resolve("1:statuses", "qc")
+    expect_equal(c(statuses$type, statuses$name, statuses$table), c("arg", "statuses", "statuses"))
+    expect_null(resolve("1:statuses", "bread")$table)
+  })
+
+  it("names the list of kept arguments for the key of the kept chip", {
+    kept <- resolve("1:kept")
+    expect_equal(c(kept$type, kept$fn), c("kept", "stage_map"))
+    expect_equal(resolve("2:kept")$type, "other")
   })
 
   it("answers none for a key that is missing or not text", {
@@ -188,7 +210,7 @@ describe("rc_resolve_key()", {
 })
 
 describe("rc_value_from_input()", {
-  args <- app$recipes$recipe_args(parts_of("shed"))
+  args <- app$recipes$recipe_args(parts_of("submission"))
   row <- function(name) args[args$name == name, , drop = FALSE]
 
   it("takes a count from 1 to 6 and drops the rest", {
@@ -244,7 +266,7 @@ describe("rc_edit()", {
 })
 
 describe("rc_hover_cards()", {
-  tables <- parts_of("shed")$tables
+  tables <- parts_of("submission")$tables
   cards <- tables$cards
 
   it("gives the card, or every card of a stage or a lane", {
@@ -278,7 +300,7 @@ describe("rc_split_key()", {
 })
 
 describe("rc_control()", {
-  args <- app$recipes$recipe_args(parts_of("shed"))
+  args <- app$recipes$recipe_args(parts_of("submission"))
   row <- function(name) args[args$name == name, , drop = FALSE]
   html <- function(name, value, drawing = 7L) as.character(app$rc_control(row(name), value, drawing))
 
@@ -307,7 +329,7 @@ describe("rc_control()", {
 })
 
 describe("rc_inspector_ui()", {
-  ui <- function(key, id = "shed", edit = list(), drawing = 3L) {
+  ui <- function(key, id = "submission", edit = list(), drawing = 3L) {
     parts <- parts_of(id)
     for (name in names(edit)) {
       parts <- app$recipes$recipe_set_arg(parts, name, edit[[name]])
@@ -332,8 +354,8 @@ describe("rc_inspector_ui()", {
   })
 
   it("shows a table's row count and a key that names nothing", {
-    expect_match(ui("1:cards"), "6 rows", fixed = TRUE)
-    expect_match(ui("2:zones"), "1 row.", fixed = TRUE)
+    expect_match(ui("1:cards"), "11 rows", fixed = TRUE)
+    expect_match(ui("2:zones"), "2 rows.", fixed = TRUE)
     expect_match(ui("1:nothing"), "Nothing to edit here", fixed = TRUE)
   })
 
@@ -347,8 +369,18 @@ describe("rc_inspector_ui()", {
     expect_match(ui("1:layout"), "<select", fixed = TRUE)
   })
 
+  it("lists the kept arguments with their reasons", {
+    html <- ui("1:kept")
+    expect_match(html, "kept as written", fixed = TRUE)
+    for (name in c("statuses", "motion", "dismiss", "player", "panels", "width", "height", "element_id")) {
+      expect_match(html, sprintf("<code>%s</code>", name), fixed = TRUE)
+    }
+    expect_match(html, "so no width is written", fixed = TRUE)
+    expect_no_match(html, "<input", fixed = TRUE)
+  })
+
   it("draws the control of an argument of another call", {
-    html <- ui("2:intro", "tomatoes", drawing = 4L)
+    html <- ui("2:intro", "overnight", drawing = 4L)
     expect_match(html, 'id="arg_4_intro"', fixed = TRUE)
     expect_match(html, "An argument of add_steps().", fixed = TRUE)
   })
@@ -360,39 +392,47 @@ describe("rc_inspector_ui()", {
   })
 
   it("says an argument is used only by the levels layout whenever the layout is not levels, naming the layout", {
-    grid <- ui("1:target", "shed")
+    grid <- ui("1:target", "submission")
     expect_match(grid, "the layout is grid", fixed = TRUE)
-    dates <- ui("1:target", "library")
+    dates <- ui("1:target", "startup")
     expect_match(dates, "the layout is dates", fixed = TRUE)
-    expect_match(ui("1:variant", "bike", list(layout = "dates")), "the layout is dates", fixed = TRUE)
-    expect_no_match(ui("1:target", "dinner"), "Only the levels layout uses this", fixed = TRUE)
-    expect_no_match(ui("1:title", "shed"), "Only the levels layout uses this", fixed = TRUE)
+    expect_match(ui("1:variant", "validation", list(layout = "dates")), "the layout is dates", fixed = TRUE)
+    expect_no_match(ui("1:target", "validation"), "Only the levels layout uses this", fixed = TRUE)
+    expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
 
   it("fails with a clear message for a drawing that is not a positive count", {
-    parts <- parts_of("shed")
+    parts <- parts_of("submission")
     expect_error(app$rc_inspector_ui(list(type = "none"), parts, app$rc_args_of(parts), 0L), "drawing")
   })
 })
 
 describe("rc_add_chips()", {
   it("lists the arguments of each present call that are not written and have a control", {
-    parts <- parts_of("shed")
+    parts <- parts_of("submission")
     chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts))
     expect_true(all(c("layout", "legend") %in% chips[["1"]]))
     expect_false(any(c("title", "width", "statuses") %in% chips[["1"]]))
     expect_true(all(names(chips) %in% c("1", "2")))
   })
 
+  it("ends the list of a call that has kept arguments with the kept chip, and lists none of them as a + chip", {
+    parts <- parts_of("submission")
+    chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts))
+    expect_equal(utils::tail(chips[["1"]], 1L), "kept")
+    expect_false(any(c("motion", "dismiss", "player", "panels", "statuses") %in% chips[["1"]]))
+    expect_false("kept" %in% unlist(chips[names(chips) != "1"]))
+  })
+
   it("lists an argument of another call", {
-    parts <- parts_of("tomatoes")
+    parts <- parts_of("overnight")
     chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts))
     expect_equal("intro" %in% chips[["2"]], is.null(parts$args$intro))
   })
 })
 
 describe("rc_add_arg()", {
-  parts <- parts_of("shed")
+  parts <- parts_of("submission")
   calls <- app$recipes$recipe_calls(parts)
   args_of <- app$rc_args_of(parts)
 
@@ -400,6 +440,20 @@ describe("rc_add_arg()", {
     added <- app$rc_add_arg(parts, calls, "1:layout", args_of)
     expect_equal(added$key, "1:layout")
     expect_type(added$parts, "list")
+  })
+
+  it("writes the default, so the code shows the argument", {
+    added <- app$rc_add_arg(parts, calls, "1:layout", args_of)
+    expect_equal(added$parts$args$layout, "grid")
+    expect_match(app$recipes$recipe_code(added$parts)$lines, "layout = \"grid\"", fixed = TRUE, all = FALSE)
+    written <- app$recipes$recipe_args(added$parts)
+    expect_true(written$written[written$name == "layout"])
+  })
+
+  it("opens the list of kept arguments and changes nothing", {
+    added <- app$rc_add_arg(parts, calls, "1:kept", args_of)
+    expect_identical(added$parts, parts)
+    expect_equal(added$key, "1:kept")
   })
 
   it("gives NULL for an argument that is written, a table, a kept argument, a missing call or a token that is not text", {
@@ -414,7 +468,7 @@ describe("rc_add_arg()", {
 })
 
 describe("rc_change_call()", {
-  parts <- parts_of("shed")
+  parts <- parts_of("submission")
   calls <- app$recipes$recipe_calls(parts)
 
   it("takes a call out and puts it back, and the map still builds", {
@@ -498,11 +552,11 @@ describe("the server", {
       session$setInputs(recipe = "bread")
       session$setInputs(rc_key = "1:title")
       bread_drawing <- drawing()
-      session$setInputs(recipe = "dinner")
+      session$setInputs(recipe = "validation")
       session$setInputs(rc_key = "1:title")
       expect_gt(drawing(), bread_drawing)
       set_arg(session, "title", "Late bread title", bread_drawing)
-      expect_identical(parts_rv()$args$title, all_recipes$dinner$parts$args$title)
+      expect_identical(parts_rv()$args$title, all_recipes$validation$parts$args$title)
       set_arg(session, "title", "Dinner title", drawing())
       expect_equal(parts_rv()$args$title, "Dinner title")
     })
@@ -511,8 +565,8 @@ describe("the server", {
   it("draws the about text only when a recipe is chosen", {
     shiny::testServer(server_app, {
       expect_error(output$about, class = "shiny.silent.error")
-      session$setInputs(recipe = "dinner")
-      expect_match(as.character(output$about$html), all_recipes$dinner$title, fixed = TRUE)
+      session$setInputs(recipe = "validation")
+      expect_match(as.character(output$about$html), all_recipes$validation$title, fixed = TRUE)
       session$setInputs(recipe = NULL)
       expect_error(output$about, class = "shiny.silent.error")
     })
@@ -521,7 +575,7 @@ describe("the server", {
   it("shows the table the selected key opens and keeps it for a key with no table", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = ids[[1L]])
-      session$setInputs(recipe = "shed")
+      session$setInputs(recipe = "submission")
       expect_match(as.character(output$data$html), 'data-table="cards"', fixed = TRUE)
       session$setInputs(rc_key = "2:zones")
       expect_equal(open(), "zones")
@@ -538,12 +592,13 @@ describe("the server", {
       sent <- list()
       session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- message[[1L]]
       session$setInputs(recipe = ids[[1L]])
-      session$setInputs(recipe = "shed")
-      session$setInputs(rc_hover = "cards:frame")
+      session$setInputs(recipe = "submission")
+      card <- all_recipes$submission$parts$tables$cards$id[[3L]]
+      session$setInputs(rc_hover = paste0("cards:", card))
       session$setInputs(rc_hover = NULL)
       highlights <- Filter(function(message) identical(message$command, "highlight"), sent)
       data <- vapply(highlights, function(message) as.character(message$data), "")
-      expect_true(any(grepl("frame", data, fixed = TRUE)))
+      expect_true(any(grepl(card, data, fixed = TRUE)))
       expect_match(data[[length(data)]], "null", fixed = TRUE)
     })
   })
@@ -596,7 +651,7 @@ describe("the server", {
   it("edits an argument of a call other than stage_map()", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "bread")
-      session$setInputs(recipe = "tomatoes")
+      session$setInputs(recipe = "overnight")
       session$setInputs(rc_key = "2:intro")
       set_arg(session, "intro", "Before the first step", drawing())
       expect_equal(parts_rv()$args$intro, "Before the first step")
@@ -607,7 +662,7 @@ describe("the server", {
   it("takes a call out and puts it back, and starts the selection again each time", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "bread")
-      session$setInputs(recipe = "shed")
+      session$setInputs(recipe = "submission")
       session$setInputs(rc_key = "2:zones")
       expect_equal(open(), "zones")
       before <- drawing()
@@ -634,7 +689,7 @@ describe("the server", {
   it("keeps stage_map(), and ignores a call that is not in the chain or is already in it", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "bread")
-      session$setInputs(recipe = "shed")
+      session$setInputs(recipe = "submission")
       before <- parts_rv()
       session$setInputs(rc_drop = "stage_map")
       session$setInputs(rc_drop = "add_links")
@@ -648,7 +703,7 @@ describe("the server", {
   it("takes a call out with the Inspector's button, only once it is clicked, and only for the drawing it is in", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "bread")
-      session$setInputs(recipe = "shed")
+      session$setInputs(recipe = "submission")
       session$setInputs(rc_key = "2")
       old <- drawing()
       do.call(session$setInputs, stats::setNames(list(0), paste0("rc_dropbtn_", old)))
@@ -665,7 +720,7 @@ describe("the server", {
   it("opens the table of a tab, and ignores a tab that names no table", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "bread")
-      session$setInputs(recipe = "shed")
+      session$setInputs(recipe = "submission")
       expect_match(
         as.character(output$data$html),
         'class="rc-tab" data-table="zones" aria-pressed="false"',
@@ -681,6 +736,31 @@ describe("the server", {
       session$setInputs(rc_tab = "nothing")
       session$setInputs(rc_tab = 5)
       expect_equal(open(), "zones")
+    })
+  })
+  it("opens the statuses table from its key and shows the kept argument's reason", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "qc")
+      session$setInputs(rc_key = "1:statuses")
+      expect_equal(open(), "statuses")
+      expect_match(as.character(output$data$html), 'data-table="statuses"', fixed = TRUE)
+      expect_match(as.character(output$inspector$html), "not edited here", fixed = TRUE)
+    })
+  })
+
+  it("opens the kept list from its chip and writes the default of another chip", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      before <- parts_rv()
+      session$setInputs(rc_add = "1:kept")
+      expect_equal(sel(), "1:kept")
+      expect_identical(parts_rv(), before)
+      expect_match(as.character(output$inspector$html), "<code>motion</code>", fixed = TRUE)
+      session$setInputs(rc_add = "1:layout")
+      expect_equal(parts_rv()$args$layout, "grid")
+      expect_equal(sel(), "1:layout")
+      expect_match(paste(output[["rc-copy-text"]], collapse = "\n"), 'layout = "grid"', fixed = TRUE)
     })
   })
 })
