@@ -56,35 +56,45 @@
   const keyButtons = (code) => Array.from(code.querySelectorAll('button.rc-key'));
 
   // Where focus goes after the server redraws what was clicked: a draw replaces the buttons, so the page names the
-  // button it wants (`find` returns it from the new draw) and puts focus there once, when focus was lost with the old
-  // one. A server that never redraws leaves nothing waiting for more than FOCUS_WAIT_MS.
+  // button it wants (`find` returns it from the new draw) and puts focus there once. The server writes its outputs one
+  // after another (the Inspector, the Data view, the code), so while the clicked button is still on the page and has
+  // focus, the redraw has not reached it: wait. Focus has moved only when it is on something else, and the wait ends
+  // when the button is placed, when focus has moved, or after FOCUS_WAIT_MS (a server that never redraws).
   const FOCUS_WAIT_MS = 3000;
   let focusWanted = null;
   let focusTimer = 0;
 
-  const wantFocus = (find) => {
+  const wantFocus = (find, from) => {
     window.clearTimeout(focusTimer);
-    focusWanted = find;
+    focusWanted = { find, from };
     focusTimer = window.setTimeout(() => {
       focusWanted = null;
     }, FOCUS_WAIT_MS);
+  };
+
+  const stopWanting = () => {
+    window.clearTimeout(focusTimer);
+    focusWanted = null;
   };
 
   const applyFocus = () => {
     if (focusWanted === null) {
       return;
     }
+    const { find, from } = focusWanted;
     const focused = document.activeElement;
-    if (focused && focused !== document.body && document.contains(focused)) {
-      focusWanted = null;
+    if (focused && focused !== document.body && document.contains(focused) && focused !== from) {
+      stopWanting(); // focus has moved: the reader chose another place
       return;
     }
-    const target = focusWanted();
-    if (target) {
-      focusWanted = null;
-      window.clearTimeout(focusTimer);
-      target.focus({ preventScroll: true });
+    const target = find();
+    if (!target || target === from) {
+      return; // not drawn yet: the old button is still there, or the new one has not come
     }
+    stopWanting();
+    target.focus({ preventScroll: true });
+    // Keep it in view inside the scrolling code box or table, clear of what is pinned at its foot.
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
   const inPage = (selector, test) => () => Array.from(document.querySelectorAll(selector)).find(test) ?? null;
@@ -109,11 +119,22 @@
       },
     },
     {
-      // An added argument is written into the chain: focus its key.
+      // An added argument is written into the chain, so its key takes focus; the `kept as written` chip stays, and is
+      // drawn again, so the chip itself takes focus. When neither is there (a table the code does not show), the
+      // call's name does.
       selector: 'button.rc-add',
       input: 'rc_add',
       attribute: 'add',
-      focus: (button) => inPage('button.rc-key', (other) => other.dataset.key === button.dataset.add),
+      focus: (button) => {
+        const token = button.dataset.add;
+        const call = token.split(':')[0];
+        const named = inPage(
+          'button.rc-key, button.rc-add',
+          (other) => (other.dataset.key ?? other.dataset.add) === token,
+        );
+        const callName = inPage('button.rc-key.rc-fn', (other) => other.dataset.key === call);
+        return () => named() ?? (button.isConnected ? null : callName());
+      },
     },
     {
       // A call taken out comes back as a chip: focus it.
@@ -146,7 +167,7 @@
       const button = event.target.closest(action.selector);
       const value = button?.dataset[action.attribute];
       if (value) {
-        wantFocus(action.focus(button));
+        wantFocus(action.focus(button), button);
         flushPending(document.activeElement);
         send(action.input, value, { priority: 'event' });
         return;
@@ -200,17 +221,28 @@
     }).observe(code, { childList: true, subtree: true });
   };
 
+  // The code is drawn again after each change, and the scrolling box is its <pre> (the hint and the add-call row are
+  // pinned under it), so the pre's place is kept and put on the new one.
   const watchCode = (code) => {
     watchKeys(code);
     let top = 0;
     let left = 0;
-    code.addEventListener('scroll', () => {
-      top = code.scrollTop;
-      left = code.scrollLeft;
-    });
+    code.addEventListener(
+      'scroll',
+      (event) => {
+        if (event.target instanceof Element && event.target.matches('pre.rc-code')) {
+          top = event.target.scrollTop;
+          left = event.target.scrollLeft;
+        }
+      },
+      true,
+    );
     new MutationObserver(() => {
-      code.scrollTop = top;
-      code.scrollLeft = left;
+      const pre = code.querySelector('pre.rc-code');
+      if (pre) {
+        pre.scrollTop = top;
+        pre.scrollLeft = left;
+      }
       applyFocus();
     }).observe(code, { childList: true, subtree: true });
   };

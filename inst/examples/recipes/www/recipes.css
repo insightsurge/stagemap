@@ -121,17 +121,27 @@ body {
 }
 
 #rc-code {
-  /* The hint is sticky at the foot of the box: keep a button that gets focus or is scrolled to clear of it. */
-  scroll-padding-bottom: 4em;
+  /* A column of fixed height: the code (the <pre>) scrolls, in both directions, in the space the add-call row and the
+     hint leave, so they stay in view and never scroll sideways. */
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   grid-area: code;
   min-width: 0;
   height: var(--rc-box-height);
-  overflow: auto;
+  overflow: hidden;
   background: var(--rc-code-bg);
   color: var(--rc-code-ink);
   border: 1px solid var(--rc-line);
   border-radius: 6px;
+}
+
+/* Shiny's output element between the box and its parts is the column that holds them. */
+#rc-code > .shiny-html-output {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 
 #rc-inspector {
@@ -193,8 +203,11 @@ pre.rc-code {
   white-space: normal;
   word-break: normal;
   overflow-wrap: normal;
-  width: max-content;
-  min-width: 100%;
+  flex: 1 1 auto;
+  min-height: 4em;
+  overflow: auto;
+  /* A key or chip scrolled to keeps some code around it in view. */
+  scroll-padding: 1em;
 }
 
 .rc-line {
@@ -319,11 +332,12 @@ button.rc-key.rc-tbl[aria-pressed="true"] {
 button.rc-add,
 button.rc-addcall,
 button.rc-drop {
+  position: relative;
   margin: 0;
   background: transparent;
   color: var(--rc-muted);
   font-family: var(--rc-mono);
-  font-size: 0.82em;
+  font-size: 0.85em;
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
@@ -346,7 +360,7 @@ button.rc-add {
 }
 
 button.rc-addcall {
-  margin: 0.25em 0.5em 0.25em 0;
+  margin: 0.4em 0.7em 0.4em 0;
 }
 
 button.rc-add:hover,
@@ -362,7 +376,8 @@ button.rc-addcall:focus-visible {
 /* "x take out": small and quiet after the call name; it spells out what it does, and is underlined when pointed at
    or focused. */
 button.rc-drop {
-  display: inline;
+  display: inline-block;
+  vertical-align: 1px;
   margin-inline-start: 0.6em;
   padding: 0 0.3em;
   border: 0;
@@ -377,6 +392,31 @@ button.rc-drop:focus-visible {
   text-underline-offset: 3px;
 }
 
+/* The hit area is 24 CSS pixels high and wider than the words (WCAG 2.2, target size), though the button is smaller: a
+   transparent box centred on it, so the line does not grow. Two of them on neighbouring lines share the few pixels
+   between (the lines are closer than 24px); the later one takes them. */
+button.rc-add::after,
+button.rc-addcall::after,
+button.rc-drop::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  left: -3px;
+  height: 24px;
+  transform: translateY(-50%);
+}
+
+/* A chip that opens a list rather than adding something, and the one whose list is open. */
+button.rc-add.rc-kept[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--rc-accent);
+}
+
 button.rc-add:focus-visible,
 button.rc-addcall:focus-visible,
 button.rc-drop:focus-visible,
@@ -385,19 +425,19 @@ button.rc-tab:focus-visible {
   outline-offset: 1px;
 }
 
-/* The calls that are not in the chain, in a row under it. */
+/* The calls that are not in the chain, in a row under the code; it stays in view. */
 .rc-addcalls {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
-  padding: 0 1em 0.5em;
+  padding: 0.25em 1em 0.25em;
+  border-top: 1px solid var(--rc-line);
   font-family: var(--rc-mono);
 }
 
-/* One hint line under the code. It stays at the foot of the code box while the code scrolls. */
+/* One hint line at the foot of the code box. It stays in view and within the box's width. */
 .rc-hint {
-  position: sticky;
-  bottom: 0;
-  left: 0;
+  flex: none;
   margin: 0;
   padding: 0.4em 1em;
   border-top: 1px solid var(--rc-line);
@@ -415,6 +455,8 @@ button.rc-tab:focus-visible {
 }
 
 button.rc-tab {
+  min-height: 24px;
+  min-width: 24px;
   margin: 0.4em 0 0.4em 0.4em;
   padding: 0.1em 0.7em;
   border: 1px solid var(--rc-line-strong);
