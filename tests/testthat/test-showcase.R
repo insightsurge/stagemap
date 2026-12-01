@@ -98,7 +98,7 @@ describe("the showcase's large map", {
     for (layout in c("grid", "levels", "dates")) {
       expect_s3_class(showcase$showcase_large_map(layout), "stagemap_widget")
     }
-    expect_s3_class(showcase$showcase_large_map(cell_columns = "auto", bundle_links = TRUE), "stagemap_widget")
+    expect_s3_class(showcase$showcase_large_map(cell_columns = "auto"), "stagemap_widget")
   })
 
   it("has no card without a link", {
@@ -110,9 +110,21 @@ describe("the showcase's large map", {
     expect_identical(nrow(sm_missing(large_map, check[["stage"]], linked_to = check[["linked_to"]])), 0L)
   })
 
-  it("writes code that builds an equal map", {
-    expect_code_rebuilds(large_map)
-    expect_identical(map_from_shown_code(large_map)$x$data, large_map$x$data)
+  it("starts with three cards to a cell and bundled links, and also draws the plain case", {
+    options <- sm_widget_data(large_map)$options
+    expect_identical(options$cell_columns, 3L)
+    expect_true(options$bundle_links)
+    plain <- showcase$showcase_large_map(cell_columns = 1, bundle_links = FALSE)
+    expect_false(sm_widget_data(plain)$options$bundle_links)
+    expect_identical(nrow(sm_orphans(plain)), 0L)
+  })
+
+  it("writes code that builds an equal map, with or without the options", {
+    plain <- showcase$showcase_large_map(cell_columns = 1, bundle_links = FALSE)
+    for (map in list(large_map, plain)) {
+      expect_code_rebuilds(map)
+      expect_identical(map_from_shown_code(map)$x$data, map$x$data)
+    }
   })
 })
 

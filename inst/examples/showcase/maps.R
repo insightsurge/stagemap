@@ -664,7 +664,7 @@ large_variants <- data.frame(id = c("full", "lite"), label = c("Full release", "
 
 # The large map, in the grid layout unless `layout` says another: 60 cards, 8 stages, 5 lanes, every kind of link, two
 # zones, six steps and two variants. `cell_columns` and `bundle_links` are those of stage_map().
-showcase_large_map <- function(layout = "grid", cell_columns = 1, bundle_links = FALSE) {
+showcase_large_map <- function(layout = "grid", cell_columns = 3, bundle_links = TRUE) {
   checkmate::assert_choice(layout, c("grid", "levels", "dates"))
   checkmate::assert_flag(bundle_links)
   args <- list(

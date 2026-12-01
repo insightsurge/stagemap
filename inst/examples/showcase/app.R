@@ -202,7 +202,9 @@ large_tab <- tabPanel(
     class = "showcase-about",
     "One made-up map: releasing version 2 of a small scheduling app. It has 60 cards in 8 stages and 5 lanes, every",
     "line and end of a link, quiet links, labelled links, zones, steps to play, two variants and a status of its own.",
-    "Pick cards on the map or in the list, then use the verbs and the trace questions."
+    "Pick cards on the map or in the list, then use the verbs and the trace questions.",
+    "The first look puts up to three cards side by side in a cell and bundles links; set the two controls back to 1",
+    "and off to see the plain draw."
   ),
   fluidRow(
     tags$div(
@@ -228,8 +230,8 @@ large_tab <- tabPanel(
       wellPanel(
         tags$h4("Draw"),
         selectInput("layout", "Layout", c("grid", "levels", "dates")),
-        selectInput("cell_columns", "Cards side by side in a cell", c("1", "2", "3", "auto")),
-        checkboxInput("bundle_links", "Bundle links (grid layout)", FALSE),
+        selectInput("cell_columns", "Cards side by side in a cell", c("1", "2", "3", "auto"), selected = "3"),
+        checkboxInput("bundle_links", "Bundle links (grid layout)", TRUE),
         tags$h4("Choose cards"),
         selectInput(
           "ids",
