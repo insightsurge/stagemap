@@ -58,6 +58,13 @@
 #                                    the map never turns into an error card.
 # recipe_add_call(parts, fn)         parts with that call back: parked tables and columns return if there are any,
 #                                    otherwise a small starter table made from the recipe's own cards.
+# recipe_add_table(parts, name)      parts with the optional table `name` (stages, lanes, kinds or changes) added:
+#                                    what was parked when it was taken out returns, otherwise a starter table made
+#                                    from the recipe's own tables (stages and lanes from the cards' own values, with a
+#                                    line of text so the code writes them; kinds from the kinds the links name, or one
+#                                    kind that every link gets; one change for the first step). `kinds` needs
+#                                    `links` and `changes` needs `steps`. Taking one out is recipe_set_arg(parts, name,
+#                                    NULL, fn) (fn "stage_map" for stages and lanes), which parks it the way kinds is.
 #
 # How the keys are laid out (the contract leaves it open):
 #   - A key marks a run of characters, and a line is cut into one span at each change of key, so a span never holds
@@ -978,7 +985,10 @@ recipe_layout_call <- function(call, i, tables, variables) {
 recipe_fns <- c("stage_map", "add_links", "add_zones", "add_steps", "add_variants")
 
 # The tables that are arguments (of stage_map() or of a layer), as they are named in `parts$tables`.
-recipe_table_args <- c("statuses", "links", "kinds", "zones", "steps", "changes", "variants")
+recipe_table_args <- c("statuses", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
+
+# The optional tables that a chip adds and a button takes out: the call that takes each.
+recipe_optional_tables <- c(stages = "stage_map", lanes = "stage_map", kinds = "add_links", changes = "add_steps")
 
 # The table that makes a layer's call: without it the call is not in the chain.
 recipe_primary <- c(add_links = "links", add_zones = "zones", add_steps = "steps", add_variants = "variants")
@@ -1263,6 +1273,56 @@ recipe_starter <- function(parts, fn) {
   parts
 }
 
+# `parts` with the optional table `name` ("stages", "lanes", "kinds" or "changes") added: what was parked when it was
+# taken out returns, otherwise a starter table made from the recipe's own tables (see recipe_starter_table()). A table
+# that is there already is left as it is.
+recipe_add_table <- function(parts, name) {
+  recipe_assert_parts(parts)
+  checkmate::assert_choice(name, names(recipe_optional_tables))
+  if (is.data.frame(parts$tables[[name]]) && nrow(parts$tables[[name]]) > 0L) {
+    return(parts)
+  }
+  record <- parts$parked[[name]]
+  if (is.null(record) && identical(name, "kinds")) {
+    links <- parts$tables$links
+    if (!is.data.frame(links) || nrow(links) == 0L) {
+      cli::cli_abort("{.arg kinds} needs links to name a kind for; there are none.", class = "stagemap_error")
+    }
+    # No link names a kind yet: every link takes one kind, so the legend has something to say.
+    if (!"kind" %in% names(links) || all(is.na(links$kind))) {
+      parts$tables$links$kind <- "next"
+    }
+  }
+  value <- if (is.null(record)) recipe_starter_table(parts, name) else record$tables[[name]]
+  recipe_set_table(parts, unname(recipe_optional_tables[name]), name, value)
+}
+
+# The starter of an optional table, made from the tables of `parts`. A stage or a lane table has a line of text for
+# each, so that the code writes it (a table of only the ids and labels the cards give is what stage_map() makes itself,
+# and is left out of the code). Kinds are the ones the links name; changes is one change, at the first step.
+recipe_starter_table <- function(parts, name) {
+  checkmate::assert_list(parts)
+  checkmate::assert_choice(name, names(recipe_optional_tables))
+  tables <- parts$tables
+  if (name %in% c("stages", "lanes")) {
+    word <- if (identical(name, "stages")) "stage" else "lane"
+    ids <- ids_from_cards(tables$cards, word)$id
+    return(data.frame(id = ids, label = ids, text = sprintf("What happens in the %s %s.", ids, word)))
+  }
+  if (identical(name, "kinds")) {
+    named <- unique(as.character(tables$links$kind[!is.na(tables$links$kind)]))
+    return(data.frame(id = named, label = ifelse(named == "next", "Next step", named), line = "solid"))
+  }
+  steps <- tables$steps
+  if (!is.data.frame(steps) || nrow(steps) == 0L) {
+    cli::cli_abort("{.arg changes} needs steps to change cards at; there are none.", class = "stagemap_error")
+  }
+  cards <- tables$cards
+  on_stage <- which(as.character(cards$stage) == as.character(steps$stage[[1L]]))
+  card <- as.character(cards$id[[if (length(on_stage) > 0L) on_stage[[1L]] else 1L]])
+  data.frame(step = as.character(steps$id[[1L]]), card = card, status = "done")
+}
+
 # --- The arguments ------------------------------------------------------------------------------------------------
 
 # What the Inspector shows for each argument of the calls: its kind and one line of help and, for a kept one, why the
@@ -1417,11 +1477,12 @@ recipe_args <- function(parts, fn = "stage_map") {
   out[c("name", "written", "value", "kind", "choices", "help", "levels_only", "why")]
 }
 
-# The names `recipe_set_arg()` takes for the call `fn`: its arguments, and for stage_map() also `intro` (of
-# add_steps()) and `highlight` (of stage_map_highlight()), which the parts keep with the other arguments.
+# The names `recipe_set_arg()` takes for the call `fn`: its arguments, and for stage_map() also its tables `stages`
+# and `lanes`, `intro` (of add_steps()) and `highlight` (of stage_map_highlight()), which the parts keep with the other
+# arguments.
 recipe_settable <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
-  c(recipe_fn_args(fn), if (identical(fn, "stage_map")) c("intro", "highlight"))
+  c(recipe_fn_args(fn), if (identical(fn, "stage_map")) c("stages", "lanes", "intro", "highlight"))
 }
 
 # `parts` with `args[[name]]` of the call `fn` set to `value`. A value that is what the argument is without it (its
@@ -1474,14 +1535,19 @@ recipe_set_table <- function(parts, fn, name, value) {
     if (primary) {
       return(recipe_drop_call(parts, fn))
     }
-    if (identical(name, "kinds") && "kind" %in% names(parts$tables$links)) {
-      # The kind of each link goes with the kinds, and comes back when kinds are set again.
+    if (name %in% names(recipe_optional_tables) && is.data.frame(parts$tables[[name]])) {
+      # The table is kept aside and comes back when it is added again. The kind of each link goes with the kinds.
       order <- recipe_park_order(parts)
-      parked_columns <- recipe_park_columns(parts, list(c("links", "kind")))
+      specs <- if (identical(name, "kinds") && "kind" %in% names(parts$tables$links)) {
+        list(c("links", "kind"))
+      } else {
+        list()
+      }
+      parked_columns <- recipe_park_columns(parts, specs)
       parts <- parked_columns$parts
       parked <- parts$parked %||% list()
-      parked$kinds <- list(
-        tables = parts$tables["kinds"][!is.null(parts$tables$kinds)],
+      parked[[name]] <- list(
+        tables = parts$tables[name],
         columns = parked_columns$columns,
         args = list(),
         order = order
@@ -1502,10 +1568,11 @@ recipe_set_table <- function(parts, fn, name, value) {
   if (identical(name, "statuses")) {
     parts$args$statuses <- NULL
   }
-  if (identical(name, "kinds") && !is.null(parts$parked$kinds)) {
-    record <- parts$parked$kinds
-    parts <- recipe_unpark_columns(parts, record$columns, record$order, keep = as.character(value$id))
-    parts$parked$kinds <- NULL
+  if (name %in% names(recipe_optional_tables) && !is.null(parts$parked[[name]])) {
+    record <- parts$parked[[name]]
+    keep <- if (identical(name, "kinds")) as.character(value$id)
+    parts <- recipe_unpark_columns(parts, record$columns, record$order, keep = keep)
+    parts$parked[[name]] <- NULL
     if (length(parts$parked) == 0L) {
       parts$parked <- NULL
     }

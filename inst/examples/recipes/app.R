@@ -40,7 +40,10 @@
 #   In #rc-code, besides the .rc-key buttons (which also get a kind class: rc-fn for a call name, rc-val for a value,
 #   rc-tbl for a table, so the page can underline values dashed and tables dotted):
 #     <button type="button" class="rc-add" data-add="<call>:<arg>">+ <arg></button>   an argument not written yet,
-#                    placed after its call; the Inspector opens it with its default
+#                    placed after its call; the Inspector opens it with its default. The same chip adds an optional
+#                    table the call can take (data-add="1:stages", "1:lanes", "2:kinds", "4:changes"): the table is
+#                    made from the recipe's own cards and opens in the Data view. The Inspector of such a table has
+#                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>)
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept">kept as written</button>   one chip after the
 #                    last + chip of a call that has kept arguments (the ones the app leaves as the recipe writes them:
 #                    statuses, motion, dismiss, player, panels, width, height, element_id on stage_map()); the
@@ -163,19 +166,60 @@ rc_resolve_key <- function(key, parts, calls, args_of) {
   list(type = "other", name = split$arg)
 }
 
-# The arguments each present call does not write yet and that have a control, for the `+ <arg>` chips: a list named by
-# the call's key, of argument names; a call with none is left out. A call that has kept arguments (the ones the app
-# leaves as the recipe writes them) gets one more name last, "kept", for the one `kept as written` chip.
-rc_add_chips <- function(calls, args_of) {
+# TRUE when the row `row` of a call's argument table can have a `+ <arg>` chip: it is not written, has a control, and
+# can take a value (a choice with nothing to choose from cannot, such as `variant` without variants), and the argument
+# is not one that only the levels layout uses while the layout is another (`layout` is the map's layout).
+rc_chip_ok <- function(row, fn, layout) {
+  checkmate::assert_data_frame(row, nrows = 1L)
+  checkmate::assert_string(fn)
+  checkmate::assert_string(layout)
+  if (row$written || !row$kind %in% c("text", "choice", "flag", "count")) {
+    return(FALSE)
+  }
+  if (identical(row$kind, "choice") && length(row$choices[[1L]]) == 0L) {
+    return(FALSE)
+  }
+  !(identical(fn, "stage_map") && isTRUE(row$levels_only) && !identical(layout, "levels"))
+}
+
+# The optional tables that each present call can have added, for the `+ <table>` chips: a list named by the call's key.
+# `stages` and `lanes` belong to stage_map(); `kinds` needs links and `changes` needs steps.
+rc_table_chips <- function(parts, calls) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_data_frame(calls)
+  optional <- recipes$recipe_optional_tables
+  needs <- c(kinds = "links", changes = "steps")
+  has <- function(name) is.data.frame(parts$tables[[name]]) && nrow(parts$tables[[name]]) > 0L
+  chips <- lapply(seq_len(nrow(calls)), function(i) {
+    names <- names(optional)[optional == calls$fn[[i]]]
+    names[
+      !vapply(names, has, logical(1)) &
+        vapply(names, function(name) is.na(needs[name]) || has(needs[[name]]), logical(1))
+    ]
+  })
+  names(chips) <- calls$key
+  chips[!is.na(calls$key) & lengths(chips) > 0L]
+}
+
+# The chips of each present call, for `rc_code_html()`: a list named by the call's key, of the names of its unwritten
+# arguments that have a control and can take a value (see rc_chip_ok()), then the optional tables it can have added
+# (rc_table_chips()), then, for a call that has kept arguments (the ones the app leaves as the recipe writes them), one
+# more name last, "kept", for the one `kept as written` chip. A call with none is left out.
+rc_add_chips <- function(calls, args_of, parts) {
   checkmate::assert_data_frame(calls)
   checkmate::assert_function(args_of)
+  checkmate::assert_list(parts, names = "unique")
+  layout <- parts$args$layout %||% "grid"
+  tables <- rc_table_chips(parts, calls)
   present <- calls[!is.na(calls$key), , drop = FALSE]
-  chips <- lapply(present$fn, function(fn) {
-    args <- args_of(fn)
-    c(
-      args$name[!args$written & args$kind %in% c("text", "choice", "flag", "count")],
-      if (any(args$kind == "kept")) "kept"
+  chips <- lapply(seq_len(nrow(present)), function(i) {
+    args <- args_of(present$fn[[i]])
+    ok <- vapply(
+      seq_len(nrow(args)),
+      function(k) rc_chip_ok(args[k, , drop = FALSE], present$fn[[i]], layout),
+      logical(1)
     )
+    c(args$name[ok], tables[[present$key[[i]]]], if (any(args$kind == "kept")) "kept")
   })
   names(chips) <- present$key
   chips[lengths(chips) > 0L]
@@ -317,7 +361,12 @@ rc_addcalls_html <- function(calls) {
 rc_hint_html <- function() {
   tags$p(
     class = "rc-hint",
-    "Click a call, a value or a table to open it. A + adds an argument or a call, and × take out removes a call."
+    HTML(
+      paste(
+        "Click a call, a value or a table to open it.",
+        "A + adds an argument, a table or a call, and &times; take out removes a call."
+      )
+    )
   )
 }
 
@@ -509,9 +558,10 @@ rc_edit <- function(parts, name, answer, fn = "stage_map") {
   recipes$recipe_set_arg(parts, name, new$value, fn)
 }
 
-# A click on a `+ <arg>` chip (`token`, "<call>:<arg>") as list(parts, key): the argument written with its default, and
-# the key to open. The `kept as written` chip ("<call>:kept") changes nothing and opens the list of kept arguments.
-# NULL when the token names no argument of a present call that is not written yet and has a control.
+# A click on a `+ <arg>` chip (`token`, "<call>:<arg>") as list(parts, key): the argument written with its default (or
+# the table added, for `stages`, `lanes`, `kinds` and `changes`), and the key to open. The `kept as written` chip
+# ("<call>:kept") changes nothing and opens the list of kept arguments. NULL when the token names nothing that a chip
+# of a present call offers (see rc_chip_ok() and rc_table_chips()).
 rc_add_arg <- function(parts, calls, token, args_of) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
@@ -529,12 +579,29 @@ rc_add_arg <- function(parts, calls, token, args_of) {
   if (identical(split$arg, "kept") && !"kept" %in% args$name && any(args$kind == "kept")) {
     return(list(parts = parts, key = token))
   }
+  if (split$arg %in% rc_table_chips(parts, calls)[[split$call]]) {
+    return(list(parts = recipes$recipe_add_table(parts, split$arg), key = token))
+  }
   row <- args[args$name == split$arg, , drop = FALSE]
-  if (nrow(row) != 1L || row$written || !row$kind %in% c("text", "choice", "flag", "count")) {
+  if (nrow(row) != 1L || !rc_chip_ok(row, fn, parts$args$layout %||% "grid")) {
     return(NULL)
   }
   value <- rc_parse_value(row$value)
   list(parts = recipes$recipe_set_arg(parts, split$arg, value, fn, keep_default = TRUE), key = token)
+}
+
+# The parts without the optional table `name` (`stages`, `lanes`, `kinds` or `changes`), kept aside so that a chip can
+# bring it back; NULL when `name` is not one of those or the parts have no such table.
+rc_remove_table <- function(parts, name) {
+  checkmate::assert_list(parts, names = "unique")
+  optional <- recipes$recipe_optional_tables
+  if (!is.character(name) || length(name) != 1L || is.na(name) || !name %in% names(optional)) {
+    return(NULL)
+  }
+  if (!is.data.frame(parts$tables[[name]])) {
+    return(NULL)
+  }
+  recipes$recipe_set_arg(parts, name, NULL, optional[[name]])
 }
 
 # The parts with call `fn` taken out ("drop") or put back ("add"), or NULL when that cannot be done: the call is not
@@ -605,7 +672,13 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
     return(tagList(
       heading(view$name),
       line("A table of the map. Read-only."),
-      line(sprintf("%d row%s.", nrow(table), if (nrow(table) == 1L) "" else "s"))
+      line(sprintf("%d row%s.", nrow(table), if (nrow(table) == 1L) "" else "s")),
+      if (view$name %in% names(recipes$recipe_optional_tables)) {
+        tagList(
+          line("The map can do without it. Taking it out keeps it aside, and its + chip brings it back."),
+          actionButton(paste0("rc_droptable_", drawing), paste0("Take out ", view$name))
+        )
+      }
     ))
   }
   if (identical(view$type, "other")) {
@@ -725,7 +798,7 @@ server <- function(input, output, session) {
     parts <- parts_rv()
     calls <- calls()
     tagList(
-      rc_code_html(code(), sel(), calls, rc_add_chips(calls, rc_args_of(parts)), names(parts$tables)),
+      rc_code_html(code(), sel(), calls, rc_add_chips(calls, rc_args_of(parts), parts), names(parts$tables)),
       rc_addcalls_html(calls),
       rc_hint_html()
     )
@@ -756,21 +829,25 @@ server <- function(input, output, session) {
       return()
     }
     parts_rv(added$parts)
+    tables_rv(added$parts$tables)
     select_key(added$key, rc_resolve_key(added$key, added$parts, calls(), rc_args_of(added$parts)))
   })
 
-  # Taking a call out or putting it back changes the numbers of the calls and the tables, so the selection starts again.
-  change_call <- function(fn, action) {
-    new <- rc_change_call(parts_rv(), calls(), fn, action)
-    if (is.null(new)) {
-      return()
-    }
+  # Taking a call or a table out, or putting a call back, changes the numbers of the calls and the tables, so the
+  # selection starts again.
+  replace_parts <- function(new) {
     parts_rv(new)
     tables_rv(new$tables)
     sel(NULL)
     next_drawing()
     if (!open() %in% names(new$tables)) {
       open("cards")
+    }
+  }
+  change_call <- function(fn, action) {
+    new <- rc_change_call(parts_rv(), calls(), fn, action)
+    if (!is.null(new)) {
+      replace_parts(new)
     }
   }
   observeEvent(input$rc_drop, change_call(input$rc_drop, "drop"))
@@ -814,6 +891,17 @@ server <- function(input, output, session) {
       identical(view$type, "call") && isTRUE(view$removable) && isTRUE(input[[paste0("rc_dropbtn_", drawing())]] > 0)
     ) {
       change_call(view$fn, "drop")
+    }
+  })
+
+  # The Inspector's `Take out` button of an optional table, the same way.
+  observeEvent(input[[paste0("rc_droptable_", drawing())]], {
+    view <- view_now()
+    if (identical(view$type, "table") && isTRUE(input[[paste0("rc_droptable_", drawing())]] > 0)) {
+      new <- rc_remove_table(parts_rv(), view$name)
+      if (!is.null(new)) {
+        replace_parts(new)
+      }
     }
   })
 
