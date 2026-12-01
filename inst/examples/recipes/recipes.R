@@ -28,7 +28,8 @@
 #                                    levels_only (logical: only the levels layout uses it), why (the reason a "kept"
 #                                    argument is not edited here; NA otherwise).
 # recipe_set_arg(parts, name, value) parts with `args[[name]]` set; a value equal to the default is removed, so the
-#                                    code stops writing it.
+#                                    code stops writing it. `name` is a stage_map() argument, `intro` or `highlight`;
+#                                    `statuses` is a table: set `parts$tables$statuses`.
 # recipe_id_columns()                data.frame(table, column, refers): the columns that hold a card, stage, lane or
 #                                    link id, for the Data view's cross-table highlight (`refers` is the table whose
 #                                    `id` the cell names, such as cards$stage -> "stages").
@@ -589,10 +590,11 @@ recipe_args <- function(parts) {
 }
 
 # `parts` with `args[[name]]` set to `value`. A value that is what the argument is without it (its default, or NULL)
-# removes the argument, so the code stops writing it. `name` is an argument of stage_map(), `intro` or `highlight`.
+# removes the argument, so the code stops writing it. `name` is an argument of stage_map() (but `statuses`, a table of
+# `parts$tables`), `intro` or `highlight`.
 recipe_set_arg <- function(parts, name, value) {
   recipe_assert_parts(parts, cards = FALSE)
-  checkmate::assert_choice(name, c(recipe_arg_names(), "intro", "highlight"))
+  checkmate::assert_choice(name, c(setdiff(recipe_arg_names(), "statuses"), "intro", "highlight"))
   checkmate::assert(checkmate::check_atomic(value), checkmate::check_list(value, null.ok = TRUE), .var.name = "value")
   parts$args[[name]] <- if (!recipe_is_default(name, value)) value
   parts

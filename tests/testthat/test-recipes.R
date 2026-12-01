@@ -21,7 +21,13 @@ expected_keys <- function(parts) {
       seq_along(call$args),
       function(j) {
         name <- names(call$args)[[j]]
-        if (nzchar(name)) name else call$args[[j]]$table
+        if (nzchar(name)) {
+          name
+        } else if (is.list(call$args[[j]])) {
+          call$args[[j]]$table
+        } else {
+          "ids"
+        }
       },
       ""
     )
@@ -303,7 +309,8 @@ describe("recipe_args()", {
     for (value in choices$layout) {
       expect_no_error(checkmate::assert_choice(value, sm_spec()$fields$options$fields$layout$values))
     }
-    expect_identical(recipes$recipe_args(all_recipes$bread$parts)$choices[[4L]], character(0))
+    bread <- recipes$recipe_args(all_recipes$bread$parts)
+    expect_identical(bread$choices[bread$name == "variant"][[1L]], character(0))
   })
 
   it("says what is written, with the text as the code writes it, and the default's text when it is not", {
@@ -332,7 +339,8 @@ describe("recipe_args()", {
   it("reads a statuses table as written: its variable's name when the code lifts it, else the table in place", {
     args <- recipes$recipe_args(all_recipes$library$parts)
     expect_true(args$written[args$name == "statuses"])
-    expect_false(recipes$recipe_args(all_recipes$bread$parts)$written[[5L]])
+    bread <- recipes$recipe_args(all_recipes$bread$parts)
+    expect_false(bread$written[bread$name == "statuses"])
     parts <- list(
       tables = list(
         cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "blocked"),
@@ -371,7 +379,8 @@ describe("recipe_set_arg()", {
     code <- recipes$recipe_code(parts)
     expect_true(any(grepl("legend = FALSE", code$lines, fixed = TRUE)))
     expect_true("1:legend" %in% span_keys(code))
-    expect_false(recipes$recipe_args(parts)$value[[7L]] == "TRUE")
+    args <- recipes$recipe_args(parts)
+    expect_identical(args$value[args$name == "legend"], "FALSE")
   })
 
   it("removes an argument that is set to its default, so the code stops writing it", {
@@ -401,6 +410,36 @@ describe("recipe_set_arg()", {
     expect_identical(parts$args$cell_columns, 2)
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
     expect_true(any(grepl("cell_columns = 2", recipes$recipe_code(parts)$lines, fixed = TRUE)))
+  })
+
+  it("keeps a value for intro and for highlight on a recipe that has neither", {
+    parts <- recipes$recipe_set_arg(all_recipes$bread$parts, "intro", "Hello")
+    expect_identical(parts$args$intro, "Hello")
+    highlight <- list(ids = "bake")
+    parts <- recipes$recipe_set_arg(all_recipes$bread$parts, "highlight", highlight)
+    expect_identical(parts$args$highlight, highlight)
+    expect_identical(map_parts(recipes$recipe_build(parts))$args$highlight$ids, "bake")
+  })
+
+  it("carries the links of a highlight to the map and the code", {
+    links <- data.frame(from = "hall", to = "stalls")
+    parts <- recipes$recipe_set_arg(all_recipes$fete$parts, "highlight", list(ids = c("hall", "stalls"), links = links))
+    built <- map_parts(recipes$recipe_build(parts))$args$highlight
+    expect_identical(built$ids, c("hall", "stalls"))
+    expect_identical(as.character(built$links$from), "hall")
+    expect_identical(as.character(built$links$to), "stalls")
+    code <- recipes$recipe_code(parts)
+    expect_true(any(grepl("links = data.frame(", code$lines, fixed = TRUE)))
+    expect_true(all(c("3", "3:ids", "3:links") %in% span_keys(code)))
+    expect_setequal(setdiff(span_keys(code), NA), expected_keys(parts))
+  })
+
+  it("refuses statuses, which is a table of the parts, and a name that is not an argument", {
+    expect_error(
+      recipes$recipe_set_arg(all_recipes$bread$parts, "statuses", data.frame(id = "a")),
+      "name"
+    )
+    expect_error(recipes$recipe_set_arg(all_recipes$bread$parts, "statuses", c(done = "Pass")), "name")
   })
 
   it("refuses a name that is not an argument, and parts that are not parts", {
