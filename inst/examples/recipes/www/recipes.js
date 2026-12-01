@@ -442,6 +442,8 @@
       button.setAttribute('aria-disabled', 'true');
       window.clearTimeout(clearTimer);
       status.textContent = '';
+      // A click with no pointerdown or focusout first (a script, assistive technology) still sends a waiting input.
+      flushPending(document.activeElement);
       pings += 1;
       const text = textAfterAnswer(pre, pings);
       text.catch(() => {}); // read by finishCopy()
