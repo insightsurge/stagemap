@@ -1123,3 +1123,61 @@ describe("recipe_id_columns()", {
     }
   })
 })
+
+describe("recipe_add_table()", {
+  it("adds stages and lanes that the code writes and the map still builds from", {
+    bread <- all_recipes$bread$parts
+    for (name in c("stages", "lanes")) {
+      added <- recipes$recipe_add_table(bread, name)
+      expect_true(name %in% names(added$tables))
+      expect_equal(added$tables[[name]]$id, unique(bread$tables$cards[[sub("s$", "", name)]]))
+      expect_match(paste(recipes$recipe_code(added)$lines, collapse = " "), name, fixed = TRUE)
+      expect_s3_class(recipes$recipe_build(added), "stagemap_widget")
+    }
+  })
+
+  it("adds kinds from the kinds the links name, or one kind that every link takes", {
+    lineage <- all_recipes$lineage$parts
+    without <- recipes$recipe_set_arg(lineage, "kinds", NULL, "add_links")
+    expect_false("kinds" %in% names(without$tables))
+    expect_equal(recipes$recipe_add_table(without, "kinds")$tables$kinds$id, lineage$tables$kinds$id)
+    plain <- recipes$recipe_add_call(all_recipes$bread$parts, "add_links")
+    added <- recipes$recipe_add_table(plain, "kinds")
+    expect_equal(added$tables$kinds$id, "next")
+    expect_true(all(added$tables$links$kind == "next"))
+    expect_s3_class(recipes$recipe_build(added), "stagemap_widget")
+  })
+
+  it("adds one change at the first step", {
+    steps <- recipes$recipe_add_call(all_recipes$bread$parts, "add_steps")
+    added <- recipes$recipe_add_table(steps, "changes")
+    expect_equal(nrow(added$tables$changes), 1L)
+    expect_equal(added$tables$changes$step, steps$tables$steps$id[[1L]])
+    expect_true(added$tables$changes$card %in% steps$tables$cards$id)
+    expect_s3_class(recipes$recipe_build(added), "stagemap_widget")
+  })
+
+  it("takes a table out and brings the same parts back, for every optional table", {
+    cases <- list(
+      list(recipe = "lineage", name = "kinds", fn = "add_links"),
+      list(recipe = "overnight", name = "changes", fn = "add_steps"),
+      list(recipe = "qc", name = "stages", fn = "stage_map"),
+      list(recipe = "qc", name = "lanes", fn = "stage_map")
+    )
+    for (case in cases) {
+      parts <- all_recipes[[case$recipe]]$parts
+      out <- recipes$recipe_set_arg(parts, case$name, NULL, case$fn)
+      expect_false(case$name %in% names(out$tables), info = case$name)
+      expect_s3_class(recipes$recipe_build(out), "stagemap_widget")
+      expect_identical(recipes$recipe_add_table(out, case$name), parts, info = case$name)
+    }
+  })
+
+  it("leaves a table that is there as it is, and names what a table needs", {
+    lineage <- all_recipes$lineage$parts
+    expect_identical(recipes$recipe_add_table(lineage, "kinds"), lineage)
+    expect_error(recipes$recipe_add_table(all_recipes$bread$parts, "kinds"), "links", class = "stagemap_error")
+    expect_error(recipes$recipe_add_table(all_recipes$bread$parts, "changes"), "steps", class = "stagemap_error")
+    expect_error(recipes$recipe_add_table(lineage, "zones"), "name")
+  })
+})
