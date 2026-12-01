@@ -35,6 +35,23 @@
 #             is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it (data-answered) and
 #             reads the text only after its own number has come back; it gives up after 5 s and does not copy.
 #
+# nolint start: commented_code_linter.
+# PAGE CONTRACT, round 2 (builder H draws it, builder I styles and wires it)
+#   In #rc-code, besides the .rc-key buttons (which also get a kind class: rc-fn for a call name, rc-val for a value,
+#   rc-tbl for a table, so the page can underline values dashed and tables dotted):
+#     <button type="button" class="rc-add" data-add="<call>:<arg>">+ <arg></button>   an argument not written yet,
+#                    placed after its call; the Inspector opens it with its default
+#     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
+#                    after each removable call's name
+#     <button type="button" class="rc-addcall" data-addcall="<fn>">+ <fn>()</button>   a call not in the chain,
+#                    in a row under the chain
+#     <p class="rc-hint">   one line under the code saying what can be clicked
+#   #rc-data: a row of <button type="button" class="rc-tab" data-table="<name>" aria-pressed> above the open table,
+#     one per table of the recipe; a table key in the code opens the same tab.
+#   Inputs the page sends, each {priority: "event"}: rc_add "<call>:<arg>", rc_drop "<fn>", rc_addcall "<fn>",
+#     rc_tab "<name>".
+# nolint end
+#
 # What the page does on its own
 #   hover or focus on td[data-id] adds class rc-lit to every td with the same data-id; the server lights the card on
 #   the map with stage_map_proxy("map") |> stage_map_highlight(<card ids>).

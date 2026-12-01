@@ -34,6 +34,29 @@
 #                                    link id, for the Data view's cross-table highlight (`refers` is the table whose
 #                                    `id` the cell names, such as cards$stage -> "stages").
 #
+# CONTRACT, round 2 (hints, buttons and every call; #151 step two pulled forward). Builder G fills these in;
+# the stubs at the end of this file return the right shapes until then.
+#
+# recipe_code(parts)                 now the chain only: every table is a variable declared apart (the Data view and
+#                                    Copy hold the data frames), so the code panel shows `stage_map(cards, stages,
+#                                    lanes) |> add_links(links, kinds = kinds) |> ...`. Keys as before.
+# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy copies).
+# recipe_calls(parts)                data.frame, one row per call the app knows, in chain order: fn ("stage_map",
+#                                    "add_links", "add_zones", "add_steps", "add_variants"), present (logical), key
+#                                    (its "<call>" key when present, NA otherwise), tables (list column: the tables it
+#                                    takes), about (one plain line: what the call does), removable (FALSE for
+#                                    stage_map).
+# recipe_args(parts, fn), fn defaulting to "stage_map"
+#                                    as before, for any call in recipe_calls(); every argument of that call (except
+#                                    `...` and the map itself), written or not, so the page can show `+ <name>` chips.
+# recipe_set_arg(parts, name, value, fn), fn defaulting to "stage_map"
+#                                    as before, for any call's argument; a table argument is set in parts$tables.
+# recipe_drop_call(parts, fn)        parts without that call: its tables move to parts$parked, and the cards columns
+#                                    that point at them (zone for add_zones, variants for add_variants) go too, so
+#                                    the map never turns into an error card.
+# recipe_add_call(parts, fn)         parts with that call back: parked tables and columns return if there are any,
+#                                    otherwise a small starter table made from the recipe's own cards.
+#
 # How the keys are laid out (the contract leaves it open):
 #   - A key marks a run of characters, and a line is cut into one span at each change of key, so a span never holds
 #     two keys. The space after a comma, the indentation of a line and a trailing comma have no key: they are spans of
@@ -623,4 +646,40 @@ recipe_id_columns <- function() {
   )
   rownames(out) <- NULL
   out
+}
+
+# --- Round 2 stubs (builder G replaces these) -----------------------------------------------------------------------
+
+recipe_copy_text <- function(parts) {
+  recipe_assert_parts(parts)
+  code_map(parts)
+}
+
+recipe_calls <- function(parts) {
+  recipe_assert_parts(parts)
+  fns <- c("stage_map", "add_links", "add_zones", "add_steps", "add_variants")
+  takes <- list("cards", "links", "zones", "steps", "variants")
+  present <- vapply(takes, function(t) is.data.frame(parts$tables[[t]]) && nrow(parts$tables[[t]]) > 0L, logical(1))
+  out <- data.frame(
+    fn = fns,
+    present = present,
+    key = ifelse(present, as.character(cumsum(present)), NA_character_),
+    about = "",
+    removable = fns != "stage_map",
+    stringsAsFactors = FALSE
+  )
+  out$tables <- takes
+  out
+}
+
+recipe_drop_call <- function(parts, fn) {
+  recipe_assert_parts(parts)
+  checkmate::assert_string(fn)
+  parts
+}
+
+recipe_add_call <- function(parts, fn) {
+  recipe_assert_parts(parts)
+  checkmate::assert_string(fn)
+  parts
 }
