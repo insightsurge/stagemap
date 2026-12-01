@@ -1,6 +1,6 @@
 /* The recipes app look: see the contract at the top of ../app.R.
  *
- * Light values sit on :root; dark values follow the host's signals (see the dark block below). The page uses the host's font; the code uses
+ * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below). The page uses the host's font; the code uses
  * the system's monospace. Layout: the map on top, the code beside the Inspector, the Data view below. The code box
  * and the Inspector have the same fixed height, so the code never changes height; below 700px they stack.
  */
@@ -32,11 +32,11 @@
   --rc-gap: 14px;
 }
 
-/* Dark values, as the page's host asks for them: [data-bs-theme="dark"] first, then Quarto's quarto-dark body class;
-   the system's setting counts only when the page sets neither [data-bs-theme] nor quarto-light/quarto-dark. With no
-   signal at all the page is light. The map follows the page's background, so page and map agree. */
+/* Dark values, as the page's host asks for them: [data-bs-theme="dark"], or Quarto's quarto-dark body class when the
+   page sets no [data-bs-theme] of its own. With no signal the page is light, whatever the system's setting is. The map
+   reads the page's background colour, so page and map agree. */
 :root[data-bs-theme="dark"],
-:root:has(body.quarto-dark) {
+:root:not([data-bs-theme]):has(body.quarto-dark) {
   --rc-page: #0d1117;
   --rc-ink: #e6edf3;
   --rc-muted: #9da7b1;
@@ -58,32 +58,6 @@
   --rc-tok-op: #9da7b1;
   --rc-tok-com: #9da7b1;
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-bs-theme]):not(:has(body.quarto-light, body.quarto-dark)) {
-    --rc-page: #0d1117;
-    --rc-ink: #e6edf3;
-    --rc-muted: #9da7b1;
-    --rc-panel: #161b22;
-    --rc-line: #30363d;
-    --rc-line-strong: #8b949e;
-    --rc-accent: #8aabff;
-    --rc-accent-soft: #1b2a52;
-    --rc-focus: #8aabff;
-    --rc-lit-bg: #4a3a00;
-    --rc-lit-line: #ffd866;
-    --rc-code-bg: #0d1117;
-    --rc-code-ink: #e6edf3;
-    --rc-tok-name: #e6edf3;
-    --rc-tok-fn: #d2a8ff;
-    --rc-tok-arg: #7ee787;
-    --rc-tok-str: #a5d6ff;
-    --rc-tok-num: #ffa657;
-    --rc-tok-op: #9da7b1;
-    --rc-tok-com: #9da7b1;
-    color-scheme: dark;
-  }
 }
 
 body {
@@ -176,15 +150,15 @@ body {
   box-sizing: border-box;
   grid-area: data;
   min-width: 0;
-  max-height: 384px;
-  overflow: auto;
+  /* The table's own wrapper (.rc-table-wrap) is the one scroll box and the one region; this frame only clips its
+     corners. */
+  overflow: hidden;
   border: 1px solid var(--rc-line);
   border-radius: 6px;
 }
 
 #rc-code:focus-visible,
-#rc-inspector:focus-visible,
-#rc-data:focus-visible {
+#rc-inspector:focus-visible {
   outline: 2px solid var(--rc-focus);
   outline-offset: 2px;
 }

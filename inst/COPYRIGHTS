@@ -23,8 +23,9 @@ added there later):
 The demo app, inst/examples/shiny-demo/app.R:
   Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. A made-up project, written for this package.
 
-The recipes app's page, inst/examples/recipes/www/recipes.js and recipes.css:
-  Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. Plain, unminified source, written for this package.
+The recipes app, inst/examples/recipes/app.R and recipes.R, and its page, www/recipes.js and www/recipes.css:
+  Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. Plain, unminified source and made-up recipes, written for this
+  package.
 
 The d3 library, inst/kit/d3.min.js (version 7.9.0, as published at https://d3js.org; the engine draws with it):
   Copyright 2010-2023 Mike Bostock. ISC licence: see inst/kit/LICENSE-d3.

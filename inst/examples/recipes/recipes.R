@@ -248,6 +248,7 @@ recipe_make <- function(id, title, about, tables, args) {
 # The parts a function here takes: `list(tables, args)`, as code_map() takes them, with the cards table (as stage_map()
 # needs it). The error names the argument of the caller, `parts`.
 recipe_assert_parts <- function(parts, cards = TRUE) {
+  checkmate::assert_flag(cards)
   checkmate::assert_list(parts, names = "unique", .var.name = "parts")
   checkmate::assert_list(parts$tables, types = "data.frame", names = "unique", .var.name = "parts$tables")
   checkmate::assert_list(parts$args, names = "unique", .var.name = "parts$args")
@@ -463,7 +464,7 @@ recipe_layout_call <- function(call, i, tables, variables) {
       piece_keys <- c(piece_keys, if (j > 1L) NA_character_, arg_keys[[j]])
     }
     texts <- c(texts, ")", call$suffix)
-    piece_keys <- c(piece_keys, NA_character_, if (nzchar(call$suffix)) NA_character_)
+    piece_keys <- c(piece_keys, NA_character_, NA_character_)
     keep <- nzchar(texts)
     return(list(
       lines = paste0(texts, collapse = ""),

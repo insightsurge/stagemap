@@ -173,18 +173,127 @@ describe("rc_call_names()", {
   })
 })
 
+describe("rc_split_key()", {
+  it("splits at the first colon only", {
+    expect_equal(app$rc_split_key("2:links")$call, "2")
+    expect_equal(app$rc_split_key("1:title:x")$arg, "title:x")
+    expect_true(is.na(app$rc_split_key("3")$arg))
+  })
+
+  it("names the argument in the error for a key that is not one string", {
+    expect_error(app$rc_split_key(NULL), "key")
+    expect_error(app$rc_split_key(c("1", "2")), "key")
+  })
+})
+
+describe("rc_control()", {
+  args <- app$recipes$recipe_args(parts_of("shed"))
+  row <- function(name) args[args$name == name, , drop = FALSE]
+  html <- function(name, value, drawing = 7L) as.character(app$rc_control(row(name), value, drawing))
+
+  it("puts the number of the drawing in the id of every control", {
+    expect_match(html("title", "A"), 'id="arg_7_title"', fixed = TRUE)
+    expect_match(html("layout", "grid"), 'id="arg_7_layout"', fixed = TRUE)
+    expect_match(html("legend", TRUE), 'id="arg_7_legend"', fixed = TRUE)
+    expect_match(html("cell_columns", 2), 'id="arg_7_cell_columns"', fixed = TRUE)
+    expect_match(html("title", "A", 12L), 'id="arg_12_title"', fixed = TRUE)
+  })
+
+  it("offers none for an argument that can be left out, and draws a text it has no value for as blank", {
+    expect_match(html("target", NULL), "(none)", fixed = TRUE)
+    expect_match(html("title", NULL), 'value=""', fixed = TRUE)
+  })
+
+  it("gives no control for a table or a kept argument", {
+    expect_null(app$rc_control(row("statuses"), NULL, 1L))
+    expect_null(app$rc_control(row("width"), NULL, 1L))
+  })
+
+  it("fails with a clear message for a drawing that is not a positive count", {
+    expect_error(app$rc_control(row("title"), "A", 0L), "drawing")
+    expect_error(app$rc_control(row("title"), "A", "1"), "drawing")
+  })
+})
+
+describe("rc_inspector_ui()", {
+  ui <- function(key, id = "shed", edit = list(), drawing = 3L) {
+    parts <- parts_of(id)
+    for (name in names(edit)) {
+      parts <- app$recipes$recipe_set_arg(parts, name, edit[[name]])
+    }
+    args <- app$recipes$recipe_args(parts)
+    code <- app$recipes$recipe_code(parts)
+    view <- app$rc_resolve_key(key, parts, args)
+    as.character(app$rc_inspector_ui(view, parts, args, app$rc_call_names(code), drawing))
+  }
+
+  it("asks for a click when nothing is selected", {
+    expect_match(ui(NULL), "Click an argument", fixed = TRUE)
+  })
+
+  it("says what a call does and whether its arguments can be edited", {
+    expect_match(ui("1"), "stage_map()", fixed = TRUE)
+    expect_match(ui("1"), "Click one of its arguments", fixed = TRUE)
+    expect_match(ui("2"), "add_zones()", fixed = TRUE)
+    expect_match(ui("2"), "not editable here", fixed = TRUE)
+  })
+
+  it("shows a table's row count, an argument of another call and a key that names nothing", {
+    expect_match(ui("1:cards"), "6 rows", fixed = TRUE)
+    expect_match(ui("2:zones"), "1 row.", fixed = TRUE)
+    expect_match(ui("2:intro"), "another call", fixed = TRUE)
+    expect_match(ui("1:nothing"), "Nothing to edit here", fixed = TRUE)
+  })
+
+  it("draws the control of an argument with the drawing number, its help and what it does to the map", {
+    html <- ui("1:title", drawing = 9L)
+    expect_match(html, 'id="arg_9_title"', fixed = TRUE)
+    expect_match(html, "On the map: Writes or removes the heading", fixed = TRUE)
+    expect_match(ui("1:legend"), 'type="checkbox"', fixed = TRUE)
+    expect_match(ui("1:cell_columns"), 'type="number"', fixed = TRUE)
+    expect_match(ui("1:layout"), "<select", fixed = TRUE)
+  })
+
+  it("gives the reason for a kept argument and no control", {
+    html <- ui("1:width")
+    expect_match(html, "so no width is written", fixed = TRUE)
+    expect_no_match(html, "<input", fixed = TRUE)
+  })
+
+  it("says an argument is used only by the levels layout whenever the layout is not levels, naming the layout", {
+    grid <- ui("1:target", "shed")
+    expect_match(grid, "the layout is grid", fixed = TRUE)
+    dates <- ui("1:target", "library")
+    expect_match(dates, "the layout is dates", fixed = TRUE)
+    expect_match(ui("1:variant", "bike", list(layout = "dates")), "the layout is dates", fixed = TRUE)
+    expect_no_match(ui("1:target", "dinner"), "Only the levels layout uses this", fixed = TRUE)
+    expect_no_match(ui("1:title", "shed"), "Only the levels layout uses this", fixed = TRUE)
+  })
+
+  it("fails with a clear message for a drawing that is not a positive count", {
+    parts <- parts_of("shed")
+    args <- app$recipes$recipe_args(parts)
+    expect_error(app$rc_inspector_ui(list(type = "none"), parts, args, character(), 0L), "drawing")
+  })
+})
+
 describe("the server", {
   server_app <- shiny::shinyAppDir(app_dir)
   ids <- names(all_recipes)
+  # Sets the control of argument `name` in the drawing `drawing`, as the page's input would.
+  set_arg <- function(session, name, value, drawing, ...) {
+    inputs <- c(stats::setNames(list(value), paste0("arg_", drawing, "_", name)), list(...))
+    do.call(session$setInputs, inputs)
+  }
 
   it("takes what a control just drew as no edit", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = ids[[1L]])
       session$setInputs(rc_key = "1:title")
       before <- parts_rv()
-      session$setInputs(arg_title = before$args$title)
+      set_arg(session, "title", before$args$title, drawing())
       expect_identical(parts_rv(), before)
-      session$setInputs(arg_title = "A new title")
+      set_arg(session, "title", "A new title", drawing())
       expect_equal(parts_rv()$args$title, "A new title")
       expect_match(output[["rc-copy-text"]], "A new title", fixed = TRUE)
     })
@@ -193,10 +302,10 @@ describe("the server", {
   it("drops an answer from a control that is no longer the selected one", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = ids[[1L]])
-      session$setInputs(arg_title = "Nothing selected")
+      set_arg(session, "title", "Nothing selected", drawing())
       expect_false(identical(parts_rv()$args$title, "Nothing selected"))
       session$setInputs(rc_key = "1:legend")
-      session$setInputs(arg_title = "Moved on")
+      set_arg(session, "title", "Moved on", drawing())
       expect_false(identical(parts_rv()$args$title, "Moved on"))
     })
   })
@@ -205,7 +314,7 @@ describe("the server", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = ids[[1L]])
       session$setInputs(rc_key = "1:title")
-      session$setInputs(arg_title = "Typed", rc_key = "1:legend")
+      set_arg(session, "title", "Typed", drawing(), rc_key = "1:legend")
       expect_equal(parts_rv()$args$title, "Typed")
       expect_equal(sel(), "1:legend")
     })
@@ -215,12 +324,83 @@ describe("the server", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = ids[[1L]])
       session$setInputs(rc_key = "1:title")
-      session$setInputs(arg_title = "Edited")
+      old <- drawing()
+      set_arg(session, "title", "Edited", old)
       session$setInputs(recipe = ids[[2L]])
       expect_null(sel())
       expect_identical(parts_rv(), all_recipes[[ids[[2L]]]]$parts)
-      session$setInputs(arg_title = "Late")
+      set_arg(session, "title", "Late", old)
       expect_identical(parts_rv(), all_recipes[[ids[[2L]]]]$parts)
+    })
+  })
+
+  it("drops a late answer from an older drawing even when the same argument is selected again", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(rc_key = "1:title")
+      bread_drawing <- drawing()
+      session$setInputs(recipe = "dinner")
+      session$setInputs(rc_key = "1:title")
+      expect_gt(drawing(), bread_drawing)
+      set_arg(session, "title", "Late bread title", bread_drawing)
+      expect_identical(parts_rv()$args$title, all_recipes$dinner$parts$args$title)
+      set_arg(session, "title", "Dinner title", drawing())
+      expect_equal(parts_rv()$args$title, "Dinner title")
+    })
+  })
+
+  it("draws the about text only when a recipe is chosen", {
+    shiny::testServer(server_app, {
+      expect_error(output$about, class = "shiny.silent.error")
+      session$setInputs(recipe = "dinner")
+      expect_match(as.character(output$about$html), all_recipes$dinner$title, fixed = TRUE)
+      session$setInputs(recipe = NULL)
+      expect_error(output$about, class = "shiny.silent.error")
+    })
+  })
+
+  it("shows the table the selected key opens and keeps it for a key with no table", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = ids[[1L]])
+      session$setInputs(recipe = "shed")
+      expect_match(as.character(output$data$html), 'data-table="cards"', fixed = TRUE)
+      session$setInputs(rc_key = "2:zones")
+      expect_equal(open(), "zones")
+      expect_match(as.character(output$data$html), 'data-table="zones"', fixed = TRUE)
+      session$setInputs(rc_key = "1:legend")
+      expect_equal(open(), "zones")
+      session$setInputs(rc_key = "1:cards")
+      expect_match(as.character(output$data$html), 'data-table="cards"', fixed = TRUE)
+    })
+  })
+
+  it("lights the cards a hovered cell stands for, and none when the pointer leaves", {
+    shiny::testServer(server_app, {
+      sent <- list()
+      session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- message[[1L]]
+      session$setInputs(recipe = ids[[1L]])
+      session$setInputs(recipe = "shed")
+      session$setInputs(rc_hover = "cards:frame")
+      session$setInputs(rc_hover = NULL)
+      highlights <- Filter(function(message) identical(message$command, "highlight"), sent)
+      data <- vapply(highlights, function(message) as.character(message$data), "")
+      expect_true(any(grepl("frame", data, fixed = TRUE)))
+      expect_match(data[[length(data)]], "null", fixed = TRUE)
+    })
+  })
+
+  it("applies an edit that arrives in the same flush as a Copy ping before it answers", {
+    shiny::testServer(server_app, {
+      sent <- list()
+      session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- list(type, message)
+      session$setInputs(recipe = ids[[1L]])
+      session$setInputs(rc_key = "1:title")
+      set_arg(session, "title", "Typed just before Copy", drawing(), rc_copy_ping = 4)
+      session$flushReact()
+      expect_match(output[["rc-copy-text"]], "Typed just before Copy", fixed = TRUE)
+      answers <- Filter(function(message) identical(message[[1L]], "rc_copy_ready"), sent)
+      expect_length(answers, 1L)
+      expect_equal(answers[[1L]][[2L]]$n, 4)
     })
   })
 
@@ -233,9 +413,9 @@ describe("the server", {
       session$flushReact()
       session$setInputs(rc_copy_ping = 2)
       session$flushReact()
-      expect_length(sent, 2L)
-      expect_identical(sent[[1L]][[1L]], "rc_copy_ready")
-      expect_equal(vapply(sent, function(message) message[[2L]]$n, numeric(1)), c(1, 2))
+      answers <- Filter(function(message) identical(message[[1L]], "rc_copy_ready"), sent)
+      expect_length(answers, 2L)
+      expect_equal(vapply(answers, function(message) message[[2L]]$n, numeric(1)), c(1, 2))
     })
   })
 })
