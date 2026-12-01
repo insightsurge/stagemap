@@ -191,7 +191,7 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-Run the bundled demo app with `shiny::runApp(system.file("examples", "shiny-demo", package = "stagemap"))`.
+Run the bundled demo app with `shiny::runApp(system.file("examples", "shiny-demo", package = "stagemap"))`. The showcase app, `shiny::runApp(system.file("examples", "showcase", package = "stagemap"))`, shows every input a map takes with the R code and the data tables beside each map, and a large map with the Shiny verbs and the trace functions.
 
 ## Change a map in the studio
 

@@ -155,7 +155,7 @@ map <- stage_map_studio(map)
 | Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental) |
 | Studio | `stage_map_studio()` (experimental): change a map through forms in an app, ask it questions, check it, copy its R code, and take the map back to R |
 
-Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `shiny::runApp(system.file("examples", "shiny-demo", package = "stagemap"))`.
+Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `shiny::runApp(system.file("examples", "shiny-demo", package = "stagemap"))`. The showcase app shows every input a map takes, with its code and data, and a large map of 60 cards: `shiny::runApp(system.file("examples", "showcase", package = "stagemap"))`.
 
 ## Status
 
