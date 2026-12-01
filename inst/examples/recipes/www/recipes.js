@@ -53,44 +53,125 @@
 
   /* Clickable code ---------------------------------------------------------------------------------------------- */
 
-  // The key last clicked and which of its buttons (a key over several lines has one per line): a draw replaces the
-  // buttons, so focus is put back on the same button afterwards.
-  let clickedKey = null;
-  let clickedIndex = 0;
-
   const keyButtons = (code) => Array.from(code.querySelectorAll('button.rc-key'));
 
-  const onKeyClick = (event) => {
-    const button = event.target instanceof Element ? event.target.closest('button.rc-key') : null;
-    if (!button?.dataset.key) {
-      return;
-    }
-    clickedKey = button.dataset.key;
-    const code = byId('rc-code');
-    clickedIndex = code
-      ? keyButtons(code)
-          .filter((other) => other.dataset.key === clickedKey)
-          .indexOf(button)
-      : 0;
-    flushPending(document.activeElement);
-    send('rc_key', button.dataset.key, { priority: 'event' });
+  // Where focus goes after the server redraws what was clicked: a draw replaces the buttons, so the page names the
+  // button it wants (`find` returns it from the new draw) and puts focus there once. The server writes its outputs one
+  // after another (the Inspector, the Data view, the code), so while the clicked button is still on the page and has
+  // focus, the redraw has not reached it: wait. Focus has moved only when it is on something else, and the wait ends
+  // when the button is placed, when focus has moved, or after FOCUS_WAIT_MS (a server that never redraws).
+  const FOCUS_WAIT_MS = 3000;
+  let focusWanted = null;
+  let focusTimer = 0;
+
+  const wantFocus = (find, from) => {
+    window.clearTimeout(focusTimer);
+    focusWanted = { find, from };
+    focusTimer = window.setTimeout(() => {
+      focusWanted = null;
+    }, FOCUS_WAIT_MS);
   };
 
-  const restoreFocus = (code) => {
-    if (clickedKey === null) {
+  const stopWanting = () => {
+    window.clearTimeout(focusTimer);
+    focusWanted = null;
+  };
+
+  const applyFocus = () => {
+    if (focusWanted === null) {
       return;
     }
+    const { find, from } = focusWanted;
     const focused = document.activeElement;
-    const lost = !focused || focused === document.body || !document.contains(focused);
-    const key = clickedKey;
-    clickedKey = null;
-    if (!lost) {
+    if (focused && focused !== document.body && document.contains(focused) && focused !== from) {
+      stopWanting(); // focus has moved: the reader chose another place
       return;
     }
-    const same = keyButtons(code).filter((button) => button.dataset.key === key);
-    const again = same[Math.min(Math.max(clickedIndex, 0), same.length - 1)];
-    if (again) {
-      again.focus({ preventScroll: true });
+    const target = find();
+    if (!target || target === from) {
+      return; // not drawn yet: the old button is still there, or the new one has not come
+    }
+    stopWanting();
+    target.focus({ preventScroll: true });
+    // Keep it in view inside the scrolling code box or table, clear of what is pinned at its foot.
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
+  const inPage = (selector, test) => () => Array.from(document.querySelectorAll(selector)).find(test) ?? null;
+
+  // The actions of the code panel and the Data view: the button's class, the input it sends, the attribute that holds
+  // the value, and the button that should have focus once the server has drawn the result.
+  const ACTIONS = [
+    {
+      selector: 'button.rc-key',
+      input: 'rc_key',
+      attribute: 'key',
+      // A key that runs over several lines has a button on each: the one used keeps focus, by its place among them.
+      focus: (button) => {
+        const same = (other) => other.dataset.key === button.dataset.key;
+        const index = keyButtons(byId('rc-code') ?? document)
+          .filter(same)
+          .indexOf(button);
+        return () => {
+          const buttons = keyButtons(byId('rc-code') ?? document).filter(same);
+          return buttons[Math.min(Math.max(index, 0), buttons.length - 1)] ?? null;
+        };
+      },
+    },
+    {
+      // An added argument is written into the chain, so its key takes focus; the `kept as written` chip stays, and is
+      // drawn again, so the chip itself takes focus. When neither is there (a table the code does not show), the
+      // call's name does.
+      selector: 'button.rc-add',
+      input: 'rc_add',
+      attribute: 'add',
+      focus: (button) => {
+        const token = button.dataset.add;
+        const call = token.split(':')[0];
+        const named = inPage(
+          'button.rc-key, button.rc-add',
+          (other) => (other.dataset.key ?? other.dataset.add) === token,
+        );
+        const callName = inPage('button.rc-key.rc-fn', (other) => other.dataset.key === call);
+        return () => named() ?? (button.isConnected ? null : callName());
+      },
+    },
+    {
+      // A call taken out comes back as a chip: focus it.
+      selector: 'button.rc-drop',
+      input: 'rc_drop',
+      attribute: 'drop',
+      focus: (button) => inPage('button.rc-addcall', (other) => other.dataset.addcall === button.dataset.drop),
+    },
+    {
+      // A call put back is written into the chain: focus its name.
+      selector: 'button.rc-addcall',
+      input: 'rc_addcall',
+      attribute: 'addcall',
+      focus: (button) => inPage('button.rc-key.rc-fn', (other) => other.textContent.trim() === button.dataset.addcall),
+    },
+    {
+      selector: 'button.rc-tab',
+      input: 'rc_tab',
+      attribute: 'table',
+      focus: (button) => inPage('button.rc-tab', (other) => other.dataset.table === button.dataset.table),
+    },
+  ];
+  const ACTION_BUTTONS = ACTIONS.map((action) => action.selector).join(', ');
+
+  const onActionClick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    for (const action of ACTIONS) {
+      const button = event.target.closest(action.selector);
+      const value = button?.dataset[action.attribute];
+      if (value) {
+        wantFocus(action.focus(button), button);
+        flushPending(document.activeElement);
+        send(action.input, value, { priority: 'event' });
+        return;
+      }
     }
   };
 
@@ -140,18 +221,29 @@
     }).observe(code, { childList: true, subtree: true });
   };
 
+  // The code is drawn again after each change, and the scrolling box is its <pre> (the hint and the add-call row are
+  // pinned under it), so the pre's place is kept and put on the new one.
   const watchCode = (code) => {
     watchKeys(code);
     let top = 0;
     let left = 0;
-    code.addEventListener('scroll', () => {
-      top = code.scrollTop;
-      left = code.scrollLeft;
-    });
+    code.addEventListener(
+      'scroll',
+      (event) => {
+        if (event.target instanceof Element && event.target.matches('pre.rc-code')) {
+          top = event.target.scrollTop;
+          left = event.target.scrollLeft;
+        }
+      },
+      true,
+    );
     new MutationObserver(() => {
-      code.scrollTop = top;
-      code.scrollLeft = left;
-      restoreFocus(code);
+      const pre = code.querySelector('pre.rc-code');
+      if (pre) {
+        pre.scrollTop = top;
+        pre.scrollLeft = left;
+      }
+      applyFocus();
     }).observe(code, { childList: true, subtree: true });
   };
 
@@ -255,7 +347,10 @@
       sentId = null;
       applyLit(data);
     };
-    new MutationObserver(afterDraw).observe(data, { childList: true, subtree: true });
+    new MutationObserver(() => {
+      afterDraw();
+      applyFocus();
+    }).observe(data, { childList: true, subtree: true });
     afterDraw();
   };
 
@@ -472,12 +567,12 @@
   };
 
   const start = () => {
-    document.addEventListener('click', onKeyClick);
-    // Before focus moves to a key or to Copy, send what the focused Inspector control still holds.
+    document.addEventListener('click', onActionClick);
+    // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest('button.rc-key, #rc-copy')) {
+        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy`)) {
           flushPending(document.activeElement);
         }
       },

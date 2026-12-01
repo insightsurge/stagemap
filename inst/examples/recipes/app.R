@@ -44,10 +44,12 @@
 #                    table the call can take (data-add="1:stages", "1:lanes", "2:kinds", "4:changes"): the table is
 #                    made from the recipe's own cards and opens in the Data view. The Inspector of such a table has
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>)
-#     <button type="button" class="rc-add rc-kept" data-add="<call>:kept">kept as written</button>   one chip after the
-#                    last + chip of a call that has kept arguments (the ones the app leaves as the recipe writes them:
-#                    statuses, motion, dismiss, player, panels, width, height, element_id on stage_map()); the
-#                    Inspector lists them with their reasons
+#     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
+#                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
+#                    the recipe writes them: statuses, motion, dismiss, player, panels, width, height, element_id on
+#                    stage_map()); the Inspector lists them with their reasons; aria-pressed="true" while its key is
+#                    selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments of <fn>() kept
+#                    as written"
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
 #                    after each removable call's name
 #     <button type="button" class="rc-addcall" data-addcall="<fn>">+ <fn>()</button>   a call not in the chain,
@@ -323,10 +325,20 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
       }
       chips <- unlist(lapply(keys, function(key) {
         kept <- adds[[key]] == "kept"
+        fn <- unname(fn_of[key])
+        fn <- esc(if (is.na(fn)) "the call" else paste0(fn, "()"), TRUE)
+        token <- paste0(key, ":", adds[[key]])
+        # The name holds the words on the chip; the `kept as written` chip also says whether its list is open.
         sprintf(
-          '<button type="button" class="rc-add%s" data-add="%s">%s</button>',
+          '<button type="button" class="rc-add%s" data-add="%s" aria-label="%s"%s>%s</button>',
           ifelse(kept, " rc-kept", ""),
-          esc(paste0(key, ":", adds[[key]]), TRUE),
+          esc(token, TRUE),
+          ifelse(
+            kept,
+            paste("Show the arguments of", fn, "kept as written"),
+            paste0("Add ", esc(adds[[key]], TRUE), " to ", fn)
+          ),
+          ifelse(kept, ifelse(token %in% selected, ' aria-pressed="true"', ' aria-pressed="false"'), ""),
           ifelse(kept, "kept as written", paste("+", esc(adds[[key]])))
         )
       }))

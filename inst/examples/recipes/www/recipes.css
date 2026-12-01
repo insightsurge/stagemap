@@ -121,15 +121,27 @@ body {
 }
 
 #rc-code {
+  /* A column of fixed height: the code (the <pre>) scrolls, in both directions, in the space the add-call row and the
+     hint leave, so they stay in view and never scroll sideways. */
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   grid-area: code;
   min-width: 0;
   height: var(--rc-box-height);
-  overflow: auto;
+  overflow: hidden;
   background: var(--rc-code-bg);
   color: var(--rc-code-ink);
   border: 1px solid var(--rc-line);
   border-radius: 6px;
+}
+
+/* Shiny's output element between the box and its parts is the column that holds them. */
+#rc-code > .shiny-html-output {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 
 #rc-inspector {
@@ -191,8 +203,11 @@ pre.rc-code {
   white-space: normal;
   word-break: normal;
   overflow-wrap: normal;
-  width: max-content;
-  min-width: 100%;
+  flex: 1 1 auto;
+  min-height: 4em;
+  overflow: auto;
+  /* A key or chip scrolled to keeps some code around it in view. */
+  scroll-padding: 1em;
 }
 
 .rc-line {
@@ -255,7 +270,7 @@ button.rc-key {
 button.rc-key:hover,
 button.rc-key.rc-key-on {
   background: var(--rc-accent-soft);
-  text-decoration: underline dotted;
+  text-decoration: underline solid;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
@@ -272,6 +287,200 @@ button.rc-key[aria-pressed="true"] {
   text-decoration-thickness: 2px;
   text-decoration-color: var(--rc-accent);
   text-underline-offset: 3px;
+}
+
+/* What a key is shows in its underline, so it does not rest on colour: a value is dashed, a table is dotted, a call
+   name takes the function colour of the code and has none until it is pointed at. The pressed rules above win. */
+button.rc-key.rc-val,
+button.rc-key.rc-tbl {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rc-line-strong);
+}
+
+button.rc-key.rc-val {
+  text-decoration-style: dashed;
+}
+
+button.rc-key.rc-tbl {
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+}
+
+button.rc-key.rc-fn {
+  font-weight: 600;
+}
+
+button.rc-key.rc-val:hover,
+button.rc-key.rc-tbl:hover,
+button.rc-key.rc-val.rc-key-on,
+button.rc-key.rc-tbl.rc-key-on {
+  text-decoration-style: solid;
+  text-decoration-color: currentcolor;
+}
+
+button.rc-key.rc-val[aria-pressed="true"],
+button.rc-key.rc-tbl[aria-pressed="true"] {
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--rc-accent);
+}
+
+/* Chips and the small buttons of the code panel. They stay below the code's line height, so a line with one is no
+   taller than a line without, and the code box does not grow. */
+button.rc-add,
+button.rc-addcall,
+button.rc-drop {
+  position: relative;
+  margin: 0;
+  background: transparent;
+  color: var(--rc-muted);
+  font-family: var(--rc-mono);
+  font-size: 0.85em;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* A pill with a dashed edge: an argument or a call that is not in the chain yet. The plus sign and the edge say so. */
+button.rc-add,
+button.rc-addcall {
+  display: inline-block;
+  padding: 0 0.6em;
+  border: 1px dashed var(--rc-line-strong);
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
+button.rc-add {
+  margin-inline: 0.4em 0;
+}
+
+button.rc-addcall {
+  margin: 0.4em 0.7em 0.4em 0;
+}
+
+button.rc-add:hover,
+button.rc-add:focus-visible,
+button.rc-addcall:hover,
+button.rc-addcall:focus-visible {
+  border-style: solid;
+  border-color: var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+}
+
+/* "x take out": small and quiet after the call name; it spells out what it does, and is underlined when pointed at
+   or focused. */
+button.rc-drop {
+  display: inline-block;
+  vertical-align: 1px;
+  margin-inline-start: 0.6em;
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: 3px;
+}
+
+button.rc-drop:hover,
+button.rc-drop:focus-visible {
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The hit area is 24 CSS pixels high and wider than the words (WCAG 2.2, target size), though the button is smaller: a
+   transparent box centred on it, so the line does not grow. Two of them on neighbouring lines share the few pixels
+   between (the lines are closer than 24px); the later one takes them. */
+button.rc-add::after,
+button.rc-addcall::after,
+button.rc-drop::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  left: -3px;
+  height: 24px;
+  transform: translateY(-50%);
+}
+
+/* A chip that opens a list rather than adding something, and the one whose list is open. */
+button.rc-add.rc-kept[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--rc-accent);
+}
+
+button.rc-add:focus-visible,
+button.rc-addcall:focus-visible,
+button.rc-drop:focus-visible,
+button.rc-tab:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 1px;
+}
+
+/* The calls that are not in the chain, in a row under the code; it stays in view. */
+.rc-addcalls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  padding: 0.25em 1em 0.25em;
+  border-top: 1px solid var(--rc-line);
+  font-family: var(--rc-mono);
+}
+
+/* One hint line at the foot of the code box. It stays in view and within the box's width. */
+.rc-hint {
+  flex: none;
+  margin: 0;
+  padding: 0.4em 1em;
+  border-top: 1px solid var(--rc-line);
+  background: var(--rc-code-bg);
+  color: var(--rc-muted);
+  font-size: 0.85em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* The table tabs above the open table: small pills; the open one is filled and has a solid edge and a mark. */
+#rc-data .rc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+button.rc-tab {
+  min-height: 24px;
+  min-width: 24px;
+  margin: 0.4em 0 0.4em 0.4em;
+  padding: 0.1em 0.7em;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.rc-tab:hover {
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+}
+
+button.rc-tab[aria-pressed="true"] {
+  border: 1px solid var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--rc-accent);
 }
 
 /* Data ------------------------------------------------------------------------------------------------------------ */
@@ -461,6 +670,10 @@ button.rc-key[aria-pressed="true"] {
 
   #rc-copy,
   button.rc-key,
+  button.rc-add,
+  button.rc-addcall,
+  button.rc-drop,
+  button.rc-tab,
   #rc-inspector :is(input, select, textarea, button) {
     transition: none;
   }
@@ -479,8 +692,23 @@ button.rc-key[aria-pressed="true"] {
   }
 
   button.rc-key:focus-visible,
+  button.rc-add:focus-visible,
+  button.rc-addcall:focus-visible,
+  button.rc-drop:focus-visible,
+  button.rc-tab:focus-visible,
   #rc-data .rc-table td[data-id]:focus-visible {
     outline: 3px solid Highlight;
+  }
+
+  button.rc-tab[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
+
+  button.rc-add,
+  button.rc-addcall,
+  button.rc-tab {
+    border-color: CanvasText;
   }
 
   #rc-data .rc-table td.rc-lit {

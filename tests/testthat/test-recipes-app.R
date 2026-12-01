@@ -98,7 +98,7 @@ describe("rc_code_html() with the call list", {
     chip_lines <- grep("rc-adds", lines)
     expect_length(chip_lines, 2L)
     expect_match(lines[[chip_lines[[1L]] - 1L]], "stage_map", fixed = TRUE)
-    expect_match(lines[[chip_lines[[1L]]]], 'data-add="1:layout">+ layout<', fixed = TRUE)
+    expect_match(lines[[chip_lines[[1L]]]], '>+ layout<', fixed = TRUE)
     expect_match(lines[[chip_lines[[1L]]]], "+ a&lt;b", fixed = TRUE)
     expect_match(lines[[chip_lines[[2L]]]], 'data-add="2:kinds"', fixed = TRUE)
     expect_equal(chip_lines[[2L]], length(lines))
@@ -106,12 +106,37 @@ describe("rc_code_html() with the call list", {
 
   it("draws the kept chip as one button with its own class and words", {
     html <- html(adds = list("1" = c("layout", "kept")))
+    expect_match(html, 'class="rc-add rc-kept" data-add="1:kept"', fixed = TRUE)
+    expect_match(html, ">kept as written</button>", fixed = TRUE)
+    expect_match(html, 'class="rc-add" data-add="1:layout"', fixed = TRUE)
+  })
+
+  it("names each chip for a reader: what it adds and to which call, and what the kept chip shows", {
+    html <- html(adds = list("1" = c("layout", "kept"), "2" = "kinds"))
+    expect_match(html, 'data-add="1:layout" aria-label="Add layout to stage_map()"', fixed = TRUE)
+    expect_match(html, 'data-add="2:kinds" aria-label="Add kinds to add_links()"', fixed = TRUE)
     expect_match(
       html,
-      '<button type="button" class="rc-add rc-kept" data-add="1:kept">kept as written</button>',
+      'aria-label="Show the arguments of stage_map() kept as written"',
       fixed = TRUE
     )
-    expect_match(html, 'class="rc-add" data-add="1:layout">+ layout<', fixed = TRUE)
+  })
+
+  it("marks the kept chip pressed only while its key is selected", {
+    adds <- list("1" = c("layout", "kept"))
+    off <- html(selected = "1:layout", adds = adds)
+    on <- html(selected = "1:kept", adds = adds)
+    expect_match(
+      off,
+      'data-add="1:kept" aria-label="Show the arguments of stage_map() kept as written" aria-pressed="false"',
+      fixed = TRUE
+    )
+    expect_match(
+      on,
+      'data-add="1:kept" aria-label="Show the arguments of stage_map() kept as written" aria-pressed="true"',
+      fixed = TRUE
+    )
+    expect_equal(lengths(regmatches(on, gregexpr('rc-add" data-add="1:layout"[^>]*aria-pressed', on))), 0L)
   })
 
   it("leaves the text of the code as it was", {
@@ -911,7 +936,11 @@ describe("the server", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "bread")
       before <- parts_rv()
-      expect_match(as.character(output$code$html), 'data-add="1:stages">+ stages<', fixed = TRUE)
+      expect_match(
+        as.character(output$code$html),
+        'data-add="1:stages" aria-label="Add stages to stage_map()">+ stages<',
+        fixed = TRUE
+      )
       session$setInputs(rc_add = "1:stages")
       expect_true("stages" %in% names(tables_rv()))
       expect_equal(open(), "stages")
