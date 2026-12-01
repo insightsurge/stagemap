@@ -375,6 +375,7 @@ describe("rc_inspector_ui()", {
     zones <- ui("2", drawing = 5L)
     expect_match(zones, "add_zones()", fixed = TRUE)
     expect_match(zones, 'id="rc_dropbtn_5"', fixed = TRUE)
+    expect_match(zones, 'data-drop="add_zones"', fixed = TRUE)
     expect_match(zones, "Take out add_zones()", fixed = TRUE)
   })
 
@@ -525,6 +526,7 @@ describe("the table chips", {
       as.character(app$rc_inspector_ui(app$rc_resolve_key(key, parts, calls, args_of), parts, args_of, 6L))
     }
     expect_match(ui("1:stages"), 'id="rc_droptable_6"', fixed = TRUE)
+    expect_match(ui("1:stages"), 'data-droptable="stages"', fixed = TRUE)
     expect_match(ui("2:kinds"), "Take out kinds", fixed = TRUE)
     expect_no_match(ui("1:cards"), "rc_droptable", fixed = TRUE)
     expect_no_match(ui("2:links"), "rc_droptable", fixed = TRUE)
@@ -592,6 +594,39 @@ describe("rc_change_call()", {
     expect_null(app$rc_change_call(parts, calls, "add_nothing", "drop"))
     expect_null(app$rc_change_call(parts, calls, NULL, "drop"))
     expect_null(app$rc_change_call(parts, calls, NA_character_, "add"))
+  })
+})
+
+describe("rc_count_note()", {
+  args <- app$recipes$recipe_args(parts_of("submission"))
+  row <- function(name) args[args$name == name, , drop = FALSE]
+  cells <- row("cell_columns")
+
+  it("says the rule and the value the map keeps for an answer it cannot take", {
+    for (answer in list(0, 7, 2.5, -1, NA_real_)) {
+      expect_match(app$rc_count_note(cells, answer), "Use a whole number from 1 to 6; the map keeps", fixed = TRUE)
+    }
+    expect_match(app$rc_count_note(cells, 7), sprintf("keeps %s.", cells$value), fixed = TRUE)
+  })
+
+  it("says nothing for a valid answer or an argument that is not a count", {
+    expect_null(app$rc_count_note(cells, 3))
+    expect_null(app$rc_count_note(row("title"), "x"))
+    expect_null(app$rc_count_note(row("legend"), NA))
+  })
+
+  it("says nothing for the blank a box reports when it is drawn without a number", {
+    blank <- cells
+    blank$value <- "\"auto\""
+    expect_null(app$rc_count_note(blank, NA_real_))
+    expect_match(app$rc_count_note(blank, 9), "keeps \"auto\"", fixed = TRUE)
+  })
+})
+
+describe("the page", {
+  it("puts Copy before the map, so it comes in the tab order where it shows", {
+    html <- as.character(app$ui)
+    expect_lt(regexpr('id="rc-copy"', html, fixed = TRUE), regexpr('id="rc-map"', html, fixed = TRUE))
   })
 })
 
@@ -980,6 +1015,27 @@ describe("the server", {
       session$setInputs(rc_add = "1:variant")
       expect_identical(parts_rv(), before)
       expect_null(sel())
+    })
+  })
+
+  it("tells a reader under the control when a count is not one the map can take, until a valid one comes", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(rc_key = "1:cell_columns")
+      expect_null(count_note())
+      for (bad in list(0, 7, 2.5, -1, NA_real_)) {
+        set_arg(session, "cell_columns", bad, drawing())
+        expect_match(count_note(), "Use a whole number from 1 to 6", fixed = TRUE)
+        expect_match(as.character(output$count_note$html), "Use a whole number", fixed = TRUE)
+        expect_null(parts_rv()$args$cell_columns)
+      }
+      set_arg(session, "cell_columns", 3, drawing())
+      expect_null(count_note())
+      expect_equal(parts_rv()$args$cell_columns, 3)
+      set_arg(session, "cell_columns", 9, drawing())
+      expect_match(count_note(), "keeps 3", fixed = TRUE)
+      session$setInputs(rc_key = "1:title")
+      expect_null(count_note())
     })
   })
 })

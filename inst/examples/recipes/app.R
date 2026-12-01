@@ -43,7 +43,7 @@
 #                    placed after its call; the Inspector opens it with its default. The same chip adds an optional
 #                    table the call can take (data-add="1:stages", "1:lanes", "2:kinds", "4:changes"): the table is
 #                    made from the recipe's own cards and opens in the Data view. The Inspector of such a table has
-#                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>)
+#                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
 #                    the recipe writes them: statuses, motion, dismiss, player, panels, width, height, element_id on
@@ -61,8 +61,13 @@
 #   Where they sit in #rc-code, in this order: the <pre class="rc-code">, then <div class="rc-addcalls"> holding the
 #     rc-addcall buttons (left out when every call is in the chain), then the <p class="rc-hint"> last.
 #   The rc-add chips of a call sit on a line of their own inside the <pre>, <span class="rc-line rc-adds">, after the
-#     last line of that call. The Inspector's own "Take out <fn>()" is a Shiny button (id rc_dropbtn_<drawing>), so the
-#     page does nothing for it.
+#     last line of that call. The Inspector's own "Take out <fn>()" is a Shiny button (id rc_dropbtn_<drawing>, with
+#     data-drop="<fn>"); Shiny sends its click, and the page only sends focus to the call's `+ <fn>()` button once
+#     the code is drawn again. The Inspector's "Take out <name>" for a table (data-droptable="<name>") does the same
+#     for the table's `+ <name>` chip.
+#   The page keeps hand selection and tab order tidy: chips, take-out buttons, the add-call row and the hint are not
+#     selectable (so a hand selection of the code parses), Copy comes before the map in the page, and the Data view
+#     is one tab stop per table with the arrow keys moving between its id cells.
 #   Inputs the page sends, each {priority: "event"}: rc_add "<call>:<arg>", rc_drop "<fn>", rc_addcall "<fn>",
 #     rc_tab "<name>".
 # nolint end
@@ -570,6 +575,21 @@ rc_edit <- function(parts, name, answer, fn = "stage_map") {
   recipes$recipe_set_arg(parts, name, new$value, fn)
 }
 
+# What to say under a count control (cell_columns) whose answer the map cannot take: NULL when the answer is fine or the
+# argument is not a count; otherwise the rule and the value the map keeps. `row` is the argument's row of recipe_args().
+rc_count_note <- function(row, answer) {
+  checkmate::assert_data_frame(row, nrows = 1L)
+  if (!identical(row$kind, "count") || rc_value_from_input(row, answer)$ok) {
+    return(NULL)
+  }
+  # A box drawn blank (the argument holds no number, such as "auto") reports a blank when it is drawn: that is not an
+  # answer to correct.
+  if (all(is.na(answer)) && !is.numeric(rc_parse_value(row$value))) {
+    return(NULL)
+  }
+  sprintf("Use a whole number from 1 to %d; the map keeps %s.", rc_count_max, row$value)
+}
+
 # A click on a `+ <arg>` chip (`token`, "<call>:<arg>") as list(parts, key): the argument written with its default (or
 # the table added, for `stages`, `lanes`, `kinds` and `changes`), and the key to open. The `kept as written` chip
 # ("<call>:kept") changes nothing and opens the list of kept arguments. NULL when the token names nothing that a chip
@@ -662,7 +682,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
       if (isTRUE(view$removable)) {
         tagList(
           line("Taking it out keeps its tables aside; adding it back brings them again."),
-          actionButton(paste0("rc_dropbtn_", drawing), paste0("Take out ", view$fn, "()"))
+          actionButton(paste0("rc_dropbtn_", drawing), paste0("Take out ", view$fn, "()"), `data-drop` = view$fn)
         )
       }
     ))
@@ -688,7 +708,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
       if (view$name %in% names(recipes$recipe_optional_tables)) {
         tagList(
           line("The map can do without it. Taking it out keeps it aside, and its + chip brings it back."),
-          actionButton(paste0("rc_droptable_", drawing), paste0("Take out ", view$name))
+          actionButton(paste0("rc_droptable_", drawing), paste0("Take out ", view$name), `data-droptable` = view$name)
         )
       }
     ))
@@ -709,6 +729,9 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
     } else {
       tagList(
         rc_control(row, value, drawing),
+        if (identical(row$kind, "count")) {
+          uiOutput("count_note", role = "status", `aria-live` = "polite")
+        },
         if (identical(view$fn, "stage_map") && isTRUE(row$levels_only) && !identical(layout, "levels")) {
           line(sprintf("Only the levels layout uses this, and the layout is %s, so the map does not change.", layout))
         }
@@ -734,11 +757,11 @@ ui <- fluidPage(
     ),
     uiOutput("about")
   ),
+  tags$button(id = "rc-copy", type = "button", class = "btn btn-default", "Copy"),
   div(id = "rc-map", stagemap::stage_map_output("map")),
   div(id = "rc-code", uiOutput("code")),
   div(id = "rc-inspector", role = "region", `aria-label` = "Inspector", uiOutput("inspector")),
   div(id = "rc-data", uiOutput("data")),
-  tags$button(id = "rc-copy", type = "button", class = "btn btn-default", "Copy"),
   textOutput("rc-copy-text", container = function(...) tags$pre(hidden = NA, ...))
 )
 
@@ -765,7 +788,12 @@ server <- function(input, output, session) {
   # carry it in their ids, so a control that is drawn again cannot be mistaken for the old one: an answer that arrives
   # late from a control of an older drawing (a text still waiting to be sent, say) has an id nobody reads.
   drawing <- reactiveVal(1L)
-  next_drawing <- function() drawing(drawing() + 1L)
+  # What the Inspector says under a count control when its answer is not one the map can take.
+  count_note <- reactiveVal(NULL)
+  next_drawing <- function() {
+    drawing(drawing() + 1L)
+    count_note(NULL)
+  }
   id_columns <- recipes$recipe_id_columns()
   code <- reactive(recipes$recipe_code(parts_rv()))
   calls <- reactive(recipes$recipe_calls(parts_rv()))
@@ -888,13 +916,25 @@ server <- function(input, output, session) {
       if (!identical(view$type, "arg")) {
         return()
       }
-      new <- rc_edit(parts_rv(), view$name, control_value(), view$fn)
+      answer <- control_value()
+      new <- rc_edit(parts_rv(), view$name, answer, view$fn)
       if (!is.null(new)) {
         parts_rv(new)
       }
+      # A count the map cannot take leaves the code and the map as they were: say so under the control, until a valid
+      # value comes.
+      args <- rc_args_of(parts_rv())(view$fn)
+      count_note(rc_count_note(args[args$name == view$name, , drop = FALSE], answer))
     },
     priority = 10
   )
+
+  output$count_note <- renderUI({
+    note <- count_note()
+    if (!is.null(note)) {
+      tags$p(class = "rc-inspector-line rc-note", note)
+    }
+  })
 
   # The Inspector's `Take out` button: its id carries the drawing number, and it counts clicks from 0.
   observeEvent(input[[paste0("rc_dropbtn_", drawing())]], {
