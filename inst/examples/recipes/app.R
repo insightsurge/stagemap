@@ -22,7 +22,9 @@
 #
 # Inputs the page sends (Shiny.setInputValue)
 #   rc_key    the data-key of the clicked .rc-key button, {priority: "event"}
-#   rc_hover  "<refers>:<id>" while the pointer or focus is on a td[data-id], NULL when it leaves
+#   rc_hover  "<refers>:<id>" while the pointer or focus is on a td[data-id], NULL when it leaves; both with
+#             {priority: "event"}, so the same id sent again still reaches the server (the server clears the lit
+#             cards itself when a table or recipe is drawn again)
 #
 # What the page does on its own
 #   hover or focus on td[data-id] adds class rc-lit to every td with the same data-id; the server lights the card on
@@ -36,8 +38,11 @@ sys.source("recipes.R", envir = recipes)
 # --- Server logic as plain functions ---------------------------------------------------------------------------------
 # Nothing in this section needs a session, so a test can evaluate app.R in an environment and call these directly.
 
-# `x`, or `y` when `x` is NULL (base R 4.1 has no `%||%`).
-rc_or <- function(x, y) if (is.null(x)) y else x
+# The package namespace has `%||%` (base R 4.1 does not), and the recipes environment sits under it.
+`%||%` <- get("%||%", envir = recipes)
+
+# The most columns of cards a cell holds: stage_map() takes cell_columns from 1 to 6.
+rc_count_max <- 6L
 
 # Rows of a table the Data view draws; a longer table is cut, and the caption says so. Copy keeps every row.
 rc_max_rows <- 200L
@@ -78,7 +83,7 @@ rc_split_key <- function(key) {
 
 # What a selected key means, from the recipe's current parts and its argument table `args` (recipe_args()):
 # type "none", "call" (`call`), "arg" (`name`, a stage_map() argument; `table` is the table of the same name, if any),
-# "table" (`name`), "later" (an argument of another call: step two) or "other" (a key that names nothing here).
+# "table" (`name`), "call_arg" (an argument of another call) or "other" (a key that names nothing here).
 rc_resolve_key <- function(key, parts, args) {
   if (!is.character(key) || length(key) != 1L || is.na(key) || !nzchar(key)) {
     return(list(type = "none"))
@@ -96,7 +101,7 @@ rc_resolve_key <- function(key, parts, args) {
     return(list(type = "table", name = split$arg, call = split$call))
   }
   if (!identical(split$call, "1")) {
-    return(list(type = "later", call = split$call, name = split$arg))
+    return(list(type = "call_arg", call = split$call, name = split$arg))
   }
   list(type = "other", name = split$arg)
 }
@@ -106,7 +111,7 @@ rc_call_names <- function(code) {
   names <- character()
   for (line in code$spans) {
     for (span in line) {
-      key <- rc_or(span$key, NA_character_)
+      key <- span$key %||% NA_character_
       if (!is.na(key) && grepl("^[0-9]+$", key)) {
         names[[key]] <- trimws(span$text)
       }
@@ -124,7 +129,7 @@ rc_code_html <- function(code, selected = NULL) {
   lines <- vapply(
     code$spans,
     function(spans) {
-      keys <- vapply(spans, function(span) rc_or(span$key, NA_character_), character(1))
+      keys <- vapply(spans, function(span) span$key %||% NA_character_, character(1))
       out <- character()
       i <- 1L
       while (i <= length(spans)) {
@@ -258,6 +263,7 @@ rc_control <- function(row, value) {
       row$name,
       value = if (is.numeric(value) && length(value) == 1L) value else NA_real_,
       min = 1,
+      max = rc_count_max,
       step = 1
     ),
     NULL
@@ -284,7 +290,12 @@ rc_value_from_input <- function(row, answer) {
     },
     flag = if (is.logical(answer) && length(answer) == 1L && !is.na(answer)) list(ok = TRUE, value = answer) else bad,
     count = if (
-      is.numeric(answer) && length(answer) == 1L && is.finite(answer) && answer >= 1 && answer == round(answer)
+      is.numeric(answer) &&
+        length(answer) == 1L &&
+        is.finite(answer) &&
+        answer >= 1 &&
+        answer <= rc_count_max &&
+        answer == round(answer)
     ) {
       list(ok = TRUE, value = as.numeric(answer))
     } else {
@@ -332,7 +343,7 @@ rc_inspector_ui <- function(view, parts, args, call_names) {
       if (identical(view$call, "1")) {
         line("Click one of its arguments to change it.")
       } else {
-        line("Its arguments are editable in a later step.")
+        line("Its arguments are not editable here.")
       }
     ))
   }
@@ -340,18 +351,18 @@ rc_inspector_ui <- function(view, parts, args, call_names) {
     table <- parts$tables[[view$name]]
     return(tagList(
       heading(view$name),
-      line("A table of the map. It is shown under the code, and read-only in this version."),
+      line("A table of the map. Read-only."),
       line(sprintf("%d row%s.", nrow(table), if (nrow(table) == 1L) "" else "s"))
     ))
   }
-  if (identical(view$type, "later")) {
-    return(tagList(heading(view$name), line("An argument of another call: editable in a later step.")))
+  if (identical(view$type, "call_arg")) {
+    return(tagList(heading(view$name), line("An argument of another call. Not editable here.")))
   }
   if (identical(view$type, "other")) {
     return(tagList(heading(view$name), line("Nothing to edit here.")))
   }
   row <- args[args$name == view$name, , drop = FALSE]
-  layout <- rc_or(parts$args$layout, "grid")
+  layout <- parts$args$layout %||% "grid"
   value <- rc_parse_value(row$value)
   tagList(
     heading(view$name),
@@ -406,6 +417,9 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   all <- recipes$recipes_all()
   parts_rv <- reactiveVal(all[[1L]]$parts)
+  # The tables never change by an edit (only arguments are edited), so the Data view and the hover read them from
+  # here and are not drawn again by an edit; reactive values pass an invalidation on even when the value is the same.
+  # Whatever replaces `parts_rv` must replace this too (the recipe observer does).
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
   sel <- reactiveVal(NULL)
   open <- reactiveVal("cards")
