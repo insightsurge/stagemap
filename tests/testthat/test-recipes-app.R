@@ -2,6 +2,7 @@
 # of events. app.R is run as the app runs it, from its own folder; shinyApp() at its end only makes the app object.
 
 skip_if_not_installed("shiny")
+skip_if_not_installed("withr")
 app_dir <- system.file("examples", "recipes", package = "stagemap")
 app <- new.env()
 withr::with_dir(app_dir, sys.source("app.R", envir = app))
@@ -220,6 +221,21 @@ describe("the server", {
       expect_identical(parts_rv(), all_recipes[[ids[[2L]]]]$parts)
       session$setInputs(arg_title = "Late")
       expect_identical(parts_rv(), all_recipes[[ids[[2L]]]]$parts)
+    })
+  })
+
+  it("answers each Copy ping with its own number once the flush is out", {
+    shiny::testServer(server_app, {
+      sent <- list()
+      session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- list(type, message)
+      session$setInputs(recipe = ids[[1L]])
+      session$setInputs(rc_copy_ping = 1)
+      session$flushReact()
+      session$setInputs(rc_copy_ping = 2)
+      session$flushReact()
+      expect_length(sent, 2L)
+      expect_identical(sent[[1L]][[1L]], "rc_copy_ready")
+      expect_equal(vapply(sent, function(message) message[[2L]]$n, numeric(1)), c(1, 2))
     })
   })
 })

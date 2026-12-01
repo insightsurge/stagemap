@@ -1,11 +1,11 @@
 /* The recipes app look: see the contract at the top of ../app.R.
  *
- * Light values sit on :root and dark values under prefers-color-scheme. The page uses the host's font; the code uses
+ * Light values sit on :root; dark values follow the host's signals (see the dark block below). The page uses the host's font; the code uses
  * the system's monospace. Layout: the map on top, the code beside the Inspector, the Data view below. The code box
  * and the Inspector have the same fixed height, so the code never changes height; below 700px they stack.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --rc-page: #ffffff;
   --rc-ink: #1f2328;
   --rc-muted: #57606a;
@@ -32,8 +32,36 @@
   --rc-gap: 14px;
 }
 
+/* Dark values, as the page's host asks for them: [data-bs-theme="dark"] first, then Quarto's quarto-dark body class;
+   the system's setting counts only when the page sets neither [data-bs-theme] nor quarto-light/quarto-dark. With no
+   signal at all the page is light. The map follows the page's background, so page and map agree. */
+:root[data-bs-theme="dark"],
+:root:has(body.quarto-dark) {
+  --rc-page: #0d1117;
+  --rc-ink: #e6edf3;
+  --rc-muted: #9da7b1;
+  --rc-panel: #161b22;
+  --rc-line: #30363d;
+  --rc-line-strong: #8b949e;
+  --rc-accent: #8aabff;
+  --rc-accent-soft: #1b2a52;
+  --rc-focus: #8aabff;
+  --rc-lit-bg: #4a3a00;
+  --rc-lit-line: #ffd866;
+  --rc-code-bg: #0d1117;
+  --rc-code-ink: #e6edf3;
+  --rc-tok-name: #e6edf3;
+  --rc-tok-fn: #d2a8ff;
+  --rc-tok-arg: #7ee787;
+  --rc-tok-str: #a5d6ff;
+  --rc-tok-num: #ffa657;
+  --rc-tok-op: #9da7b1;
+  --rc-tok-com: #9da7b1;
+  color-scheme: dark;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-bs-theme]):not(:has(body.quarto-light, body.quarto-dark)) {
     --rc-page: #0d1117;
     --rc-ink: #e6edf3;
     --rc-muted: #9da7b1;
@@ -54,6 +82,7 @@
     --rc-tok-num: #ffa657;
     --rc-tok-op: #9da7b1;
     --rc-tok-com: #9da7b1;
+    color-scheme: dark;
   }
 }
 
@@ -318,11 +347,10 @@ button.rc-key[aria-pressed="true"] {
   outline-offset: -2px;
 }
 
-/* A cell that shares its id with the one pointed at: a tint, an inset edge and bold text. */
+/* A cell that shares its id with the one pointed at: a tint and an inset edge (no change of weight, so no column moves). */
 #rc-data .rc-table td.rc-lit {
   background: var(--rc-lit-bg);
   box-shadow: inset 0 0 0 2px var(--rc-lit-line);
-  font-weight: 700;
 }
 
 /* The server's own pieces: the recipe's name and lesson, the table frames and the Inspector's lines. */

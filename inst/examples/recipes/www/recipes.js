@@ -2,17 +2,17 @@
  *
  * What it does:
  *   - a click on button.rc-key (Enter and Space are native for a button) sends the key to Shiny as rc_key;
- *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover;
- *   - Copy puts the text of #rc-copy-text on the clipboard, after Shiny has answered what is still waiting.
+ *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover, once per
+ *     frame with the settled value;
+ *   - Copy starts the clipboard write inside the click, with the text as a promise; the promise resolves with the
+ *     text of #rc-copy-text once the server has answered the click's own rc_copy_ping (see the contract).
  * The server draws #rc-code, #rc-inspector and #rc-data again after each change, so everything here is delegated
  * from the document or re-applied after a draw.
  */
 (() => {
   const LIT = 'rc-lit';
-  // How long Copy waits to see Shiny take up an input that was just sent (an unchanged value is dropped, and nothing
-  // follows), and how long it waits for the answer at most.
-  const SEND_GRACE_MS = 400;
-  const IDLE_LIMIT_MS = 5000;
+  // How long Copy waits for the server's answer at most.
+  const ANSWER_LIMIT_MS = 5000;
   const STATUS_MS = 2500;
 
   const byId = (id) => document.getElementById(id);
@@ -50,8 +50,10 @@
 
   /* Clickable code ---------------------------------------------------------------------------------------------- */
 
-  // The key last clicked: a draw replaces the buttons, so focus is put back on the same key afterwards.
+  // The key last clicked and which of its buttons (a key over several lines has one per line): a draw replaces the
+  // buttons, so focus is put back on the same button afterwards.
   let clickedKey = null;
+  let clickedIndex = 0;
 
   const keyButtons = (code) => Array.from(code.querySelectorAll('button.rc-key'));
 
@@ -61,6 +63,12 @@
       return;
     }
     clickedKey = button.dataset.key;
+    const code = byId('rc-code');
+    clickedIndex = code
+      ? keyButtons(code)
+          .filter((other) => other.dataset.key === clickedKey)
+          .indexOf(button)
+      : 0;
     flushPending();
     send('rc_key', button.dataset.key, { priority: 'event' });
   };
@@ -76,7 +84,8 @@
     if (!lost) {
       return;
     }
-    const again = keyButtons(code).find((button) => button.dataset.key === key);
+    const same = keyButtons(code).filter((button) => button.dataset.key === key);
+    const again = same[Math.min(Math.max(clickedIndex, 0), same.length - 1)];
     if (again) {
       again.focus({ preventScroll: true });
     }
@@ -163,7 +172,9 @@
     return null;
   };
 
-  const refreshLit = (data) => {
+  // The lit cells and rc_hover follow the settled state once per frame: moving from one cell to the next fires a
+  // pointerout and a pointerover, and only the cell the pointer ends on is sent.
+  const applyLit = (data) => {
     const cell = activeCell();
     const id = cell ? cell.dataset.id : null;
     for (const td of idCells(data)) {
@@ -171,8 +182,19 @@
     }
     if (id !== sentId) {
       sentId = id;
-      send('rc_hover', id);
+      send('rc_hover', id, { priority: 'event' });
     }
+  };
+
+  let litFrame = 0;
+  const refreshLit = (data) => {
+    if (litFrame) {
+      return;
+    }
+    litFrame = window.requestAnimationFrame(() => {
+      litFrame = 0;
+      applyLit(data);
+    });
   };
 
   const cellOf = (target) => (target instanceof Element ? target.closest('td[data-id]') : null);
@@ -226,7 +248,9 @@
       if (focusCell && !focusCell.isConnected) {
         focusCell = null;
       }
-      refreshLit(data);
+      // The server clears the lit card when it draws a table again, so what is lit now is sent anew.
+      sentId = null;
+      applyLit(data);
     };
     new MutationObserver(afterDraw).observe(data, { childList: true, subtree: true });
     afterDraw();
@@ -253,71 +277,60 @@
     return status;
   };
 
-  // When Shiny last said something, so that Copy can tell whether the answer to its own send has come already.
-  const seen = { sent: 0, value: 0, busy: 0, idle: 0 };
+  // Copy asks the server a question of its own: rc_copy_ping with a number, sent after any input still waiting. The
+  // server answers with the custom message rc_copy_ready carrying that number, sent once the flush that holds the
+  // copy text for everything before the ping has been written. The page stamps #rc-copy-text with it
+  // (data-answered), so the text is read only after its own answer, never after a busy or idle signal that may belong
+  // to something else.
+  const waiters = new Map();
+  let pings = 0;
 
-  const trackShiny = () => {
-    const jq = window.jQuery;
-    if (typeof jq !== 'function') {
-      return;
-    }
-    jq(document)
-      .on('shiny:value', (event) => {
-        if (event.name === 'rc-copy-text' || event.target?.id === 'rc-copy-text') {
-          seen.value = performance.now();
+  class LateError extends Error {}
+  class EmptyError extends Error {}
+
+  const hearReady = (pre) => {
+    const listen = () => {
+      window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
+        const answered = Number(message?.n);
+        pre.dataset.answered = String(answered);
+        for (const [n, done] of waiters) {
+          if (n <= answered) {
+            done();
+          }
         }
-      })
-      .on('shiny:busy', () => {
-        seen.busy = performance.now();
-      })
-      .on('shiny:idle', () => {
-        seen.idle = performance.now();
       });
+    };
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
   };
 
-  const isBusy = () => document.documentElement.classList.contains('shiny-busy');
-
-  // Resolves once the server has answered. With an input just sent: when the copy text arrives (the next
-  // shiny:value of #rc-copy-text), or Shiny goes idle after taking the input up; if Shiny never took it up (the value
-  // had not changed) after SEND_GRACE_MS. With nothing sent: when Shiny is idle. Never later than IDLE_LIMIT_MS.
-  const settle = (sent) =>
-    new Promise((resolve) => {
-      const jq = window.jQuery;
-      if (!shinyReady() || typeof jq !== 'function') {
-        resolve();
-        return;
-      }
-      const answered = () =>
-        sent ? seen.value >= seen.sent || (seen.busy >= seen.sent && seen.idle >= seen.busy && !isBusy()) : !isBusy();
-      if (answered()) {
-        window.setTimeout(resolve, 0);
-        return;
-      }
-      const timers = [];
-      const finish = () => {
-        jq(document).off('shiny:value shiny:busy shiny:idle', check);
-        for (const timer of timers) {
-          window.clearTimeout(timer);
+  // The text of #rc-copy-text once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
+  const textAfterAnswer = (pre, n) =>
+    new Promise((resolve, reject) => {
+      const read = () => {
+        const value = pre.textContent;
+        if (value.trim() === '') {
+          reject(new EmptyError());
+        } else {
+          resolve(value);
         }
-        // The value event comes before Shiny writes the text into the page: let that happen first.
-        window.setTimeout(resolve, 0);
       };
-      function check() {
-        if (answered()) {
-          finish();
-        }
+      if (!shinyReady()) {
+        read();
+        return;
       }
-      jq(document).on('shiny:value shiny:busy shiny:idle', check);
-      timers.push(window.setTimeout(finish, IDLE_LIMIT_MS));
-      if (sent) {
-        timers.push(
-          window.setTimeout(() => {
-            if (seen.busy < seen.sent) {
-              finish();
-            }
-          }, SEND_GRACE_MS),
-        );
-      }
+      const timer = window.setTimeout(() => {
+        waiters.delete(n);
+        reject(new LateError());
+      }, ANSWER_LIMIT_MS);
+      waiters.set(n, () => {
+        window.clearTimeout(timer);
+        waiters.delete(n);
+        read();
+      });
     });
 
   // Select the text of a hidden element, copy the selection and put the page back as it was.
@@ -346,69 +359,107 @@
     return ok;
   };
 
-  const copyText = async (pre) => {
-    const text = pre.textContent;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+  // Starts the ClipboardItem write, with the text as a promise, so the click's permission is kept while the server
+  // answers (Safari and Firefox need that). Null when the browser has no ClipboardItem.
+  const startWrite = (text) => {
+    const Item = window.ClipboardItem;
+    if (typeof Item !== 'function' || typeof navigator.clipboard?.write !== 'function') {
+      return null;
+    }
+    const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+    blob.catch(() => {}); // its failure is read from `text` below
+    try {
+      return navigator.clipboard.write([new Item({ 'text/plain': blob })]);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  };
+
+  // How the copy went: 'item', 'text', 'selection', 'manual', 'late' or 'empty'.
+  const finishCopy = async (pre, write, text) => {
+    if (write) {
       try {
-        await navigator.clipboard.writeText(text);
-        return true;
+        await write;
+        return 'item';
       } catch (_error) {
-        // Fall through to the selection method (a page without permission, or not served securely).
+        // Refused, or the text never came: the steps below tell which.
       }
     }
-    return copyBySelection(pre);
+    let value;
+    try {
+      value = await text;
+    } catch (error) {
+      if (error instanceof LateError) {
+        return 'late';
+      }
+      if (error instanceof EmptyError) {
+        return 'empty';
+      }
+      throw error;
+    }
+    try {
+      if (typeof navigator.clipboard?.writeText === 'function') {
+        await navigator.clipboard.writeText(value);
+        return 'text';
+      }
+    } catch (_error) {
+      // Refused: try the copy command.
+    }
+    return copyBySelection(pre) ? 'selection' : 'manual';
+  };
+
+  const MESSAGES = {
+    item: 'Copied',
+    text: 'Copied',
+    selection: 'Copied',
+    manual: 'Copy failed. Select the code and copy it by hand.',
+    late: 'The page is still waiting for the server. Try again.',
+    empty: 'Nothing to copy yet.',
   };
 
   const watchCopy = (button, pre) => {
     const status = makeStatus(button);
     let clearTimer = 0;
-    let working = false;
-    let sentBeforeClick = false;
-    const say = (message) => {
+    // A message about a failure stays until the next Copy click; "Copied" goes after STATUS_MS.
+    const say = (message, keep) => {
       window.clearTimeout(clearTimer);
       status.textContent = message;
-      clearTimer = window.setTimeout(() => {
-        status.textContent = '';
-      }, STATUS_MS);
-    };
-    // A pointer press on Copy sends what the focused Inspector control holds before focus moves (see start()).
-    button.addEventListener('pointerdown', () => {
-      if (flushPending()) {
-        seen.sent = performance.now();
-        sentBeforeClick = true;
+      if (!keep) {
+        clearTimer = window.setTimeout(() => {
+          status.textContent = '';
+        }, STATUS_MS);
       }
-    });
-    button.addEventListener('click', async () => {
-      if (working) {
+    };
+    hearReady(pre);
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-busy') === 'true') {
         return;
       }
-      working = true;
       button.setAttribute('aria-busy', 'true');
       button.setAttribute('aria-disabled', 'true');
-      try {
-        // Leave the focused Inspector control (which makes Shiny send its change), then wait for the server's
-        // answer, so that the text copied is the text of what is on the screen.
-        let sent = sentBeforeClick;
-        sentBeforeClick = false;
-        const active = document.activeElement;
-        if (!sent && flushPending()) {
-          seen.sent = performance.now();
-          sent = true;
-        }
-        if (active && active !== button && byId('rc-inspector')?.contains(active)) {
-          active.blur();
-        }
-        await settle(sent);
-        if (pre.textContent.trim() === '') {
-          say('Nothing to copy yet.');
-        } else {
-          say((await copyText(pre)) ? 'Copied' : 'Copy failed. Select the code and copy it by hand.');
-        }
-      } finally {
-        button.removeAttribute('aria-busy');
-        button.removeAttribute('aria-disabled');
-        working = false;
+      window.clearTimeout(clearTimer);
+      status.textContent = '';
+      // Leave the focused Inspector control (Shiny sends its change on blur) and send what it still holds, then ask.
+      const active = document.activeElement;
+      flushPending();
+      if (active && active !== button && byId('rc-inspector')?.contains(active)) {
+        active.blur();
       }
+      pings += 1;
+      const text = textAfterAnswer(pre, pings);
+      text.catch(() => {}); // read by finishCopy()
+      send('rc_copy_ping', pings, { priority: 'event' });
+      const write = startWrite(text); // inside the click, before anything is awaited
+      finishCopy(pre, write, text)
+        .then((how) => say(MESSAGES[how], how === 'manual' || how === 'late'))
+        .catch((error) => {
+          say(MESSAGES.manual, true);
+          console.error(error);
+        })
+        .finally(() => {
+          button.removeAttribute('aria-busy');
+          button.removeAttribute('aria-disabled');
+        });
     });
   };
 
@@ -422,7 +473,6 @@
   };
 
   const start = () => {
-    trackShiny();
     document.addEventListener('click', onKeyClick);
     // Before focus moves to a key, send what the focused Inspector control still holds.
     document.addEventListener(
