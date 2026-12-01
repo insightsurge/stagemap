@@ -40,7 +40,8 @@
 # recipe_code(parts)                 now the chain only: every table is a variable declared apart (the Data view and
 #                                    Copy hold the data frames), so the code panel shows `stage_map(cards, stages,
 #                                    lanes) |> add_links(links, kinds = kinds) |> ...`. Keys as before.
-# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy copies).
+# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy
+#                                    copies).
 # recipe_calls(parts)                data.frame, one row per call the app knows, in chain order: fn ("stage_map",
 #                                    "add_links", "add_zones", "add_steps", "add_variants"), present (logical), key
 #                                    (its "<call>" key when present, NA otherwise), tables (list column: the tables it
