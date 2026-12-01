@@ -151,6 +151,22 @@
       focus: (button) => inPage('button.rc-key.rc-fn', (other) => other.textContent.trim() === button.dataset.addcall),
     },
     {
+      // The Inspector's own "Take out <fn>()" is a Shiny button that sends its own click; the page only places focus on
+      // the call's `+ <fn>()` button once the code is drawn again.
+      selector: '#rc-inspector button[data-drop]',
+      input: null,
+      attribute: 'drop',
+      focus: (button) => inPage('button.rc-addcall', (other) => other.dataset.addcall === button.dataset.drop),
+    },
+    {
+      // The same for a table taken out: focus goes to its `+ <name>` chip.
+      selector: '#rc-inspector button[data-droptable]',
+      input: null,
+      attribute: 'droptable',
+      focus: (button) =>
+        inPage('button.rc-add', (other) => other.dataset.add?.endsWith(`:${button.dataset.droptable}`) ?? false),
+    },
+    {
       selector: 'button.rc-tab',
       input: 'rc_tab',
       attribute: 'table',
@@ -168,8 +184,10 @@
       const value = button?.dataset[action.attribute];
       if (value) {
         wantFocus(action.focus(button), button);
-        flushPending(document.activeElement);
-        send(action.input, value, { priority: 'event' });
+        if (action.input) {
+          flushPending(document.activeElement);
+          send(action.input, value, { priority: 'event' });
+        }
         return;
       }
     }
@@ -292,6 +310,40 @@
     });
   };
 
+  // The id cell the arrow keys, Home and End lead to from `cell`: the next or previous one in reading order, or, up and
+  // down, the nearest one to the same column in the next row that has any.
+  const nextCell = (cell, key) => {
+    const table = cell.closest('table');
+    const cells = Array.from(table.querySelectorAll('td[data-id]'));
+    const at = cells.indexOf(cell);
+    if (key === 'ArrowRight') {
+      return cells[at + 1] ?? null;
+    }
+    if (key === 'ArrowLeft') {
+      return cells[at - 1] ?? null;
+    }
+    if (key === 'Home') {
+      return cells[0] ?? null;
+    }
+    if (key === 'End') {
+      return cells[cells.length - 1] ?? null;
+    }
+    if (key !== 'ArrowDown' && key !== 'ArrowUp') {
+      return null;
+    }
+    const step = key === 'ArrowDown' ? 1 : -1;
+    const rows = Array.from(table.rows);
+    for (let r = rows.indexOf(cell.parentElement) + step; r >= 0 && r < rows.length; r += step) {
+      const inRow = Array.from(rows[r].querySelectorAll('td[data-id]'));
+      if (inRow.length > 0) {
+        return inRow.reduce((best, td) =>
+          Math.abs(td.cellIndex - cell.cellIndex) < Math.abs(best.cellIndex - cell.cellIndex) ? td : best,
+        );
+      }
+    }
+    return null;
+  };
+
   const cellOf = (target) => (target instanceof Element ? target.closest('td[data-id]') : null);
 
   const watchData = (data) => {
@@ -330,12 +382,40 @@
       }
     });
 
+    // One tab stop for each table: its id cells are focusable by the arrow keys, and only one of them (the one last
+    // focused, or the first) is in the tab order. A table with no id cell keeps its own scroll box as the tab stop.
+    const rove = (table, current) => {
+      const cells = Array.from(table.querySelectorAll('td[data-id]'));
+      for (const td of cells) {
+        td.setAttribute('tabindex', td === (current ?? cells[0]) ? '0' : '-1');
+      }
+      if (cells.length > 0) {
+        table.closest('.rc-table-wrap')?.setAttribute('tabindex', '-1');
+      }
+    };
+    data.addEventListener('focusin', (event) => {
+      const cell = cellOf(event.target);
+      if (cell) {
+        rove(cell.closest('table'), cell);
+      }
+    });
+    data.addEventListener('keydown', (event) => {
+      const cell = cellOf(event.target);
+      if (!cell || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      const target = nextCell(cell, event.key);
+      if (target) {
+        event.preventDefault();
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
+
     // After each draw: the cells are new, so make them focusable and light the same id again.
     const afterDraw = () => {
-      for (const td of idCells(data)) {
-        if (!td.hasAttribute('tabindex')) {
-          td.setAttribute('tabindex', '0');
-        }
+      for (const table of data.querySelectorAll('table.rc-table')) {
+        rove(table, table.contains(focusCell) ? focusCell : null);
       }
       if (hoverCell && !hoverCell.isConnected) {
         hoverCell = data.querySelector('td[data-id]:hover');
@@ -473,6 +553,29 @@
     }
   };
 
+  // When every way of copying fails, the copy text is shown (it is hidden otherwise) and selected, for the reader to
+  // copy by hand: the code panel is not the text to copy (it holds chips and buttons).
+  const showForHand = (pre) => {
+    pre.hidden = false;
+    pre.classList.add('rc-manual');
+    pre.setAttribute('tabindex', '-1');
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    pre.focus({ preventScroll: true });
+    pre.scrollIntoView({ block: 'nearest' });
+  };
+
+  const hideForHand = (pre) => {
+    if (pre.classList.contains('rc-manual')) {
+      pre.classList.remove('rc-manual');
+      pre.removeAttribute('tabindex');
+      pre.hidden = true;
+    }
+  };
+
   // How the copy went: 'item', 'text', 'selection', 'manual', 'late' or 'empty'.
   const finishCopy = async (pre, write, text) => {
     if (write) {
@@ -510,7 +613,7 @@
     item: 'Copied',
     text: 'Copied',
     selection: 'Copied',
-    manual: 'Copy failed. Select the code and copy it by hand.',
+    manual: 'Copy failed. The text to copy is shown below and selected: press Ctrl+C or Cmd+C.',
     late: 'The page is still waiting for the server. Try again.',
     empty: 'Nothing to copy yet.',
   };
@@ -537,6 +640,7 @@
       button.setAttribute('aria-disabled', 'true');
       window.clearTimeout(clearTimer);
       status.textContent = '';
+      hideForHand(pre);
       // A click with no pointerdown or focusout first (a script, assistive technology) still sends a waiting input.
       flushPending(document.activeElement);
       pings += 1;
@@ -545,8 +649,14 @@
       send('rc_copy_ping', pings, { priority: 'event' });
       const write = startWrite(text); // inside the click, before anything is awaited
       finishCopy(pre, write, text)
-        .then((how) => say(MESSAGES[how], how === 'manual' || how === 'late'))
+        .then((how) => {
+          if (how === 'manual') {
+            showForHand(pre);
+          }
+          say(MESSAGES[how], how === 'manual' || how === 'late');
+        })
         .catch((error) => {
+          showForHand(pre);
           say(MESSAGES.manual, true);
           console.error(error);
         })
