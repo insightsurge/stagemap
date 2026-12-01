@@ -160,11 +160,19 @@ showcase_gallery <- function() {
   list(
     list(
       title = "Cards only",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(cards = c("id", "label", "stage", "lane")),
       new = "Only `cards`. The stages and the lanes are taken from the cards' `stage` and `lane` columns.",
       build = function() stage_map(bake_basic)
     ),
     list(
       title = "Stages and lanes",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(
+        arg = "title",
+        stages = c("id", "label", "kicker", "text", "date", "flag", "tone"),
+        lanes = c("id", "label", "text")
+      ),
       new = paste(
         "Tables for `stages` and `lanes`, to give them labels and words of their own.",
         "A stage can have a `kicker`, a `text` for its side panel, a `date` and a `flag`; a lane has a `text`."
@@ -180,6 +188,8 @@ showcase_gallery <- function() {
     ),
     list(
       title = "More on a card",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(cards = c("sub", "text", "tone", "milestone")),
       new = paste(
         "A card can have a `sub` line, a `text` read as Markdown, a `tone` and a `milestone`.",
         "Point at a card to read its details."
@@ -195,6 +205,8 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Statuses",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(cards = "status", statuses = c("id", "label", "tone", "icon")),
       new = paste(
         "A `status` on each card: `done`, `running`, `waiting`, `failed` and `skipped` are built in.",
         "A `statuses` table gives your own words, and adds a status of your own, here `blocked`, with a tone and",
@@ -213,6 +225,11 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Links and kinds",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(
+        links = c("from", "to", "kind", "label"),
+        kinds = c("id", "label", "line", "end", "tone", "quiet")
+      ),
       new = paste(
         "`add_links()` joins cards. A `kinds` table gives each kind a `line` (solid, dashed, dotted or dashdot), an",
         "`end` (arrow, ring or none), a `tone` and `quiet` (faint until you point at it). A link can have a `label`."
@@ -230,6 +247,8 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Zones",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(cards = "zone", zones = c("id", "label", "text", "note", "tone")),
       new = "`add_zones()` draws a labelled outline around cards. A card joins a zone through its `zone` column.",
       build = function() {
         stage_map(
@@ -245,6 +264,12 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Steps and the player",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(
+        steps = c("id", "label", "kicker", "text", "stage"),
+        changes = c("step", "card", "status", "stage", "hidden"),
+        stages = c("file", "code", "code_lines")
+      ),
       new = paste(
         "`add_steps()` brings the step player. `changes` says what each step does to a card: a new status, a move to",
         "another stage, or hiding it. `intro` is the caption before the first step. A stage can show a file's `code`,",
@@ -268,6 +293,13 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Variants and the levels layout",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(
+        arg = c("layout", "target", "variant"),
+        cards = "variants",
+        links = "variants",
+        variants = c("id", "label")
+      ),
       new = paste(
         "`add_variants()` names versions of the map. A card's `variants` column says which versions it is in",
         "(empty: all of them); a link has one too. The versions show in the levels layout (experimental):",
@@ -291,6 +323,8 @@ showcase_gallery <- function() {
     ),
     list(
       title = "The dates layout",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(arg = "layout", stages = "date"),
       new = paste(
         "`layout = \"dates\"` draws a table of lanes by stages, one stage a day, from the stages' `date`.",
         "(Experimental.)"
@@ -308,6 +342,8 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Hidden and disabled cards",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(cards = c("hidden", "disabled", "reason")),
       new = paste(
         "A card with `hidden = TRUE` is left out of the picture. A card with `disabled = TRUE` is dimmed and cannot be",
         "chosen; its `reason` shows on the card."
@@ -325,6 +361,10 @@ showcase_gallery <- function() {
     ),
     list(
       title = "Options and whole-number ids",
+      # The inputs this step adds, by table (or `arg` for an argument of stage_map()).
+      uses = list(
+        arg = c("statuses", "legend", "panels", "motion", "cell_columns", "bundle_links", "dismiss", "player")
+      ),
       new = paste(
         "Ids can be whole numbers. `cell_columns = 2` puts up to two cards side by side in a cell, and",
         "`bundle_links = TRUE` draws the links of one card as one trunk. `legend`, `panels` and `motion` can be",

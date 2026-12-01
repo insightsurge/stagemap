@@ -6,7 +6,8 @@
 # Shiny verbs and the answers of sm_trace(), sm_orphans() and sm_missing(). The data is made up (a bake sale, and the
 # release of a small scheduling app) and lives in maps.R. Everything here runs offline.
 # stage_map_studio() opens a Shiny app of its own, so it cannot run inside this one: each map shows the line that opens
-# it there instead.
+# it there instead. The look, the theme switch, the code sheet, the Copy button and the table of inputs are the
+# studio's own (see "What this app borrows from the studio").
 # An app attaches the packages it uses.
 library(shiny) # nolint: undesirable_function_linter.
 if (!"package:stagemap" %in% search()) {
@@ -15,6 +16,22 @@ if (!"package:stagemap" %in% search()) {
 # The data and the map builders are in maps.R, which the test of the maps reads too.
 maps <- new.env()
 sys.source("maps.R", envir = maps)
+
+# --- What this app borrows from the studio ------------------------------------------------------------------------
+# The studio is internal to stagemap, and stage_map_studio() opens an app of its own, so this app cannot nest it. Its
+# parts can be used, though, and they are reached in this one place so they do not have to be written again:
+# - `studio_dir` holds its styles (css/tokens.css: the colours in light and dark, and the hooks that make a map follow
+#   them; css/parts.css: buttons and fields; css/room-code.css: the code sheet) and its scripts (js/theme.js: the theme
+#   switch; js/copy.js: the Copy button). The page loads them from the resource path "sms-studio", and showcase.js
+#   starts them.
+# - `studio$code_tokens()` cuts R code into the spans the studio's R code room colours, and `studio$args()` is the
+#   table of which argument or column the studio sets where, or why it keeps it as given.
+studio_dir <- system.file("studio", package = "stagemap")
+studio <- list(
+  code_tokens = stagemap:::code_tokens, # nolint: undesirable_operator_linter.
+  args = stagemap:::studio_args # nolint: undesirable_operator_linter.
+)
+addResourcePath("sms-studio", studio_dir)
 
 # --- Small helpers for the page ----------------------------------------------------------------------------------
 
@@ -32,10 +49,71 @@ table_html <- function(data) {
   )
 }
 
-# Code as a block that scrolls, in a <pre> so it can be selected and copied.
-code_block <- function(lines) {
+# Code on the studio's code sheet, in the spans its R code room colours, with the studio's Copy button unless `copy`
+# is FALSE. Copy takes the text of the sheet as the server drew it (see showcase.js).
+code_block <- function(lines, copy = TRUE) {
   checkmate::assert_character(lines, min.len = 1L, any.missing = FALSE)
-  tags$pre(class = "showcase-code", tags$code(paste(lines, collapse = "\n")))
+  checkmate::assert_flag(copy)
+  # The spans are written as one piece of HTML: a line is `white-space: pre`, so a space between two tags would show.
+  span_html <- function(span) {
+    text <- htmltools::htmlEscape(span$text)
+    if (nzchar(span$class)) sprintf("<span class=\"sms-tok-%s\">%s</span>", span$class, text) else text
+  }
+  rows <- lapply(studio$code_tokens(lines), function(spans) {
+    tags$span(class = "sms-l", HTML(paste0(vapply(spans, span_html, character(1)), collapse = "")))
+  })
+  tags$div(
+    class = "showcase-code-card",
+    if (copy) tags$button(class = "sms-btn sms-pri", type = "button", `data-showcase-copy` = NA, "Copy"),
+    tags$div(class = "sms-code", tabindex = "0", role = "region", `aria-label` = "R code", rows)
+  )
+}
+
+# Where the studio sets the inputs a step adds (`uses`, by table or `arg`), from its own table; inputs the table does
+# not list are named below it.
+studio_inputs <- function(uses) {
+  checkmate::assert_list(uses, names = "unique")
+  known <- studio$args()
+  wanted <- data.frame(
+    what = rep(names(uses), lengths(uses)),
+    name = unlist(uses, use.names = FALSE),
+    stringsAsFactors = FALSE
+  )
+  at <- match(paste(wanted$what, wanted$name), paste(known$what, known$name))
+  words <- c(
+    inspector = "the inspector form",
+    map = "the Map room",
+    header = "the header",
+    kept = "kept as given, and written to the code"
+  )
+  shown <- wanted[!is.na(at), , drop = FALSE]
+  found <- known[at[!is.na(at)], , drop = FALSE]
+  not_listed <- wanted[is.na(at), , drop = FALSE]
+  table <- data.frame(
+    Input = ifelse(shown$what == "arg", shown$name, paste0(shown$what, "$", shown$name)),
+    `Set in the studio` = unname(words[found$where]),
+    Why = found$why,
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  )
+  # A column of reasons only when some input has one.
+  if (all(is.na(table$Why))) {
+    table <- table[-3L]
+  }
+  tagList(
+    if (nrow(shown) > 0L) table_html(table),
+    if (nrow(not_listed) > 0L) {
+      tags$p(
+        class = "showcase-hint",
+        "The studio's table does not list: ",
+        paste(
+          ifelse(not_listed$what == "arg", not_listed$name, paste0(not_listed$what, "$", not_listed$name)),
+          collapse = ", "
+        ),
+        "."
+      )
+    }
+  )
 }
 
 # What a table is called in the code (stage_map_tables() names them as the code does), then the table.
@@ -77,6 +155,9 @@ step_choices <- setNames(
 large_card_choices <- setNames(maps$large_cards$id, sprintf("%s (%s)", maps$large_cards$label, maps$large_cards$stage))
 large_stage_choices <- setNames(maps$large_stages$id, maps$large_stages$label)
 
+# A Shiny button in the studio's look.
+sm_button <- function(id, label, ...) actionButton(id, label, class = "sms-btn", ...)
+
 # --- The page -------------------------------------------------------------------------------------------------------
 
 gallery_tab <- tabPanel(
@@ -96,19 +177,20 @@ gallery_tab <- tabPanel(
       6,
       tags$div(
         class = "showcase-step-buttons",
-        actionButton("previous", "Previous"),
-        actionButton("next_step", "Next")
+        sm_button("previous", "Previous"),
+        sm_button("next_step", "Next")
       )
     )
   ),
   uiOutput("step_about"),
   fluidRow(
-    column(8, stage_map_output("gallery_map")),
+    column(8, tags$div(class = "sms-paper", stage_map_output("gallery_map"))),
     column(
       4,
       tabsetPanel(
         tabPanel("R code", uiOutput("gallery_code")),
-        tabPanel("Data tables", uiOutput("gallery_tables"))
+        tabPanel("Data tables", uiOutput("gallery_tables")),
+        tabPanel("In the studio", uiOutput("gallery_studio"))
       )
     )
   )
@@ -126,7 +208,7 @@ large_tab <- tabPanel(
     tags$div(
       class = "col-sm-9 col-sm-push-3",
       uiOutput("answer"),
-      stage_map_output("large_map", "100%", "75vh"),
+      tags$div(class = "sms-paper", stage_map_output("large_map", "100%", "75vh")),
       tags$details(
         class = "showcase-more",
         tags$summary("R code of this map"),
@@ -156,22 +238,22 @@ large_tab <- tabPanel(
           multiple = TRUE
         ),
         tags$h4("Verbs"),
-        actionButton("select", "Select"),
-        actionButton("highlight", "Highlight"),
-        actionButton("clear", "Let go of both"),
+        sm_button("select", "Select"),
+        sm_button("highlight", "Highlight"),
+        sm_button("clear", "Let go of both"),
         tags$br(),
         tags$br(),
-        actionButton("show", "Show"),
-        actionButton("hide", "Hide"),
+        sm_button("show", "Show"),
+        sm_button("hide", "Hide"),
         textInput("reason", "Reason for a disabled card", "Waiting for the review"),
-        actionButton("enable", "Enable"),
-        actionButton("disable", "Disable"),
+        sm_button("enable", "Enable"),
+        sm_button("disable", "Disable"),
         tags$h4("Trace"),
         selectInput("direction", "Direction", c("downstream", "upstream", "both")),
-        actionButton("trace", "Trace from the chosen cards"),
+        sm_button("trace", "Trace from the chosen cards"),
         tags$br(),
         tags$br(),
-        actionButton("orphans", "Cards with no link"),
+        sm_button("orphans", "Cards with no link"),
         selectInput(
           "missing_stage",
           "Cards of this stage ...",
@@ -184,15 +266,41 @@ large_tab <- tabPanel(
           large_stage_choices,
           selected = maps$large_check[["linked_to"]]
         ),
-        actionButton("missing", "Find the gaps")
+        sm_button("missing", "Find the gaps")
       )
     )
   )
 )
 
+# The theme switch, as the studio draws it: showcase.js starts it, and the studio's theme.js keeps the choice.
+theme_switch <- tags$button(
+  class = "sms-btn showcase-theme",
+  type = "button",
+  role = "switch",
+  `aria-checked` = "false",
+  `aria-label` = "Theme, dark mode",
+  `data-sms-theme` = "toggle",
+  "Theme: ",
+  tags$span(`data-sms-mode` = "light", "Light"),
+  tags$span(`data-sms-mode` = "dark", "Dark")
+)
+
 ui <- fluidPage(
-  tags$head(tags$link(rel = "stylesheet", href = "showcase.css")),
-  titlePanel("stagemap: every input, and a large map"),
+  tags$head(
+    tags$link(rel = "stylesheet", href = "sms-studio/css/tokens.css"),
+    tags$link(rel = "stylesheet", href = "sms-studio/css/parts.css"),
+    tags$link(rel = "stylesheet", href = "sms-studio/css/room-code.css"),
+    tags$link(rel = "stylesheet", href = "showcase.css"),
+    tags$script(type = "module", src = "showcase.js")
+  ),
+  # The studio's styles are scoped to `.sms`: the page is that root, from the first paint.
+  tags$script("document.body.classList.add('sms'); document.body.dataset.theme = 'auto';"),
+  tags$div(
+    class = "showcase-title",
+    tags$h1("stagemap: every input, and a large map"),
+    theme_switch
+  ),
+  tags$p(class = "showcase-status", role = "status"),
   tabsetPanel(gallery_tab, large_tab)
 )
 
@@ -214,6 +322,15 @@ server <- function(input, output, session) {
   output$gallery_map <- render_stage_map(gallery_map())
   output$gallery_code <- renderUI(tagList(code_block(maps$showcase_code(gallery_map())), studio_line()))
   output$gallery_tables <- renderUI(tables_html(gallery_map()))
+  output$gallery_studio <- renderUI({
+    tagList(
+      tags$p(
+        class = "showcase-hint",
+        "Where the studio sets what this step adds, from the studio's own table of inputs:"
+      ),
+      studio_inputs(step()$uses)
+    )
+  })
 
   # The large map: drawn again when the layout, the cards per cell or the bundling changes.
   large_map <- reactive({
@@ -302,7 +419,7 @@ server <- function(input, output, session) {
     }
     tags$div(
       class = "showcase-answer-box",
-      code_block(now$call),
+      code_block(now$call, copy = FALSE),
       tags$p(sprintf("%d %s.", nrow(now$found), if (nrow(now$found) == 1L) "card" else "cards")),
       if (nrow(now$found) > 0L) table_html(now$found)
     )

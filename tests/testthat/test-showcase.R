@@ -34,6 +34,18 @@ describe("the showcase's gallery", {
     }
   })
 
+  it("names, for each step, inputs that stage_map() takes", {
+    arguments <- setdiff(names(formals(stage_map)), "...")
+    fields <- sm_spec()$fields
+    for (step in showcase$showcase_gallery()) {
+      for (what in names(step$uses)) {
+        known <- if (identical(what, "arg")) arguments else names(fields[[what]]$fields)
+        expect_true(length(known) > 0L, info = what)
+        expect_true(all(step$uses[[what]] %in% known), info = paste(step$title, what))
+      }
+    }
+  })
+
   it("builds every step with stage_map()", {
     for (map in gallery_maps) {
       expect_s3_class(map, "stagemap_widget")
@@ -101,5 +113,23 @@ describe("the showcase's large map", {
   it("writes code that builds an equal map", {
     expect_code_rebuilds(large_map)
     expect_identical(map_from_shown_code(large_map)$x$data, large_map$x$data)
+  })
+})
+
+describe("the studio parts the showcase app borrows", {
+  it("are in the package", {
+    studio <- system.file("studio", package = "stagemap")
+    files <- c(
+      "css/tokens.css",
+      "css/parts.css",
+      "css/room-code.css",
+      "js/theme.js",
+      "js/copy.js",
+      "js/dom.js",
+      "js/store.js"
+    )
+    expect_true(all(file.exists(file.path(studio, files))))
+    expect_true(is.function(stagemap:::code_tokens))
+    expect_true(all(c("what", "name", "where", "why") %in% names(stagemap:::studio_args())))
   })
 })

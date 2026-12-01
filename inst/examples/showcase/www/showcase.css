@@ -1,19 +1,77 @@
-/* The look of the showcase app: scrolling boxes for code and tables, and a dark page for a reader whose system is dark. */
+/*
+ * The look of the showcase app. The colours, in light and dark, are the studio's (its tokens.css, loaded before this
+ * file), and so are the buttons and the code sheet (parts.css, room-code.css); this file only lays the page out and
+ * gives the Bootstrap controls of Shiny the studio's colours. The page is the studio's root (`.sms` on <body>).
+ */
+body.sms {
+  min-height: 100vh;
+  background: var(--_stagemap-studio-bg);
+  color: var(--_stagemap-studio-ink);
+  font: 14px / 1.45 var(--_stagemap-studio-font);
+}
 
-.showcase-code {
+.sms a {
+  color: var(--_stagemap-studio-blue);
+}
+
+.showcase-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+
+.showcase-title h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.showcase-theme [data-sms-mode]:not([data-sms-on]) {
+  display: none;
+}
+
+.showcase-status:empty {
+  display: none;
+}
+
+.showcase-status {
+  padding: 6px 10px;
+  border-left: 3px solid var(--_stagemap-studio-blue);
+  background: var(--_stagemap-studio-blue-soft);
+}
+
+/* The map on a sheet of paper, as the studio draws it, in the studio's colours. */
+.sms .sms-paper {
+  background: var(--_stagemap-studio-panel);
+  border: 1px solid var(--_stagemap-studio-line2);
+  padding: 12px;
+  border-radius: 2px;
+  box-shadow: var(--_stagemap-studio-shadow);
+}
+
+.showcase-code-card {
+  position: relative;
+}
+
+.showcase-code-card > .sms-btn {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  z-index: 1;
+}
+
+.showcase-code-card .sms-code {
   max-height: 30em;
-  overflow: auto;
-  font-size: 12px;
 }
-.showcase-code code {
-  white-space: pre;
-  padding: 0;
-}
+
 .showcase-scroll {
   max-height: 22em;
   overflow: auto;
   font-size: 12px;
 }
+
 .showcase-scroll th,
 .showcase-scroll td {
   white-space: nowrap;
@@ -21,100 +79,100 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .showcase-hint {
   margin-top: 1em;
 }
+
 .showcase-answer {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin-bottom: 1em;
 }
+
 .showcase-answer-box {
   max-height: 16em;
   overflow: auto;
   margin-bottom: 1em;
 }
-.showcase-answer-box pre {
-  margin-bottom: 0.5em;
-}
+
 .showcase-about {
   max-width: 60em;
 }
+
 .showcase-step-buttons {
   margin-top: 25px;
 }
+
 details.showcase-more {
   margin-top: 1em;
 }
+
 details.showcase-more > summary {
   cursor: pointer;
   font-weight: bold;
   margin-bottom: 0.5em;
 }
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #16181d;
-    color: #e6e8eb;
-  }
-  a {
-    color: #7fb6ff;
-  }
-  pre,
-  .well,
-  .form-control,
-  .btn-default {
-    background: #20242b;
-    color: #e6e8eb;
-    border-color: #3a404a;
-  }
-  .selectize-control .selectize-input,
-  .selectize-control .selectize-input.full,
-  .selectize-dropdown {
-    background: #20242b;
-    color: #e6e8eb;
-    border-color: #3a404a;
-    box-shadow: none;
-  }
-  .selectize-control .selectize-input > .item,
-  .selectize-control .selectize-input > input {
-    color: #e6e8eb;
-  }
-  .selectize-control.multi .selectize-input > div {
-    background: #31404f;
-    color: #e6e8eb;
-  }
-  .selectize-dropdown-content .active {
-    background: #31404f;
-    color: #fff;
-  }
-  .table-striped > tbody > tr:nth-of-type(odd) {
-    background: #1d2127;
-  }
-  .table > thead > tr > th,
-  .table > tbody > tr > td {
-    border-color: #3a404a;
-  }
-  .nav-tabs {
-    border-color: #3a404a;
-  }
-  .nav-tabs > li > a:hover {
-    background: #20242b;
-    border-color: #3a404a;
-  }
-  .nav-tabs > li.active > a,
-  .nav-tabs > li.active > a:hover,
-  .nav-tabs > li.active > a:focus {
-    background: #20242b;
-    color: #e6e8eb;
-    border-color: #3a404a #3a404a transparent;
-  }
-  code {
-    background: transparent;
-    color: inherit;
-  }
+
+/* Shiny's Bootstrap controls take the studio's colours. */
+.sms .well,
+.sms .form-control,
+.sms .selectize-control .selectize-input,
+.sms .selectize-control .selectize-input.full,
+.sms .selectize-dropdown,
+.sms pre {
+  background: var(--_stagemap-studio-panel);
+  color: var(--_stagemap-studio-ink);
+  border-color: var(--_stagemap-studio-line);
+  box-shadow: none;
 }
-@media (max-width: 767.98px) {
-  .showcase-code {
-    max-height: 22em;
-  }
+
+.sms .selectize-control .selectize-input > .item,
+.sms .selectize-control .selectize-input > input {
+  color: var(--_stagemap-studio-ink);
+}
+
+.sms .selectize-control.multi .selectize-input > div,
+.sms .selectize-dropdown-content .active {
+  background: var(--_stagemap-studio-blue-soft);
+  color: var(--_stagemap-studio-ink);
+}
+
+.sms code {
+  background: var(--_stagemap-studio-panel2);
+  color: var(--_stagemap-studio-ink);
+}
+
+.sms .table {
+  color: var(--_stagemap-studio-ink);
+}
+
+.sms .table > thead > tr > th,
+.sms .table > tbody > tr > td {
+  border-color: var(--_stagemap-studio-line);
+}
+
+.sms .table-striped > tbody > tr:nth-of-type(odd) {
+  background: var(--_stagemap-studio-panel2);
+}
+
+.sms .nav-tabs {
+  border-color: var(--_stagemap-studio-line);
+}
+
+.sms .nav-tabs > li > a {
+  color: var(--_stagemap-studio-muted);
+}
+
+.sms .nav-tabs > li > a:hover {
+  background: var(--_stagemap-studio-panel2);
+  border-color: var(--_stagemap-studio-line);
+}
+
+.sms .nav-tabs > li.active > a,
+.sms .nav-tabs > li.active > a:hover,
+.sms .nav-tabs > li.active > a:focus {
+  background: var(--_stagemap-studio-panel);
+  color: var(--_stagemap-studio-ink);
+  border-color: var(--_stagemap-studio-line) var(--_stagemap-studio-line) transparent;
 }

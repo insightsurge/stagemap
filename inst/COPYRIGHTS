@@ -23,7 +23,7 @@ added there later):
 The demo app, inst/examples/shiny-demo/app.R:
   Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. A made-up project, written for this package.
 
-The showcase app, inst/examples/showcase/ (app.R, maps.R and www/showcase.css):
+The showcase app, inst/examples/showcase/ (app.R, maps.R, www/showcase.css and www/showcase.js; the app loads the studio's own styles and scripts from inst/studio/):
   Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. Made-up projects, written for this package.
 
 The d3 library, inst/kit/d3.min.js (version 7.9.0, as published at https://d3js.org; the engine draws with it):
