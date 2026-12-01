@@ -13,7 +13,9 @@
 #                  recipe_code() is <span class="tok-<class>">; spans that share a key are wrapped together in
 #                  <button type="button" class="rc-key" data-key="<key>">, with aria-pressed="true" on the selected one
 #   #rc-inspector  uiOutput("inspector"): the panel beside the code; its controls are Shiny inputs named
-#                  `arg_<name>` (such as `arg_layout`), drawn by the server for the selected argument
+#                  `arg_<drawing>_<name>` (such as `arg_4_layout`), drawn by the server for the selected argument.
+#                  <drawing> is the number of the drawing: it rises each time the selection or the recipe changes,
+#                  and the server drops an answer from a control of an older drawing
 #   #rc-data       uiOutput("data"): read-only tables, each <table class="rc-table" data-table="<name>">; a cell that
 #                  holds an id (recipe_id_columns()) is <td data-id="<refers>:<id>">
 #   #rc-copy       the Copy button; it copies the text of #rc-copy-text, a hidden <pre> the server fills with the data
@@ -75,6 +77,7 @@ rc_call_about <- c(
 )
 
 # An R value as the recipe writes it as text (`"grid"`, `1`, `TRUE`, `NULL`), as a value; NULL when it does not parse.
+# `text` is untrusted (the code of a recipe argument): anything that is not one string gives NULL, so none is asserted.
 rc_parse_value <- function(text) {
   if (!is.character(text) || length(text) != 1L || is.na(text)) {
     return(NULL)
@@ -84,6 +87,7 @@ rc_parse_value <- function(text) {
 
 # `key` ("<call>" or "<call>:<arg>") as list(call, arg); `arg` is NA for a call's own name. Only the first colon splits.
 rc_split_key <- function(key) {
+  checkmate::assert_string(key)
   has_arg <- grepl(":", key, fixed = TRUE)
   list(call = sub(":.*$", "", key), arg = if (has_arg) sub("^[^:]*:", "", key) else NA_character_)
 }
@@ -92,6 +96,9 @@ rc_split_key <- function(key) {
 # type "none", "call" (`call`), "arg" (`name`, a stage_map() argument; `table` is the table of the same name, if any),
 # "table" (`name`), "call_arg" (an argument of another call) or "other" (a key that names nothing here).
 rc_resolve_key <- function(key, parts, args) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_data_frame(args)
+  # `key` is what the page sent: anything that is not one non-empty string means no selection.
   if (!is.character(key) || length(key) != 1L || is.na(key) || !nzchar(key)) {
     return(list(type = "none"))
   }
@@ -115,6 +122,8 @@ rc_resolve_key <- function(key, parts, args) {
 
 # The function name of each call of the chain, named by the call's number, read from the keys of the code's spans.
 rc_call_names <- function(code) {
+  checkmate::assert_list(code, names = "unique")
+  checkmate::assert_list(code$spans)
   names <- character()
   for (line in code$spans) {
     for (span in line) {
@@ -131,6 +140,9 @@ rc_call_names <- function(code) {
 # key is one button.rc-key (a key that runs over several lines is one button on each line, all with the same key).
 # The text before a run stays outside its button, and all text is escaped.
 rc_code_html <- function(code, selected = NULL) {
+  checkmate::assert_list(code, names = "unique")
+  checkmate::assert_list(code$spans)
+  checkmate::assert_string(selected, null.ok = TRUE)
   esc <- function(x, attribute = FALSE) htmltools::htmlEscape(x, attribute = attribute)
   span_html <- function(text, class) sprintf('<span class="tok-%s">%s</span>', esc(class, TRUE), esc(text))
   lines <- vapply(
@@ -177,6 +189,9 @@ rc_code_html <- function(code, selected = NULL) {
 # One table of the recipe as the Data view's HTML: read-only, with `td[data-id="<refers>:<id>"]` on the cells that hold
 # an id (`id_columns` is recipe_id_columns()).
 rc_table_html <- function(table, name, id_columns) {
+  checkmate::assert_data_frame(table)
+  checkmate::assert_string(name)
+  checkmate::assert_data_frame(id_columns)
   esc <- function(x, attribute = FALSE) htmltools::htmlEscape(x, attribute = attribute)
   shown <- utils::head(table, rc_max_rows)
   refers <- id_columns$refers[id_columns$table == name]
@@ -222,6 +237,8 @@ rc_table_html <- function(table, name, id_columns) {
 # The ids of the cards on the map that a hovered cell stands for. `token` is "<refers>:<id>" (the cell's data-id): a
 # card is itself, a stage or a lane is every card in it, and anything else lights nothing.
 rc_hover_cards <- function(token, tables) {
+  checkmate::assert_list(tables)
+  # `token` is what the page sent: anything but one "<table>:<id>" string lights nothing.
   if (!is.character(token) || length(token) != 1L || is.na(token) || !grepl(":", token, fixed = TRUE)) {
     return(character())
   }
@@ -240,13 +257,17 @@ rc_hover_cards <- function(token, tables) {
 
 # TRUE for a stage_map() argument whose default is NULL: it can be left out, so its control offers "none".
 rc_nullable <- function(name) {
+  checkmate::assert_string(name)
   defaults <- formals(stagemap::stage_map)
   name %in% names(defaults) && is.null(defaults[[name]])
 }
 
-# The control of the argument in row `row` of recipe_args(), set to `value`; NULL for an argument with no control.
-rc_control <- function(row, value) {
-  id <- paste0("arg_", row$name)
+# The control of the argument in row `row` of recipe_args(), set to `value`; NULL for an argument with no control. Its
+# id carries the number of the drawing, so an answer from an older drawing is told apart from a newer one.
+rc_control <- function(row, value, drawing) {
+  checkmate::assert_data_frame(row, nrows = 1L)
+  checkmate::assert_count(drawing, positive = TRUE)
+  id <- paste0("arg_", drawing, "_", row$name)
   switch(
     row$kind,
     text = textInput(id, row$name, value = if (is.character(value) && length(value) == 1L) value else ""),
@@ -280,6 +301,8 @@ rc_control <- function(row, value) {
 # A control's answer as a value for recipe_set_arg(): list(ok, value). A text that is blank is NULL (the argument is
 # left out); an answer the argument cannot take is not ok, and the map keeps what it had.
 rc_value_from_input <- function(row, answer) {
+  checkmate::assert_data_frame(row, nrows = 1L)
+  # `answer` is what a control sent: each kind checks its own type, and a wrong one is not ok.
   bad <- list(ok = FALSE, value = NULL)
   switch(
     row$kind,
@@ -315,6 +338,8 @@ rc_value_from_input <- function(row, answer) {
 # The parts with argument `name` set from a control's `answer`, or NULL when nothing changes: the answer is not one the
 # argument takes, or it is what the parts already hold (the control just drew it).
 rc_edit <- function(parts, name, answer) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_string(name)
   args <- recipes$recipe_args(parts)
   row <- args[args$name == name, , drop = FALSE]
   if (nrow(row) != 1L || !row$kind %in% c("text", "choice", "flag", "count")) {
@@ -335,7 +360,12 @@ rc_edit <- function(parts, name, answer) {
 }
 
 # The Inspector's content for what the selection means (rc_resolve_key()) in the current parts.
-rc_inspector_ui <- function(view, parts, args, call_names) {
+rc_inspector_ui <- function(view, parts, args, call_names, drawing) {
+  checkmate::assert_list(view, names = "unique")
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_data_frame(args)
+  checkmate::assert_character(call_names, any.missing = FALSE)
+  checkmate::assert_count(drawing, positive = TRUE)
   heading <- function(text) tags$h3(class = "rc-inspector-title", tags$code(text))
   line <- function(text, class = "rc-inspector-line") tags$p(class = class, text)
   if (identical(view$type, "none")) {
@@ -378,9 +408,9 @@ rc_inspector_ui <- function(view, parts, args, call_names) {
       line(if (is.na(row$why)) "Kept as written." else row$why)
     } else {
       tagList(
-        rc_control(row, value),
-        if (isTRUE(row$levels_only) && identical(layout, "grid")) {
-          line("Only the levels layout uses this, and the layout is grid, so the map does not change.")
+        rc_control(row, value, drawing),
+        if (isTRUE(row$levels_only) && !identical(layout, "levels")) {
+          line(sprintf("Only the levels layout uses this, and the layout is %s, so the map does not change.", layout))
         }
       )
     },
@@ -400,7 +430,7 @@ ui <- fluidPage(
     selectInput(
       "recipe",
       "Recipe",
-      setNames(names(recipes$recipes_all()), vapply(recipes$recipes_all(), function(recipe) recipe$title, ""))
+      stats::setNames(names(recipes$recipes_all()), vapply(recipes$recipes_all(), function(recipe) recipe$title, ""))
     ),
     uiOutput("about")
   ),
@@ -430,6 +460,11 @@ server <- function(input, output, session) {
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
   sel <- reactiveVal(NULL)
   open <- reactiveVal("cards")
+  # The number of the Inspector's drawing. It rises with each new selection and each recipe, and the controls it draws
+  # carry it in their ids, so a control that is drawn again cannot be mistaken for the old one: an answer that arrives
+  # late from a control of an older drawing (a text still waiting to be sent, say) has an id nobody reads.
+  drawing <- reactiveVal(1L)
+  next_drawing <- function() drawing(drawing() + 1L)
   id_columns <- recipes$recipe_id_columns()
   code <- reactive(recipes$recipe_code(parts_rv()))
 
@@ -437,11 +472,13 @@ server <- function(input, output, session) {
   observeEvent(
     input$recipe,
     {
+      req(input$recipe)
       recipe <- all[[input$recipe]]
       req(recipe)
       parts_rv(recipe$parts)
       tables_rv(recipe$parts$tables)
       sel(NULL)
+      next_drawing()
       open("cards")
       stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), NULL)
     },
@@ -449,6 +486,7 @@ server <- function(input, output, session) {
   )
 
   output$about <- renderUI({
+    req(input$recipe)
     recipe <- all[[input$recipe]]
     req(recipe)
     tagList(tags$p(class = "rc-about-title", tags$strong(recipe$title)), tags$p(class = "rc-about", recipe$about))
@@ -472,6 +510,7 @@ server <- function(input, output, session) {
       return()
     }
     sel(key)
+    next_drawing()
     table <- if (identical(view$type, "table")) view$name else view$table
     if (!is.null(table)) {
       open(table)
@@ -480,25 +519,28 @@ server <- function(input, output, session) {
 
   output$inspector <- renderUI({
     key <- sel()
+    number <- drawing()
     parts <- isolate(parts_rv())
     view <- rc_resolve_key(key, parts, recipes$recipe_args(parts))
-    rc_inspector_ui(view, parts, recipes$recipe_args(parts), rc_call_names(isolate(code())))
+    rc_inspector_ui(view, parts, recipes$recipe_args(parts), rc_call_names(isolate(code())), number)
   })
 
-  # One observer for each stage_map() argument that has a control. It runs before the selection observers, so an answer
-  # that arrives in the same flush as a click is applied to the selection the reader saw.
+  # One observer for each stage_map() argument that has a control. It reads the control of the current drawing only, and
+  # it runs before the selection observers, so an answer that arrives in the same flush as a click is applied to the
+  # selection the reader saw.
   for (name in unique(recipes$recipe_args(all[[1L]]$parts)$name)) {
     local({
       name <- name
+      id <- function() paste0("arg_", drawing(), "_", name)
       observeEvent(
-        input[[paste0("arg_", name)]],
+        input[[id()]],
         {
           parts <- parts_rv()
           view <- rc_resolve_key(sel(), parts, recipes$recipe_args(parts))
           if (!identical(view$type, "arg") || !identical(view$name, name)) {
             return()
           }
-          new <- rc_edit(parts, name, input[[paste0("arg_", name)]])
+          new <- rc_edit(parts, name, input[[id()]])
           if (!is.null(new)) {
             parts_rv(new)
           }

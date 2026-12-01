@@ -26,10 +26,12 @@
   };
 
   // An input in the Inspector that is still waiting to send (a text box being typed in) is sent now, before the
-  // action that follows it; an immediate setInputValue() for the action would otherwise cancel its debounce.
-  const flushPending = () => {
+  // action that follows it; an immediate setInputValue() for the action would otherwise cancel its debounce. It is
+  // called when focus leaves the Inspector and when a pointer presses Copy or a key, so it sees the control that had
+  // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
+  // may still hold an older one.
+  const flushPending = (el) => {
     const inspector = byId('rc-inspector');
-    const el = document.activeElement;
     if (!inspector || !el || !inspector.contains(el) || !el.id || el.id.endsWith('-selectized')) {
       return false;
     }
@@ -42,7 +44,8 @@
     if (el.tagName === 'INPUT' && el.type === 'number') {
       // What Shiny's number input sends: a number, or NULL when the box is empty or not a number.
       const value = el.value.trim() === '' ? Number.NaN : Number(el.value);
-      send(el.id, Number.isFinite(value) ? value : null);
+      // Shiny names the input of a number box with its type: `<id>:shiny.number`.
+      send(`${el.id}:shiny.number`, Number.isFinite(value) ? value : null);
       return true;
     }
     return false;
@@ -69,7 +72,7 @@
           .filter((other) => other.dataset.key === clickedKey)
           .indexOf(button)
       : 0;
-    flushPending();
+    flushPending(document.activeElement);
     send('rc_key', button.dataset.key, { priority: 'event' });
   };
 
@@ -439,12 +442,8 @@
       button.setAttribute('aria-disabled', 'true');
       window.clearTimeout(clearTimer);
       status.textContent = '';
-      // Leave the focused Inspector control (Shiny sends its change on blur) and send what it still holds, then ask.
-      const active = document.activeElement;
-      flushPending();
-      if (active && active !== button && byId('rc-inspector')?.contains(active)) {
-        active.blur();
-      }
+      // A click with no pointerdown or focusout first (a script, assistive technology) still sends a waiting input.
+      flushPending(document.activeElement);
       pings += 1;
       const text = textAfterAnswer(pre, pings);
       text.catch(() => {}); // read by finishCopy()
@@ -474,12 +473,12 @@
 
   const start = () => {
     document.addEventListener('click', onKeyClick);
-    // Before focus moves to a key, send what the focused Inspector control still holds.
+    // Before focus moves to a key or to Copy, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest('button.rc-key')) {
-          flushPending();
+        if (event.target instanceof Element && event.target.closest('button.rc-key, #rc-copy')) {
+          flushPending(document.activeElement);
         }
       },
       true,
@@ -490,10 +489,13 @@
       label(code, 'Recipe code');
       watchCode(code);
     }
-    label(byId('rc-inspector'), 'Inspector');
+    const inspector = byId('rc-inspector');
+    label(inspector, 'Inspector');
+    // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
+    inspector?.addEventListener('focusout', (event) => flushPending(event.target));
     const data = byId('rc-data');
     if (data) {
-      label(data, 'Data');
+      // No label here: each table's own wrapper is the region (and the scroll box) the server draws.
       watchData(data);
     }
     const button = byId('rc-copy');
