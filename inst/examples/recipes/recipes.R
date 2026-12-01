@@ -1035,7 +1035,123 @@ recipe_effects <- list(
 recipe_reorder <- function(x, order) {
   checkmate::assert_list(x)
   checkmate::assert_character(order)
+  if (length(x) == 0L) {
+    return(x)
+  }
   x[c(intersect(order, names(x)), setdiff(names(x), order))]
+}
+
+# The keys that tell the rows of the table `name` apart, for a column parked from it: a card by its id, a link by its
+# two ends (the n-th link between the same two cards is "from, to, n"). NULL when the table lacks the columns that tell.
+recipe_row_keys <- function(name, table) {
+  checkmate::assert_string(name)
+  checkmate::assert_data_frame(table)
+  columns <- if (identical(name, "links")) c("from", "to") else "id"
+  if (!all(columns %in% names(table)) || nrow(table) == 0L) {
+    return(if (all(columns %in% names(table))) character() else NULL)
+  }
+  key <- do.call(paste, c(lapply(table[columns], as.character), sep = "\r"))
+  paste0(key, "#", stats::ave(seq_along(key), key, FUN = seq_along))
+}
+
+# The order that parked things go back in: the one the parts had when the first of them was parked, kept in every
+# record while any is parked (the order of the columns of the cards and links, and of the arguments), so any order of
+# taking out and putting back returns the same parts.
+recipe_park_order <- function(parts) {
+  checkmate::assert_list(parts)
+  if (length(parts$parked) > 0L) {
+    return(parts$parked[[1L]]$order)
+  }
+  list(
+    columns = lapply(parts$tables[intersect(c("cards", "links"), names(parts$tables))], names),
+    args = names(parts$args) %||% character()
+  )
+}
+
+# Where the table `name` is: "tables" for a table of the chain, the name of a call for a table that call holds while it
+# is out (its links, say), NA for none. A column of such a table is parked and put back there, so taking out the steps
+# while the links are out still takes the step column of the links.
+recipe_table_home <- function(parts, name) {
+  checkmate::assert_list(parts)
+  checkmate::assert_string(name)
+  if (is.data.frame(parts$tables[[name]])) {
+    return("tables")
+  }
+  for (fn in names(parts$parked)) {
+    if (is.data.frame(parts$parked[[fn]]$tables[[name]])) {
+      return(fn)
+    }
+  }
+  NA_character_
+}
+
+# The table `name` held at `home` (see recipe_table_home()).
+recipe_home_get <- function(parts, home, name) {
+  if (identical(home, "tables")) parts$tables[[name]] else parts$parked[[home]]$tables[[name]]
+}
+
+# `parts` with the table `name` at `home` set to `table`.
+recipe_home_set <- function(parts, home, name, table) {
+  if (identical(home, "tables")) {
+    parts$tables[[name]] <- table
+  } else {
+    parts$parked[[home]]$tables[[name]] <- table
+  }
+  parts
+}
+
+# `parts` without the columns of `specs` (each `c(table, column)`), and what is needed to put them back: `list(parts,
+# columns)`, where each column holds its values and the keys of the rows they came from.
+recipe_park_columns <- function(parts, specs) {
+  checkmate::assert_list(parts)
+  checkmate::assert_list(specs)
+  columns <- list()
+  for (spec in specs) {
+    home <- recipe_table_home(parts, spec[[1L]])
+    table <- if (!is.na(home)) recipe_home_get(parts, home, spec[[1L]])
+    if (is.data.frame(table) && spec[[2L]] %in% names(table)) {
+      columns[[length(columns) + 1L]] <- list(
+        table = spec[[1L]],
+        name = spec[[2L]],
+        values = table[[spec[[2L]]]],
+        keys = recipe_row_keys(spec[[1L]], table)
+      )
+      table[[spec[[2L]]]] <- NULL
+      parts <- recipe_home_set(parts, home, spec[[1L]], table)
+    }
+  }
+  list(parts = parts, columns = columns)
+}
+
+# `parts` with the parked `columns` back, each value on the row it came from (found by the row's key): a row that was
+# not there when the column was parked gets NA, and a column whose table has no keys, or has the column already, stays
+# out. A table that is out itself gets its column back where it is held. `keep` limits the values to those in it, when
+# it is given (a kind that the kinds do not have is not kept). The columns of each table go back in `order`.
+recipe_unpark_columns <- function(parts, columns, order, keep = NULL) {
+  checkmate::assert_list(parts)
+  checkmate::assert_list(columns)
+  checkmate::assert_list(order)
+  checkmate::assert_character(keep, null.ok = TRUE)
+  for (column in columns) {
+    home <- recipe_table_home(parts, column$table)
+    table <- if (!is.na(home)) recipe_home_get(parts, home, column$table)
+    if (!is.data.frame(table) || column$name %in% names(table) || is.null(column$keys)) {
+      next
+    }
+    keys <- recipe_row_keys(column$table, table)
+    if (is.null(keys)) {
+      next
+    }
+    values <- column$values[match(keys, column$keys)]
+    if (!is.null(keep)) {
+      values[!values %in% keep] <- NA
+    }
+    table[[column$name]] <- values
+    wanted <- order$columns[[column$table]]
+    table <- table[c(intersect(wanted, names(table)), setdiff(names(table), wanted))]
+    parts <- recipe_home_set(parts, home, column$table, table)
+  }
+  parts
 }
 
 # `parts` without the call `fn`: its tables move to `parts$parked`, with the columns of the cards and links that name
@@ -1051,26 +1167,18 @@ recipe_drop_call <- function(parts, fn) {
     return(parts)
   }
   effect <- recipe_effects[[fn]]
+  order <- recipe_park_order(parts)
   record <- list(
     tables = parts$tables[intersect(effect$tables, names(parts$tables))],
     columns = list(),
     args = parts$args[intersect(effect$args, names(parts$args))],
-    order = list(tables = names(parts$tables), args = names(parts$args))
+    order = order
   )
   parts$tables[effect$tables] <- NULL
   parts$args[effect$args] <- NULL
-  for (spec in effect$columns) {
-    table <- parts$tables[[spec[[1L]]]]
-    if (is.data.frame(table) && spec[[2L]] %in% names(table)) {
-      record$columns[[length(record$columns) + 1L]] <- list(
-        table = spec[[1L]],
-        name = spec[[2L]],
-        at = match(spec[[2L]], names(table)),
-        values = table[[spec[[2L]]]]
-      )
-      parts$tables[[spec[[1L]]]][[spec[[2L]]]] <- NULL
-    }
-  }
+  parked_columns <- recipe_park_columns(parts, effect$columns)
+  parts <- parked_columns$parts
+  record$columns <- parked_columns$columns
   parked <- parts$parked %||% list()
   parked[[fn]] <- record
   parts$parked <- parked
@@ -1098,24 +1206,17 @@ recipe_add_call <- function(parts, fn) {
   parts
 }
 
-# `parts` with what `record` holds (see recipe_drop_call()) put back where it was.
+# `parts` with what `record` holds (see recipe_drop_call()) put back where it was: the tables, the arguments, and the
+# columns on the rows they came from.
 recipe_unpark <- function(parts, record) {
   checkmate::assert_list(parts)
   checkmate::assert_list(record)
-  parts$tables <- recipe_reorder(c(parts$tables, record$tables), record$order$tables)
-  parts$tables <- recipe_sort_tables(parts$tables)
-  parts$args <- recipe_reorder(c(parts$args, record$args), record$order$args)
-  for (column in record$columns) {
-    table <- parts$tables[[column$table]]
-    # A table that is no longer the table it was (rows added or taken out) cannot take the column back.
-    if (!is.data.frame(table) || nrow(table) != length(column$values) || column$name %in% names(table)) {
-      next
-    }
-    table[[column$name]] <- column$values
-    after <- min(column$at - 1L, ncol(table) - 1L)
-    parts$tables[[column$table]] <- table[append(setdiff(names(table), column$name), column$name, after = after)]
-  }
-  parts
+  parts$tables <- recipe_sort_tables(c(parts$tables, record$tables[setdiff(names(record$tables), names(parts$tables))]))
+  parts$args <- recipe_reorder(
+    c(parts$args, record$args[setdiff(names(record$args), names(parts$args))]),
+    record$order$args
+  )
+  recipe_unpark_columns(parts, record$columns, record$order)
 }
 
 # The starter table of the layer `fn`, made from the cards of `parts`: a few links in the order of the cards, a zone
@@ -1344,8 +1445,14 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
     return(recipe_set_table(parts, fn, name, value))
   }
   checkmate::assert(checkmate::check_atomic(value), checkmate::check_list(value, null.ok = TRUE), .var.name = "value")
+  if (name %in% c("title", "intro")) {
+    # The help says an empty text means none: it is the argument without a value.
+    if (is.character(value) && length(value) == 1L && !is.na(value) && !nzchar(value)) {
+      value <- NULL
+    }
+    checkmate::assert_string(value, null.ok = TRUE, .var.name = "value")
+  }
   if (identical(name, "intro")) {
-    checkmate::assert_string(value, min.chars = 1L, null.ok = TRUE, .var.name = "value")
     if (!is.null(value) && !recipe_calls(parts)$present[recipe_fns == "add_steps"]) {
       cli::cli_abort("{.arg intro} belongs to {.fn add_steps}, which is not in the chain.", class = "stagemap_error")
     }
@@ -1367,10 +1474,21 @@ recipe_set_table <- function(parts, fn, name, value) {
     if (primary) {
       return(recipe_drop_call(parts, fn))
     }
-    parts$tables[[name]] <- NULL
     if (identical(name, "kinds") && "kind" %in% names(parts$tables$links)) {
-      parts$tables$links$kind <- NULL
+      # The kind of each link goes with the kinds, and comes back when kinds are set again.
+      order <- recipe_park_order(parts)
+      parked_columns <- recipe_park_columns(parts, list(c("links", "kind")))
+      parts <- parked_columns$parts
+      parked <- parts$parked %||% list()
+      parked$kinds <- list(
+        tables = parts$tables["kinds"][!is.null(parts$tables$kinds)],
+        columns = parked_columns$columns,
+        args = list(),
+        order = order
+      )
+      parts$parked <- parked
     }
+    parts$tables[[name]] <- NULL
     if (identical(name, "statuses")) {
       parts$args$statuses <- NULL
     }
@@ -1383,6 +1501,14 @@ recipe_set_table <- function(parts, fn, name, value) {
   parts$tables <- recipe_sort_tables(parts$tables)
   if (identical(name, "statuses")) {
     parts$args$statuses <- NULL
+  }
+  if (identical(name, "kinds") && !is.null(parts$parked$kinds)) {
+    record <- parts$parked$kinds
+    parts <- recipe_unpark_columns(parts, record$columns, record$order, keep = as.character(value$id))
+    parts$parked$kinds <- NULL
+    if (length(parts$parked) == 0L) {
+      parts$parked <- NULL
+    }
   }
   if (primary) {
     parts$parked[[fn]] <- NULL
