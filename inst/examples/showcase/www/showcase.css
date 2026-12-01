@@ -1,0 +1,120 @@
+/* The look of the showcase app: scrolling boxes for code and tables, and a dark page for a reader whose system is dark. */
+
+.showcase-code {
+  max-height: 30em;
+  overflow: auto;
+  font-size: 12px;
+}
+.showcase-code code {
+  white-space: pre;
+  padding: 0;
+}
+.showcase-scroll {
+  max-height: 22em;
+  overflow: auto;
+  font-size: 12px;
+}
+.showcase-scroll th,
+.showcase-scroll td {
+  white-space: nowrap;
+  max-width: 24em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.showcase-hint {
+  margin-top: 1em;
+}
+.showcase-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 1em;
+}
+.showcase-answer-box {
+  max-height: 16em;
+  overflow: auto;
+  margin-bottom: 1em;
+}
+.showcase-answer-box pre {
+  margin-bottom: 0.5em;
+}
+.showcase-about {
+  max-width: 60em;
+}
+.showcase-step-buttons {
+  margin-top: 25px;
+}
+details.showcase-more {
+  margin-top: 1em;
+}
+details.showcase-more > summary {
+  cursor: pointer;
+  font-weight: bold;
+  margin-bottom: 0.5em;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #16181d;
+    color: #e6e8eb;
+  }
+  a {
+    color: #7fb6ff;
+  }
+  pre,
+  .well,
+  .form-control,
+  .btn-default {
+    background: #20242b;
+    color: #e6e8eb;
+    border-color: #3a404a;
+  }
+  .selectize-control .selectize-input,
+  .selectize-control .selectize-input.full,
+  .selectize-dropdown {
+    background: #20242b;
+    color: #e6e8eb;
+    border-color: #3a404a;
+    box-shadow: none;
+  }
+  .selectize-control .selectize-input > .item,
+  .selectize-control .selectize-input > input {
+    color: #e6e8eb;
+  }
+  .selectize-control.multi .selectize-input > div {
+    background: #31404f;
+    color: #e6e8eb;
+  }
+  .selectize-dropdown-content .active {
+    background: #31404f;
+    color: #fff;
+  }
+  .table-striped > tbody > tr:nth-of-type(odd) {
+    background: #1d2127;
+  }
+  .table > thead > tr > th,
+  .table > tbody > tr > td {
+    border-color: #3a404a;
+  }
+  .nav-tabs {
+    border-color: #3a404a;
+  }
+  .nav-tabs > li > a:hover {
+    background: #20242b;
+    border-color: #3a404a;
+  }
+  .nav-tabs > li.active > a,
+  .nav-tabs > li.active > a:hover,
+  .nav-tabs > li.active > a:focus {
+    background: #20242b;
+    color: #e6e8eb;
+    border-color: #3a404a #3a404a transparent;
+  }
+  code {
+    background: transparent;
+    color: inherit;
+  }
+}
+@media (max-width: 767.98px) {
+  .showcase-code {
+    max-height: 22em;
+  }
+}
