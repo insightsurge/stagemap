@@ -383,6 +383,12 @@ describe("the studio leak count", {
       click_now(app, ".sms-block [data-sms-room='check']")
       click_now(app, "[data-sms-close='check']")
       studio_emulate(app, "width", 1280L)
+      # The map keeps its stage heads in view with listeners it adds only while a scrolling ancestor overflows when it
+      # is drawn. Back at 1280 the sheet is still as tall as the phone layout made it until the map has drawn again;
+      # a count read before then includes those listeners. The sheet fitting is the sign that draw has happened.
+      app$wait_for_js(
+        "(() => { const s = document.querySelector('.sms-sheet'); return s.scrollHeight <= s.clientHeight; })()"
+      )
     }
     # A few rounds first: what the page sets up once, on first use, is not a leak
     for (i in seq_len(3L)) {
