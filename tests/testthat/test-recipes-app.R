@@ -48,6 +48,92 @@ describe("rc_code_html()", {
   })
 })
 
+describe("rc_code_html() with the call list", {
+  span <- function(text, key, class = "name") list(text = text, class = class, key = key)
+  code <- list(
+    lines = c("stage_map(cards, title = \"A\") |>", "  add_links(links)"),
+    spans = list(
+      list(
+        span("stage_map", "1", "fn"),
+        span("(", NA_character_),
+        span("cards", "1:cards"),
+        span(", ", NA_character_),
+        span("title = \"A\"", "1:title"),
+        span(") |>", NA_character_)
+      ),
+      list(span("  ", NA_character_), span("add_links", "2", "fn"), span("(links)", NA_character_))
+    )
+  )
+  calls <- data.frame(
+    fn = c("stage_map", "add_links", "add_zones"),
+    present = c(TRUE, TRUE, FALSE),
+    key = c("1", "2", NA),
+    removable = c(FALSE, TRUE, TRUE),
+    stringsAsFactors = FALSE
+  )
+  html <- function(...) as.character(app$rc_code_html(code, calls = calls, tables = "cards", ...))
+
+  it("gives a call, a table and a value their kind classes", {
+    html <- html()
+    expect_match(html, 'class="rc-key rc-fn" data-key="1"', fixed = TRUE)
+    expect_match(html, 'class="rc-key rc-tbl" data-key="1:cards"', fixed = TRUE)
+    expect_match(html, 'class="rc-key rc-val" data-key="1:title"', fixed = TRUE)
+  })
+
+  it("puts a take out button after the name of a call that can go, and only there", {
+    html <- html()
+    expect_equal(lengths(regmatches(html, gregexpr("rc-drop", html, fixed = TRUE))), 1L)
+    expect_match(
+      html,
+      "add_links</span></button><button type=\"button\" class=\"rc-drop\" data-drop=\"add_links\"",
+      fixed = TRUE
+    )
+    expect_match(html, 'aria-label="Take out add_links()"', fixed = TRUE)
+    expect_no_match(as.character(app$rc_code_html(code)), "rc-drop", fixed = TRUE)
+  })
+
+  it("puts the add chips on a line after the last line of their call, escaped", {
+    html <- html(adds = list("1" = c("layout", "a<b"), "2" = "kinds"))
+    lines <- strsplit(html, "\n", fixed = TRUE)[[1L]]
+    chip_lines <- grep("rc-adds", lines)
+    expect_length(chip_lines, 2L)
+    expect_match(lines[[chip_lines[[1L]] - 1L]], "stage_map", fixed = TRUE)
+    expect_match(lines[[chip_lines[[1L]]]], 'data-add="1:layout">+ layout<', fixed = TRUE)
+    expect_match(lines[[chip_lines[[1L]]]], "+ a&lt;b", fixed = TRUE)
+    expect_match(lines[[chip_lines[[2L]]]], 'data-add="2:kinds"', fixed = TRUE)
+    expect_equal(chip_lines[[2L]], length(lines))
+  })
+
+  it("leaves the text of the code as it was", {
+    text <- gsub("<[^>]*>", "", as.character(app$rc_code_html(code, adds = list("1" = "layout"))))
+    expect_match(text, "stage_map(cards, title = \"A\") |&gt;\n  + layout\n  add_links(links)", fixed = TRUE)
+  })
+})
+
+describe("rc_addcalls_html(), rc_hint_html() and rc_tabs_html()", {
+  calls <- data.frame(fn = c("stage_map", "add_zones"), present = c(TRUE, FALSE), stringsAsFactors = FALSE)
+
+  it("makes a button for each call that is not in the chain, and nothing when all are", {
+    html <- as.character(app$rc_addcalls_html(calls))
+    expect_match(html, 'class="rc-addcall" data-addcall="add_zones">+ add_zones()</button>', fixed = TRUE)
+    expect_no_match(html, "stage_map", fixed = TRUE)
+    calls$present <- TRUE
+    expect_equal(as.character(app$rc_addcalls_html(calls)), "")
+  })
+
+  it("says in one line what can be clicked", {
+    html <- as.character(app$rc_hint_html())
+    expect_match(html, 'class="rc-hint"', fixed = TRUE)
+    expect_no_match(html, "\n", fixed = TRUE)
+  })
+
+  it("makes a tab for each table and presses the open one", {
+    html <- as.character(app$rc_tabs_html(c("cards", "a<b"), "cards"))
+    expect_match(html, 'data-table="cards" aria-pressed="true">cards<', fixed = TRUE)
+    expect_match(html, 'data-table="a&lt;b" aria-pressed="false">a&lt;b<', fixed = TRUE)
+  })
+})
+
 describe("rc_table_html()", {
   id_columns <- data.frame(table = "cards", column = "id", refers = "cards")
 
@@ -69,23 +155,35 @@ describe("rc_table_html()", {
 })
 
 describe("rc_resolve_key()", {
-  parts <- parts_of("shed")
-  args <- app$recipes$recipe_args(parts)
-  type <- function(key) app$rc_resolve_key(key, parts, args)$type
+  resolve <- function(key, id = "shed") {
+    parts <- parts_of(id)
+    app$rc_resolve_key(key, parts, app$recipes$recipe_calls(parts), app$rc_args_of(parts))
+  }
 
-  it("tells an argument, a table, a call and an argument of another call apart", {
-    expect_equal(type("1:layout"), "arg")
-    expect_equal(type("1:cards"), "table")
-    expect_equal(type("2:zones"), "table")
-    expect_equal(type("2"), "call")
-    expect_equal(type("2:intro"), "call_arg")
-    expect_equal(type("1:nothing"), "other")
+  it("tells an argument, a table, a call and a key that names nothing apart", {
+    expect_equal(resolve("1:layout")$type, "arg")
+    expect_equal(resolve("1:cards")$type, "table")
+    expect_equal(resolve("2:zones")$type, "table")
+    expect_equal(resolve("2")$type, "call")
+    expect_equal(resolve("2:intro")$type, "other")
+    expect_equal(resolve("1:nothing")$type, "other")
+    expect_equal(resolve("9")$type, "other")
+  })
+
+  it("names the call and its function for a call key and for an argument of any call", {
+    call <- resolve("2")
+    expect_equal(call$fn, "add_zones")
+    expect_true(call$removable)
+    expect_false(resolve("1")$removable)
+    expect_equal(resolve("2:zones")$call, "2")
+    arg <- resolve("2:intro", "tomatoes")
+    expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_steps", "intro"))
   })
 
   it("answers none for a key that is missing or not text", {
-    expect_equal(type(NULL), "none")
-    expect_equal(type(NA_character_), "none")
-    expect_equal(type(""), "none")
+    expect_equal(resolve(NULL)$type, "none")
+    expect_equal(resolve(NA_character_)$type, "none")
+    expect_equal(resolve("")$type, "none")
   })
 })
 
@@ -166,13 +264,6 @@ describe("rc_hover_cards()", {
   })
 })
 
-describe("rc_call_names()", {
-  it("names each call by its number from the keys of the code", {
-    names <- app$rc_call_names(app$recipes$recipe_code(parts_of("shed")))
-    expect_equal(unname(names[c("1", "2")]), c("stage_map", "add_zones"))
-  })
-})
-
 describe("rc_split_key()", {
   it("splits at the first colon only", {
     expect_equal(app$rc_split_key("2:links")$call, "2")
@@ -221,27 +312,28 @@ describe("rc_inspector_ui()", {
     for (name in names(edit)) {
       parts <- app$recipes$recipe_set_arg(parts, name, edit[[name]])
     }
-    args <- app$recipes$recipe_args(parts)
-    code <- app$recipes$recipe_code(parts)
-    view <- app$rc_resolve_key(key, parts, args)
-    as.character(app$rc_inspector_ui(view, parts, args, app$rc_call_names(code), drawing))
+    args_of <- app$rc_args_of(parts)
+    view <- app$rc_resolve_key(key, parts, app$recipes$recipe_calls(parts), args_of)
+    as.character(app$rc_inspector_ui(view, parts, args_of, drawing))
   }
 
   it("asks for a click when nothing is selected", {
     expect_match(ui(NULL), "Click an argument", fixed = TRUE)
   })
 
-  it("says what a call does and whether its arguments can be edited", {
+  it("says what a call does and offers to take out a call that can go", {
     expect_match(ui("1"), "stage_map()", fixed = TRUE)
     expect_match(ui("1"), "Click one of its arguments", fixed = TRUE)
-    expect_match(ui("2"), "add_zones()", fixed = TRUE)
-    expect_match(ui("2"), "not editable here", fixed = TRUE)
+    expect_no_match(ui("1"), "Take out", fixed = TRUE)
+    zones <- ui("2", drawing = 5L)
+    expect_match(zones, "add_zones()", fixed = TRUE)
+    expect_match(zones, 'id="rc_dropbtn_5"', fixed = TRUE)
+    expect_match(zones, "Take out add_zones()", fixed = TRUE)
   })
 
-  it("shows a table's row count, an argument of another call and a key that names nothing", {
+  it("shows a table's row count and a key that names nothing", {
     expect_match(ui("1:cards"), "6 rows", fixed = TRUE)
     expect_match(ui("2:zones"), "1 row.", fixed = TRUE)
-    expect_match(ui("2:intro"), "another call", fixed = TRUE)
     expect_match(ui("1:nothing"), "Nothing to edit here", fixed = TRUE)
   })
 
@@ -249,9 +341,16 @@ describe("rc_inspector_ui()", {
     html <- ui("1:title", drawing = 9L)
     expect_match(html, 'id="arg_9_title"', fixed = TRUE)
     expect_match(html, "On the map: Writes or removes the heading", fixed = TRUE)
+    expect_match(html, "An argument of stage_map().", fixed = TRUE)
     expect_match(ui("1:legend"), 'type="checkbox"', fixed = TRUE)
     expect_match(ui("1:cell_columns"), 'type="number"', fixed = TRUE)
     expect_match(ui("1:layout"), "<select", fixed = TRUE)
+  })
+
+  it("draws the control of an argument of another call", {
+    html <- ui("2:intro", "tomatoes", drawing = 4L)
+    expect_match(html, 'id="arg_4_intro"', fixed = TRUE)
+    expect_match(html, "An argument of add_steps().", fixed = TRUE)
   })
 
   it("gives the reason for a kept argument and no control", {
@@ -272,8 +371,68 @@ describe("rc_inspector_ui()", {
 
   it("fails with a clear message for a drawing that is not a positive count", {
     parts <- parts_of("shed")
-    args <- app$recipes$recipe_args(parts)
-    expect_error(app$rc_inspector_ui(list(type = "none"), parts, args, character(), 0L), "drawing")
+    expect_error(app$rc_inspector_ui(list(type = "none"), parts, app$rc_args_of(parts), 0L), "drawing")
+  })
+})
+
+describe("rc_add_chips()", {
+  it("lists the arguments of each present call that are not written and have a control", {
+    parts <- parts_of("shed")
+    chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts))
+    expect_true(all(c("layout", "legend") %in% chips[["1"]]))
+    expect_false(any(c("title", "width", "statuses") %in% chips[["1"]]))
+    expect_true(all(names(chips) %in% c("1", "2")))
+  })
+
+  it("lists an argument of another call", {
+    parts <- parts_of("tomatoes")
+    chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts))
+    expect_equal("intro" %in% chips[["2"]], is.null(parts$args$intro))
+  })
+})
+
+describe("rc_add_arg()", {
+  parts <- parts_of("shed")
+  calls <- app$recipes$recipe_calls(parts)
+  args_of <- app$rc_args_of(parts)
+
+  it("opens an argument that is not written yet, with the key to select", {
+    added <- app$rc_add_arg(parts, calls, "1:layout", args_of)
+    expect_equal(added$key, "1:layout")
+    expect_type(added$parts, "list")
+  })
+
+  it("gives NULL for an argument that is written, a table, a kept argument, a missing call or a token that is not text", {
+    expect_null(app$rc_add_arg(parts, calls, "1:title", args_of))
+    expect_null(app$rc_add_arg(parts, calls, "1:width", args_of))
+    expect_null(app$rc_add_arg(parts, calls, "9:layout", args_of))
+    expect_null(app$rc_add_arg(parts, calls, "1:nothing", args_of))
+    expect_null(app$rc_add_arg(parts, calls, "layout", args_of))
+    expect_null(app$rc_add_arg(parts, calls, NULL, args_of))
+    expect_null(app$rc_add_arg(parts, calls, NA_character_, args_of))
+  })
+})
+
+describe("rc_change_call()", {
+  parts <- parts_of("shed")
+  calls <- app$recipes$recipe_calls(parts)
+
+  it("takes a call out and puts it back, and the map still builds", {
+    out <- app$rc_change_call(parts, calls, "add_zones", "drop")
+    expect_false("zones" %in% names(out$tables))
+    expect_s3_class(app$recipes$recipe_build(out), "stagemap_widget")
+    back <- app$rc_change_call(out, app$recipes$recipe_calls(out), "add_zones", "add")
+    expect_true("zones" %in% names(back$tables))
+    expect_s3_class(app$recipes$recipe_build(back), "stagemap_widget")
+  })
+
+  it("gives NULL for stage_map(), a call that is not in the chain, one that is already in it and a name that is no call", {
+    expect_null(app$rc_change_call(parts, calls, "stage_map", "drop"))
+    expect_null(app$rc_change_call(parts, calls, "add_links", "drop"))
+    expect_null(app$rc_change_call(parts, calls, "add_zones", "add"))
+    expect_null(app$rc_change_call(parts, calls, "add_nothing", "drop"))
+    expect_null(app$rc_change_call(parts, calls, NULL, "drop"))
+    expect_null(app$rc_change_call(parts, calls, NA_character_, "add"))
   })
 })
 
@@ -416,6 +575,112 @@ describe("the server", {
       answers <- Filter(function(message) identical(message[[1L]], "rc_copy_ready"), sent)
       expect_length(answers, 2L)
       expect_equal(vapply(answers, function(message) message[[2L]]$n, numeric(1)), c(1, 2))
+    })
+  })
+  it("opens an argument from its + chip", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      before <- drawing()
+      session$setInputs(rc_add = "1:legend")
+      expect_equal(sel(), "1:legend")
+      expect_gt(drawing(), before)
+      expect_match(as.character(output$inspector$html), sprintf('id="arg_%d_legend"', drawing()), fixed = TRUE)
+      session$setInputs(rc_add = "1:title")
+      expect_equal(sel(), "1:legend")
+      session$setInputs(rc_add = "9:nothing")
+      session$setInputs(rc_add = 3)
+      expect_equal(sel(), "1:legend")
+    })
+  })
+
+  it("edits an argument of a call other than stage_map()", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "tomatoes")
+      session$setInputs(rc_key = "2:intro")
+      set_arg(session, "intro", "Before the first step", drawing())
+      expect_equal(parts_rv()$args$intro, "Before the first step")
+      expect_match(output[["rc-copy-text"]], "Before the first step", fixed = TRUE)
+    })
+  })
+
+  it("takes a call out and puts it back, and starts the selection again each time", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "shed")
+      session$setInputs(rc_key = "2:zones")
+      expect_equal(open(), "zones")
+      before <- drawing()
+      session$setInputs(rc_drop = "add_zones")
+      expect_false("zones" %in% names(parts_rv()$tables))
+      expect_false("zones" %in% names(tables_rv()))
+      expect_null(sel())
+      expect_gt(drawing(), before)
+      expect_equal(open(), "cards")
+      expect_no_match(as.character(output$data$html), 'data-table="zones"', fixed = TRUE)
+      expect_no_match(as.character(output$code$html), 'data-drop="add_zones"', fixed = TRUE)
+      expect_match(as.character(output$code$html), 'data-addcall="add_zones"', fixed = TRUE)
+      expect_false(inherits(try(output$map, silent = TRUE), "try-error"))
+      session$setInputs(rc_addcall = "add_zones")
+      expect_true("zones" %in% names(tables_rv()))
+      expect_match(as.character(output$data$html), 'class="rc-tab" data-table="zones"', fixed = TRUE)
+      expect_equal(
+        sub("\n+$", "", output[["rc-copy-text"]]),
+        sub("\n+$", "", paste(app$recipes$recipe_copy_text(parts_rv()), collapse = "\n"))
+      )
+    })
+  })
+
+  it("keeps stage_map(), and ignores a call that is not in the chain or is already in it", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "shed")
+      before <- parts_rv()
+      session$setInputs(rc_drop = "stage_map")
+      session$setInputs(rc_drop = "add_links")
+      session$setInputs(rc_addcall = "add_zones")
+      session$setInputs(rc_addcall = "add_nothing")
+      session$setInputs(rc_drop = 7)
+      expect_identical(parts_rv(), before)
+    })
+  })
+
+  it("takes a call out with the Inspector's button, only once it is clicked, and only for the drawing it is in", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "shed")
+      session$setInputs(rc_key = "2")
+      old <- drawing()
+      do.call(session$setInputs, stats::setNames(list(0), paste0("rc_dropbtn_", old)))
+      expect_true("zones" %in% names(parts_rv()$tables))
+      session$setInputs(rc_key = "1")
+      do.call(session$setInputs, stats::setNames(list(1), paste0("rc_dropbtn_", old)))
+      expect_true("zones" %in% names(parts_rv()$tables))
+      session$setInputs(rc_key = "2")
+      do.call(session$setInputs, stats::setNames(list(1), paste0("rc_dropbtn_", drawing())))
+      expect_false("zones" %in% names(parts_rv()$tables))
+    })
+  })
+
+  it("opens the table of a tab, and ignores a tab that names no table", {
+    shiny::testServer(server_app, {
+      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "shed")
+      expect_match(
+        as.character(output$data$html),
+        'class="rc-tab" data-table="zones" aria-pressed="false"',
+        fixed = TRUE
+      )
+      session$setInputs(rc_tab = "zones")
+      expect_equal(open(), "zones")
+      expect_match(
+        as.character(output$data$html),
+        'class="rc-tab" data-table="zones" aria-pressed="true"',
+        fixed = TRUE
+      )
+      session$setInputs(rc_tab = "nothing")
+      session$setInputs(rc_tab = 5)
+      expect_equal(open(), "zones")
     })
   })
 })

@@ -46,8 +46,14 @@
 #     <button type="button" class="rc-addcall" data-addcall="<fn>">+ <fn>()</button>   a call not in the chain,
 #                    in a row under the chain
 #     <p class="rc-hint">   one line under the code saying what can be clicked
-#   #rc-data: a row of <button type="button" class="rc-tab" data-table="<name>" aria-pressed> above the open table,
-#     one per table of the recipe; a table key in the code opens the same tab.
+#   #rc-data: <div class="rc-tabs"> as its first child, holding a row of
+#     <button type="button" class="rc-tab" data-table="<name>" aria-pressed> above the open table, one per table of
+#     the recipe; a table key in the code opens the same tab.
+#   Where they sit in #rc-code, in this order: the <pre class="rc-code">, then <div class="rc-addcalls"> holding the
+#     rc-addcall buttons (left out when every call is in the chain), then the <p class="rc-hint"> last.
+#   The rc-add chips of a call sit on a line of their own inside the <pre>, <span class="rc-line rc-adds">, after the
+#     last line of that call. The Inspector's own "Take out <fn>()" is a Shiny button (id rc_dropbtn_<drawing>), so the
+#     page does nothing for it.
 #   Inputs the page sends, each {priority: "event"}: rc_add "<call>:<arg>", rc_drop "<fn>", rc_addcall "<fn>",
 #     rc_tab "<name>".
 # nolint end
@@ -73,14 +79,15 @@ rc_count_max <- 6L
 # Rows of a table the Data view draws; a longer table is cut, and the caption says so. Copy keeps every row.
 rc_max_rows <- 200L
 
-# What changing each stage_map() argument does to the map, in one line.
+# What changing an argument does to the map, in one line (the arguments that have one).
 rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
   target = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend under the map.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
-  bundle_links = "Draws links that leave one card as one shared line, or each on its own."
+  bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
+  intro = "Sets the caption shown before the first step."
 )
 
 # What each call of the pipe chain does, by function name.
@@ -109,98 +116,209 @@ rc_split_key <- function(key) {
   list(call = sub(":.*$", "", key), arg = if (has_arg) sub("^[^:]*:", "", key) else NA_character_)
 }
 
-# What a selected key means, from the recipe's current parts and its argument table `args` (recipe_args()):
-# type "none", "call" (`call`), "arg" (`name`, a stage_map() argument; `table` is the table of the same name, if any),
-# "table" (`name`), "call_arg" (an argument of another call) or "other" (a key that names nothing here).
-rc_resolve_key <- function(key, parts, args) {
+# The argument table (recipe_args()) of each call of `parts`, as a function of the call's name.
+rc_args_of <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
-  checkmate::assert_data_frame(args)
+  function(fn) recipes$recipe_args(parts, fn)
+}
+
+# What a selected key means, from the recipe's current parts, its call list `calls` (recipe_calls()) and `args_of`, a
+# function that gives the argument table of a call by name (rc_args_of()):
+# type "none", "call" (`call`, `fn`, `about`, `removable`), "arg" (`call`, `fn`, `name`; `table` is the table of the
+# same name, if any), "table" (`name`, `call`) or "other" (a key that names nothing here).
+rc_resolve_key <- function(key, parts, calls, args_of) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_data_frame(calls)
+  checkmate::assert_function(args_of)
   # `key` is what the page sent: anything that is not one non-empty string means no selection.
   if (!is.character(key) || length(key) != 1L || is.na(key) || !nzchar(key)) {
     return(list(type = "none"))
   }
   split <- rc_split_key(key)
+  i <- match(split$call, calls$key)
+  if (is.na(i)) {
+    return(list(type = "other", name = key))
+  }
+  fn <- calls$fn[[i]]
   if (is.na(split$arg)) {
-    return(list(type = "call", call = split$call))
+    return(list(type = "call", call = split$call, fn = fn, about = calls$about[[i]], removable = calls$removable[[i]]))
   }
   in_tables <- split$arg %in% names(parts$tables)
+  args <- args_of(fn)
   row <- args[args$name == split$arg & args$kind != "table", , drop = FALSE]
-  if (identical(split$call, "1") && nrow(row) == 1L) {
-    return(list(type = "arg", name = split$arg, table = if (in_tables) split$arg))
+  if (nrow(row) == 1L) {
+    return(list(type = "arg", call = split$call, fn = fn, name = split$arg, table = if (in_tables) split$arg))
   }
   if (in_tables) {
     return(list(type = "table", name = split$arg, call = split$call))
   }
-  if (!identical(split$call, "1")) {
-    return(list(type = "call_arg", call = split$call, name = split$arg))
-  }
   list(type = "other", name = split$arg)
 }
 
-# The function name of each call of the chain, named by the call's number, read from the keys of the code's spans.
-rc_call_names <- function(code) {
-  checkmate::assert_list(code, names = "unique")
-  checkmate::assert_list(code$spans)
-  names <- character()
-  for (line in code$spans) {
-    for (span in line) {
-      key <- span$key %||% NA_character_
-      if (!is.na(key) && grepl("^[0-9]+$", key)) {
-        names[[key]] <- trimws(span$text)
-      }
-    }
-  }
-  names
+# The arguments each present call does not write yet and that have a control, for the `+ <arg>` chips: a list named by
+# the call's key, of argument names; a call with none is left out.
+rc_add_chips <- function(calls, args_of) {
+  checkmate::assert_data_frame(calls)
+  checkmate::assert_function(args_of)
+  present <- calls[!is.na(calls$key), , drop = FALSE]
+  chips <- lapply(present$fn, function(fn) {
+    args <- args_of(fn)
+    args$name[!args$written & args$kind %in% c("text", "choice", "flag", "count")]
+  })
+  names(chips) <- present$key
+  chips[lengths(chips) > 0L]
 }
 
 # The code as the page's HTML (see the PAGE CONTRACT): a <pre> with one .rc-line per line; a run of spans with the same
-# key is one button.rc-key (a key that runs over several lines is one button on each line, all with the same key).
-# The text before a run stays outside its button, and all text is escaped.
-rc_code_html <- function(code, selected = NULL) {
+# key is one button.rc-key (a key that runs over several lines is one button on each line, all with the same key) with
+# a kind class (rc-fn for a call, rc-tbl for a table of `tables`, rc-val for the rest). The text before a run stays
+# outside its button, and all text is escaped. With the call list `calls`, a removable call's name is followed by its
+# `x take out` button, and `adds` (rc_add_chips()) puts the `+ <arg>` chips on a line of their own after each call.
+rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tables = character()) {
   checkmate::assert_list(code, names = "unique")
   checkmate::assert_list(code$spans)
   checkmate::assert_string(selected, null.ok = TRUE)
+  checkmate::assert_data_frame(calls, null.ok = TRUE)
+  checkmate::assert_list(adds)
+  checkmate::assert_character(tables, any.missing = FALSE)
   esc <- function(x, attribute = FALSE) htmltools::htmlEscape(x, attribute = attribute)
   span_html <- function(text, class) sprintf('<span class="tok-%s">%s</span>', esc(class, TRUE), esc(text))
-  lines <- vapply(
-    code$spans,
-    function(spans) {
-      keys <- vapply(spans, function(span) span$key %||% NA_character_, character(1))
-      out <- character()
-      i <- 1L
-      while (i <= length(spans)) {
-        j <- i
-        while (!is.na(keys[[i]]) && j < length(spans) && identical(keys[[j + 1L]], keys[[i]])) {
-          j <- j + 1L
-        }
-        inner <- vapply(spans[i:j], function(span) span_html(span$text, span$class), character(1))
-        if (is.na(keys[[i]])) {
-          out <- c(out, inner)
-        } else {
-          first <- spans[[i]]
-          lead <- regmatches(first$text, regexpr("^ +", first$text))
-          if (length(lead) == 1L) {
-            out <- c(out, span_html(lead, first$class))
-            inner[[1L]] <- span_html(substring(first$text, nchar(lead) + 1L), first$class)
-          }
-          pressed <- if (identical(keys[[i]], selected)) "true" else "false"
-          out <- c(
-            out,
-            sprintf(
-              '<button type="button" class="rc-key" data-key="%s" aria-pressed="%s">%s</button>',
-              esc(keys[[i]], TRUE),
-              pressed,
-              paste(inner, collapse = "")
-            )
-          )
-        }
-        i <- j + 1L
+  fn_of <- if (is.null(calls)) {
+    character()
+  } else {
+    stats::setNames(calls$fn[!is.na(calls$key)], calls$key[!is.na(calls$key)])
+  }
+  removable <- if (is.null(calls)) character() else calls$key[!is.na(calls$key) & calls$removable]
+  kind_of <- function(key) {
+    arg <- rc_split_key(key)$arg
+    if (is.na(arg)) {
+      "rc-fn"
+    } else if (arg %in% tables) {
+      "rc-tbl"
+    } else {
+      "rc-val"
+    }
+  }
+  drop_html <- function(key) {
+    fn <- esc(fn_of[[key]], TRUE)
+    sprintf(
+      '<button type="button" class="rc-drop" data-drop="%s" aria-label="Take out %s()">&times; take out</button>',
+      fn,
+      fn
+    )
+  }
+  line_html <- function(spans) {
+    keys <- vapply(spans, function(span) span$key %||% NA_character_, character(1))
+    out <- character()
+    i <- 1L
+    while (i <= length(spans)) {
+      j <- i
+      while (!is.na(keys[[i]]) && j < length(spans) && identical(keys[[j + 1L]], keys[[i]])) {
+        j <- j + 1L
       }
-      sprintf('<span class="rc-line">%s</span>', paste(out, collapse = ""))
+      inner <- vapply(spans[i:j], function(span) span_html(span$text, span$class), character(1))
+      if (is.na(keys[[i]])) {
+        out <- c(out, inner)
+      } else {
+        first <- spans[[i]]
+        lead <- regmatches(first$text, regexpr("^ +", first$text))
+        if (length(lead) == 1L) {
+          out <- c(out, span_html(lead, first$class))
+          inner[[1L]] <- span_html(substring(first$text, nchar(lead) + 1L), first$class)
+        }
+        pressed <- if (identical(keys[[i]], selected)) "true" else "false"
+        out <- c(
+          out,
+          sprintf(
+            '<button type="button" class="rc-key %s" data-key="%s" aria-pressed="%s">%s</button>',
+            kind_of(keys[[i]]),
+            esc(keys[[i]], TRUE),
+            pressed,
+            paste(inner, collapse = "")
+          ),
+          if (keys[[i]] %in% removable) drop_html(keys[[i]])
+        )
+      }
+      i <- j + 1L
+    }
+    sprintf('<span class="rc-line">%s</span>', paste(out, collapse = ""))
+  }
+  lines <- vapply(code$spans, line_html, character(1))
+  # The line after which each call's chips go: the line before the next call starts, or the last line with text.
+  starts <- list()
+  for (i in seq_along(code$spans)) {
+    for (span in code$spans[[i]]) {
+      key <- span$key %||% NA_character_
+      if (!is.na(key) && grepl("^[0-9]+$", key) && is.null(starts[[key]])) {
+        starts[[key]] <- i
+      }
+    }
+  }
+  starts <- unlist(starts) %||% integer()
+  starts <- starts[order(starts)]
+  last_text <- max(c(0L, which(nzchar(code$lines))))
+  ends <- stats::setNames(c(utils::tail(starts, -1L) - 1L, last_text)[seq_along(starts)], names(starts))
+  chip_lines <- vapply(
+    seq_along(lines),
+    function(i) {
+      keys <- names(ends)[ends == i & names(ends) %in% names(adds)]
+      if (length(keys) == 0L) {
+        return("")
+      }
+      chips <- unlist(lapply(keys, function(key) {
+        sprintf(
+          '<button type="button" class="rc-add" data-add="%s">+ %s</button>',
+          esc(paste0(key, ":", adds[[key]]), TRUE),
+          esc(adds[[key]])
+        )
+      }))
+      sprintf('<span class="rc-line rc-adds">  %s</span>', paste(chips, collapse = " "))
     },
     character(1)
   )
-  HTML(sprintf('<pre class="rc-code">%s</pre>', paste(lines, collapse = "\n")))
+  shown <- as.vector(rbind(lines, chip_lines))
+  shown <- shown[nzchar(shown)]
+  HTML(sprintf('<pre class="rc-code">%s</pre>', paste(shown, collapse = "\n")))
+}
+
+# The row under the chain with a `+ <fn>()` button for each call that is not in it; empty when every call is.
+rc_addcalls_html <- function(calls) {
+  checkmate::assert_data_frame(calls)
+  absent <- calls$fn[!calls$present]
+  if (length(absent) == 0L) {
+    return(HTML(""))
+  }
+  buttons <- sprintf(
+    '<button type="button" class="rc-addcall" data-addcall="%s">+ %s()</button>',
+    htmltools::htmlEscape(absent, attribute = TRUE),
+    htmltools::htmlEscape(absent)
+  )
+  HTML(sprintf(
+    '<div class="rc-addcalls" role="group" aria-label="Calls to add">%s</div>',
+    paste(buttons, collapse = " ")
+  ))
+}
+
+# The one line under the code that says what can be clicked.
+rc_hint_html <- function() {
+  tags$p(
+    class = "rc-hint",
+    "Click a call, a value or a table to open it. A + adds an argument or a call, and × take out removes a call."
+  )
+}
+
+# A button for each table of the recipe, above the open table.
+rc_tabs_html <- function(tables, open) {
+  checkmate::assert_character(tables, any.missing = FALSE)
+  checkmate::assert_string(open, null.ok = TRUE)
+  esc <- function(x) htmltools::htmlEscape(x, attribute = TRUE)
+  buttons <- sprintf(
+    '<button type="button" class="rc-tab" data-table="%s" aria-pressed="%s">%s</button>',
+    esc(tables),
+    ifelse(tables %in% open, "true", "false"),
+    htmltools::htmlEscape(tables)
+  )
+  HTML(sprintf('<div class="rc-tabs" role="group" aria-label="Tables">%s</div>', paste(buttons, collapse = " ")))
 }
 
 # One table of the recipe as the Data view's HTML: read-only, with `td[data-id="<refers>:<id>"]` on the cells that hold
@@ -352,12 +470,13 @@ rc_value_from_input <- function(row, answer) {
   )
 }
 
-# The parts with argument `name` set from a control's `answer`, or NULL when nothing changes: the answer is not one the
-# argument takes, or it is what the parts already hold (the control just drew it).
-rc_edit <- function(parts, name, answer) {
+# The parts with argument `name` of call `fn` set from a control's `answer`, or NULL when nothing changes: the answer is
+# not one the argument takes, or it is what the parts already hold (the control just drew it).
+rc_edit <- function(parts, name, answer, fn = "stage_map") {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_string(name)
-  args <- recipes$recipe_args(parts)
+  checkmate::assert_string(fn)
+  args <- recipes$recipe_args(parts, fn)
   row <- args[args$name == name, , drop = FALSE]
   if (nrow(row) != 1L || !row$kind %in% c("text", "choice", "flag", "count")) {
     return(NULL)
@@ -373,15 +492,63 @@ rc_edit <- function(parts, name, answer) {
   if (identical(new$value, current)) {
     return(NULL)
   }
-  recipes$recipe_set_arg(parts, name, new$value)
+  recipes$recipe_set_arg(parts, name, new$value, fn)
 }
 
-# The Inspector's content for what the selection means (rc_resolve_key()) in the current parts.
-rc_inspector_ui <- function(view, parts, args, call_names, drawing) {
+# A click on a `+ <arg>` chip (`token`, "<call>:<arg>") as list(parts, key): the argument written with its default, and
+# the key to open. NULL when the token names no argument of a present call that is not written yet and has a control.
+rc_add_arg <- function(parts, calls, token, args_of) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_data_frame(calls)
+  checkmate::assert_function(args_of)
+  if (!is.character(token) || length(token) != 1L || is.na(token) || !grepl(":", token, fixed = TRUE)) {
+    return(NULL)
+  }
+  split <- rc_split_key(token)
+  i <- match(split$call, calls$key)
+  if (is.na(i)) {
+    return(NULL)
+  }
+  fn <- calls$fn[[i]]
+  args <- args_of(fn)
+  row <- args[args$name == split$arg, , drop = FALSE]
+  if (nrow(row) != 1L || row$written || !row$kind %in% c("text", "choice", "flag", "count")) {
+    return(NULL)
+  }
+  list(parts = recipes$recipe_set_arg(parts, split$arg, rc_parse_value(row$value), fn), key = token)
+}
+
+# The parts with call `fn` taken out ("drop") or put back ("add"), or NULL when that cannot be done: the call is not
+# one the app knows, is already in the chain (add), is not in it (drop) or is stage_map(), which stays.
+rc_change_call <- function(parts, calls, fn, action = c("drop", "add")) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_data_frame(calls)
+  action <- match.arg(action)
+  if (!is.character(fn) || length(fn) != 1L || is.na(fn)) {
+    return(NULL)
+  }
+  i <- match(fn, calls$fn)
+  if (is.na(i)) {
+    return(NULL)
+  }
+  if (identical(action, "drop")) {
+    if (!calls$present[[i]] || !isTRUE(calls$removable[[i]])) {
+      return(NULL)
+    }
+    return(recipes$recipe_drop_call(parts, fn))
+  }
+  if (calls$present[[i]]) {
+    return(NULL)
+  }
+  recipes$recipe_add_call(parts, fn)
+}
+
+# The Inspector's content for what the selection means (rc_resolve_key()) in the current parts. `drawing` is the number
+# of this drawing: the ids of its controls carry it.
+rc_inspector_ui <- function(view, parts, args_of, drawing) {
   checkmate::assert_list(view, names = "unique")
   checkmate::assert_list(parts, names = "unique")
-  checkmate::assert_data_frame(args)
-  checkmate::assert_character(call_names, any.missing = FALSE)
+  checkmate::assert_function(args_of)
   checkmate::assert_count(drawing, positive = TRUE)
   heading <- function(text) tags$h3(class = "rc-inspector-title", tags$code(text))
   line <- function(text, class = "rc-inspector-line") tags$p(class = class, text)
@@ -389,15 +556,16 @@ rc_inspector_ui <- function(view, parts, args, call_names, drawing) {
     return(line("Click an argument, a table or a call name in the code to open it here."))
   }
   if (identical(view$type, "call")) {
-    fn <- call_names[view$call]
-    about <- if (!is.na(fn) && fn %in% names(rc_call_about)) rc_call_about[[fn]] else "A call of the chain."
+    about <- if (!is.na(view$about) && nzchar(view$about)) view$about else unname(rc_call_about[view$fn])
     return(tagList(
-      heading(if (is.na(fn)) "call" else paste0(fn, "()")),
-      line(about),
-      if (identical(view$call, "1")) {
-        line("Click one of its arguments to change it.")
-      } else {
-        line("Its arguments are not editable here.")
+      heading(paste0(view$fn, "()")),
+      line(if (is.na(about)) "A call of the chain." else about),
+      line("Click one of its arguments to change it, or a + chip to add one."),
+      if (isTRUE(view$removable)) {
+        tagList(
+          line("Taking it out keeps its tables aside; adding it back brings them again."),
+          actionButton(paste0("rc_dropbtn_", drawing), paste0("Take out ", view$fn, "()"))
+        )
       }
     ))
   }
@@ -409,24 +577,23 @@ rc_inspector_ui <- function(view, parts, args, call_names, drawing) {
       line(sprintf("%d row%s.", nrow(table), if (nrow(table) == 1L) "" else "s"))
     ))
   }
-  if (identical(view$type, "call_arg")) {
-    return(tagList(heading(view$name), line("An argument of another call. Not editable here.")))
-  }
   if (identical(view$type, "other")) {
     return(tagList(heading(view$name), line("Nothing to edit here.")))
   }
+  args <- args_of(view$fn)
   row <- args[args$name == view$name, , drop = FALSE]
   layout <- parts$args$layout %||% "grid"
   value <- rc_parse_value(row$value)
   tagList(
     heading(view$name),
+    line(sprintf("An argument of %s().", view$fn)),
     if (nzchar(row$help)) line(row$help),
     if (identical(row$kind, "kept")) {
       line(if (is.na(row$why)) "Kept as written." else row$why)
     } else {
       tagList(
         rc_control(row, value, drawing),
-        if (isTRUE(row$levels_only) && !identical(layout, "levels")) {
+        if (identical(view$fn, "stage_map") && isTRUE(row$levels_only) && !identical(layout, "levels")) {
           line(sprintf("Only the levels layout uses this, and the layout is %s, so the map does not change.", layout))
         }
       )
@@ -466,14 +633,15 @@ ui <- fluidPage(
 # control's answer counts only while its argument is the selected one and when it changes what the parts hold: an
 # answer that arrives after the selection moved on (a text still waiting to be sent, say), or that only repeats what
 # was drawn, is dropped, so a late answer cannot undo a newer choice. Text and number controls wait 250 ms after the
-# last keystroke before they send, and send at once when they lose focus.
+# last keystroke before they send, and send at once when they lose focus. The `Take out` button of the Inspector is a
+# Shiny button whose id carries the drawing number too, so the page needs no script for it.
 
 server <- function(input, output, session) {
   all <- recipes$recipes_all()
   parts_rv <- reactiveVal(all[[1L]]$parts)
-  # The tables never change by an edit (only arguments are edited), so the Data view and the hover read them from
-  # here and are not drawn again by an edit; reactive values pass an invalidation on even when the value is the same.
-  # Whatever replaces `parts_rv` must replace this too (the recipe observer does).
+  # The tables are held apart from the parts so that the Data view and the hover are drawn again only when a recipe is
+  # chosen or a call is taken out or put back, never by an edit of an argument: a reactive passes an invalidation on
+  # even when its value is the same. Whatever replaces `parts_rv` with other tables must replace this too.
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
   sel <- reactiveVal(NULL)
   open <- reactiveVal("cards")
@@ -484,6 +652,11 @@ server <- function(input, output, session) {
   next_drawing <- function() drawing(drawing() + 1L)
   id_columns <- recipes$recipe_id_columns()
   code <- reactive(recipes$recipe_code(parts_rv()))
+  calls <- reactive(recipes$recipe_calls(parts_rv()))
+  view_now <- function() {
+    parts <- parts_rv()
+    rc_resolve_key(sel(), parts, calls(), rc_args_of(parts))
+  }
 
   # Switching recipes starts again: the recipe's own parts, nothing selected, the cards table open, no card lit.
   observeEvent(
@@ -517,63 +690,116 @@ server <- function(input, output, session) {
     )
   })
 
-  output$code <- renderUI(rc_code_html(code(), sel()))
-
-  observeEvent(input$rc_key, {
-    key <- input$rc_key
+  output$code <- renderUI({
     parts <- parts_rv()
-    view <- rc_resolve_key(key, parts, recipes$recipe_args(parts))
-    if (identical(view$type, "none")) {
-      return()
-    }
+    calls <- calls()
+    tagList(
+      rc_code_html(code(), sel(), calls, rc_add_chips(calls, rc_args_of(parts)), names(parts$tables)),
+      rc_addcalls_html(calls),
+      rc_hint_html()
+    )
+  })
+
+  # Opens a selection: the key, a new drawing of the Inspector, and the table the key stands for in the Data view.
+  select_key <- function(key, view) {
     sel(key)
     next_drawing()
     table <- if (identical(view$type, "table")) view$name else view$table
     if (!is.null(table)) {
       open(table)
     }
+  }
+
+  observeEvent(input$rc_key, {
+    view <- rc_resolve_key(input$rc_key, parts_rv(), calls(), rc_args_of(parts_rv()))
+    if (!identical(view$type, "none")) {
+      select_key(input$rc_key, view)
+    }
   })
+
+  # A `+ <arg>` chip: the argument is written with its default and its control opens.
+  observeEvent(input$rc_add, {
+    parts <- parts_rv()
+    added <- rc_add_arg(parts, calls(), input$rc_add, rc_args_of(parts))
+    if (is.null(added)) {
+      return()
+    }
+    parts_rv(added$parts)
+    select_key(added$key, list(type = "arg"))
+  })
+
+  # Taking a call out or putting it back changes the numbers of the calls and the tables, so the selection starts again.
+  change_call <- function(fn, action) {
+    new <- rc_change_call(parts_rv(), calls(), fn, action)
+    if (is.null(new)) {
+      return()
+    }
+    parts_rv(new)
+    tables_rv(new$tables)
+    sel(NULL)
+    next_drawing()
+    if (!open() %in% names(new$tables)) {
+      open("cards")
+    }
+  }
+  observeEvent(input$rc_drop, change_call(input$rc_drop, "drop"))
+  observeEvent(input$rc_addcall, change_call(input$rc_addcall, "add"))
 
   output$inspector <- renderUI({
     key <- sel()
     number <- drawing()
     parts <- isolate(parts_rv())
-    view <- rc_resolve_key(key, parts, recipes$recipe_args(parts))
-    rc_inspector_ui(view, parts, recipes$recipe_args(parts), rc_call_names(isolate(code())), number)
+    view <- rc_resolve_key(key, parts, isolate(calls()), rc_args_of(parts))
+    rc_inspector_ui(view, parts, rc_args_of(parts), number)
   })
 
-  # One observer for each stage_map() argument that has a control. It reads the control of the current drawing only, and
-  # it runs before the selection observers, so an answer that arrives in the same flush as a click is applied to the
-  # selection the reader saw.
-  for (name in unique(recipes$recipe_args(all[[1L]]$parts)$name)) {
-    local({
-      name <- name
-      id <- function() paste0("arg_", drawing(), "_", name)
-      observeEvent(
-        input[[id()]],
-        {
-          parts <- parts_rv()
-          view <- rc_resolve_key(sel(), parts, recipes$recipe_args(parts))
-          if (!identical(view$type, "arg") || !identical(view$name, name)) {
-            return()
-          }
-          new <- rc_edit(parts, name, input[[id()]])
-          if (!is.null(new)) {
-            parts_rv(new)
-          }
-        },
-        priority = 10
-      )
-    })
+  # The control of the selected argument in the current drawing; NULL when no argument is selected or it has not
+  # answered yet. The observer runs before the selection observers, so an answer that arrives in the same flush as a
+  # click is applied to the selection the reader saw.
+  control_value <- function() {
+    key <- sel()
+    arg <- if (is.null(key)) NA_character_ else rc_split_key(key)$arg
+    if (is.na(arg)) NULL else input[[paste0("arg_", drawing(), "_", arg)]]
   }
+  observeEvent(
+    control_value(),
+    {
+      view <- view_now()
+      if (!identical(view$type, "arg")) {
+        return()
+      }
+      new <- rc_edit(parts_rv(), view$name, control_value(), view$fn)
+      if (!is.null(new)) {
+        parts_rv(new)
+      }
+    },
+    priority = 10
+  )
+
+  # The Inspector's `Take out` button: its id carries the drawing number, and it counts clicks from 0.
+  observeEvent(input[[paste0("rc_dropbtn_", drawing())]], {
+    view <- view_now()
+    if (
+      identical(view$type, "call") && isTRUE(view$removable) && isTRUE(input[[paste0("rc_dropbtn_", drawing())]] > 0)
+    ) {
+      change_call(view$fn, "drop")
+    }
+  })
+
+  observeEvent(input$rc_tab, {
+    if (is.character(input$rc_tab) && length(input$rc_tab) == 1L && input$rc_tab %in% names(tables_rv())) {
+      open(input$rc_tab)
+    }
+  })
 
   output$data <- renderUI({
     tables <- tables_rv()
     name <- open()
+    tabs <- rc_tabs_html(names(tables), name)
     if (!name %in% names(tables)) {
-      return(tags$p(class = "rc-data-empty", "Click a table in the code to see it here."))
+      return(tagList(tabs, tags$p(class = "rc-data-empty", "Click a table in the code to see it here.")))
     }
-    rc_table_html(tables[[name]], name, id_columns)
+    tagList(tabs, rc_table_html(tables[[name]], name, id_columns))
   })
 
   observeEvent(
@@ -603,7 +829,7 @@ server <- function(input, output, session) {
     priority = -10
   )
 
-  output[["rc-copy-text"]] <- renderText(paste0(paste(code()$lines, collapse = "\n"), "\n"))
+  output[["rc-copy-text"]] <- renderText(paste0(paste(recipes$recipe_copy_text(parts_rv()), collapse = "\n"), "\n"))
   outputOptions(output, "rc-copy-text", suspendWhenHidden = FALSE)
 }
 
