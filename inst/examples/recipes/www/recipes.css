@@ -1,1 +1,534 @@
-/* The recipes app look: see the contract at the top of ../app.R. */
+/* The recipes app look: see the contract at the top of ../app.R.
+ *
+ * Light values sit on :root; dark values follow the host's signals (see the dark block below). The page uses the host's font; the code uses
+ * the system's monospace. Layout: the map on top, the code beside the Inspector, the Data view below. The code box
+ * and the Inspector have the same fixed height, so the code never changes height; below 700px they stack.
+ */
+:root {
+  color-scheme: light;
+  --rc-page: #ffffff;
+  --rc-ink: #1f2328;
+  --rc-muted: #57606a;
+  --rc-panel: #f6f8fa;
+  --rc-line: #d0d7de;
+  --rc-line-strong: #6e7781;
+  --rc-accent: #1c46b8;
+  --rc-accent-soft: #dbe4fb;
+  --rc-focus: #1c46b8;
+  --rc-lit-bg: #fff1b8;
+  --rc-lit-line: #6b4e00;
+  --rc-code-bg: #f6f8fa;
+  --rc-code-ink: #1f2328;
+  --rc-tok-name: #1f2328;
+  --rc-tok-fn: #6639ba;
+  --rc-tok-arg: #116329;
+  --rc-tok-str: #0a3069;
+  --rc-tok-num: #953800;
+  --rc-tok-op: #57606a;
+  --rc-tok-com: #57606a;
+  --rc-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --rc-box-height: 352px;
+  --rc-inspector-width: 352px;
+  --rc-gap: 14px;
+}
+
+/* Dark values, as the page's host asks for them: [data-bs-theme="dark"] first, then Quarto's quarto-dark body class;
+   the system's setting counts only when the page sets neither [data-bs-theme] nor quarto-light/quarto-dark. With no
+   signal at all the page is light. The map follows the page's background, so page and map agree. */
+:root[data-bs-theme="dark"],
+:root:has(body.quarto-dark) {
+  --rc-page: #0d1117;
+  --rc-ink: #e6edf3;
+  --rc-muted: #9da7b1;
+  --rc-panel: #161b22;
+  --rc-line: #30363d;
+  --rc-line-strong: #8b949e;
+  --rc-accent: #8aabff;
+  --rc-accent-soft: #1b2a52;
+  --rc-focus: #8aabff;
+  --rc-lit-bg: #4a3a00;
+  --rc-lit-line: #ffd866;
+  --rc-code-bg: #0d1117;
+  --rc-code-ink: #e6edf3;
+  --rc-tok-name: #e6edf3;
+  --rc-tok-fn: #d2a8ff;
+  --rc-tok-arg: #7ee787;
+  --rc-tok-str: #a5d6ff;
+  --rc-tok-num: #ffa657;
+  --rc-tok-op: #9da7b1;
+  --rc-tok-com: #9da7b1;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bs-theme]):not(:has(body.quarto-light, body.quarto-dark)) {
+    --rc-page: #0d1117;
+    --rc-ink: #e6edf3;
+    --rc-muted: #9da7b1;
+    --rc-panel: #161b22;
+    --rc-line: #30363d;
+    --rc-line-strong: #8b949e;
+    --rc-accent: #8aabff;
+    --rc-accent-soft: #1b2a52;
+    --rc-focus: #8aabff;
+    --rc-lit-bg: #4a3a00;
+    --rc-lit-line: #ffd866;
+    --rc-code-bg: #0d1117;
+    --rc-code-ink: #e6edf3;
+    --rc-tok-name: #e6edf3;
+    --rc-tok-fn: #d2a8ff;
+    --rc-tok-arg: #7ee787;
+    --rc-tok-str: #a5d6ff;
+    --rc-tok-num: #ffa657;
+    --rc-tok-op: #9da7b1;
+    --rc-tok-com: #9da7b1;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--rc-page);
+  color: var(--rc-ink);
+}
+
+/* Page layout. The ids sit side by side in Shiny's page container. */
+.container-fluid:has(> #rc-map) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rc-inspector-width);
+  grid-template-areas:
+    "picker copy"
+    "map map"
+    "code inspector"
+    "data data";
+  gap: var(--rc-gap);
+  align-items: start;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-block: var(--rc-gap);
+}
+
+#rc-picker {
+  grid-area: picker;
+  min-width: 0;
+}
+
+#rc-picker .form-group {
+  max-width: 24em;
+  margin-bottom: 0.5em;
+}
+
+#rc-copy,
+.rc-actions {
+  grid-area: copy;
+}
+
+.rc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: end;
+  min-width: 0;
+}
+
+.rc-status:not(:empty) {
+  margin-inline-end: 0.75em;
+}
+
+.rc-status {
+  color: var(--rc-muted);
+  font-size: 0.9em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#rc-map {
+  grid-area: map;
+  min-width: 0;
+}
+
+#rc-code {
+  box-sizing: border-box;
+  grid-area: code;
+  min-width: 0;
+  height: var(--rc-box-height);
+  overflow: auto;
+  background: var(--rc-code-bg);
+  color: var(--rc-code-ink);
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+}
+
+#rc-inspector {
+  box-sizing: border-box;
+  grid-area: inspector;
+  min-width: 0;
+  height: var(--rc-box-height);
+  overflow: auto;
+  padding: 0.75em 1em;
+  background: var(--rc-panel);
+  color: var(--rc-ink);
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+#rc-data {
+  box-sizing: border-box;
+  grid-area: data;
+  min-width: 0;
+  max-height: 384px;
+  overflow: auto;
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+}
+
+#rc-code:focus-visible,
+#rc-inspector:focus-visible,
+#rc-data:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 2px;
+}
+
+/* The hidden copy source stays out of the page; Copy shows it for an instant when it has to select it. */
+#rc-copy-text.rc-selectable {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  max-width: 1px;
+  max-height: 1px;
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Code ------------------------------------------------------------------------------------------------------------ */
+
+pre.rc-code {
+  margin: 0;
+  padding: 0.75em 1em;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--rc-mono);
+  font-size: 0.875em;
+  line-height: 1.5;
+  tab-size: 2;
+  /* The newline the server may put between lines is dropped between blocks; each line keeps its own spaces. */
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  width: max-content;
+  min-width: 100%;
+}
+
+.rc-line {
+  display: block;
+  white-space: pre;
+  min-height: 1.5em;
+}
+
+.tok-name {
+  color: var(--rc-tok-name);
+}
+
+.tok-fn {
+  color: var(--rc-tok-fn);
+  font-weight: 600;
+}
+
+.tok-arg {
+  color: var(--rc-tok-arg);
+}
+
+.tok-str {
+  color: var(--rc-tok-str);
+}
+
+.tok-num {
+  color: var(--rc-tok-num);
+}
+
+.tok-op {
+  color: var(--rc-tok-op);
+}
+
+.tok-com {
+  color: var(--rc-tok-com);
+  font-style: italic;
+}
+
+/* A key looks like the code it holds, not like a button. Hover draws a dotted underline and a tint; the selected one
+   has a solid thick underline and an edge, so it is marked by more than colour. */
+button.rc-key {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.rc-key:hover,
+button.rc-key.rc-key-on {
+  background: var(--rc-accent-soft);
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+button.rc-key:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 1px;
+}
+
+button.rc-key[aria-pressed="true"] {
+  background: var(--rc-accent-soft);
+  box-shadow: 0 0 0 1px var(--rc-accent);
+  text-decoration: underline solid;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--rc-accent);
+  text-underline-offset: 3px;
+}
+
+/* Data ------------------------------------------------------------------------------------------------------------ */
+
+#rc-data table.rc-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.875em;
+}
+
+#rc-data table.rc-table + table.rc-table {
+  margin-top: var(--rc-gap);
+}
+
+#rc-data .rc-table caption {
+  padding: 0.5em 0.75em;
+  color: var(--rc-muted);
+  caption-side: top;
+  text-align: left;
+}
+
+#rc-data .rc-table th,
+#rc-data .rc-table td {
+  padding: 0.25em 0.75em;
+  border-bottom: 1px solid var(--rc-line);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+#rc-data .rc-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--rc-panel);
+  color: var(--rc-muted);
+  font-weight: 600;
+}
+
+#rc-data .rc-table td[data-id] {
+  cursor: default;
+}
+
+#rc-data .rc-table td[data-id]:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: -2px;
+}
+
+/* A cell that shares its id with the one pointed at: a tint and an inset edge (no change of weight, so no column moves). */
+#rc-data .rc-table td.rc-lit {
+  background: var(--rc-lit-bg);
+  box-shadow: inset 0 0 0 2px var(--rc-lit-line);
+}
+
+/* The server's own pieces: the recipe's name and lesson, the table frames and the Inspector's lines. */
+.rc-about-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.rc-about {
+  margin: 0 0 0.5em;
+  color: var(--rc-muted);
+  overflow-wrap: anywhere;
+}
+
+.rc-table-wrap {
+  max-height: 384px;
+  overflow: auto;
+}
+
+.rc-table-wrap:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: -2px;
+}
+
+#rc-data .rc-table td.rc-na {
+  color: var(--rc-muted);
+  font-style: italic;
+}
+
+.rc-data-empty {
+  margin: 0;
+  padding: 0.75em 1em;
+  color: var(--rc-muted);
+}
+
+.rc-inspector-title {
+  margin: 0 0 0.5em;
+  font-weight: 700;
+}
+
+.rc-inspector-line {
+  margin: 0.5em 0;
+}
+
+/* The page's controls follow the theme (Shiny's Bootstrap draws them light). ------------------------------------- */
+
+#rc-picker label,
+#rc-inspector label {
+  color: var(--rc-ink);
+}
+
+#rc-picker .form-control,
+#rc-picker .selectize-input,
+#rc-picker .selectize-dropdown,
+#rc-inspector .form-control,
+#rc-inspector .selectize-input,
+#rc-inspector .selectize-dropdown {
+  background: var(--rc-page);
+  color: var(--rc-ink);
+  border-color: var(--rc-line-strong);
+  box-shadow: none;
+}
+
+#rc-picker .selectize-input input,
+#rc-inspector .selectize-input input {
+  color: var(--rc-ink);
+}
+
+#rc-picker .selectize-dropdown .active,
+#rc-inspector .selectize-dropdown .active {
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+}
+
+#rc-copy {
+  background: var(--rc-panel);
+  color: var(--rc-ink);
+  border: 1px solid var(--rc-line-strong);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#rc-copy:hover {
+  background: var(--rc-accent-soft);
+}
+
+#rc-copy:focus-visible,
+#rc-inspector :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 2px;
+}
+
+#rc-copy[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Narrow screens: one column. The Inspector comes after the code; the phone bottom sheet is a later step. -------- */
+
+@media (max-width: 700px) {
+  .container-fluid:has(> #rc-map) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "picker"
+      "copy"
+      "map"
+      "code"
+      "inspector"
+      "data";
+  }
+
+  #rc-picker {
+    max-width: none;
+  }
+
+  .rc-actions {
+    justify-content: flex-start;
+  }
+
+  #rc-inspector {
+    height: auto;
+    min-height: 128px;
+    max-height: var(--rc-box-height);
+  }
+}
+
+/* Motion and forced colours --------------------------------------------------------------------------------------- */
+
+/* The page adds no animation of its own; this keeps smooth scrolling and Bootstrap's button fades off too. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  #rc-copy,
+  button.rc-key,
+  #rc-inspector :is(input, select, textarea, button) {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  button.rc-key[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+    text-decoration-color: Highlight;
+  }
+
+  button.rc-key:hover,
+  button.rc-key.rc-key-on {
+    outline: 1px dotted CanvasText;
+  }
+
+  button.rc-key:focus-visible,
+  #rc-data .rc-table td[data-id]:focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  #rc-data .rc-table td.rc-lit {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  #rc-code,
+  #rc-inspector,
+  #rc-data {
+    border-color: CanvasText;
+  }
+}
+
+#rc-picker .selectize-control.single .selectize-input::after {
+  border-top-color: var(--rc-muted);
+}
+
+#rc-inspector code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-family: var(--rc-mono);
+}

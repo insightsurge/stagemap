@@ -1,1 +1,511 @@
-/* The recipes app page: see the contract at the top of ../app.R. */
+/* The recipes app page: see the contract at the top of ../app.R.
+ *
+ * What it does:
+ *   - a click on button.rc-key (Enter and Space are native for a button) sends the key to Shiny as rc_key;
+ *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover, once per
+ *     frame with the settled value;
+ *   - Copy starts the clipboard write inside the click, with the text as a promise; the promise resolves with the
+ *     text of #rc-copy-text once the server has answered the click's own rc_copy_ping (see the contract).
+ * The server draws #rc-code, #rc-inspector and #rc-data again after each change, so everything here is delegated
+ * from the document or re-applied after a draw.
+ */
+(() => {
+  const LIT = 'rc-lit';
+  // How long Copy waits for the server's answer at most.
+  const ANSWER_LIMIT_MS = 5000;
+  const STATUS_MS = 2500;
+
+  const byId = (id) => document.getElementById(id);
+
+  const shinyReady = () => typeof window.Shiny === 'object' && window.Shiny !== null;
+
+  const send = (name, value, options) => {
+    if (shinyReady() && typeof window.Shiny.setInputValue === 'function') {
+      window.Shiny.setInputValue(name, value, options);
+    }
+  };
+
+  // An input in the Inspector that is still waiting to send (a text box being typed in) is sent now, before the
+  // action that follows it; an immediate setInputValue() for the action would otherwise cancel its debounce.
+  const flushPending = () => {
+    const inspector = byId('rc-inspector');
+    const el = document.activeElement;
+    if (!inspector || !el || !inspector.contains(el) || !el.id || el.id.endsWith('-selectized')) {
+      return false;
+    }
+    const textual =
+      el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search'));
+    if (textual) {
+      send(el.id, el.value);
+      return true;
+    }
+    if (el.tagName === 'INPUT' && el.type === 'number') {
+      // What Shiny's number input sends: a number, or NULL when the box is empty or not a number.
+      const value = el.value.trim() === '' ? Number.NaN : Number(el.value);
+      send(el.id, Number.isFinite(value) ? value : null);
+      return true;
+    }
+    return false;
+  };
+
+  /* Clickable code ---------------------------------------------------------------------------------------------- */
+
+  // The key last clicked and which of its buttons (a key over several lines has one per line): a draw replaces the
+  // buttons, so focus is put back on the same button afterwards.
+  let clickedKey = null;
+  let clickedIndex = 0;
+
+  const keyButtons = (code) => Array.from(code.querySelectorAll('button.rc-key'));
+
+  const onKeyClick = (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button.rc-key') : null;
+    if (!button?.dataset.key) {
+      return;
+    }
+    clickedKey = button.dataset.key;
+    const code = byId('rc-code');
+    clickedIndex = code
+      ? keyButtons(code)
+          .filter((other) => other.dataset.key === clickedKey)
+          .indexOf(button)
+      : 0;
+    flushPending();
+    send('rc_key', button.dataset.key, { priority: 'event' });
+  };
+
+  const restoreFocus = (code) => {
+    if (clickedKey === null) {
+      return;
+    }
+    const focused = document.activeElement;
+    const lost = !focused || focused === document.body || !document.contains(focused);
+    const key = clickedKey;
+    clickedKey = null;
+    if (!lost) {
+      return;
+    }
+    const same = keyButtons(code).filter((button) => button.dataset.key === key);
+    const again = same[Math.min(Math.max(clickedIndex, 0), same.length - 1)];
+    if (again) {
+      again.focus({ preventScroll: true });
+    }
+  };
+
+  // A key that runs over several lines is one button on each line, all with the same data-key. Hover or focus on one
+  // marks them all (class rc-key-on); the server sets aria-pressed on all of them for the selected key.
+  const KEY_ON = 'rc-key-on';
+  let hoverKey = null;
+  let focusKey = null;
+
+  const keyOf = (target) => (target instanceof Element ? target.closest('button.rc-key')?.dataset.key : undefined);
+
+  const markKeys = (code) => {
+    const key = hoverKey ?? focusKey;
+    for (const button of keyButtons(code)) {
+      button.classList.toggle(KEY_ON, key != null && button.dataset.key === key);
+    }
+  };
+
+  const watchKeys = (code) => {
+    const buttonOf = (target) => (target instanceof Element ? target.closest('button.rc-key') : null);
+    code.addEventListener('pointerover', (event) => {
+      hoverKey = keyOf(event.target) ?? null;
+      markKeys(code);
+    });
+    code.addEventListener('pointerout', (event) => {
+      const from = buttonOf(event.target);
+      if (from && !from.contains(event.relatedTarget)) {
+        hoverKey = keyOf(event.relatedTarget) ?? null;
+        markKeys(code);
+      }
+    });
+    code.addEventListener('focusin', (event) => {
+      focusKey = keyOf(event.target) ?? null;
+      markKeys(code);
+    });
+    code.addEventListener('focusout', (event) => {
+      focusKey = keyOf(event.relatedTarget) ?? null;
+      markKeys(code);
+    });
+    // A draw replaces the buttons: mark again whatever the pointer or focus is on now.
+    new MutationObserver(() => {
+      const hovered = code.querySelector('button.rc-key:hover');
+      hoverKey = hovered ? hovered.dataset.key : null;
+      const focused = document.activeElement;
+      focusKey = code.contains(focused) ? (keyOf(focused) ?? null) : null;
+      markKeys(code);
+    }).observe(code, { childList: true, subtree: true });
+  };
+
+  const watchCode = (code) => {
+    watchKeys(code);
+    let top = 0;
+    let left = 0;
+    code.addEventListener('scroll', () => {
+      top = code.scrollTop;
+      left = code.scrollLeft;
+    });
+    new MutationObserver(() => {
+      code.scrollTop = top;
+      code.scrollLeft = left;
+      restoreFocus(code);
+    }).observe(code, { childList: true, subtree: true });
+  };
+
+  /* Data highlight ---------------------------------------------------------------------------------------------- */
+
+  let hoverCell = null;
+  let focusCell = null;
+  let sentId = null;
+
+  const idCells = (data) => Array.from(data.querySelectorAll('td[data-id]'));
+
+  // The cell that decides what is lit: the pointer wins over focus, so a click that follows a hover keeps the cell
+  // lit (focus holds it) until focus moves away or Escape is pressed.
+  const activeCell = () => {
+    if (hoverCell?.isConnected) {
+      return hoverCell;
+    }
+    if (focusCell?.isConnected) {
+      return focusCell;
+    }
+    return null;
+  };
+
+  // The lit cells and rc_hover follow the settled state once per frame: moving from one cell to the next fires a
+  // pointerout and a pointerover, and only the cell the pointer ends on is sent.
+  const applyLit = (data) => {
+    const cell = activeCell();
+    const id = cell ? cell.dataset.id : null;
+    for (const td of idCells(data)) {
+      td.classList.toggle(LIT, id !== null && td.dataset.id === id);
+    }
+    if (id !== sentId) {
+      sentId = id;
+      send('rc_hover', id, { priority: 'event' });
+    }
+  };
+
+  let litFrame = 0;
+  const refreshLit = (data) => {
+    if (litFrame) {
+      return;
+    }
+    litFrame = window.requestAnimationFrame(() => {
+      litFrame = 0;
+      applyLit(data);
+    });
+  };
+
+  const cellOf = (target) => (target instanceof Element ? target.closest('td[data-id]') : null);
+
+  const watchData = (data) => {
+    data.addEventListener('pointerover', (event) => {
+      const cell = cellOf(event.target);
+      if (cell && cell !== hoverCell) {
+        hoverCell = cell;
+        refreshLit(data);
+      }
+    });
+    data.addEventListener('pointerout', (event) => {
+      const cell = cellOf(event.target);
+      if (!cell || cell !== hoverCell || cell.contains(event.relatedTarget)) {
+        return;
+      }
+      hoverCell = null;
+      refreshLit(data);
+    });
+    data.addEventListener('focusin', (event) => {
+      const cell = cellOf(event.target);
+      if (cell) {
+        focusCell = cell;
+        refreshLit(data);
+      }
+    });
+    data.addEventListener('focusout', (event) => {
+      const cell = cellOf(event.target);
+      if (cell && cell === focusCell && !cell.contains(event.relatedTarget)) {
+        focusCell = null;
+        refreshLit(data);
+      }
+    });
+    data.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && focusCell) {
+        focusCell.blur();
+      }
+    });
+
+    // After each draw: the cells are new, so make them focusable and light the same id again.
+    const afterDraw = () => {
+      for (const td of idCells(data)) {
+        if (!td.hasAttribute('tabindex')) {
+          td.setAttribute('tabindex', '0');
+        }
+      }
+      if (hoverCell && !hoverCell.isConnected) {
+        hoverCell = data.querySelector('td[data-id]:hover');
+      }
+      if (focusCell && !focusCell.isConnected) {
+        focusCell = null;
+      }
+      // The server clears the lit card when it draws a table again, so what is lit now is sent anew.
+      sentId = null;
+      applyLit(data);
+    };
+    new MutationObserver(afterDraw).observe(data, { childList: true, subtree: true });
+    afterDraw();
+  };
+
+  /* Copy -------------------------------------------------------------------------------------------------------- */
+
+  const makeStatus = (button) => {
+    let actions = button.closest('.rc-actions');
+    if (!actions) {
+      actions = document.createElement('div');
+      actions.className = 'rc-actions';
+      button.parentNode.insertBefore(actions, button);
+      actions.appendChild(button);
+    }
+    let status = actions.querySelector('.rc-status');
+    if (!status) {
+      status = document.createElement('span');
+      status.className = 'rc-status';
+      status.setAttribute('role', 'status');
+      status.setAttribute('aria-live', 'polite');
+      actions.insertBefore(status, button);
+    }
+    return status;
+  };
+
+  // Copy asks the server a question of its own: rc_copy_ping with a number, sent after any input still waiting. The
+  // server answers with the custom message rc_copy_ready carrying that number, sent once the flush that holds the
+  // copy text for everything before the ping has been written. The page stamps #rc-copy-text with it
+  // (data-answered), so the text is read only after its own answer, never after a busy or idle signal that may belong
+  // to something else.
+  const waiters = new Map();
+  let pings = 0;
+
+  class LateError extends Error {}
+  class EmptyError extends Error {}
+
+  const hearReady = (pre) => {
+    const listen = () => {
+      window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
+        const answered = Number(message?.n);
+        pre.dataset.answered = String(answered);
+        for (const [n, done] of waiters) {
+          if (n <= answered) {
+            done();
+          }
+        }
+      });
+    };
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
+  };
+
+  // The text of #rc-copy-text once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
+  const textAfterAnswer = (pre, n) =>
+    new Promise((resolve, reject) => {
+      const read = () => {
+        const value = pre.textContent;
+        if (value.trim() === '') {
+          reject(new EmptyError());
+        } else {
+          resolve(value);
+        }
+      };
+      if (!shinyReady()) {
+        read();
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        waiters.delete(n);
+        reject(new LateError());
+      }, ANSWER_LIMIT_MS);
+      waiters.set(n, () => {
+        window.clearTimeout(timer);
+        waiters.delete(n);
+        read();
+      });
+    });
+
+  // Select the text of a hidden element, copy the selection and put the page back as it was.
+  const copyBySelection = (pre) => {
+    const wasHidden = pre.hidden;
+    pre.hidden = false;
+    pre.classList.add('rc-selectable');
+    const selection = window.getSelection();
+    const saved = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (_error) {
+      ok = false;
+    }
+    selection.removeAllRanges();
+    if (saved) {
+      selection.addRange(saved);
+    }
+    pre.classList.remove('rc-selectable');
+    pre.hidden = wasHidden;
+    return ok;
+  };
+
+  // Starts the ClipboardItem write, with the text as a promise, so the click's permission is kept while the server
+  // answers (Safari and Firefox need that). Null when the browser has no ClipboardItem.
+  const startWrite = (text) => {
+    const Item = window.ClipboardItem;
+    if (typeof Item !== 'function' || typeof navigator.clipboard?.write !== 'function') {
+      return null;
+    }
+    const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+    blob.catch(() => {}); // its failure is read from `text` below
+    try {
+      return navigator.clipboard.write([new Item({ 'text/plain': blob })]);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  };
+
+  // How the copy went: 'item', 'text', 'selection', 'manual', 'late' or 'empty'.
+  const finishCopy = async (pre, write, text) => {
+    if (write) {
+      try {
+        await write;
+        return 'item';
+      } catch (_error) {
+        // Refused, or the text never came: the steps below tell which.
+      }
+    }
+    let value;
+    try {
+      value = await text;
+    } catch (error) {
+      if (error instanceof LateError) {
+        return 'late';
+      }
+      if (error instanceof EmptyError) {
+        return 'empty';
+      }
+      throw error;
+    }
+    try {
+      if (typeof navigator.clipboard?.writeText === 'function') {
+        await navigator.clipboard.writeText(value);
+        return 'text';
+      }
+    } catch (_error) {
+      // Refused: try the copy command.
+    }
+    return copyBySelection(pre) ? 'selection' : 'manual';
+  };
+
+  const MESSAGES = {
+    item: 'Copied',
+    text: 'Copied',
+    selection: 'Copied',
+    manual: 'Copy failed. Select the code and copy it by hand.',
+    late: 'The page is still waiting for the server. Try again.',
+    empty: 'Nothing to copy yet.',
+  };
+
+  const watchCopy = (button, pre) => {
+    const status = makeStatus(button);
+    let clearTimer = 0;
+    // A message about a failure stays until the next Copy click; "Copied" goes after STATUS_MS.
+    const say = (message, keep) => {
+      window.clearTimeout(clearTimer);
+      status.textContent = message;
+      if (!keep) {
+        clearTimer = window.setTimeout(() => {
+          status.textContent = '';
+        }, STATUS_MS);
+      }
+    };
+    hearReady(pre);
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-busy') === 'true') {
+        return;
+      }
+      button.setAttribute('aria-busy', 'true');
+      button.setAttribute('aria-disabled', 'true');
+      window.clearTimeout(clearTimer);
+      status.textContent = '';
+      // Leave the focused Inspector control (Shiny sends its change on blur) and send what it still holds, then ask.
+      const active = document.activeElement;
+      flushPending();
+      if (active && active !== button && byId('rc-inspector')?.contains(active)) {
+        active.blur();
+      }
+      pings += 1;
+      const text = textAfterAnswer(pre, pings);
+      text.catch(() => {}); // read by finishCopy()
+      send('rc_copy_ping', pings, { priority: 'event' });
+      const write = startWrite(text); // inside the click, before anything is awaited
+      finishCopy(pre, write, text)
+        .then((how) => say(MESSAGES[how], how === 'manual' || how === 'late'))
+        .catch((error) => {
+          say(MESSAGES.manual, true);
+          console.error(error);
+        })
+        .finally(() => {
+          button.removeAttribute('aria-busy');
+          button.removeAttribute('aria-disabled');
+        });
+    });
+  };
+
+  /* Start ------------------------------------------------------------------------------------------------------- */
+
+  const label = (el, text) => {
+    if (el && !el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+      el.setAttribute('role', 'region');
+      el.setAttribute('aria-label', text);
+    }
+  };
+
+  const start = () => {
+    document.addEventListener('click', onKeyClick);
+    // Before focus moves to a key, send what the focused Inspector control still holds.
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.target instanceof Element && event.target.closest('button.rc-key')) {
+          flushPending();
+        }
+      },
+      true,
+    );
+
+    const code = byId('rc-code');
+    if (code) {
+      label(code, 'Recipe code');
+      watchCode(code);
+    }
+    label(byId('rc-inspector'), 'Inspector');
+    const data = byId('rc-data');
+    if (data) {
+      label(data, 'Data');
+      watchData(data);
+    }
+    const button = byId('rc-copy');
+    const pre = byId('rc-copy-text');
+    if (button && pre) {
+      watchCopy(button, pre);
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();

@@ -25,6 +25,13 @@
 #   rc_hover  "<refers>:<id>" while the pointer or focus is on a td[data-id], NULL when it leaves; both with
 #             {priority: "event"}, so the same id sent again still reaches the server (the server clears the lit
 #             cards itself when a table or recipe is drawn again)
+#   rc_copy_ping  a number that rises with each click on Copy, {priority: "event"}, sent after any Inspector input
+#             still waiting; the server answers it (see below)
+#
+# Custom message the server sends
+#   rc_copy_ready  list(n = <the ping's number>), written once the flush that holds everything sent up to that ping
+#             is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it (data-answered) and
+#             reads the text only after its own number has come back; it gives up after 5 s and does not copy.
 #
 # What the page does on its own
 #   hover or focus on td[data-id] adds class rc-lit to every td with the same data-id; the server lights the card on
@@ -525,6 +532,16 @@ server <- function(input, output, session) {
     list(open(), tables_rv()),
     stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), NULL),
     ignoreInit = TRUE
+  )
+
+  # The answer to a click on Copy: sent after the flush that carries the copy text for every input before the ping.
+  observeEvent(
+    input$rc_copy_ping,
+    {
+      n <- input$rc_copy_ping
+      session$onFlushed(function() session$sendCustomMessage("rc_copy_ready", list(n = n)), once = TRUE)
+    },
+    priority = -10
   )
 
   output[["rc-copy-text"]] <- renderText(paste0(paste(code()$lines, collapse = "\n"), "\n"))
