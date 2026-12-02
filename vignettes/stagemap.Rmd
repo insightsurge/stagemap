@@ -163,7 +163,14 @@ Four arguments of `stage_map()` change how a map is read. They are experimental.
 cards_owned <- cards
 cards_owned$owner <- ifelse(cards_owned$lane == "Safety", "Safety team", "Study team")
 
-stage_map(cards_owned, stages, lens = "owner", flow = TRUE, density = "compact", full_screen = TRUE) |>
+stage_map(
+  cards_owned,
+  stages,
+  lens = "owner",
+  flow = TRUE,
+  density = "compact",
+  full_screen = TRUE
+) |>
   add_links(links, kinds = kinds)
 ```
 
