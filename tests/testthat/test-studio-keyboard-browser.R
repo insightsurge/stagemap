@@ -342,6 +342,8 @@ describe("the studio from the keyboard", {
     tab_to(app, ".sms-done")
     key("Enter")
     app$wait_for_js(sprintf("%s.dataset.smsClosed !== undefined", studio_root_js))
+    # The closed stamp can arrive before the server has drawn its answer to Done: wait for that output itself.
+    app$wait_for_js("document.getElementById('done_seen').textContent.length > 0")
     expect_match(app$get_js("document.getElementById('done_seen').textContent"), "stagemap_widget", fixed = TRUE)
     expect_pointer_free()
     expect_studio_clean(app, closed = TRUE)
