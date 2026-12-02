@@ -10,10 +10,8 @@ check_map_dots <- function(dots, set, call) {
   checkmate::assert_character(set, any.missing = FALSE)
   checkmate::assert_environment(call)
   given <- names(dots) %||% rep("", length(dots))
-  valid <- cli::cli_vec(
-    setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", set)),
-    list("vec-trunc" = 100L)
-  )
+  own <- names(formals(rlang::frame_fn(call)))
+  valid <- cli::cli_vec(setdiff(names(formals(stage_map)), c(own, set)), list("vec-trunc" = 100L))
   taken <- intersect(given, set)
   unnamed <- sum(!nzchar(given))
   unknown <- setdiff(given[nzchar(given)], c(valid, set))
@@ -82,7 +80,8 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
     )
   }
   assert_id_values(target, "target", len = 1L)
-  stage_map(cards, stages, lanes, ..., layout = "levels", target = target)
+  # An error of stage_map() names level_map(), which the user called.
+  with_caller_call(stage_map(cards, stages, lanes, ..., layout = "levels", target = target), call)
 }
 
 #' Draw cards by day in a table of lanes
@@ -99,8 +98,9 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`. `layout` and `target` cannot be
 #'   given: this function sets the layout, and the dates layout has no target. A value with no name, a name
 #'   [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
-#' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column and a `date`
-#'   column that is neither `Date` nor text are errors of class `stagemap_error_data`.
+#' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column (or with one
+#'   that holds only `NA`) and a `date` column that is neither `Date` nor text are errors of class
+#'   `stagemap_error_data`.
 #' @family stage map
 #' @examples
 #' map <- date_map(
@@ -134,7 +134,7 @@ date_map <- function(cards, stages, lanes = NULL, ...) {
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   check_map_dots(list(...), c("layout", "target"), call)
   stages <- date_map_stages(stages, call)
-  stage_map(cards, stages, lanes, ..., layout = "dates")
+  with_caller_call(stage_map(cards, stages, lanes, ..., layout = "dates"), call)
 }
 
 # The stages of date_map(): they need a `date` column of `Date` values or text, and `Date` values become text such as
@@ -143,7 +143,8 @@ date_map_stages <- function(stages, call) {
   checkmate::assert_data_frame(stages)
   checkmate::assert_environment(call)
   date <- stages[["date"]]
-  if (is.null(date)) {
+  # A column that holds only NA counts as left out, as stage_map() reads it.
+  if (is.null(date) || (length(date) > 0L && all(is.na(date)))) {
     sm_abort(
       c("{.arg stages} needs a {.field date} column.", "i" = "Give each day as a {.cls Date} or as \"2026-03-02\"."),
       class = "stagemap_error_data",
@@ -152,7 +153,7 @@ date_map_stages <- function(stages, call) {
   }
   if (inherits(date, "Date")) {
     stages$date <- format(date, "%Y-%m-%d")
-  } else if (!is.character(date) && !all(is.na(date))) {
+  } else if (!is.character(date) && length(date) > 0L) {
     sm_abort(
       c(
         "{.field stages$date} must hold {.cls Date} values or text like \"2026-03-02\".",
@@ -218,7 +219,7 @@ board_map <- function(cards, ..., lanes = NULL, columns = NULL) {
   }
   cards$stage <- found
   stages <- data.frame(id = columns, label = board_map_words(columns, statuses))
-  stage_map(cards, stages, lanes, ...)
+  with_caller_call(stage_map(cards, stages, lanes, ...), call)
 }
 
 # The cards named for a message: their ids, or their row numbers when the table has no id column.

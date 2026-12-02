@@ -24,8 +24,9 @@ given: this function sets the layout, and the dates layout has no target. A valu
 \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 }
 \value{
-The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column and a \code{date}
-column that is neither \code{Date} nor text are errors of class \code{stagemap_error_data}.
+The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column (or with one
+that holds only \code{NA}) and a \code{date} column that is neither \code{Date} nor text are errors of class
+\code{stagemap_error_data}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{date_map()} is \code{\link[=stage_map]{stage_map()}} with the dates layout: a table of lanes by

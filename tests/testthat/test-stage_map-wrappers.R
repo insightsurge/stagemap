@@ -48,6 +48,13 @@ describe("level_map()", {
     expect_error(level_map(flow_cards, target = "c", title = "a", title = "b"), "once", class = "stagemap_error_dots")
   })
 
+  it("names itself in an error of stage_map(), and does not offer target among the names to pass on", {
+    error <- expect_error(level_map(flow_cards, target = "z"), class = "stagemap_error_data")
+    expect_identical(error$call[[1]], quote(level_map))
+    error <- expect_error(level_map(flow_cards, target = "c", titel = "T"), class = "stagemap_error_dots")
+    expect_false(grepl("target", conditionMessage(error), fixed = TRUE))
+  })
+
   it("checks its tables", {
     expect_error(level_map("cards", target = "c"), "cards")
     expect_error(level_map(flow_cards, stages = "s", target = "c"), "stages")
@@ -80,12 +87,18 @@ describe("date_map()", {
     expect_error(date_map(flow_cards), "stages", class = "stagemap_error_data")
     expect_error(date_map(flow_cards, NULL), "stages", class = "stagemap_error_data")
     expect_error(date_map(flow_cards, days[c("id", "label")]), "date", class = "stagemap_error_data")
+    expect_error(date_map(flow_cards, transform(days, date = NA)), "date", class = "stagemap_error_data")
   })
 
   it("refuses a date that is a factor, a number or text of another form", {
     expect_error(date_map(flow_cards, transform(days, date = factor(date))), "factor", class = "stagemap_error_data")
     expect_error(date_map(flow_cards, transform(days, date = 1:2)), "date", class = "stagemap_error_data")
     expect_error(date_map(flow_cards, transform(days, date = "2 March")), "date", class = "stagemap_error_data")
+  })
+
+  it("names itself in an error of stage_map()", {
+    error <- expect_error(date_map(flow_cards, transform(days, date = "2 March")), class = "stagemap_error_data")
+    expect_identical(error$call[[1]], quote(date_map))
   })
 
   it("refuses layout, target, an unnamed value and an unknown name, naming itself", {
@@ -199,9 +212,55 @@ describe("board_map()", {
     expect_error(board_map(board_cards, days), "without a name", class = "stagemap_error_dots")
   })
 
+  it("names itself in an error of stage_map()", {
+    error <- expect_error(board_map(transform(board_cards, tone = "purple")), class = "stagemap_error_data")
+    expect_identical(error$call[[1]], quote(board_map))
+    error <- expect_error(board_map(board_cards, legend = "x"), "legend")
+    expect_identical(error$call[[1]], quote(board_map))
+  })
+
   it("checks its tables and its statuses", {
     expect_error(board_map("cards"), "cards")
     expect_error(board_map(board_cards, lanes = "l"), "lanes")
     expect_error(board_map(board_cards, statuses = 1), "statuses")
+  })
+})
+
+describe("the helpers of the maps with a function of their own", {
+  it("check_map_dots() checks its arguments", {
+    expect_error(check_map_dots("dots", "layout", environment()), "dots")
+    expect_error(check_map_dots(list(), NA_character_, environment()), "set")
+    expect_error(check_map_dots(list(), "layout", "call"), "call")
+  })
+
+  it("date_map_stages() checks its arguments", {
+    expect_error(date_map_stages("days", environment()), "stages")
+    expect_error(date_map_stages(days, "call"), "call")
+  })
+
+  it("board_map_cards() checks its arguments", {
+    expect_error(board_map_cards("cards", TRUE), "cards")
+    expect_error(board_map_cards(board_cards, "a"), "rows")
+  })
+
+  it("board_map_statuses() checks its arguments", {
+    expect_error(board_map_statuses("cards", environment()), "cards")
+    expect_error(board_map_statuses(board_cards, "call"), "call")
+  })
+
+  it("board_map_named() and board_map_order() check their arguments", {
+    expect_error(board_map_named(1), "statuses")
+    expect_error(board_map_order(1, NULL), "found")
+  })
+
+  it("board_map_check_columns() checks its arguments", {
+    expect_error(board_map_check_columns(1, board_cards, "done", NULL, environment()), "columns")
+    expect_error(board_map_check_columns("done", "cards", "done", NULL, environment()), "cards")
+    expect_error(board_map_check_columns("done", board_cards, 1, NULL, environment()), "found")
+    expect_error(board_map_check_columns("done", board_cards, "done", NULL, "call"), "call")
+  })
+
+  it("board_map_words() checks its arguments", {
+    expect_error(board_map_words(1, NULL), "columns")
   })
 })
