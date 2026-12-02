@@ -1589,7 +1589,7 @@ server <- function(input, output, session) {
   observeEvent(input$map_pick, {
     pick <- input$map_pick
     entry <- rc_pick_event(pick, tables_rv()$cards)
-    # A map drawn with other cards says it let go of a pick that is not on it: nothing the reader did, and nothing in it.
+    # A map drawn with other cards says it let go of a pick it no longer has: nothing the reader did, and nothing in it.
     if (is.null(entry) || (identical(pick$by, "data") && length(unlist(pick$ids)) == 0L)) {
       return()
     }
