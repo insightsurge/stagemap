@@ -36,7 +36,9 @@ at, see \code{\link[=add_steps]{add_steps()}}), \code{variants} (variant ids sep
 \item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"} or \code{"dashdot"}), \code{end} (\code{"arrow"},
 \code{"ring"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that kind faint until the reader hovers over,
 focuses or picks them, or a step plays them; in print and in forced colours they are full strength; left out, it
-is \code{FALSE}). Use it for a kind that would otherwise crowd the picture.
+is \code{FALSE}). Use it for a kind that would otherwise crowd the picture. \code{colour_from}
+(\code{"from"} or \code{"to"}) colours each link of the kind after its start or end card; left out, links take the colour of
+their kind.
 }
 
 A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.

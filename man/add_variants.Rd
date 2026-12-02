@@ -24,8 +24,9 @@ The widget, with the variants added. A widget that has variants already is an er
 }
 \details{
 Variants are versions of one map that the reader switches between, such as a full release and a docs-only one. A
-card or a link lists the variants it belongs to in its \code{variants} column; \code{\link[=stage_map]{stage_map()}}'s \code{variant} says which to
-start on.
+card or a link lists the variants it belongs to in its \code{variants} column, and one that lists none is in every
+variant. The map draws the cards and links of the chosen variant, in every layout; \code{\link[=stage_map]{stage_map()}}'s \code{variant} says
+which to start on.
 }
 \section{Columns}{
 

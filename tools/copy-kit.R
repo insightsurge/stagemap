@@ -1,13 +1,13 @@
 #!/usr/bin/env Rscript
 # Copies the stage-map engine into inst/kit/ and records what it copied: the package creator runs it.
 #
-#   Rscript tools/copy-kit.R <path to the engine's checkout> [<date, YYYY-MM-DD>]
+#   Rscript tools/copy-kit.R <path to the engine's checkout> [<date, YYYY-MM-DD>] [--ref=<git ref>]
 #
 # The checkout is the only argument that names the source; no path or name of it is written anywhere. The script:
-#   1. fetches the checkout's remote and takes a snapshot of origin/main with `git archive` (never its working tree, so
-#      uncommitted work cannot get in, and nothing in the checkout changes). The snapshot holds the kit, the build
-#      tools, the library and registry.json: the build reads the map's contract from the library, so `kit` and `tools`
-#      alone are not enough.
+#   1. fetches the checkout's remote and takes a snapshot of origin/main, or of the ref --ref names, with `git archive`
+#      (never its working tree, so uncommitted work cannot get in, and nothing in the checkout changes).
+#      The snapshot holds the kit, the build tools, the library and registry.json: the build reads the map's contract
+#      from the library, so `kit` and `tools` alone are not enough.
 #   2. runs the engine's own freshness check on the snapshot (tools/build_stagemap.py --check);
 #   3. builds the engine under this package's names (stage_map_names below);
 #   4. checks the three built files against the build's own stage-map.sha256, and refuses a build that still holds a
@@ -90,6 +90,11 @@ check_old_names <- function(text, file, old) {
 }
 
 copy_kit <- function(args) {
+  checkmate::assert_character(args, max.len = 3L)
+  is_ref <- startsWith(args, "--ref=")
+  ref <- if (any(is_ref)) sub("^--ref=", "", args[is_ref]) else "origin/main"
+  checkmate::assert_string(ref, min.chars = 1L)
+  args <- args[!is_ref]
   checkmate::assert_character(args, max.len = 2L)
   if (length(args) < 1L || !nzchar(args[[1]])) {
     fail("Give the path to the engine's checkout as the first argument.")
@@ -110,12 +115,12 @@ copy_kit <- function(args) {
   }
   git <- function(...) run("git", c("-C", shQuote(source_dir), ...), "git")
 
-  # 1. A snapshot of origin/main, from a fresh fetch.
+  # 1. A snapshot of the ref, from a fresh fetch.
   fetched <- suppressWarnings(system2("git", c("-C", shQuote(source_dir), "fetch", "-q"), stdout = TRUE, stderr = TRUE))
   if (!is.null(attr(fetched, "status"))) {
-    cli::cli_warn("Could not fetch the checkout's remote; using the origin/main it already has.")
+    cli::cli_warn("Could not fetch the checkout's remote; using the {.val {ref}} it already has.")
   }
-  commit <- git("rev-parse", "--verify", "origin/main")
+  commit <- git("rev-parse", "--verify", shQuote(paste0(ref, "^{commit}")))
   commit_date <- if (length(args) >= 2L) args[[2]] else git("log", "-1", "--format=%cs", commit)
   if (!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", commit_date)) {
     fail(paste0("The date must look like 2026-12-31, not \"", commit_date, "\"."))

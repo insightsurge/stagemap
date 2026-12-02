@@ -32,8 +32,12 @@
 #'   [add_variants()]).
 #' * `stages`: `id*`, `label*`, `kicker`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
 #'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `file`, `code` (a file's text, shown in the
-#'   side panel under `file`), `code_lines` (the lines of `code` to mark, such as `"3, 5-7"`).
-#' * `lanes`: `id*`, `label*`, `tone`, `text`.
+#'   side panel under `file`), `code_lines` (the lines of `code` to mark, such as `"3, 5-7"`), `width` (the width in
+#'   pixels of the stage's card columns; left out, the engine chooses), `folded` (`TRUE` starts the stage folded to
+#'   counts of its cards; left out, it is `r sm_default("stages", "folded")`).
+#' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
+#'   chooses), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
+#'   `r sm_default("lanes", "folded")`).
 #'
 #' A `cards` row can also have `hidden` (`TRUE` leaves the card out of the picture), `disabled` (`TRUE` dims it and
 #' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
@@ -93,9 +97,9 @@
 #'   and `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
-#' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on (levels layout), from
-#'   [add_variants()], as text or a whole number. It must be a variant of the map once [add_variants()] has added them.
-#'   `NULL` lets the engine choose.
+#' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as
+#'   text or a whole number. It must be a variant of the map once [add_variants()] has added them. `NULL` lets the
+#'   engine choose.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
 #'   `label`, `tone` and `icon`, one row per status. A data frame row with a built-in id restyles that status, and any

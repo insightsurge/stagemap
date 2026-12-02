@@ -1,6 +1,6 @@
 {
   "product": "stagemap",
-  "version": "0.60.0",
+  "version": "0.61.0",
   "visual": "stage-map",
   "global": "stagemap",
   "prefix": "stagemap",
@@ -88,6 +88,18 @@
           "required": false,
           "example": "3, 5-7",
           "description": "The old name of code_lines, with the same value: read until a later release. Give code_lines or highlight, not both."
+        },
+        "width": {
+          "type": "number",
+          "required": false,
+          "example": 180,
+          "description": "The width in pixels of each card column of this stage, leaving the gutter for the links out: with `cell_columns` above 1 every column of the stage is this wide, so a card is as wide as asked whatever the number of columns. Left out or null: auto (the stage takes its share of the box, at least the density's card width). A number under 100 is drawn at 100, with a note above the picture; a value that is not a number is reported by `validate()`. A stage with a width keeps it whatever the box is, and a map wider than its box scrolls. Ignored under 500 px, in the levels and dates layouts, and by `fit` (the stage's own width wins)."
+        },
+        "folded": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Starts the stage folded: its cards are drawn as pills, one for each lane that has cards here, in one narrow column (112 px, whatever the stage's own `width` or the density says), each pill saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words, never colour alone). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a stage only when its `folded` value changed from the data's last word, so the reader's own fold stays through other updates. Ignored in the levels and dates layouts."
         }
       }
     },
@@ -126,6 +138,18 @@
           "type": "markdown",
           "required": false,
           "example": "The package code."
+        },
+        "height": {
+          "type": "number",
+          "required": false,
+          "example": 220,
+          "description": "The height in pixels of this lane's band. Its cards grow to fill it: each is as tall as the lane allows for its rows of cards, less the room the links need above, below and between rows, and never shorter than the density's card; the text stays at the top of the card and the status at its foot. Left out or null: auto. A number under 60 is drawn at 60, with a note above the picture; a lane is never shorter than its cards need, so a smaller number is the cards' height. A value that is not a number is reported by `validate()`. Ignored under 500 px and in the levels and dates layouts."
+        },
+        "folded": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns. Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts."
         }
       }
     },
@@ -398,6 +422,15 @@
           "type": "boolean",
           "required": false,
           "default": false
+        },
+        "colour_from": {
+          "type": "enum",
+          "required": false,
+          "values": [
+            "from",
+            "to"
+          ],
+          "description": "Take the link's colour from its start (from) or end (to) card's tone (or its lane's tone, else the kind's own tone); the dash and end mark stay the kind's. Left out for the kind's own colour."
         }
       }
     },
@@ -676,7 +709,8 @@
       "legend": {
         "type": "boolean",
         "required": false,
-        "default": true
+        "default": true,
+        "description": "Draws the legend (default true). With it, each link kind and each status is a button that keeps only its links, or its cards, clear and fades the rest, with nothing moving; a quiet kind stays words. A \"Show all\" button appears while anything is chosen. false hides the legend; the filter command still works."
       },
       "summary": {
         "type": "boolean",
@@ -694,6 +728,33 @@
         "required": false,
         "example": true,
         "default": false
+      },
+      "full_screen": {
+        "type": "boolean",
+        "required": false,
+        "example": true,
+        "default": false,
+        "description": "Shows a Full screen button in the map's head. It puts the map over the whole window, draws it again at that size (the details panel and the stage panel come along) and takes the page behind out of reach: Tab stays inside the map, and Escape lets go of a card's details first, then the chosen stage, then full screen. Closing draws the map at its own size again and puts the focus back on the button. Announced as stagemap:open and stagemap:close (kind full_screen); `state` answers full_screen."
+      },
+      "flow": {
+        "type": "boolean",
+        "required": false,
+        "example": true,
+        "default": false,
+        "description": "Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid layout only: none in the levels, dates and stacked layouts (a box under 500 px), with `motion` false, or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on, and the links of the step while the steps play. A link that fades (a filter, a lens, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the steps' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`."
+      },
+      "density": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "auto",
+          "compact",
+          "comfortable",
+          "fit"
+        ],
+        "default": "auto",
+        "example": "compact",
+        "description": "How much room the grid takes. \"auto\" (the default) is the layout as it was. \"compact\" has shorter cards (50 px instead of 64) with their label on one line ending in \"…\" (all of it in the details and the accessible name), cards at least 132 px wide instead of 150 and a smaller gap between cards, to fit a big map in a box. \"comfortable\" has taller cards (76 px), cards at least 176 px wide and more room for the links. \"fit\" makes each stage as wide as its longest card label needs, estimated from a table of letter widths (nothing is read from the page, so every reader gets the same widths), from 120 px to 260 px a card column (a longer label wraps to two lines, then \"…\"); its stages keep that width and do not stretch to the box, so a map in a wide box leaves room at the right, and a stage's own `width` wins over it. `size` reports what the density needs. Under 500 px the density changes the cards' height and the gap between them (labels keep their three lines); the levels and dates layouts ignore it. A word that is not one of these four is reported by `validate()`."
       },
       "hosted": {
         "type": "words",
@@ -754,12 +815,19 @@
           }
         },
         "description": "Cards (ids) and the links between them to keep clear from the first draw, with every other card and link faded, as a dimmed mark is (its words stay readable): a traced path. links left out lights every link between two of the cards; given, exactly those links, and a link with no kind every link of that pair. A hidden card stays hidden. The highlight command overrides it."
+      },
+      "lens": {
+        "type": "string",
+        "required": false,
+        "example": "owner",
+        "description": "The name of a data field to pick by, such as owner: the map reads that field on every card row and every link row (the field may be one the lists above do not name, so a wrapper sends that one extra column only; validate() does not report it). A picker after the legend lists the values found on the cards, in data order: buttons for up to 8 values, a list for more. Picking a value lights the cards that hold it and every link whose own row holds it or, when the link row has no such field, whose two cards both hold it; picking it again lets go. The lens is part of the filter (the filter command's field and values, the stagemap:filter event)."
       }
     }
   },
   "commands": [
     "select",
     "highlight",
+    "filter",
     "hosted",
     "size",
     "history",
@@ -767,7 +835,9 @@
     "hide",
     "disable",
     "enable",
-    "state"
+    "state",
+    "fold",
+    "unfold"
   ],
   "command_data": {
     "select": {
@@ -795,7 +865,7 @@
       },
       "required": false,
       "answer": "boolean",
-      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), or one stage (`kind: \"stage\"`, `id`). No data, or `kind: \"all\"`, lets go of everything. Answers true (also when nothing changed), or false (with a console warning) for an id it has not got."
+      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), or one stage (`kind: \"stage\"`, `id`). No data, or `kind: \"all\"`, lets go of everything. A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got."
     },
     "highlight": {
       "data": {
@@ -914,14 +984,91 @@
       },
       "required": false,
       "answer": "record",
-      "about": "Gives back what the part shows now: `selected` (the lead card's id, else null), `selected_ids` (every card picked, the lead last), `stage` (the stage chosen, else null), `step` (the player's index, -1 at Start or without a player), `highlighted` (`{ ids, links }`, the highlight as given, links as `{ from, to, kind }`; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`."
+      "about": "Gives back what the part shows now: `selected` (the lead card's id, else null), `selected_ids` (every card picked, the lead last), `stage` (the stage chosen, else null), `step` (the player's index, -1 at Start or without a player), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlighted` (`{ ids, links }`, the highlight as given, links as `{ from, to, kind }`; empty lists when none), `filter` (`{ kinds, statuses, field, values }`, as the legend, the lens and the `filter` command left it; empty lists and a null `field` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`."
+    },
+    "filter": {
+      "data": {
+        "type": "object",
+        "fields": {
+          "kinds": {
+            "type": "ids",
+            "required": false,
+            "about": "The link kinds to keep clear; one id alone is a list of one."
+          },
+          "statuses": {
+            "type": "ids",
+            "required": false,
+            "about": "The statuses to keep clear; one id alone is a list of one."
+          },
+          "field": {
+            "type": "string",
+            "required": false,
+            "about": "The field the lens reads on cards and links; left out, the lens option's field."
+          },
+          "values": {
+            "type": "words",
+            "required": false,
+            "about": "The values of that field to light; one alone is a list of one."
+          }
+        }
+      },
+      "required": false,
+      "answer": "boolean",
+      "about": "Sets the map's filter, the same one the legend and the lens change: only the links of the `kinds` and the cards they join, only the cards of the `statuses` (and the links between two of them), and only the cards and links that hold one of the `values` in `field` stay clear; every other mark fades as a dimmed mark does, and nothing moves. All given: a mark must pass each. A list left out or empty is all; no data lets go of everything. `values` read the `field` given, else the `lens` option's field. A highlight, while it names cards, also applies: a mark is clear only when both keep it. Announces `stagemap:filter` with `by: \"host\"` unless nothing changed. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind or status the map does not have, an unreadable value, or `values` with no field to look in. A value no card holds is fine: nothing lights."
+    },
+    "fold": {
+      "data": {
+        "type": "object",
+        "fields": {
+          "kind": {
+            "type": "enum",
+            "required": true,
+            "values": [
+              "stage",
+              "lane"
+            ]
+          },
+          "id": {
+            "type": "id",
+            "required": true
+          }
+        }
+      },
+      "required": true,
+      "answer": "boolean",
+      "about": "Folds a stage or a lane (`kind`, `id`): its cards are drawn as pills with their status counts, and the links that reached them attach to the pills. Announces `stagemap:close` (kind `stage` or `lane`) with `by: \"host\"` and `reason: \"host\"` unless it was folded already. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
+    },
+    "unfold": {
+      "data": {
+        "type": "object",
+        "fields": {
+          "kind": {
+            "type": "enum",
+            "required": true,
+            "values": [
+              "stage",
+              "lane"
+            ]
+          },
+          "id": {
+            "type": "id",
+            "required": true
+          }
+        }
+      },
+      "required": true,
+      "answer": "boolean",
+      "about": "Unfolds a stage or a lane (`kind`, `id`) so its cards are drawn again. Announces `stagemap:open` (kind `stage` or `lane`) with `by: \"host\"` unless it was open already. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
     }
   },
   "events": [
     "stagemap:select",
     "stagemap:size",
     "stagemap:hover",
-    "stagemap:link"
+    "stagemap:link",
+    "stagemap:open",
+    "stagemap:close",
+    "stagemap:filter"
   ],
   "event_data": {
     "stagemap:select": {
@@ -1124,6 +1271,206 @@
         "required": true,
         "about": "The row's name, stamped by the kit on every event (null when the part has none)."
       }
+    },
+    "stagemap:open": {
+      "kind": {
+        "type": "enum",
+        "required": true,
+        "values": [
+          "full_screen",
+          "stage",
+          "lane"
+        ],
+        "about": "What opened: \"full_screen\" (the map over the window) or a folded \"stage\" or \"lane\" unfolded."
+      },
+      "id": {
+        "type": "id",
+        "required": true,
+        "about": "The unfolded stage's or lane's id; null for full_screen."
+      },
+      "from": {
+        "type": "boolean",
+        "required": true,
+        "about": "Whether it was open before: always false."
+      },
+      "by": {
+        "type": "enum",
+        "required": true,
+        "values": [
+          "reader",
+          "host",
+          "data"
+        ],
+        "about": "Who opened it: \"reader\" (the button, or a click on a pill), \"host\" (the unfold command, or a select of a card inside the fold) or \"data\" (new data whose folded changed)."
+      },
+      "via": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "click",
+          "key",
+          "command"
+        ],
+        "about": "How it happened: \"click\" (pointer or touch), \"key\" (Enter, Space), \"command\" (the host), or null for new data. Only when the page's trail is on."
+      },
+      "part": {
+        "type": "string",
+        "required": true,
+        "about": "The part's name, stamped by the kit on every event."
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "about": "The row's name, stamped by the kit on every event (null when the part has none)."
+      },
+      "at": {
+        "type": "string",
+        "required": false,
+        "about": "When it happened, stamped by the kit. Only when the page's trail is on."
+      },
+      "seq": {
+        "type": "integer",
+        "required": false,
+        "about": "Its place in the page's order of events, stamped by the kit. Only when the page's trail is on."
+      }
+    },
+    "stagemap:close": {
+      "kind": {
+        "type": "enum",
+        "required": true,
+        "values": [
+          "full_screen",
+          "stage",
+          "lane"
+        ],
+        "about": "What closed: \"full_screen\" (the map over the window) or a \"stage\" or \"lane\" folded into pills."
+      },
+      "id": {
+        "type": "id",
+        "required": true,
+        "about": "The folded stage's or lane's id; null for full_screen."
+      },
+      "reason": {
+        "type": "enum",
+        "required": true,
+        "values": [
+          "escape",
+          "button",
+          "host"
+        ],
+        "about": "Why it closed: \"escape\" (full screen: the key, after a card's details and the chosen stage were let go), \"button\" (the Exit full screen button, or a fold button), or \"host\" (the fold command, or new data or options)."
+      },
+      "from": {
+        "type": "boolean",
+        "required": true,
+        "about": "Whether it was open before: always true."
+      },
+      "by": {
+        "type": "enum",
+        "required": true,
+        "values": [
+          "reader",
+          "host",
+          "data"
+        ],
+        "about": "Who closed it: \"reader\" (key or button), \"host\" (the fold command) or \"data\" (new data or options)."
+      },
+      "via": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "click",
+          "key",
+          "command"
+        ],
+        "about": "How it happened: \"click\" (pointer or touch), \"key\" (Enter, Space or Escape), \"command\" (the host), or null for new data. Only when the page's trail is on."
+      },
+      "part": {
+        "type": "string",
+        "required": true,
+        "about": "The part's name, stamped by the kit on every event."
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "about": "The row's name, stamped by the kit on every event (null when the part has none)."
+      },
+      "at": {
+        "type": "string",
+        "required": false,
+        "about": "When it happened, stamped by the kit. Only when the page's trail is on."
+      },
+      "seq": {
+        "type": "integer",
+        "required": false,
+        "about": "Its place in the page's order of events, stamped by the kit. Only when the page's trail is on."
+      }
+    },
+    "stagemap:filter": {
+      "kinds": {
+        "type": "json",
+        "required": true,
+        "about": "The link kinds kept clear after the change (a list of ids; empty is all)."
+      },
+      "statuses": {
+        "type": "json",
+        "required": true,
+        "about": "The statuses kept clear after the change (a list of ids; empty is all)."
+      },
+      "field": {
+        "type": "string",
+        "required": true,
+        "about": "The field the lens reads after the change; null when no value is chosen."
+      },
+      "values": {
+        "type": "json",
+        "required": true,
+        "about": "The values of that field lit after the change (a list; empty is none chosen)."
+      },
+      "from": {
+        "type": "json",
+        "required": true,
+        "about": "The filter before the change: { kinds, statuses, field, values }."
+      },
+      "by": {
+        "type": "enum",
+        "required": true,
+        "values": [
+          "reader",
+          "host"
+        ],
+        "about": "Who changed the filter: \"reader\" (the legend, the picker or Show all) or \"host\" (the filter command). A change that changes nothing announces nothing."
+      },
+      "via": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "click",
+          "key",
+          "command"
+        ],
+        "about": "How it happened: \"click\" (pointer or touch), \"key\" (Enter or Space on a legend or lens button, or on Show all), \"command\" (the filter command), or null (the lens list, which cannot tell). Only when the page's trail is on."
+      },
+      "at": {
+        "type": "string",
+        "required": false,
+        "about": "When it happened, stamped by the kit. Only when the page's trail is on."
+      },
+      "seq": {
+        "type": "integer",
+        "required": false,
+        "about": "Its place in the page's order of events, stamped by the kit. Only when the page's trail is on."
+      },
+      "part": {
+        "type": "string",
+        "required": true,
+        "about": "The part's name, stamped by the kit on every event."
+      },
+      "name": {
+        "type": "string",
+        "required": true,
+        "about": "The row's name, stamped by the kit on every event (null when the part has none)."
+      }
     }
   },
   "tokens": {
@@ -1132,7 +1479,8 @@
     "--stagemap-stage-map-band": "The stage bands (default: the page's panel-soft).",
     "--stagemap-stage-map-selected": "The chosen stage (default: the page's accent-soft).",
     "--stagemap-stage-map-hover": "The edge of the card under the pointer or focus (default: the page's accent).",
-    "--stagemap-stage-map-disabled": "A disabled card's edge, dimmed (default: the page's muted)."
+    "--stagemap-stage-map-disabled": "A disabled card's edge, dimmed (default: the page's muted).",
+    "--stagemap-motion-flow-speed": "The speed of the flowing dots, in px a second as a plain number (default 60); the page's --stagemap-motion-scale still applies."
   },
   "r": [
     {
@@ -1351,6 +1699,44 @@
     },
     {
       "block": "options",
+      "field": "full_screen",
+      "r_name": "full_screen",
+      "segments": [],
+      "kit_type": "boolean",
+      "r_type": "logical",
+      "values": null,
+      "required": false,
+      "default": false
+    },
+    {
+      "block": "options",
+      "field": "flow",
+      "r_name": "flow",
+      "segments": [],
+      "kit_type": "boolean",
+      "r_type": "logical",
+      "values": null,
+      "required": false,
+      "default": false
+    },
+    {
+      "block": "options",
+      "field": "density",
+      "r_name": "density",
+      "segments": [],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "auto",
+        "compact",
+        "comfortable",
+        "fit"
+      ],
+      "required": false,
+      "default": "auto"
+    },
+    {
+      "block": "options",
       "field": "hosted",
       "r_name": "hosted",
       "segments": [],
@@ -1455,6 +1841,17 @@
       ],
       "kit_type": "id",
       "r_type": "character|double",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "options",
+      "field": "lens",
+      "r_name": "lens",
+      "segments": [],
+      "kit_type": "string",
+      "r_type": "character",
       "values": null,
       "required": false,
       "default": null
@@ -1629,6 +2026,32 @@
     },
     {
       "block": "data",
+      "field": "stages.width",
+      "r_name": "width",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "number",
+      "r_type": "double",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "data",
+      "field": "stages.folded",
+      "r_name": "folded",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "boolean",
+      "r_type": "logical",
+      "values": null,
+      "required": false,
+      "default": false
+    },
+    {
+      "block": "data",
       "field": "lanes",
       "r_name": "lanes",
       "segments": [],
@@ -1702,6 +2125,32 @@
       "required": false,
       "default": null,
       "markdown": "block"
+    },
+    {
+      "block": "data",
+      "field": "lanes.height",
+      "r_name": "height",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "number",
+      "r_type": "double",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "data",
+      "field": "lanes.folded",
+      "r_name": "folded",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "boolean",
+      "r_type": "logical",
+      "values": null,
+      "required": false,
+      "default": false
     },
     {
       "block": "data",
@@ -2314,6 +2763,22 @@
       "values": null,
       "required": false,
       "default": false
+    },
+    {
+      "block": "data",
+      "field": "kinds.colour_from",
+      "r_name": "colour_from",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "from",
+        "to"
+      ],
+      "required": false,
+      "default": null
     },
     {
       "block": "data",

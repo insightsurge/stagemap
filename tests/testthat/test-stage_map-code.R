@@ -29,6 +29,22 @@ describe("stage_map_code()", {
     expect_code_rebuilds(story_map())
   })
 
+  it("writes the sizes and folds of stages and lanes, and a kind's colour from a card", {
+    # Given a map with the columns that size and fold, and a kind coloured from its start card
+    map <- stage_map(
+      data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l"),
+      data.frame(id = "s", label = "S", width = 180, folded = TRUE),
+      data.frame(id = "l", label = "L", height = 220, folded = FALSE)
+    ) |>
+      add_links(
+        data.frame(from = "a", to = "b", kind = "k"),
+        kinds = data.frame(id = "k", label = "K", colour_from = "from")
+      )
+    # Then the code builds the same map again, with the numbers as numbers
+    expect_code_rebuilds(map)
+    expect_match(paste(stage_map_code(map), collapse = "\n"), "width = 180", fixed = TRUE)
+  })
+
   it("rebuilds a map whose layers were added in another order, up to the order of the JSON keys", {
     # Given zones before links, and the highlight before the steps
     map <- stage_map(
