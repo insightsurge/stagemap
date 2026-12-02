@@ -1289,11 +1289,12 @@ rc_stale_ui <- function(mistakes, built, what) {
 }
 
 # The form of one row of the table `name`: a box for each of `columns`, a list for a column with set values, the needed
-# ones marked. `drawing` numbers the inputs, so a form drawn again starts empty.
-rc_row_form_ui <- function(name, columns, drawing) {
+# ones marked. `drawing` numbers the inputs, one number to a drawing; `typed` fills the boxes again, by column.
+rc_row_form_ui <- function(name, columns, drawing, typed = NULL) {
   checkmate::assert_choice(name, rc_tables)
   checkmate::assert_character(columns, any.missing = FALSE)
   checkmate::assert_count(drawing, positive = TRUE)
+  checkmate::assert_list(typed, names = "unique", null.ok = TRUE)
   fields <- recipes$builder_fields(name)
   boxes <- lapply(seq_along(columns), function(i) {
     field <- fields[[columns[[i]]]]
@@ -1301,9 +1302,9 @@ rc_row_form_ui <- function(name, columns, drawing) {
     label <- paste0(columns[[i]], if (isTRUE(field$required)) " (needed)" else "")
     values <- if (identical(field$type, "boolean")) c("TRUE", "FALSE") else field$values
     if (length(values) > 0L) {
-      selectInput(id, label, c("(none)" = "", values), selectize = FALSE)
+      selectInput(id, label, c("(none)" = "", values), selected = typed[[columns[[i]]]], selectize = FALSE)
     } else {
-      textInput(id, label)
+      textInput(id, label, value = typed[[columns[[i]]]] %||% "")
     }
   })
   tagList(boxes)
@@ -1504,8 +1505,26 @@ server <- function(input, output, session) {
   dirty <- reactiveVal(FALSE)
   changed <- new.env(parent = emptyenv())
   current <- reactiveVal(names(all)[[1L]])
-  form_number <- reactiveVal(1L)
-  form_columns <- reactiveVal(character())
+  # The one-row form: `form_redraw` asks for a new drawing; `drawn` is the one on the page (its recipe and table, its
+  # columns and the number in its inputs' ids); `typed_cells` holds what was typed in each form, so that a redraw, such
+  # as for another table or recipe, never drops it.
+  form_redraw <- reactiveVal(1L)
+  drawn <- new.env(parent = emptyenv())
+  drawn$number <- 0L
+  typed_cells <- new.env(parent = emptyenv())
+  keep_form <- function() {
+    if (is.null(drawn$key)) {
+      return(invisible())
+    }
+    cells <- typed_cells[[drawn$key]] %||% list()
+    for (i in seq_along(drawn$columns)) {
+      value <- input[[sprintf("rc_cell_%d_%d", drawn$number, i)]]
+      if (!is.null(value)) {
+        cells[[drawn$columns[[i]]]] <- value
+      }
+    }
+    typed_cells[[drawn$key]] <- cells
+  }
 
   # Takes `new` parts in: the draft and its tables, and the map's parts only when it builds.
   commit <- function(new) {
@@ -1534,12 +1553,12 @@ server <- function(input, output, session) {
     }
     new
   }
-  # Nothing selected, nothing lit, nothing refused and the row form empty: after the tables are not what they were.
+  # Nothing selected, nothing lit, nothing refused and the row form redrawn: after the tables are not what they were.
   start_afresh <- function() {
     sel(NULL)
     next_drawing()
     refused(NULL)
-    form_number(form_number() + 1L)
+    form_redraw(form_redraw() + 1L)
     light(character())
     checked(NULL)
   }
@@ -1919,18 +1938,26 @@ server <- function(input, output, session) {
 
   output$rc_row_form <- renderUI({
     name <- entry_table()
-    number <- form_number()
-    columns <- recipes$builder_columns(name, isolate(draft())$tables[[name]])
-    form_columns(columns)
-    rc_row_form_ui(name, columns, number)
+    form_redraw()
+    isolate({
+      keep_form()
+      drawn$number <- drawn$number + 1L
+      drawn$key <- paste(current(), name)
+      drawn$columns <- recipes$builder_columns(name, draft()$tables[[name]])
+    })
+    rc_row_form_ui(name, drawn$columns, drawn$number, typed_cells[[drawn$key]])
   })
   observeEvent(input$rc_add_row, {
     name <- entry_table()
-    columns <- form_columns()
-    values <- lapply(seq_along(columns), function(i) input[[sprintf("rc_cell_%d_%d", form_number(), i)]])
+    columns <- drawn$columns
+    values <- lapply(seq_along(columns), function(i) input[[sprintf("rc_cell_%d_%d", drawn$number, i)]])
     row <- recipes$builder_row(stats::setNames(values, columns))
     result <- if (recipes$builder_failed(row)) row else recipes$builder_add(draft(), name, row)
-    take_rows(result, name)
+    # A row that went into a table leaves an empty form.
+    if (take_rows(result, name)) {
+      rm(list = intersect(drawn$key, ls(typed_cells)), envir = typed_cells)
+      drawn$key <- NULL
+    }
   })
 
   output$rc_remove_ui <- renderUI({

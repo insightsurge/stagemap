@@ -1625,12 +1625,32 @@ describe("the server's recipe builder", {
       expect_identical(parts_rv()$tables$cards$id, "file")
       session$setInputs(rc_way = "row")
       invisible(output$rc_row_form)
-      columns <- form_columns()
+      columns <- drawn$columns
       values <- list(id = "typed", label = "By hand", stage = "s", lane = "l")
       cells <- lapply(columns, function(column) values[[column]] %||% "")
-      names(cells) <- sprintf("rc_cell_%d_%d", form_number(), seq_along(columns))
+      names(cells) <- sprintf("rc_cell_%d_%d", drawn$number, seq_along(columns))
       do.call(session$setInputs, c(cells, list(rc_add_row = 1)))
       expect_identical(parts_rv()$tables$cards$id, c("file", "typed"))
+      # The added row leaves an empty form.
+      expect_false(grepl("By hand", output$rc_row_form$html, fixed = TRUE))
+    })
+  })
+
+  it("keeps what is half typed in the form of one row while another recipe or table is shown", {
+    shiny::testServer(server_app, {
+      start(session)
+      session$setInputs(rc_way = "row", rc_table = "cards")
+      invisible(output$rc_row_form)
+      cell <- sprintf("rc_cell_%d_%d", drawn$number, match("label", drawn$columns))
+      do.call(session$setInputs, stats::setNames(list("Half typed"), cell))
+      session$setInputs(recipe = ids[[2L]])
+      expect_false(grepl("Half typed", output$rc_row_form$html, fixed = TRUE))
+      session$setInputs(recipe = ids[[1L]])
+      expect_match(output$rc_row_form$html, "Half typed", fixed = TRUE)
+      session$setInputs(rc_table = "links")
+      expect_false(grepl("Half typed", output$rc_row_form$html, fixed = TRUE))
+      session$setInputs(rc_table = "cards")
+      expect_match(output$rc_row_form$html, "Half typed", fixed = TRUE)
     })
   })
 

@@ -94,6 +94,27 @@ describe("the data entry of the recipes app", {
     succeed()
   })
 
+  it("keeps a half typed row while another recipe is shown", {
+    app <- open_builder()
+    press_button(app, "input[name=rc_way][value=row]")
+    app$wait_for_js("document.querySelector('#rc_row_form input') !== null")
+    page_settle(app)
+    box <- "document.querySelector('#rc_row_form input')"
+    first <- app$get_js("document.querySelector('#recipe').value")
+    ids <- unlist(app$get_js("Object.keys(document.querySelector('#recipe').selectize.options)"))
+    # Typed and left at once: the box has not sent its value when the recipe changes.
+    app$run_js(sprintf(
+      "(() => { const box = %s; box.focus(); box.value = 'half'; box.dispatchEvent(new Event('input', { bubbles: true })); box.blur(); document.querySelector('#recipe').selectize.setValue('%s'); })()",
+      box,
+      setdiff(ids, first)[[1L]]
+    ))
+    wait_page(app, "!document.querySelector('#rc-data').textContent.includes('Take the blood sample')")
+    wait_page(app, sprintf("%s?.value === ''", box))
+    app$run_js(sprintf("document.querySelector('#recipe').selectize.setValue('%s')", first))
+    wait_page(app, sprintf("%s?.value === 'half'", box))
+    succeed()
+  })
+
   it("keeps the map as it was while the data is wrong, says so, and lists the mistake in Checks", {
     app <- open_builder()
     choose(app, "#rc_table", "links")
