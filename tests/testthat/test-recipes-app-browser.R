@@ -144,14 +144,14 @@ describe("the take out button of a call", {
     # The last key of the call's line: the button is the next stop.
     app$run_js("document.querySelector('#rc-code button.rc-key[data-key=\"2:kinds\"]').focus({ focusVisible: true })")
     expect_equal(read_json(app, drop_js("add_links"))$opacity, 1)
-    studio_press(app, "Tab")
+    press_key(app, "Tab")
     app$wait_for_js("document.activeElement.classList.contains('rc-drop')")
     reached <- read_json(app, drop_js("add_links"))
     expect_true(reached$focused)
     expect_true(reached$ring)
     expect_equal(reached$opacity, 1)
     expect_equal(reached$pointer, "auto")
-    studio_press(app, "Tab")
+    press_key(app, "Tab")
     app$wait_for_js("!document.activeElement.classList.contains('rc-drop')")
     expect_equal(read_json(app, drop_js("add_links"))$opacity, 0)
   })
@@ -161,7 +161,7 @@ describe("the take out button of a call", {
     app$run_js(
       "document.querySelector('#rc-code button.rc-drop[data-drop=\"add_links\"]').focus({ focusVisible: true })"
     )
-    studio_press(app, "Enter")
+    press_key(app, "Enter")
     app$wait_for_js("document.querySelectorAll('#rc-code button.rc-drop').length === 2")
     app$wait_for_js("document.activeElement?.dataset?.addcall === 'add_links'")
     expect_equal(app$get_js("document.activeElement.dataset.addcall"), "add_links")
