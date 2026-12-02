@@ -1,8 +1,8 @@
 skip_without_chrome()
 
 # The recipes app's code panel in a real browser (inst/examples/recipes/): the room above the chosen argument's outline,
-# and where each call's "x take out" sits and when it shows. The recipe "overnight" has two calls: stage_map(), which
-# cannot be taken out, and add_steps(), whose line ends with the button.
+# and where each call's "x take out" sits and when it shows. The recipe "overnight" has four calls: stage_map(),
+# which cannot be taken out, then add_links(), add_zones() and add_links(), each line ending with its button; add_links() fits on one line.
 
 app_dir <- system.file("examples", "recipes", package = "stagemap")
 
@@ -72,14 +72,15 @@ drop_js <- function(fn) {
 
 read_json <- function(app, js) jsonlite::fromJSON(app$get_js(js), simplifyVector = FALSE)
 
-# Moves the mouse to a place in the middle of the line of the call `fn`, away from its buttons.
+# Moves the mouse onto the name of the call `fn`, on its line and away from its take out button.
 point_at_line <- function(app, fn, x = NULL) {
   spot <- app$get_js(sprintf(
     "(() => {
       const line = document.querySelector('#rc-code button.rc-drop[data-drop=\"%s\"]').closest('.rc-line');
       line.scrollIntoView({ block: 'center' });
-      const box = line.getBoundingClientRect();
-      return [box.right - 4, box.top + box.height / 2];
+      // The call's name: on the line itself, and never under the button, which takes no pointer while hidden.
+      const box = line.querySelector('.rc-key').getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + box.height / 2];
     })()",
     fn
   ))
@@ -90,13 +91,13 @@ point_at_line <- function(app, fn, x = NULL) {
 describe("the chosen argument in the code panel", {
   it("keeps 0.4em between its outline and the line above, with the focus ring too", {
     app <- open_recipes()
-    click_now(app, "#rc-code button.rc-key[data-key=\"2:intro\"]")
+    click_now(app, "#rc-code button.rc-key[data-key=\"2:kinds\"]")
     app$wait_for_js(
-      "document.querySelector('#rc-code button.rc-key[data-key=\"2:intro\"]').getAttribute('aria-pressed') === 'true'"
+      "document.querySelector('#rc-code button.rc-key[data-key=\"2:kinds\"]').getAttribute('aria-pressed') === 'true'"
     )
     # The page gives the key focus once the code is drawn again; a keyboard user has the ring.
-    app$run_js("document.querySelector('#rc-code button.rc-key[data-key=\"2:intro\"]').focus({ focusVisible: true })")
-    room <- read_json(app, room_js("2:intro"))
+    app$run_js("document.querySelector('#rc-code button.rc-key[data-key=\"2:kinds\"]').focus({ focusVisible: true })")
+    room <- read_json(app, room_js("2:kinds"))
     expect_equal(room$pressed, "true")
     expect_gte(room$reach, 3)
     expect_gte(room$gap, 0.4 * room$em)
@@ -118,7 +119,7 @@ describe("the chosen argument in the code panel", {
 describe("the take out button of a call", {
   it("is the last thing on the call's line, after its closing bracket, and not beside the name", {
     app <- open_recipes()
-    state <- read_json(app, drop_js("add_steps"))
+    state <- read_json(app, drop_js("add_links"))
     expect_true(state$last)
     expect_true(state$right)
     # Nothing but the call name sits between the name and the brackets.
@@ -126,21 +127,21 @@ describe("the take out button of a call", {
       app$get_js("document.querySelector('#rc-code button.rc-key.rc-fn[data-key=\"2\"]').nextElementSibling.tagName"),
       "SPAN"
     )
-    expect_equal(app$get_js("document.querySelectorAll('#rc-code button.rc-drop').length"), 1L)
+    expect_equal(app$get_js("document.querySelectorAll('#rc-code button.rc-drop').length"), 3L)
   })
 
   it("is out of sight and takes no clicks until the line is pointed at", {
     app <- open_recipes()
     app$get_chromote_session()$Input$dispatchMouseEvent(type = "mouseMoved", x = 2, y = 2)
-    resting <- read_json(app, drop_js("add_steps"))
+    resting <- read_json(app, drop_js("add_links"))
     expect_equal(resting$opacity, 0)
     expect_equal(resting$pointer, "none")
-    point_at_line(app, "add_steps")
+    point_at_line(app, "add_links")
     app$wait_for_js(sprintf(
       "(%s).opacity === 1",
-      sub("JSON.stringify", "(x => x)", drop_js("add_steps"), fixed = TRUE)
+      sub("JSON.stringify", "(x => x)", drop_js("add_links"), fixed = TRUE)
     ))
-    shown <- read_json(app, drop_js("add_steps"))
+    shown <- read_json(app, drop_js("add_links"))
     expect_equal(shown$opacity, 1)
     expect_equal(shown$pointer, "auto")
   })
@@ -149,28 +150,28 @@ describe("the take out button of a call", {
     app <- open_recipes()
     app$get_chromote_session()$Input$dispatchMouseEvent(type = "mouseMoved", x = 2, y = 2)
     # The last key of the call's line: the button is the next stop.
-    app$run_js("document.querySelector('#rc-code button.rc-key[data-key=\"2:intro\"]').focus({ focusVisible: true })")
-    expect_equal(read_json(app, drop_js("add_steps"))$opacity, 1)
+    app$run_js("document.querySelector('#rc-code button.rc-key[data-key=\"2:kinds\"]').focus({ focusVisible: true })")
+    expect_equal(read_json(app, drop_js("add_links"))$opacity, 1)
     studio_press(app, "Tab")
     app$wait_for_js("document.activeElement.classList.contains('rc-drop')")
-    reached <- read_json(app, drop_js("add_steps"))
+    reached <- read_json(app, drop_js("add_links"))
     expect_true(reached$focused)
     expect_true(reached$ring)
     expect_equal(reached$opacity, 1)
     expect_equal(reached$pointer, "auto")
     studio_press(app, "Tab")
     app$wait_for_js("!document.activeElement.classList.contains('rc-drop')")
-    expect_equal(read_json(app, drop_js("add_steps"))$opacity, 0)
+    expect_equal(read_json(app, drop_js("add_links"))$opacity, 0)
   })
 
   it("takes the call out when pressed with Enter, and puts focus on its + chip", {
     app <- open_recipes()
     app$run_js(
-      "document.querySelector('#rc-code button.rc-drop[data-drop=\"add_steps\"]').focus({ focusVisible: true })"
+      "document.querySelector('#rc-code button.rc-drop[data-drop=\"add_links\"]').focus({ focusVisible: true })"
     )
     studio_press(app, "Enter")
-    app$wait_for_js("document.querySelectorAll('#rc-code button.rc-drop').length === 0")
-    app$wait_for_js("document.activeElement?.dataset?.addcall === 'add_steps'")
-    expect_equal(app$get_js("document.activeElement.dataset.addcall"), "add_steps")
+    app$wait_for_js("document.querySelectorAll('#rc-code button.rc-drop').length === 2")
+    app$wait_for_js("document.activeElement?.dataset?.addcall === 'add_links'")
+    expect_equal(app$get_js("document.activeElement.dataset.addcall"), "add_links")
   })
 })
