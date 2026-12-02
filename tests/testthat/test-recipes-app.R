@@ -1134,6 +1134,11 @@ describe("rc_pick_event()", {
       "stage_map_select(NULL)",
       fixed = TRUE
     )
+    for (kind in c("card", "all")) {
+      let_go <- app$rc_pick_event(list(kind = kind, ids = list()), cards)
+      expect_match(let_go$drive, "stage_map_select(NULL)", fixed = TRUE)
+    }
+    expect_match(app$rc_pick_event(list(kind = "stage", ids = "t"), cards)$drive, "No verb picks a stage", fixed = TRUE)
     expect_null(app$rc_pick_event("card", cards))
     expect_null(app$rc_pick_event(list(kind = 1), cards))
     expect_error(app$rc_pick_event(list(), "cards"), "cards")
@@ -1174,6 +1179,17 @@ describe("rc_followed_state() and rc_state_events()", {
     full <- app$rc_state_events(state(), state(full = TRUE))[[1]]
     expect_identical(full$value, "TRUE")
     expect_null(full$drive)
+  })
+
+  it("clears the filter and the folds of a followed state, and keeps full screen", {
+    held <- state(
+      filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()),
+      folded = list(stages = list("w"), lanes = list()),
+      full = TRUE
+    )
+    cleared <- app$rc_cleared_state(held)
+    expect_identical(cleared, state(full = TRUE))
+    expect_error(app$rc_cleared_state("a"), "state")
   })
 
   it("check their arguments", {
@@ -1393,8 +1409,31 @@ describe("the server's results and events", {
       expect_true("code_fn" %in% lit())
       do.call(session$setInputs, stats::setNames(list(1), paste0("rc_up_", number)))
       expect_match(checked()$sections[[1]]$title, "Upstream of", fixed = TRUE)
+      # Letting go of the card (a second click, Escape) is a pick of a card with no id.
+      session$setInputs(map_pick = list(kind = "card", ids = list(), by = "reader"))
+      expect_null(sel())
+      session$setInputs(map_pick = list(kind = "card", id = "code_fn", ids = "code_fn", by = "reader"))
       session$setInputs(map_pick = list(kind = "all", ids = list(), by = "reader"))
       expect_null(sel())
+    })
+  })
+
+  it("takes what the page last sent as seen when another recipe is chosen, with nothing filtered or folded", {
+    shiny::testServer(server_app, {
+      start(session)
+      state <- function(statuses) {
+        none <- list()
+        list(
+          filter = list(kinds = none, statuses = statuses, values = none, by = none),
+          folded = list(stages = none, lanes = none),
+          full_screen = FALSE
+        )
+      }
+      session$setInputs(map_state = state(list("done")))
+      session$setInputs(recipe = "sample")
+      expect_identical(seen_state()$filter$statuses, character())
+      session$setInputs(map_state = state(list("running")))
+      expect_length(events(), 1L)
     })
   })
 

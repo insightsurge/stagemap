@@ -412,6 +412,7 @@ describe("the Checks tab", {
     app <- open_validation()
     tap(app, "#rc-check")
     wait_page(app, "document.querySelector('#rc-checks .rc-results[data-answered=\\\"1\\\"]') !== null")
+    wait_page(app, "!document.querySelector('#rc-check').hasAttribute('aria-busy')")
     expect_true(shown_now(app, "#rc-checks"))
     expect_equal(faded_cards(app), 0L)
     tap(app, "#rc-checks button.rc-result[data-light=req_in]")
@@ -474,5 +475,161 @@ describe("Copy with the new areas", {
     expect_match(app$get_js("document.querySelector('#rc-copy-text').textContent"), "Typed then copied", fixed = TRUE)
     tap(app, "#rc-side-fold")
     expect_match(app$get_js("document.querySelector('#rc-copy-text').textContent"), "Typed then copied", fixed = TRUE)
+  })
+})
+
+pick_card <- function(app, id) tap(app, sprintf("#map [data-card=\\\"%s\\\"]", id))
+log_entries <- function(app) {
+  app$get_js("[...document.querySelectorAll('#rc-events .rc-log li')].map((li) => li.textContent)")
+}
+in_view <- function(app, selector) {
+  app$get_js(sprintf(
+    "(() => { const r = document.querySelector('%s').getBoundingClientRect(); return r.top < window.innerHeight - 40 && r.bottom > 40; })()",
+    selector
+  ))
+}
+
+describe("Events after another recipe is chosen", {
+  it("logs the first filter, once, and opens the sidebar with it", {
+    app <- open_validation()
+    app$set_inputs(recipe = "overnight", wait_ = FALSE)
+    app$wait_for_js(
+      "document.querySelector('#rc-about').textContent.includes('night') && document.querySelector('#map .v-sm-legbtn[data-group=statuses]') !== null"
+    )
+    page_settle(app)
+    tap(app, "#map .v-sm-legbtn[data-group=statuses]")
+    wait_page(app, "document.querySelector('#rc-events .rc-log') !== null")
+    page_settle(app)
+    expect_length(log_entries(app), 1L)
+    expect_true(shown_now(app, "#rc-events"))
+  })
+
+  it("starts with nothing filtered, and logs nothing of its own", {
+    app <- open_validation()
+    tap(app, "#map .v-sm-legbtn[data-group=statuses][data-id=done]")
+    wait_page(app, "document.querySelector('#rc-events .rc-log') !== null")
+    app$set_inputs(recipe = "overnight", wait_ = FALSE)
+    app$wait_for_js("document.querySelector('#rc-about').textContent.includes('night')")
+    page_settle(app)
+    Sys.sleep(0.5) # nothing announces that no entry is coming
+    expect_equal(app$get_js("document.querySelectorAll('#map .v-sm-legbtn[aria-pressed=true]').length"), 0L)
+    expect_false(any(grepl("map_state", unlist(log_entries(app)))))
+  })
+})
+
+describe("a card the reader lets go of", {
+  it("leaves the Inspector, with its trace buttons", {
+    app <- open_validation()
+    pick_card(app, "code_fn")
+    app$wait_for_js("document.querySelector('#rc-inspector button[id^=rc_down_]') !== null")
+    page_settle(app)
+    pick_card(app, "code_fn")
+    wait_page(app, "document.querySelector('#rc-inspector button[id^=rc_down_]') === null")
+    succeed()
+  })
+})
+
+describe("the room the map keeps", {
+  it("stays when a widened panel meets a smaller window and an open sidebar, with the handle's values right", {
+    app <- open_validation()
+    for (grip in c("rc-vgrip", "rc-hgrip")) {
+      app$run_js(sprintf("document.getElementById('%s').focus()", grip))
+      press_key(app, "End")
+    }
+    app$set_window_size(900, 700)
+    tap(app, "#rc-sidebar-open")
+    page_settle(app)
+    expect_gte(box(app, "#rc-mapblock")$width, 255)
+    expect_gte(box(app, "#rc-mapblock")$height, 300)
+    expect_true(app$get_js("document.documentElement.scrollWidth <= window.innerWidth"))
+    for (grip in list(c("rc-vgrip", "#rc-side", "width"), c("rc-hgrip", "#rc-bottom", "height"))) {
+      now <- as.numeric(app$get_js(sprintf("document.getElementById('%s').getAttribute('aria-valuenow')", grip[[1]])))
+      expect_equal(now, box(app, grip[[2]])[[grip[[3]]]], tolerance = 0.02, info = grip[[1]])
+    }
+  })
+
+  it("stacks the areas in a short window, so the map is not squeezed out", {
+    app <- open_validation(width = 1200, height = 500)
+    expect_gte(box(app, "#rc-map")$height, 200)
+    expect_gt(box(app, "#rc-side")$top, box(app, "#rc-mapblock")$top)
+  })
+})
+
+describe("the narrow page after a press", {
+  it("keeps the code when the Inspector is folded", {
+    app <- open_validation(width = 390, height = 844)
+    tap(app, "#rc-sec-inspector .rc-sechead")
+    expect_gt(box(app, "#rc-code")$height, 150)
+  })
+
+  it("brings the results of Check into view with focus, and the map with the card of a result", {
+    app <- open_validation(width = 390, height = 844)
+    tap(app, "#rc-check")
+    wait_page(app, "document.activeElement.id === 'rc-checks'")
+    expect_true(in_view(app, "#rc-checks"))
+    tap(app, "#rc-checks button.rc-result[data-light=req_in]")
+    wait_page(app, "document.activeElement.dataset.card === 'req_in'")
+    expect_true(in_view(app, "#map [data-card=\\\"req_in\\\"]"))
+  })
+})
+
+describe("the sidebar's tab", {
+  it("stays on Checks when a card is picked after a check", {
+    app <- open_validation()
+    tap(app, "#rc-check")
+    wait_page(app, "document.querySelector('#rc-checks .rc-results') !== null")
+    pick_card(app, "code_fn")
+    app$wait_for_js("document.querySelector('#rc-events .rc-log') !== null")
+    page_settle(app)
+    expect_true(shown_now(app, "#rc-checks"))
+    expect_false(shown_now(app, "#rc-events"))
+  })
+})
+
+describe("crossing the narrow width", {
+  it("keeps focus on the Inspector's control and on a code key, both ways", {
+    app <- open_validation()
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    page_settle(app)
+    for (selector in c("#rc-inspector input[type=text]", "#rc-code button.rc-key")) {
+      app$run_js(sprintf("window.__held = document.querySelector('%s'); window.__held.focus()", selector))
+      for (width in c(600, 1440)) {
+        app$set_window_size(width, 900)
+        page_settle(app)
+        expect_true(app$get_js("document.activeElement === window.__held"), info = paste(selector, width))
+      }
+    }
+  })
+})
+
+describe("focus that can be seen", {
+  it("draws the Check button's ring outside its own colour", {
+    app <- open_validation()
+    app$run_js("document.querySelector('#rc-check').focus({ focusVisible: true })")
+    expect_gt(
+      as.numeric(app$get_js("parseFloat(getComputedStyle(document.querySelector('#rc-check')).outlineOffset)")),
+      0
+    )
+  })
+
+  it("tells a focused pressed result and tab from pressed ones under forced colours", {
+    app <- open_validation()
+    tap(app, "#rc-check")
+    wait_page(app, "document.querySelector('#rc-checks button.rc-result') !== null")
+    tap(app, "#rc-checks button.rc-result")
+    app$get_chromote_session()$Emulation$setEmulatedMedia(
+      features = list(list(name = "forced-colors", value = "active"))
+    )
+    for (selector in c("#rc-checks button.rc-result[aria-pressed=true]", "#rc-sidebar button[data-side=checks]")) {
+      ring <- sprintf(
+        "(() => { const s = getComputedStyle(document.querySelector('%s')); return [s.outlineStyle, s.outlineWidth, s.outlineOffset].join(' '); })()",
+        selector
+      )
+      app$run_js("document.activeElement.blur()")
+      resting <- app$get_js(ring)
+      app$run_js(sprintf("document.querySelector('%s').focus({ focusVisible: true })", selector))
+      expect_false(identical(app$get_js(ring), resting), info = selector)
+    }
   })
 })

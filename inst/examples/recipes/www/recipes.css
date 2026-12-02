@@ -3,7 +3,8 @@
  * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below).
  * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and Copy; the
  * code and the Inspector in a panel on the left, at full height; the map top right with the Data panel under it; and
- * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px they stack.
+ * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
+ * they stack.
  */
 :root {
   color-scheme: light;
@@ -135,13 +136,14 @@ body {
   --rc-bottom: 240px;
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: var(--rc-left) 8px minmax(0, 1fr) 44px;
+  /* The map keeps its room: the left panel gives way when the window or the sidebar leaves too little. */
+  grid-template-columns: minmax(0, var(--rc-left)) 8px minmax(280px, 1fr) 44px;
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 
 #rc-shell.rc-sidebar-on {
-  grid-template-columns: var(--rc-left) 8px minmax(0, 1fr) clamp(250px, 24vw, 340px);
+  grid-template-columns: minmax(0, var(--rc-left)) 8px minmax(280px, 1fr) clamp(220px, 24vw, 340px);
 }
 
 #rc-shell.rc-side-off {
@@ -149,7 +151,7 @@ body {
 }
 
 #rc-shell.rc-side-off.rc-sidebar-on {
-  grid-template-columns: 44px minmax(0, 1fr) clamp(250px, 24vw, 340px);
+  grid-template-columns: 44px minmax(0, 1fr) clamp(220px, 24vw, 340px);
 }
 
 #rc-shell.rc-side-off :is(#rc-side, #rc-vgrip),
@@ -417,6 +419,7 @@ body {
   flex: none;
   flex-direction: column;
   height: var(--rc-bottom);
+  max-height: calc(100% - 300px);
   min-height: 0;
   border-top: 1px solid var(--rc-line-strong);
   box-shadow: 0 -4px 12px var(--rc-shadow);
@@ -617,6 +620,16 @@ button.rc-result[aria-pressed="true"] {
 :is(#rc-rail button, #rc-sidebar-open, #rc-events, #rc-checks, #rc-code, #rc-inspector):focus-visible {
   outline: 2px solid var(--rc-focus);
   outline-offset: -2px;
+}
+
+/* Check is filled with the accent, so its ring is drawn outside it, on the panel's head. */
+#rc-check:focus-visible {
+  outline-offset: 2px;
+}
+
+:is(.rc-btn, #rc-inspector .btn)[aria-busy="true"] {
+  opacity: 0.7;
+  cursor: progress;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1108,10 +1121,10 @@ button.rc-tab[aria-pressed="true"] {
   cursor: progress;
 }
 
-/* Narrow screens: one column in the order of the page (panels.js puts the left panel between the map and the Data
-   panel). The map stays at the top while the code under it is read; nothing scrolls sideways. ------------------------ */
+/* Narrow or short screens: one column in the order of the page (panels.js puts the left panel between the map and the
+   Data panel), which scrolls as a whole; nothing scrolls sideways. ------------------------------------------------- */
 
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-height: 560px) {
   .container-fluid:has(> #rc-shell) {
     display: block;
     height: auto;
@@ -1140,7 +1153,7 @@ button.rc-tab[aria-pressed="true"] {
   }
 
   #rc-mapblock {
-    height: 60vh;
+    height: max(360px, 70vh);
   }
 
   #rc-rail {
@@ -1159,7 +1172,9 @@ button.rc-tab[aria-pressed="true"] {
     border-top: 1px solid var(--rc-line-strong);
   }
 
-  #rc-sec-code {
+  #rc-sec-code,
+  #rc-side:has(#rc-sec-inspector.rc-off) #rc-sec-code:not(.rc-off) {
+    flex: none;
     max-height: 420px;
   }
 
@@ -1174,6 +1189,7 @@ button.rc-tab[aria-pressed="true"] {
 
   #rc-bottom {
     height: 320px;
+    max-height: none;
   }
 
   #rc-sidebar {
@@ -1257,6 +1273,12 @@ button.rc-tab[aria-pressed="true"] {
   button.rc-result[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+
+  /* A pressed result or tab has an outline already: focus on it is a double one. */
+  #rc-sidebar button:is(.rc-result, .rc-tab)[aria-pressed="true"]:focus-visible {
+    outline: 5px double Highlight;
+    outline-offset: -5px;
   }
 }
 

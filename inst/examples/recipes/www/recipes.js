@@ -683,9 +683,40 @@
     }
   };
 
+  // Check and Trace are busy until the Checks tab shows their own answer: Check's click number as the stamp, any new
+  // draw for a trace. They give up with the wait of Copy.
+  const busy = (button, answered) => {
+    const checksTab = byId('rc-checks');
+    if (!button || !checksTab) {
+      return;
+    }
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-disabled', 'true');
+    const done = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      button.removeAttribute('aria-busy');
+      button.removeAttribute('aria-disabled');
+    };
+    const observer = new MutationObserver(() => {
+      if (answered(checksTab)) {
+        done();
+      }
+    });
+    observer.observe(checksTab, { childList: true, subtree: true });
+    const timer = window.setTimeout(done, ANSWER_LIMIT_MS);
+  };
+
   let checks = 0;
+  let clears = 0;
   const onRunClick = (event) => {
     if (!(event.target instanceof Element)) {
+      return;
+    }
+    const trace = event.target.closest('#rc-inspector button[id^="rc_up_"], #rc-inspector button[id^="rc_down_"]');
+    if (trace) {
+      press(null); // the trace lights its whole path, not one result of the last
+      busy(trace, (tab) => tab.querySelector('.rc-results[data-answered^="trace-"]') !== null);
       return;
     }
     const result = event.target.closest('button.rc-result');
@@ -697,11 +728,13 @@
       flushPending(document.activeElement);
       checks += 1;
       press(null);
+      const number = checks;
+      busy(byId('rc-check'), (tab) => tab.querySelector(`.rc-results[data-answered="${number}"]`) !== null);
       send('rc_check', checks, { priority: 'event' });
     } else if (event.target.closest('#rc-clear')) {
       press(null);
-      checks += 1;
-      send('rc_clear', checks, { priority: 'event' });
+      clears += 1;
+      send('rc_clear', clears, { priority: 'event' });
     }
   };
 

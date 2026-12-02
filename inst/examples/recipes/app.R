@@ -37,7 +37,8 @@
 #   #rc-sidebar    closed (class rc-off) to begin with: #rc-sidebar-open, #rc-sidebar-fold, the tabs
 #                  button[data-side="events"|"checks"], #rc-events (uiOutput("events")) and #rc-checks
 #                  (uiOutput("checks"); each section is rc_section(), so a new kind of result is one more section)
-#   Below 700px panels.js moves #rc-rail and #rc-side between the map and the Data panel.
+#   Below 700px of width, or 560px of height, the areas stack, and panels.js moves #rc-rail and #rc-side between the
+#   map and the Data panel.
 # nolint end
 #
 # Inputs the page sends (Shiny.setInputValue)
@@ -54,8 +55,9 @@
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
 #
 # Custom messages the server sends
-#   rc_side        list(tab = "events"|"checks", auto): opens the sidebar on that tab; `auto` (the first event) leaves a
-#                  sidebar the reader has opened or closed as it is, and a narrow page's closed
+#   rc_side        list(tab = "events"|"checks", auto): opens the sidebar on that tab, sent after the flush; `auto` (the
+#                  first event) does nothing to a sidebar that is open or that the reader has opened, closed or chosen a
+#                  tab of, and nothing on a stacked page. Not `auto` on a stacked page also brings the tab into view
 #   rc_copy_ready  list(n = <the ping's number>), written once the flush that holds everything sent up to that ping
 #             is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it (data-answered) and
 #             reads the text only after its own number has come back; it gives up after 5 s and does not copy.
@@ -842,8 +844,10 @@ rc_pick_event <- function(pick, cards) {
     rc_proxy_call("stage_map_select", list(ids))
   } else if (identical(pick$kind, "stage") && length(ids) > 0L) {
     inside <- as.character(cards$id[as.character(cards$stage) %in% ids])
-    if (length(inside) > 0L) rc_proxy_call("stage_map_highlight", list(inside))
-  } else if (identical(pick$kind, "all")) {
+    if (length(inside) > 0L) {
+      paste0("# No verb picks a stage; this lights its cards.\n", rc_proxy_call("stage_map_highlight", list(inside)))
+    }
+  } else if (pick$kind %in% c("card", "all")) {
     rc_proxy_call("stage_map_select", list(NULL))
   }
   rc_event("input$map_pick", value, drive)
@@ -858,6 +862,14 @@ rc_followed_state <- function(state) {
     folded = lapply(as.list(state$folded), function(x) as.character(unlist(x))),
     full_screen = isTRUE(state$full_screen)
   )
+}
+
+# A followed state with nothing filtered and nothing folded; full screen stays.
+rc_cleared_state <- function(state) {
+  checkmate::assert_list(state)
+  state$filter <- lapply(state$filter, function(x) character())
+  state$folded <- lapply(state$folded, function(x) character())
+  state
 }
 
 # The entries for what changed from `old` to `new`, both as rc_followed_state() gives them.
@@ -1166,6 +1178,7 @@ ui <- fluidPage(
       id = "rc-right",
       tags$section(
         id = "rc-mapblock",
+        tabindex = "-1",
         `aria-label` = "Map",
         div(
           class = "rc-panelhead",
@@ -1186,7 +1199,13 @@ ui <- fluidPage(
           tags$strong("Data"),
           tags$span(class = "rc-tip", "Point at an id to light its card on the map."),
           div(id = "rc-data-actions"),
-          rc_button("rc-bottom-fold", "Collapse", `aria-expanded` = "true", `aria-controls` = "rc-data")
+          rc_button(
+            "rc-bottom-fold",
+            "Collapse",
+            `aria-label` = "Collapse the Data panel",
+            `aria-expanded` = "true",
+            `aria-controls` = "rc-data"
+          )
         ),
         div(id = "rc-data", uiOutput("data"))
       )
@@ -1213,7 +1232,13 @@ ui <- fluidPage(
             tags$button(type = "button", class = "rc-tab", `data-side` = "events", `aria-pressed` = "true", "Events"),
             tags$button(type = "button", class = "rc-tab", `data-side` = "checks", `aria-pressed` = "false", "Checks")
           ),
-          rc_button("rc-sidebar-fold", "Collapse", `aria-expanded` = "true", `aria-controls` = "rc-sidebar-body")
+          rc_button(
+            "rc-sidebar-fold",
+            "Collapse",
+            `aria-label` = "Collapse the sidebar",
+            `aria-expanded` = "true",
+            `aria-controls` = "rc-sidebar-body"
+          )
         ),
         div(id = "rc-events", role = "region", tabindex = "0", `aria-label` = "Events", uiOutput("events")),
         div(id = "rc-checks", role = "region", tabindex = "0", `aria-label` = "Checks", hidden = NA, uiOutput("checks"))
@@ -1268,7 +1293,8 @@ server <- function(input, output, session) {
   # Opens the sidebar on a tab. `auto` marks an opening the reader did not ask for: the page leaves a sidebar the
   # reader has opened or closed as it is.
   open_sidebar <- function(tab, auto = FALSE) {
-    session$sendCustomMessage("rc_side", list(tab = tab, auto = auto))
+    # After the flush, so what the tab shows is on the page when the page looks at it.
+    session$onFlushed(function() session$sendCustomMessage("rc_side", list(tab = tab, auto = auto)), once = TRUE)
   }
   add_events <- function(entries) {
     if (length(entries) == 0L) {
@@ -1301,7 +1327,16 @@ server <- function(input, output, session) {
       light(character())
       checked(NULL)
       events(list())
-      seen_state(NULL)
+      # The map keeps the reader's filter and folds when it is drawn again. They are let go on the map being left, at
+      # once, and that is taken as seen: the page says nothing of a state that stays as it was, so the next change must
+      # be compared with it.
+      before <- seen_state()
+      if (!is.null(before)) {
+        leaving <- stagemap::stage_map_proxy("map", defer_until_flush = FALSE)
+        do.call(stagemap::stage_map_unfold, c(list(leaving), before$folded))
+        stagemap::stage_map_filter(leaving)
+        seen_state(rc_cleared_state(before))
+      }
     },
     ignoreInit = TRUE
   )
@@ -1511,24 +1546,24 @@ server <- function(input, output, session) {
   observeEvent(input$rc_clear, light(character()))
 
   # The card's trace buttons: their ids carry the drawing number, like the Take out buttons.
-  trace <- function(direction) {
+  trace <- function(direction, click) {
     view <- view_now()
     if (!identical(view$type, "card")) {
       return()
     }
     result <- rc_trace_result(parts_rv(), view$id, direction)
     light(result$ids)
-    checked(list(sections = result$sections, stamp = paste0("trace-", drawing(), "-", direction)))
+    checked(list(sections = result$sections, stamp = paste0("trace-", drawing(), "-", direction, "-", click)))
     open_sidebar("checks")
   }
   observeEvent(
     input[[paste0("rc_up_", drawing())]],
-    if (isTRUE(input[[paste0("rc_up_", drawing())]] > 0)) trace("upstream"),
+    if (isTRUE(input[[paste0("rc_up_", drawing())]] > 0)) trace("upstream", input[[paste0("rc_up_", drawing())]]),
     priority = -5
   )
   observeEvent(
     input[[paste0("rc_down_", drawing())]],
-    if (isTRUE(input[[paste0("rc_down_", drawing())]] > 0)) trace("downstream"),
+    if (isTRUE(input[[paste0("rc_down_", drawing())]] > 0)) trace("downstream", input[[paste0("rc_down_", drawing())]]),
     priority = -5
   )
 
@@ -1547,9 +1582,10 @@ server <- function(input, output, session) {
     if (first) {
       open_sidebar("events", auto = TRUE)
     }
-    if (identical(pick$kind, "card")) {
+    if (identical(pick$kind, "card") && length(pick$id) == 1L) {
       select_card(pick$id)
-    } else if (identical(view_now()$type, "card")) {
+    } else if (pick$kind %in% c("card", "all") && identical(view_now()$type, "card")) {
+      # The reader let go of the card.
       sel(NULL)
       next_drawing()
     }

@@ -4,13 +4,19 @@
  *   - folds and opens the left panel (to a thin rail), its two sections, the Data panel and the right sidebar;
  *   - resizes the left panel and the Data panel, by dragging a handle or with the arrow keys, Home and End;
  *   - shows the Events or the Checks tab, and opens the sidebar when the server asks (rc_side);
- *   - below 700px, moves the left panel between the map and the Data panel, so the page reads in the order it shows.
+ *   - below 700px of width or 560px of height, where the areas stack, moves the left panel between the map and the
+ *     Data panel, so the page reads in the order it shows, and brings into view what a press changes off screen.
  * All of it is kept on elements that no output redraws, so it stays through every redraw. After each change the page
  * says it was resized: the map draws for its new width and Shiny draws what has come into view.
  */
 (() => {
-  const NARROW = '(max-width: 700px)';
+  const NARROW = '(max-width: 700px), (max-height: 560px)';
   const STEP = 16;
+  // The room the map keeps beside a widened left panel and above a heightened Data panel (recipes.css holds it too).
+  const MAP_WIDTH = 280;
+  const MAP_HEIGHT = 300;
+
+  const stacked = () => window.matchMedia(NARROW).matches;
 
   const byId = (id) => document.getElementById(id);
 
@@ -54,10 +60,11 @@
     const button = byId('rc-bottom-fold');
     button.setAttribute('aria-expanded', String(open));
     button.textContent = open ? 'Collapse' : 'Open';
+    button.setAttribute('aria-label', `${button.textContent} the Data panel`);
     resized();
   };
 
-  // The sidebar starts closed. Once the reader has opened or closed it, an event no longer opens it by itself.
+  // The sidebar starts closed. Once the reader has opened or closed it, or chosen a tab, an event leaves it alone.
   let readerChose = false;
 
   const setSidebar = (open) => {
@@ -80,8 +87,8 @@
   const fromServer = (message) => {
     const tab = message?.tab === 'checks' ? 'checks' : 'events';
     if (message?.auto) {
-      // Not on a narrow page, where the sidebar sits below everything and opening it would show nothing.
-      if (!readerChose && !window.matchMedia(NARROW).matches) {
+      // Not over a tab that is open, and not on a stacked page, where the sidebar sits below everything.
+      if (!readerChose && !stacked() && byId('rc-sidebar').classList.contains('rc-off')) {
         showTab(tab);
         setSidebar(true);
       }
@@ -89,6 +96,20 @@
     }
     showTab(tab);
     setSidebar(true);
+    // On a stacked page the tab is off screen: bring it into view, with focus on it.
+    if (stacked()) {
+      byId(`rc-${tab}`).focus({ preventScroll: true });
+      byId('rc-sidebar').scrollIntoView({ block: 'start' });
+    }
+  };
+
+  // On a stacked page the map is off screen when a result is clicked: bring it back, with focus on the result's card
+  // (on the map when the card is folded away).
+  const showCard = (id) => {
+    const map = byId('rc-mapblock');
+    map.scrollIntoView({ block: 'start' });
+    const card = map.querySelector(`[data-card="${CSS.escape(id)}"]`);
+    (card ?? map).focus({ preventScroll: !card });
   };
 
   const onClick = (event) => {
@@ -99,13 +120,18 @@
     if (!button) {
       return;
     }
-    if (button.dataset.sec) {
+    if (button.dataset.light) {
+      if (stacked()) {
+        showCard(button.dataset.light);
+      }
+    } else if (button.dataset.sec) {
       setSection(button.dataset.sec, button.getAttribute('aria-expanded') !== 'true');
     } else if (button.dataset.open) {
       setSide(true);
       setSection(button.dataset.open, true);
       byId(`rc-sec-${button.dataset.open}`).querySelector('.rc-sechead').focus();
     } else if (button.dataset.side) {
+      readerChose = true;
       showTab(button.dataset.side);
     } else if (button.id === 'rc-side-fold') {
       setSide(false);
@@ -136,7 +162,10 @@
       grow: 'ArrowRight',
       shrink: 'ArrowLeft',
       min: () => 260,
-      max: () => Math.max(260, Math.min(640, window.innerWidth - 560)),
+      max: () => {
+        const taken = byId('rc-sidebar').getBoundingClientRect().width + byId('rc-vgrip').offsetWidth + MAP_WIDTH;
+        return Math.max(260, Math.min(640, byId('rc-shell').clientWidth - taken));
+      },
     },
     'rc-hgrip': {
       property: '--rc-bottom',
@@ -146,7 +175,7 @@
       grow: 'ArrowUp',
       shrink: 'ArrowDown',
       min: () => 120,
-      max: () => Math.max(120, byId('rc-right').clientHeight - 260),
+      max: () => Math.max(120, byId('rc-right').clientHeight - MAP_HEIGHT),
     },
   };
 
@@ -190,6 +219,8 @@
       grip.addEventListener('lostpointercapture', stop);
     });
     grip.addEventListener('focus', () => tell(grip, spec));
+    // A smaller window or an opened sidebar narrows a widened panel (recipes.css): the handle says the size it has.
+    window.addEventListener('resize', () => tell(grip, spec));
     tell(grip, spec);
   };
 
@@ -198,12 +229,18 @@
   const place = (narrow) => {
     const side = byId('rc-side');
     const rail = byId('rc-rail');
+    // Moving an element takes focus from what is inside it: give it back.
+    const held = document.activeElement;
+    const moves = side.contains(held) || rail.contains(held);
     if (narrow) {
       byId('rc-right').insertBefore(rail, byId('rc-bottom'));
       byId('rc-right').insertBefore(side, byId('rc-bottom'));
     } else {
       byId('rc-shell').insertBefore(rail, byId('rc-vgrip'));
       byId('rc-shell').insertBefore(side, byId('rc-vgrip'));
+    }
+    if (moves) {
+      held.focus({ preventScroll: true });
     }
     resized();
   };
