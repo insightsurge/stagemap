@@ -1,6 +1,6 @@
 # The recipes app: pick a recipe, see its map, its pipe chain as clickable code, an Inspector for the argument you
-# click, and its tables. Run it with shiny::runApp(system.file("examples", "recipes", package = "stagemap")); from a
-# source checkout, load the package first with devtools::load_all().
+# click, and its tables. Run it with stagemap_example("recipes"); from a source checkout, load the package first with
+# devtools::load_all().
 #
 # PAGE CONTRACT (step one of #151). The server (this file) and the page (www/recipes.js, www/recipes.css) meet here;
 # keep these names.

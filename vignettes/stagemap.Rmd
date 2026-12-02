@@ -191,7 +191,7 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-Run the bundled demo app with `shiny::runApp(system.file("examples", "shiny-demo", package = "stagemap"))`.
+Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps.
 
 ## Change a map in the studio
 
