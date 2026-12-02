@@ -118,8 +118,9 @@ describe("the data entry of the recipes app", {
     press_button(app, "#rc-copy")
     wait_page(
       app,
-      "document.querySelector('.rc-status').textContent === 'Copied the last data that built, not your latest edit.' || document.querySelector('.rc-status').textContent.startsWith('Copy failed')"
+      "document.querySelector('.rc-status').textContent.includes('last data that built, not your latest edit')"
     )
+    expect_identical(app$get_js("document.querySelector('#rc-copy-text').dataset.earlier"), "true")
     press_button(app, "#rc-show-checks")
     wait_page(app, "document.activeElement.id === 'rc-checks'")
     expect_match(app$get_js("document.querySelector('#rc-checks').textContent"), "no card has that id", fixed = TRUE)
@@ -147,6 +148,21 @@ describe("the data entry of the recipes app", {
     expect_match(app$get_js("document.querySelector('#map').textContent"), "Pasted card", fixed = TRUE)
     press_button(app, "#rc_reset")
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 5")
+    succeed()
+  })
+
+  it("says that typed cards with a mistake have no map yet, on the map and on Copy", {
+    app <- open_builder()
+    press_button(app, "#rc_empty")
+    wait_page(app, "document.querySelector('#rc-map').textContent.includes('Add a card to see the map')")
+    paste_text(app, "id,label\na,A")
+    press_button(app, "#rc_add_rows")
+    wait_page(app, "document.querySelector('#rc-map').textContent.includes('Your cards have a mistake')")
+    press_button(app, "#rc-copy")
+    wait_page(
+      app,
+      "document.querySelector('.rc-status').textContent === 'Nothing to copy yet: your cards have a mistake, see Checks.'"
+    )
     succeed()
   })
 

@@ -1528,6 +1528,35 @@ describe("the builder's pieces of the page", {
   })
 })
 
+describe("a pasted column name chosen as the lens", {
+  # Names that would run or break the code if they were not quoted: the app reads an argument's value back from R text.
+  names_typed <- c("x\"); system(\"echo no\"); (\"", "two\nlines", "back\\slash", "bidi\u202ename", "`tick`")
+
+  it("comes back unchanged from the text the app reads, and the copied code builds the same map", {
+    header <- paste0("\"", gsub("\"", "\"\"", names_typed), "\"", collapse = ",")
+    text <- paste0("id,label,stage,lane,", header, "\na,A,s,l", strrep(",v", length(names_typed)))
+    parts <- app$recipes$builder_add(app$recipes$builder_empty(), "cards", app$recipes$builder_read(text))
+    expect_identical(names(parts$tables$cards)[-(1:4)], names_typed)
+    for (name in names_typed) {
+      chosen <- app$rc_edit(parts, "lens", name)
+      row <- app$recipes$recipe_args(chosen)
+      expect_identical(app$rc_parse_value(row$value[row$name == "lens"]), name)
+      env <- new.env(parent = asNamespace("stagemap"))
+      built <- NULL
+      for (expr in parse(text = app$recipes$recipe_copy_text(chosen), encoding = "UTF-8")[-1L]) {
+        built <- eval(expr, env)
+      }
+      expect_identical(built$x$data, app$recipes$recipe_build(chosen)$x$data)
+    }
+  })
+
+  it("says what the map's place shows while there is no map", {
+    expect_match(app$rc_no_map(TRUE), "mistake", fixed = TRUE)
+    expect_match(app$rc_no_map(FALSE), "Add a card", fixed = TRUE)
+    expect_error(app$rc_no_map(NA), "typed")
+  })
+})
+
 describe("the server's recipe builder", {
   server_app <- shiny::shinyAppDir(app_dir)
   ids <- names(all_recipes)
@@ -1624,6 +1653,19 @@ describe("the server's recipe builder", {
       session$setInputs(recipe = ids[[2L]])
       session$setInputs(recipe = ids[[1L]])
       expect_false(dirty())
+    })
+  })
+
+  it("says that a first card with a mistake is a card, with no map yet, and drops the recipe's lesson", {
+    shiny::testServer(server_app, {
+      start(session)
+      expect_false(grepl("Your own data", output$about$html, fixed = TRUE))
+      session$setInputs(rc_empty = 1)
+      expect_match(output$about$html, "Your own data, started from", fixed = TRUE)
+      expect_error(output$map, "Add a card to see the map", fixed = TRUE)
+      paste_rows(session, "id,label\na,A", 1)
+      expect_error(output$map, "Your cards have a mistake", fixed = TRUE)
+      expect_identical(output[["rc-copy-text"]], "")
     })
   })
 

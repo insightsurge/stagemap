@@ -68,7 +68,8 @@
 #                  `quiet` (the first mistake in added rows) leaves focus where it is; `auto` (the
 #                  first event) does nothing to a sidebar that is open or that the reader has opened, closed or chosen a
 #                  tab of, and nothing on a stacked page. Not `auto` on a stacked page also brings the tab into view
-#   rc_copy_ready  (its `earlier` is TRUE while the data has a mistake, so the copy is of the last that built)
+#   rc_copy_ready  (its `earlier` is TRUE while the data has a mistake, so the copy is of the last that built, and its
+#                  `waiting` while typed cards have built no map yet)
 #   rc_copy_ready  list(n = <the ping's number>), written once the flush that holds everything sent up to that ping
 #             is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it (data-answered) and
 #             reads the text only after its own number has come back; it gives up after 5 s and does not copy.
@@ -988,7 +989,7 @@ rc_with_mistakes <- function(result, mistakes) {
   }
   section <- rc_section(
     "Mistakes in your data",
-    note = "The map and the code show the last data that worked.",
+    note = "The map and the code show the last data that built.",
     mistakes = mistakes
   )
   list(sections = c(list(section), result$sections), stamp = result$stamp %||% "data")
@@ -1009,7 +1010,7 @@ rc_notice_ui <- function(refused, mistakes, kept) {
       tags$p(
         class = "rc-notice rc-note",
         tags$strong(sprintf("Your data has %d mistake%s. ", count, if (count == 1L) "" else "s")),
-        "The map and the code show the last data that worked. ",
+        "The map and the code show the last data that built. ",
         tags$button(type = "button", id = "rc-show-checks", class = "rc-btn", "Show in Checks")
       )
     },
@@ -1262,6 +1263,17 @@ rc_entry_ui <- function(tables) {
       actionButton("rc_reset", "Reset this recipe")
     )
   )
+}
+
+# What the map's place says while there is no map: what to add first, or, when cards are typed (`typed`) and have a
+# mistake, that.
+rc_no_map <- function(typed) {
+  checkmate::assert_flag(typed)
+  if (typed) {
+    "Your cards have a mistake, so there is no map yet: see Checks."
+  } else {
+    "Add a card to see the map: paste rows, upload a CSV or add one row, with Add data under the map."
+  }
 }
 
 # The line beside the map and the code while the typed data has a mistake: they show the data that last built. NULL
@@ -1574,15 +1586,22 @@ server <- function(input, output, session) {
     req(input$recipe)
     recipe <- all[[input$recipe]]
     req(recipe)
+    # Changed data is no longer what the recipe's lesson describes.
+    if (dirty()) {
+      return(tags$p(
+        class = "rc-about",
+        sprintf("Your own data, started from \"%s\"; Reset this recipe brings it back.", recipe$title)
+      ))
+    }
     tagList(tags$p(class = "rc-about-title", tags$strong(recipe$title)), tags$p(class = "rc-about", recipe$about))
   })
 
   output$map <- stagemap::render_stage_map({
     parts <- parts_rv()
-    validate(need(
-      NROW(parts$tables$cards) > 0L,
-      "Add a card to see the map: paste rows, upload a CSV or add one row, with Add data under the map."
-    ))
+    if (NROW(parts$tables$cards) == 0L) {
+      # The typed cards are read only here, so a map that is drawn is not drawn again for each edit of the draft.
+      validate(need(FALSE, rc_no_map(NROW(draft()$tables$cards) > 0L)))
+    }
     tryCatch(
       recipes$recipe_build(parts),
       error = function(error) validate(need(FALSE, cli::ansi_strip(conditionMessage(error))))
@@ -1965,10 +1984,10 @@ server <- function(input, output, session) {
       n <- input$rc_copy_ping
       # `earlier`: the copy text is of the data that last built, not of the latest edit.
       earlier <- length(mistakes()) > 0L
-      session$onFlushed(
-        function() session$sendCustomMessage("rc_copy_ready", list(n = n, earlier = earlier)),
-        once = TRUE
-      )
+      # `waiting`: cards are typed, but no map has built from them yet.
+      waiting <- NROW(parts_rv()$tables$cards) == 0L && NROW(draft()$tables$cards) > 0L
+      answer <- list(n = n, earlier = earlier, waiting = waiting)
+      session$onFlushed(function() session$sendCustomMessage("rc_copy_ready", answer), once = TRUE)
     },
     priority = -10
   )

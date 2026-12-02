@@ -488,6 +488,7 @@
         const answered = Number(message?.n);
         pre.dataset.answered = String(answered);
         pre.dataset.earlier = String(message?.earlier === true);
+        pre.dataset.waiting = String(message?.waiting === true);
         for (const [n, done] of waiters) {
           if (n <= answered) {
             done();
@@ -634,6 +635,7 @@
     late: 'The page is still waiting for the server. Try again.',
     empty: 'Nothing to copy yet: add a card first.',
     earlier: 'Copied the last data that built, not your latest edit.',
+    waiting: 'Nothing to copy yet: your cards have a mistake, see Checks.',
   };
 
   const watchCopy = (button, pre) => {
@@ -672,9 +674,17 @@
             showForHand(pre);
           }
           // While the data has a mistake, what was copied is the version before it.
-          const copied = how === 'item' || how === 'text' || how === 'selection';
-          if (copied && pre.dataset.earlier === 'true') {
+          const earlier = pre.dataset.earlier === 'true';
+          if (earlier && (how === 'item' || how === 'text' || how === 'selection')) {
             say(MESSAGES.earlier, true);
+            return;
+          }
+          if (earlier && how === 'manual') {
+            say(`${MESSAGES.manual} It is the last data that built, not your latest edit.`, true);
+            return;
+          }
+          if (how === 'empty' && pre.dataset.waiting === 'true') {
+            say(MESSAGES.waiting, true);
             return;
           }
           say(MESSAGES[how], how === 'manual' || how === 'late' || how === 'empty');

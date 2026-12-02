@@ -61,6 +61,16 @@ describe("stage_map_code()", {
     }
   })
 
+  it("writes a column name that holds a bidirectional control as a string, so the code parses", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", extra = "x")
+    names(cards)[5] <- "bidi\u202ename"
+    map <- stage_map(cards, lens = "bidi\u202ename")
+    code <- expect_code_rebuilds(map)
+    expect_false(any(grepl("\u202e", code, fixed = TRUE)))
+    expect_identical(code_has_bidi(c("a", "b\u2066")), c(FALSE, TRUE))
+    expect_error(code_has_bidi(1), "x")
+  })
+
   it("checks the arguments of the table writer", {
     expect_error(code_map_frame("tables", "cards", NULL), "tables")
     expect_error(code_map_frame(list(), "", NULL), "name")
