@@ -135,7 +135,7 @@ rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
   target = "Chooses the card the levels layout flows towards.",
-  legend = "Shows or hides the legend under the map.",
+  legend = "Shows or hides the legend above the cards.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
   bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
   flow = "Starts or stops the dots that run along the links.",
@@ -905,6 +905,22 @@ rc_state_events <- function(old, new) {
   out
 }
 
+# The tip above the map: the map makes stage names buttons only in the grid layout, and only when a stage has a text, a
+# kicker or code, or the map has steps.
+rc_map_tip <- function(parts) {
+  checkmate::assert_list(parts, names = "unique")
+  stages <- parts$tables$stages
+  told <- vapply(
+    intersect(c("text", "kicker", "code"), names(stages)),
+    function(column) any(!is.na(stages[[column]])),
+    logical(1)
+  )
+  steps <- parts$tables$steps
+  buttons <- identical(parts$args$layout %||% "grid", "grid") &&
+    (any(told) || (is.data.frame(steps) && nrow(steps) > 0L))
+  if (buttons) "Click a card or a stage name." else "Click a card."
+}
+
 # The Events tab as HTML, the newest entry first.
 rc_events_html <- function(events) {
   checkmate::assert_list(events)
@@ -919,7 +935,9 @@ rc_events_html <- function(events) {
     lapply(events, function(event) {
       tags$li(
         tags$div(tags$time(event$time), " ", tags$code(event$input), " ", tags$code(class = "rc-value", event$value)),
-        if (!is.null(event$drive)) {
+        if (is.null(event$drive)) {
+          tags$div(class = "rc-drives", "No proxy call does this.")
+        } else {
           tags$div(class = "rc-drives", "Drives the map back:", tags$code(class = "rc-call", event$drive))
         }
       )
@@ -1183,7 +1201,7 @@ ui <- fluidPage(
         div(
           class = "rc-panelhead",
           tags$strong("Map"),
-          tags$span(class = "rc-tip", "Click a card or a stage name."),
+          tags$span(class = "rc-tip", textOutput("tip", inline = TRUE)),
           rc_button("rc-clear", "Clear highlight"),
           rc_button("rc-check", "Check")
         ),
@@ -1571,7 +1589,8 @@ server <- function(input, output, session) {
   observeEvent(input$map_pick, {
     pick <- input$map_pick
     entry <- rc_pick_event(pick, tables_rv()$cards)
-    if (is.null(entry)) {
+    # A map drawn with other cards says it let go of a pick that is not on it: nothing the reader did, and nothing in it.
+    if (is.null(entry) || (identical(pick$by, "data") && length(unlist(pick$ids)) == 0L)) {
       return()
     }
     first <- length(events()) == 0L
@@ -1612,6 +1631,7 @@ server <- function(input, output, session) {
     }
   })
 
+  output$tip <- renderText(rc_map_tip(parts_rv()))
   output$events <- renderUI(rc_events_html(events()))
   output$checks <- renderUI(rc_checks_html(checked()))
 
@@ -1627,7 +1647,7 @@ server <- function(input, output, session) {
 
   output[["rc-copy-text"]] <- renderText(paste0(paste(recipes$recipe_copy_text(parts_rv()), collapse = "\n"), "\n"))
   # A folded panel is hidden, and its output must be up to date when it opens again.
-  for (name in c("rc-copy-text", "code", "inspector", "data", "events", "checks", "about")) {
+  for (name in c("rc-copy-text", "code", "inspector", "data", "events", "checks", "about", "tip")) {
     outputOptions(output, name, suspendWhenHidden = FALSE)
   }
 }

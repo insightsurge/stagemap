@@ -132,7 +132,7 @@ body {
 }
 
 #rc-shell {
-  --rc-left: clamp(300px, 28vw, 380px);
+  --rc-left: clamp(300px, 25vw, 360px);
   --rc-bottom: 240px;
   display: grid;
   flex: 1 1 0;
@@ -411,7 +411,13 @@ body {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  padding: 6px 14px 10px;
+  padding: 6px 12px 10px;
+}
+
+/* In Shiny the map takes the page's colours, and the engine then pads the map's root but still draws to the root's
+   whole width, so its right side is cut by the padding. Without side padding it draws what fits. */
+#rc-map [data-stagemap-visual][data-stagemap-mode] {
+  padding-inline: 0;
 }
 
 #rc-bottom {
@@ -1200,6 +1206,63 @@ button.rc-tab[aria-pressed="true"] {
   #rc-events,
   #rc-checks {
     max-height: 360px;
+  }
+}
+
+/* The chips of a call are not code: they wrap, so every one is in view. */
+#rc-code .rc-line.rc-adds {
+  padding-inline-start: 2ch;
+  white-space: normal;
+}
+
+/* D-16: the picker's group headings follow the theme. */
+#rc-picker .selectize-dropdown .optgroup,
+#rc-picker .selectize-dropdown .optgroup-header {
+  background: var(--rc-page);
+  color: var(--rc-muted);
+}
+
+#rc-picker .selectize-dropdown .optgroup {
+  border-color: var(--rc-line);
+}
+
+/* A phone tall enough pins the map to the top, so it stays in view while the code under it is edited. What is scrolled
+   to under it keeps clear of it. */
+@media (max-width: 700px) and (min-height: 561px) {
+  #rc-mapblock {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: max(330px, 46vh);
+    background: var(--rc-page);
+    border-bottom: 1px solid var(--rc-line-strong);
+  }
+
+  #rc-about {
+    max-height: 3em;
+  }
+
+  :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex]) {
+    scroll-margin-top: calc(max(330px, 46vh) + 8px);
+  }
+}
+
+/* Touch and phones: the keys and buttons of the code are targets of at least 24 pixels. */
+@media (max-width: 700px), (pointer: coarse) {
+  #rc-code .rc-line {
+    min-height: 30px;
+    line-height: 30px;
+  }
+
+  #rc-code :is(button.rc-key, button.rc-add, button.rc-addcall, button.rc-drop) {
+    display: inline-block;
+    min-width: 24px;
+    min-height: 24px;
+    line-height: 22px;
+  }
+
+  #rc-code .rc-line.rc-adds {
+    line-height: 32px;
   }
 }
 

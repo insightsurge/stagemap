@@ -1199,6 +1199,18 @@ describe("rc_followed_state() and rc_state_events()", {
   })
 })
 
+describe("rc_map_tip()", {
+  it("speaks of stage names only for the recipes whose map makes them buttons", {
+    named <- vapply(names(all_recipes), function(id) app$rc_map_tip(parts_of(id)), "")
+    expect_setequal(
+      names(named)[named == "Click a card or a stage name."],
+      c("overnight", "trial", "logistics", "manufacturing", "learn_2", "learn_7", "scheduler")
+    )
+    expect_setequal(unname(named), c("Click a card or a stage name.", "Click a card."))
+    expect_error(app$rc_map_tip("parts"), "parts")
+  })
+})
+
 describe("rc_events_html()", {
   it("lists the entries with their calls, escaped, and says what to do when there are none", {
     expect_match(as.character(app$rc_events_html(list())), "Click a card", fixed = TRUE)
@@ -1206,6 +1218,7 @@ describe("rc_events_html()", {
     html <- as.character(app$rc_events_html(list(entry, utils::modifyList(entry, list(drive = NULL)))))
     expect_match(html, "&lt;b&gt;", fixed = TRUE)
     expect_equal(lengths(regmatches(html, gregexpr("Drives the map back", html, fixed = TRUE))), 1L)
+    expect_match(html, "No proxy call does this.", fixed = TRUE)
     expect_error(app$rc_events_html("a"), "events")
   })
 })
@@ -1449,6 +1462,7 @@ describe("the server's results and events", {
       expect_identical(events()[[1]]$input, "input$map_pick")
       expect_null(sel())
       session$setInputs(map_pick = "nonsense")
+      session$setInputs(map_pick = list(kind = "card", ids = list(), by = "data"))
       expect_length(events(), 2L)
       for (i in seq_len(60)) {
         session$setInputs(map_state = state(i %% 2 == 0))

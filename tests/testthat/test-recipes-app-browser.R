@@ -660,3 +660,224 @@ describe("focus that can be seen", {
     }
   })
 })
+
+# TRUE when the card `id` is wholly inside the map's box and the window.
+card_in_map <- function(app, id) {
+  app$get_js(sprintf(
+    "(() => { const c = document.querySelector('#map [data-card=\"%s\"]').getBoundingClientRect(); const m = document.querySelector('#rc-map').getBoundingClientRect(); return c.top >= m.top - 1 && c.bottom <= Math.min(m.bottom, window.innerHeight) + 1 && c.left >= m.left - 1 && c.right <= Math.min(m.right, window.innerWidth) + 1; })()",
+    id
+  ))
+}
+
+# The app on any recipe, also one whose chain is a single call (open_recipes() waits for a second).
+open_on <- function(recipe, env = parent.frame(), width = 1440, height = 900) {
+  wrapper <- withr::local_tempdir(.local_envir = env)
+  writeLines(
+    c("library(stagemap)", sprintf("shiny::shinyAppDir(%s)", deparse(normalizePath(app_dir)))),
+    file.path(wrapper, "app.R")
+  )
+  app <- app_driver(wrapper, env = env, width = width, height = height)
+  app$wait_for_js("document.querySelectorAll('#map [data-card]').length > 0")
+  if (recipe != "sample") {
+    app$set_inputs(recipe = recipe, wait_ = FALSE)
+    title <- sprintf("document.querySelector('#recipe').value === '%s'", recipe)
+    app$wait_for_js(title)
+  }
+  page_settle(app)
+  app
+}
+
+describe("a result of a check on a large map", {
+  it("brings its card into the map's box", {
+    app <- open_on("scheduler")
+    tap(app, "#rc-check")
+    wait_page(app, "document.querySelector('#rc-checks button.rc-result') !== null")
+    page_settle(app)
+    last <- app$get_js("[...document.querySelectorAll('#rc-checks button.rc-result')].pop().dataset.light")
+    app$run_js("const b = [...document.querySelectorAll('#rc-checks button.rc-result')].pop(); b.click()")
+    page_settle(app)
+    expect_true(card_in_map(app, last), info = last)
+    expect_equal(
+      app$get_js("document.querySelector('.container-fluid').scrollTop + document.documentElement.scrollTop"),
+      0
+    )
+  })
+})
+
+describe("the map after widened panels and zoom", {
+  it("keeps its room at 1024 after the left panel was widened to its end with the sidebar open", {
+    app <- open_validation()
+    tap(app, "#rc-check")
+    page_settle(app)
+    app$run_js("document.getElementById('rc-vgrip').focus()")
+    press_key(app, "End")
+    app$set_window_size(1024, 768)
+    page_settle(app)
+    expect_gte(box(app, "#rc-map")$width, 270)
+  })
+
+  it("stays usable at 720 by 450, as at 200% zoom", {
+    app <- open_on("overnight", width = 720, height = 450)
+    expect_gte(box(app, "#rc-map")$height, 220)
+  })
+})
+
+describe("the chips of the code", {
+  it("wrap, so every one is in view at 1440 and 1024", {
+    for (width in c(1440, 1024)) {
+      app <- open_on("sample", width = width, height = 800)
+      expect_equal(
+        app$get_js(
+          "(() => { const pre = document.querySelector('#rc-code pre').getBoundingClientRect(); return [...document.querySelectorAll('#rc-code button.rc-add')].filter((b) => { const r = b.getBoundingClientRect(); return r.right > pre.right + 1 || r.left < pre.left - 1; }).length; })()"
+        ),
+        0L,
+        info = width
+      )
+    }
+  })
+})
+
+describe("the tip above the map", {
+  it("speaks of stage names only where they are buttons", {
+    app <- open_on("lineage")
+    expect_identical(app$get_js("document.querySelector('#rc-mapblock .rc-tip').textContent.trim()"), "Click a card.")
+    app$set_inputs(recipe = "overnight", wait_ = FALSE)
+    wait_page(
+      app,
+      "document.querySelector('#rc-mapblock .rc-tip').textContent.trim() === 'Click a card or a stage name.'"
+    )
+    succeed()
+  })
+})
+
+describe("another recipe's code", {
+  it("starts at its beginning", {
+    app <- open_on("overnight")
+    app$run_js(
+      "const p = document.querySelector('#rc-code pre'); p.scrollLeft = 400; p.scrollTop = 200; p.dispatchEvent(new Event('scroll'))"
+    )
+    app$set_inputs(recipe = "scheduler", wait_ = FALSE)
+    app$wait_for_js("document.querySelector('#rc-code').textContent.toLowerCase().includes('schedul')")
+    page_settle(app)
+    expect_equal(
+      app$get_js(
+        "document.querySelector('#rc-code pre').scrollLeft + document.querySelector('#rc-code pre').scrollTop"
+      ),
+      0
+    )
+  })
+})
+
+describe("a table clicked in the code", {
+  it("opens the folded Data panel on it", {
+    app <- open_validation()
+    tap(app, "#rc-bottom-fold")
+    tap(app, "#rc-code button.rc-key.rc-tbl[data-key=\"1:stages\"]")
+    wait_page(app, "document.querySelector('#rc-data table[data-table=stages]') !== null")
+    expect_true(shown_now(app, "#rc-data table[data-table=stages]"))
+  })
+})
+
+describe("the Events tab's entries", {
+  it("hold no empty pick after another recipe, and say so where no proxy call does it", {
+    app <- open_on("lineage")
+    app$run_js(
+      "document.querySelector('#map [data-card]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))"
+    )
+    app$wait_for_js("document.querySelector('#rc-events .rc-log') !== null")
+    app$set_inputs(recipe = "validation", wait_ = FALSE)
+    app$wait_for_js("document.querySelector('#map [data-card=\"code_fn\"]') !== null")
+    page_settle(app)
+    Sys.sleep(0.5) # nothing announces that no entry is coming
+    expect_length(log_entries(app), 0L)
+  })
+})
+
+describe("the keyboard", {
+  it("is taken to the results of Check", {
+    app <- open_validation()
+    app$run_js("document.querySelector('#rc-check').focus()")
+    press_key(app, "Enter")
+    wait_page(app, "document.activeElement.id === 'rc-checks'")
+    succeed()
+  })
+
+  it("is taken to the trace buttons of a card picked with Enter", {
+    app <- open_validation()
+    app$run_js("document.querySelector('#map [data-card=\"code_fn\"]').focus()")
+    press_key(app, "Enter")
+    wait_page(app, "document.activeElement.id.startsWith('rc_up_')")
+    succeed()
+  })
+
+  it("keeps focus in the Data panel on Escape", {
+    app <- open_validation()
+    app$run_js("document.querySelector('#rc-data td[data-id]').focus()")
+    press_key(app, "Escape")
+    page_settle(app)
+    expect_true(app$get_js("document.querySelector('#rc-data').contains(document.activeElement)"))
+  })
+})
+
+describe("a phone", {
+  it("keeps the map in view while the title is typed", {
+    app <- open_validation(width = 390, height = 844)
+    tap(app, "#rc-code button.rc-key[data-key=\"1:title\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    app$run_js(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.scrollIntoView({ block: 'center' })"
+    )
+    page_settle(app)
+    map <- box(app, "#rc-mapblock")
+    expect_gte(map$top, -1)
+    expect_gt(map$bottom, 300)
+    expect_gte(box(app, "#rc-inspector input[type=text]")$top, map$bottom - 1)
+  })
+
+  it("has targets of 24 pixels or more among the code's keys and buttons", {
+    app <- open_on("overnight", width = 390, height = 844)
+    small <- app$get_js(
+      "[...document.querySelectorAll('#rc-code button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.width < 24 || r.height < 24); }).map((b) => b.textContent.trim())"
+    )
+    expect_length(small, 0L)
+  })
+})
+
+describe("the recipe picker in dark", {
+  it("draws its group headings dark", {
+    app <- open_validation()
+    app$run_js(
+      "document.documentElement.setAttribute('data-bs-theme', 'dark'); document.querySelector('#recipe').selectize.open()"
+    )
+    page_settle(app)
+    light <- app$get_js(
+      "(() => { const c = getComputedStyle(document.querySelector('#rc-picker .optgroup-header')).backgroundColor.match(/[0-9.]+/g).map(Number); return c.length > 3 && c[3] === 0 ? 0 : (c[0] + c[1] + c[2]) / 3; })()"
+    )
+    expect_lt(light, 100)
+  })
+})
+
+describe("the first map at 1440", {
+  it("fits the map's box", {
+    app <- open_on("sample")
+    expect_equal(
+      app$get_js(
+        "[...document.querySelectorAll('#map *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)).map((e) => e.className.baseVal ?? e.className).length + (document.querySelector('#map').scrollWidth > document.querySelector('#map').clientWidth + 1 ? 1 : 0)"
+      ),
+      0L
+    )
+  })
+})
+
+describe("the legend's note in the Inspector", {
+  it("says the legend is above the cards", {
+    app <- open_validation()
+    tap(app, "#rc-code button.rc-add[data-add=\"1:legend\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector .rc-inspector-effect') !== null")
+    expect_match(
+      app$get_js("document.querySelector('#rc-inspector .rc-inspector-effect').textContent"),
+      "above",
+      fixed = TRUE
+    )
+  })
+})

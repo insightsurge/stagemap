@@ -5,7 +5,9 @@
  *   - resizes the left panel and the Data panel, by dragging a handle or with the arrow keys, Home and End;
  *   - shows the Events or the Checks tab, and opens the sidebar when the server asks (rc_side);
  *   - below 700px of width or 560px of height, where the areas stack, moves the left panel between the map and the
- *     Data panel, so the page reads in the order it shows, and brings into view what a press changes off screen.
+ *     Data panel, so the page reads in the order it shows, and brings into view what a press changes off screen;
+ *   - scrolls the map to the card of a clicked result, takes focus to the results of Check and Trace, and opens the
+ *     Data panel when a table is clicked in the code.
  * All of it is kept on elements that no output redraws, so it stays through every redraw. After each change the page
  * says it was resized: the map draws for its new width and Shiny draws what has come into view.
  */
@@ -96,20 +98,42 @@
     }
     showTab(tab);
     setSidebar(true);
-    // On a stacked page the tab is off screen: bring it into view, with focus on it.
+    // Focus goes to what was asked for, so the keyboard is next to it; on a stacked page it is brought into view too.
+    byId(`rc-${tab}`).focus({ preventScroll: true });
     if (stacked()) {
-      byId(`rc-${tab}`).focus({ preventScroll: true });
       byId('rc-sidebar').scrollIntoView({ block: 'start' });
     }
   };
 
-  // On a stacked page the map is off screen when a result is clicked: bring it back, with focus on the result's card
-  // (on the map when the card is folded away).
+  // Scrolls the boxes between a card and the map's own area until the card sits in their middle. Only those: the page
+  // around the map stays where it is.
+  const reveal = (card) => {
+    const area = byId('rc-mapblock');
+    for (let box = card.parentElement; box && box !== area; box = box.parentElement) {
+      const style = window.getComputedStyle(box);
+      const at = card.getBoundingClientRect();
+      const frame = box.getBoundingClientRect();
+      if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(style.overflowY)) {
+        box.scrollTop += at.top + at.height / 2 - (frame.top + box.clientHeight / 2);
+      }
+      if (box.scrollWidth > box.clientWidth && /auto|scroll/.test(style.overflowX)) {
+        box.scrollLeft += at.left + at.width / 2 - (frame.left + box.clientWidth / 2);
+      }
+    }
+  };
+
+  // A clicked result's card is brought into the map's box. On a stacked page the map itself is off screen: it comes
+  // back too, with focus on the card (on the map when the card is folded away).
   const showCard = (id) => {
     const map = byId('rc-mapblock');
-    map.scrollIntoView({ block: 'start' });
     const card = map.querySelector(`[data-card="${CSS.escape(id)}"]`);
-    (card ?? map).focus({ preventScroll: !card });
+    if (stacked()) {
+      map.scrollIntoView({ block: 'start' });
+      (card ?? map).focus({ preventScroll: true });
+    }
+    if (card) {
+      reveal(card);
+    }
   };
 
   const onClick = (event) => {
@@ -120,10 +144,10 @@
     if (!button) {
       return;
     }
-    if (button.dataset.light) {
-      if (stacked()) {
-        showCard(button.dataset.light);
-      }
+    if (button.matches('#rc-code button.rc-tbl')) {
+      setBottom(true);
+    } else if (button.dataset.light) {
+      showCard(button.dataset.light);
     } else if (button.dataset.sec) {
       setSection(button.dataset.sec, button.getAttribute('aria-expanded') !== 'true');
     } else if (button.dataset.open) {

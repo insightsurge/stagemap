@@ -262,8 +262,16 @@
       },
       true,
     );
+    // Another recipe's code starts at its beginning.
+    let recipe = byId('recipe')?.value;
     new MutationObserver(() => {
       const pre = code.querySelector('pre.rc-code');
+      const chosen = byId('recipe')?.value;
+      if (chosen !== recipe) {
+        recipe = chosen;
+        top = 0;
+        left = 0;
+      }
       if (pre) {
         pre.scrollTop = top;
         pre.scrollLeft = left;
@@ -383,9 +391,10 @@
         refreshLit(data);
       }
     });
+    // Escape lets go of the lit card; focus stays in the panel, on the table's frame.
     data.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && focusCell) {
-        focusCell.blur();
+        focusCell.closest('.rc-table-wrap')?.focus({ preventScroll: true });
       }
     });
 
@@ -776,6 +785,20 @@
     }
     const inspector = byId('rc-inspector');
     label(inspector, 'Inspector');
+    if (inspector) {
+      new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
+      // A card picked with the keyboard opens in the Inspector: focus follows to its trace buttons.
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          const card = event.target instanceof Element ? event.target.closest('#rc-map [data-card]') : null;
+          if (card && (event.key === 'Enter' || event.key === ' ')) {
+            wantFocus(() => inspector.querySelector('button[id^="rc_up_"]'), card);
+          }
+        },
+        true,
+      );
+    }
     // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
     const data = byId('rc-data');
