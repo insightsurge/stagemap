@@ -18,6 +18,10 @@ stage_map(
   legend = TRUE,
   cell_columns = 1,
   bundle_links = FALSE,
+  flow = FALSE,
+  lens = NULL,
+  density = "auto",
+  full_screen = FALSE,
   dismiss = "no_outside",
   player = NULL,
   panels = TRUE,
@@ -82,6 +86,30 @@ reach, when three or more of them have the same kind and no label; other links a
 default, draws every link on its own. Only the
 \code{"grid"} layout uses it, and a box under 500 pixels wide ignores it.}
 
+\item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} runs a short dot along the links, in each link's colour, to
+show a process that is going on, and adds a button that pauses it. On a map with more than 40 links, only the links
+of the card the reader points at or picks, and of the step being played, have a dot. There are no dots in the
+\code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with \code{motion = FALSE}, or when the reader asks
+for reduced motion. \code{FALSE}, the default, draws none.}
+
+\item{lens}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
+\code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
+a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
+own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has none, when both its cards do. The column holds text or
+numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards} or in the links), and a name
+the engine uses for its own drawing (\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename
+such a column) are errors of class \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny,
+\code{\link[=stage_map_filter]{stage_map_filter()}} picks values from the server.}
+
+\item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
+lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}
+(taller, wider cards and more room for links) or \code{"fit"} (each stage as wide as its longest card label needs; a
+stage's own \code{width} wins). A box under 500 pixels wide changes only the cards' height and the gaps, and the
+\code{"levels"} and \code{"dates"} layouts ignore it. The list of values may grow.}
+
+\item{full_screen}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} shows a "Full screen" button that puts the map over
+the whole window; the button or Escape closes it. \code{FALSE}, the default, shows none.}
+
 \item{dismiss}{What a click outside the map does to the reader's pick (a chosen card or stage).
 \code{"no_outside"} keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a
 bookmark button can save it. \code{"any"} lets go of the pick on any click outside the map, as the engine does when
@@ -123,12 +151,12 @@ table, when both tables are there, in whichever order they come, and stops with 
 tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 the engine to show the problem inside the widget.
 
-Column names are the engine's field names. A column the engine has no field for is not sent to it and gives no
-warning: it stays in the data the widget keeps in R, so a table that carries more columns than the map needs can be
-passed as it is. A name with no field inside an option, such as an entry of \code{statuses} that is not a built-in status,
-is dropped with a warning that names it. An \code{NA} in an optional column counts as left out. Ids are written as text,
-so \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any size, and an empty or
-blank id is an error of class \code{stagemap_error_data} that names it.
+Column names are the engine's field names. A column the engine has no field for is not sent to it (but for the one
+\code{lens} names) and gives no warning: it stays in the data the widget keeps in R, so a table that carries more columns
+than the map needs can be passed as it is. A name with no field inside an option, such as an entry of \code{statuses} that
+is not a built-in status, is dropped with a warning that names it. An \code{NA} in an optional column counts as left out.
+Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any
+size, and an empty or blank id is an error of class \code{stagemap_error_data} that names it.
 }
 \section{Columns}{
 
@@ -149,6 +177,9 @@ counts of its cards; left out, it is \code{FALSE}).
 chooses), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
 \code{FALSE}).
 }
+
+The column that the \code{lens} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when it has it, from
+\code{links} of \code{\link[=add_links]{add_links()}}. It holds text or numbers; \code{NA} is no value.
 
 A \code{cards} row can also have \code{hidden} (\code{TRUE} leaves the card out of the picture), \code{disabled} (\code{TRUE} dims it and
 stops it being chosen) and \code{reason} (why the card is in its state; the map shows it on a disabled card); left out,

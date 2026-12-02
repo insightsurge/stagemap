@@ -689,7 +689,8 @@ describe("recipe_args()", {
     kind <- stats::setNames(args$kind, args$name)
     expect_identical(unname(kind[c("title")]), "text")
     expect_identical(unname(kind[c("layout", "target", "variant")]), rep("choice", 3L))
-    expect_identical(unname(kind[c("legend", "bundle_links")]), rep("flag", 2L))
+    expect_identical(unname(kind[c("legend", "bundle_links", "flow", "full_screen")]), rep("flag", 4L))
+    expect_identical(unname(kind[c("lens", "density")]), rep("choice", 2L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
     expect_identical(sort(names(kind)[kind == "kept"]), sort(kept_args))
   })
@@ -725,6 +726,10 @@ describe("recipe_args()", {
     choices <- stats::setNames(args$choices, args$name)
     expect_identical(choices$layout, c("grid", "levels", "dates"))
     expect_identical(choices$dismiss, character(0))
+    expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
+    cards <- all_recipes$validation$parts$tables$cards
+    expect_true(all(choices$lens %in% setdiff(names(cards), "id")))
+    expect_true("lane" %in% choices$lens)
     expect_identical(choices$target, all_recipes$validation$parts$tables$cards$id)
     expect_identical(choices$variant, c("low", "high"))
     expect_identical(choices$title, character(0))
@@ -783,6 +788,17 @@ describe("recipe_args()", {
     expect_error(recipes$recipe_args(list(tables = list(), args = 1)), "args")
     expect_error(recipes$recipe_args(all_recipes$sample$parts, "add_dots"), "fn")
     expect_error(recipes$recipe_args(all_recipes$sample$parts, c("stage_map", "add_links")), "fn")
+  })
+})
+
+describe("recipe_lens_choices()", {
+  it("offers the columns of text, factors and numbers, but for the id and the engine's own names", {
+    cards <- data.frame(id = "a", label = "A", owner = factor("Ann"), cost = 2, done = TRUE, x = "left")
+    cards$about <- list("b")
+    cards$day <- as.Date("2026-03-02")
+    expect_identical(recipes$recipe_lens_choices(cards), c("label", "owner", "cost"))
+    expect_identical(recipes$recipe_lens_choices(NULL), character())
+    expect_error(recipes$recipe_lens_choices("cards"), "cards")
   })
 })
 

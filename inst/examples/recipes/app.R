@@ -112,6 +112,10 @@ rc_effects <- c(
   legend = "Shows or hides the legend under the map.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
   bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
+  flow = "Starts or stops the dots that run along the links.",
+  lens = "Lists a column's values after the legend, to pick cards by.",
+  density = "Makes the cards smaller or larger, to fit more or leave more room.",
+  full_screen = "Shows or removes the Full screen button.",
   intro = "Sets the caption shown before the first step."
 )
 

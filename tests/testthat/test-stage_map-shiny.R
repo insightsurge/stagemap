@@ -623,6 +623,9 @@ describe("the verbs together", {
   it("send commands the engine's contract lists, and never warn", {
     p <- fake_proxy()
     expect_no_warning({
+      stage_map_filter(p$proxy, kinds = "hand")
+      stage_map_fold(p$proxy, stages = "w")
+      stage_map_unfold(p$proxy, lanes = "docs")
       stage_map_select(p$proxy, "a")
       stage_map_highlight(p$proxy, "a")
       stage_map_show(p$proxy, "a")
@@ -638,5 +641,138 @@ describe("the verbs together", {
     p <- fake_proxy()
     warning <- expect_warning(stage_map_hide(p$proxy, "a"), class = "stagemap_warning_command")
     expect_identical(warning$call[[1]], quote(stage_map_hide))
+  })
+})
+
+describe("stage_map_filter()", {
+  it("sends the whole filter in one command, and returns the proxy invisibly", {
+    p <- fake_proxy()
+    expect_invisible(
+      result <- stage_map_filter(p$proxy, kinds = "hand", statuses = c("done", "done"), values = "Ann", by = "owner")
+    )
+    expect_identical(result, p$proxy)
+    expect_identical(
+      commands(p$session),
+      list(list(
+        command = "filter",
+        data = list(kinds = list("hand"), statuses = list("done"), field = "owner", values = list("Ann"))
+      ))
+    )
+  })
+
+  it("leaves out what filters nothing, and lets go of everything with no argument", {
+    p <- fake_proxy()
+    stage_map_filter(p$proxy, kinds = character(), values = "Ann")
+    stage_map_filter(p$proxy)
+    stage_map_filter(p$proxy, statuses = NULL, values = character(), by = "owner")
+    p$session$flush()
+    sent <- lapply(p$session$sent, function(one) unclass(one$message$data))
+    expect_identical(sent, list("{\"values\":[\"Ann\"]}", "null", "null"))
+  })
+
+  it("sends names on its arguments as plain words", {
+    p <- fake_proxy()
+    stage_map_filter(
+      p$proxy,
+      kinds = c(k = "hand"),
+      statuses = c(s = "done"),
+      values = c(v = "Ann"),
+      by = c(column = "owner")
+    )
+    p$session$flush()
+    expect_identical(
+      unclass(p$session$sent[[1]]$message$data),
+      "{\"kinds\":[\"hand\"],\"statuses\":[\"done\"],\"field\":\"owner\",\"values\":[\"Ann\"]}"
+    )
+  })
+
+  it("takes numbers and factors as words, written as the cards' column writes them", {
+    p <- fake_proxy()
+    stage_map_filter(p$proxy, kinds = factor("hand"), statuses = 7, values = c(100000, 2.5), by = character())
+    expect_identical(
+      commands(p$session)[[1]]$data,
+      list(kinds = list("hand"), statuses = list("7"), values = list("100000", "2.5"))
+    )
+    stage_map_filter(p$proxy, values = factor("Bo"))
+    expect_identical(commands(p$session)[[2]]$data, list(values = list("Bo")))
+  })
+
+  it("refuses what is not a proxy, a positional filter and arguments of the wrong kind", {
+    proxy <- fake_proxy()$proxy
+    expect_error(stage_map_filter(stage_map(cards3)), class = "stagemap_error_widget")
+    expect_error(stage_map_filter("map"), class = "stagemap_error_widget")
+    expect_error(stage_map_filter(proxy, "hand"), class = "stagemap_error_dots")
+    expect_error(stage_map_filter(proxy, kinds = NA), "kinds")
+    expect_error(stage_map_filter(proxy, statuses = ""), "statuses")
+    expect_error(stage_map_filter(proxy, values = NA_character_), "values")
+    expect_error(stage_map_filter(proxy, values = " "), "values")
+    expect_error(stage_map_filter(proxy, values = Inf), "values")
+    expect_error(stage_map_filter(proxy, values = TRUE), "values")
+    expect_error(stage_map_filter(proxy, by = c("a", "b")), "by")
+    expect_error(stage_map_filter(proxy, by = ""), "by")
+    expect_error(stage_map_filter(proxy, by = 1), "by")
+    expect_error(stage_map_filter(proxy, by = NA), "by")
+    expect_error(stage_map_filter(proxy, by = NA_character_), "by")
+  })
+})
+
+describe("stage_map_fold() and stage_map_unfold()", {
+  it("send one command for each id, with its kind, stages first, and return the proxy invisibly", {
+    for (verb in c("fold", "unfold")) {
+      p <- fake_proxy()
+      expect_invisible(result <- get(paste0("stage_map_", verb))(p$proxy, stages = c("w", "c", "w"), lanes = 7))
+      expect_identical(result, p$proxy)
+      expect_identical(
+        commands(p$session),
+        list(
+          list(command = verb, data = list(id = "w", kind = "stage")),
+          list(command = verb, data = list(id = "c", kind = "stage")),
+          list(command = verb, data = list(id = "7", kind = "lane"))
+        ),
+        info = verb
+      )
+    }
+  })
+
+  it("send nothing with no id, and return the proxy invisibly, so the folds of the state go back as they are", {
+    p <- fake_proxy()
+    none <- list(stages = character(), lanes = character())
+    for (verb in list(stage_map_fold, stage_map_unfold)) {
+      expect_invisible(result <- verb(p$proxy))
+      expect_identical(result, p$proxy)
+      expect_identical(do.call(verb, c(list(p$proxy), none)), p$proxy)
+    }
+    expect_length(p$session$flush_callbacks, 0L)
+  })
+
+  it("refuse what is not a proxy, positional ids and ids of the wrong kind", {
+    proxy <- fake_proxy()$proxy
+    for (verb in list(stage_map_fold, stage_map_unfold)) {
+      expect_error(verb(stage_map(cards3), stages = "w"), class = "stagemap_error_widget")
+      expect_error(verb(proxy, "w"), class = "stagemap_error_dots")
+      expect_error(verb(proxy, stages = NA), "stages")
+      expect_error(verb(proxy, lanes = ""), "lanes")
+    }
+  })
+})
+
+describe("sm_send_folds()", {
+  it("checks its arguments", {
+    proxy <- fake_proxy()$proxy
+    expect_error(sm_send_folds("map", "fold", NULL, NULL, environment()), "proxy")
+    expect_error(sm_send_folds(proxy, "open", NULL, NULL, environment()), "command")
+    expect_error(sm_send_folds(proxy, "fold", NULL, NULL, "call"), "call")
+  })
+})
+
+describe("sm_words()", {
+  it("gives text without repeats, and character(0) for none", {
+    expect_identical(sm_words(c("a", "a", "b")), c("a", "b"))
+    expect_identical(sm_words(NULL), character())
+  })
+
+  it("checks its arguments", {
+    expect_error(sm_words(list("a")), "values")
+    expect_error(sm_words("a", arg = ""), "arg")
   })
 })

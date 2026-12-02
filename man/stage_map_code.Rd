@@ -21,12 +21,13 @@ and that \code{\link[=sm_trace]{sm_trace()}}, \code{\link[=sm_orphans]{sm_orphan
 }
 \details{
 The code starts with \code{library(stagemap)}. A table that would not let the call that takes it fit on one line is
-written first, as a variable named after its argument; the others are written in place. Lines keep to 80
-characters, except where a single string or number is longer, as it is never cut. Only arguments that differ from
-their defaults are written, and \code{stages} and \code{lanes} are left out when they are what \code{\link[=stage_map]{stage_map()}} takes from the
-cards. A column that holds only \code{NA} is not written: the map reads it as left out, so it is the one column
-\code{\link[=stage_map_tables]{stage_map_tables()}} of the rebuilt map lacks. Text, numbers, \code{TRUE} and \code{FALSE}, factors and dates are written as
-you would type them; a column of another class is written as its values inside \code{structure()}, with its attributes.
+written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
+except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
+are written, and \code{stages} and \code{lanes} are left out when they are what \code{\link[=stage_map]{stage_map()}} takes from the cards. A column
+that holds only \code{NA} is not written: the map reads it as left out, so it is the one column \code{\link[=stage_map_tables]{stage_map_tables()}} of
+the rebuilt map lacks (the \code{lens} column is written even then). Text, numbers, \code{TRUE} and \code{FALSE}, factors and dates
+are written as you would type them; a column of another class is written as its values inside \code{structure()}, with its
+attributes.
 
 The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 bytes as they are and parse the file as UTF-8, as the example does: \code{writeLines(code, path, useBytes = TRUE)}, then

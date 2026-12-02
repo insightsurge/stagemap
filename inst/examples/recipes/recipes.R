@@ -2410,6 +2410,10 @@ recipe_arg_notes <- function() {
     legend = list(kind = "flag", help = "Whether the legend is shown."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
     bundle_links = list(kind = "flag", help = "Whether links of one kind that leave a card share a trunk."),
+    flow = list(kind = "flag", help = "Whether dots run along the links to show work going on."),
+    lens = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
+    density = list(kind = "choice", help = "How much room the grid takes."),
+    full_screen = list(kind = "flag", help = "Whether the map has a Full screen button."),
     dismiss = kept(
       "Whether a click outside the map lets go of the chosen card.",
       "A click on the app's own buttons must not let go of the chosen card, so this stays as written."
@@ -2441,8 +2445,8 @@ recipe_arg_notes <- function() {
   )
 }
 
-# The choices of the "choice" arguments: the layouts and dismiss values the function accepts, the recipe's cards for
-# the target and its variants for the variant.
+# The choices of the "choice" arguments: the layouts, densities and dismiss values the function accepts, the recipe's
+# cards for the target, their columns for the lens and its variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
@@ -2451,10 +2455,20 @@ recipe_arg_choices <- function(name, parts) {
     name,
     layout = options$layout$values,
     dismiss = options$dismiss$values,
+    density = options$density$values,
+    lens = recipe_lens_choices(parts$tables$cards),
     target = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),
     character()
   )
+}
+
+# The columns of `cards` a lens can pick by: those of text, factors or numbers, but for the id and for a name the engine
+# uses for its own drawing.
+recipe_lens_choices <- function(cards) {
+  checkmate::assert_data_frame(cards, null.ok = TRUE)
+  usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))
+  setdiff(as.character(names(cards)[usable]), c("id", stage_map_lens_reserved))
 }
 
 # The R text of a value, as the code writes it.

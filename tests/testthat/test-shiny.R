@@ -339,9 +339,12 @@ describe("the stagemap.state input type", {
     replaced(state, ...)
   }
 
-  it("gives the six fields in order, and leaves out the engine's lead card and host changes", {
+  it("gives the nine fields in order, and leaves out the engine's lead card and host changes", {
     out <- sm_state_value(answered(), NULL, "view_state")
-    expect_identical(names(out), c("selected", "stage", "step", "highlighted", "hidden", "disabled"))
+    expect_identical(
+      names(out),
+      c("selected", "stage", "step", "highlighted", "hidden", "disabled", "filter", "folded", "full_screen")
+    )
     expect_identical(out$selected, c("a", "b"))
     expect_identical(out$disabled, "c")
     expect_identical(names(out$highlighted), c("ids", "links"))
@@ -355,6 +358,46 @@ describe("the stagemap.state input type", {
     expect_identical(out$highlighted$ids, character())
     expect_identical(out$highlighted$links, data.frame(from = character(), to = character(), kind = character()))
     expect_identical(sm_state_value(answered(stage = "s"), NULL, "view_state")$stage, "s")
+  })
+
+  it("gives the filter with the column as `by`, the folds and full screen", {
+    out <- sm_state_value(
+      answered(
+        filter = list(kinds = list(), statuses = list("done"), field = "owner", values = list("Ann")),
+        folded = list(stages = list("w"), lanes = list()),
+        full_screen = TRUE
+      ),
+      NULL,
+      "view_state"
+    )
+    expect_identical(out$filter, list(kinds = character(), statuses = "done", values = "Ann", by = "owner"))
+    expect_identical(out$folded, list(stages = "w", lanes = character()))
+    expect_true(out$full_screen)
+  })
+
+  it("gives nothing filtered or folded as character(0), and full screen as FALSE", {
+    out <- sm_state_value(answered(filter = list(field = NULL)), NULL, "view_state")
+    expect_identical(
+      out$filter,
+      list(kinds = character(), statuses = character(), values = character(), by = character())
+    )
+    expect_identical(out$folded, list(stages = character(), lanes = character()))
+    expect_false(out$full_screen)
+  })
+
+  it("gives back to stage_map_filter() what it holds", {
+    filter <- list(kinds = list("hand"), statuses = list(), field = "owner", values = list("Ann"))
+    for (held in list(filter, list(kinds = list(), statuses = list(), field = NULL, values = list()))) {
+      state <- sm_state_value(answered(filter = held), NULL, "view_state")$filter
+      session <- fake_session()
+      do.call(stage_map_filter, c(list(sm_proxy("map", session = session)), state))
+      session$flush()
+      sent <- as_list(session$sent[[1]]$message$data)
+      expect_identical(
+        sent,
+        if (length(held$values) > 0L) list(kinds = list("hand"), field = "owner", values = list("Ann"))
+      )
+    }
   })
 
   it("counts the step from 1, with 0 at the start or without a player", {

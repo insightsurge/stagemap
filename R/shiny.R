@@ -199,11 +199,12 @@ state_links <- function(links) {
   data.frame(from = column("from"), to = column("to"), kind = column("kind"))
 }
 
-# The input handler for `input$<id>_state`: the six fields of the state R sees, from what the engine answered to the
+# The input handler for `input$<id>_state`: the nine fields of the state R sees, from what the engine answered to the
 # `state` command. Ids are character vectors (`character(0)` when none); `stage` has length 0 or 1; `step` counts from
 # 1, with 0 at the start or without a player (the engine counts from 0 and says -1 for that); `highlighted$links` is a
 # data frame. The engine's `selected_ids` is `selected` here, and its `selected` (the lead) and `host_changes` are not
-# passed. Anything that is not a list passes as it is.
+# passed. In `filter`, the engine's `field` is `by` (length 0 or 1), as stage_map_filter() names it. Anything that is
+# not a list passes as it is.
 sm_state_value <- function(value, shinysession, name) {
   if (!is.list(value)) {
     return(value)
@@ -217,7 +218,15 @@ sm_state_value <- function(value, shinysession, name) {
       links = state_links(value$highlighted$links)
     ),
     hidden = as_id_vector(value$hidden),
-    disabled = as_id_vector(value$disabled)
+    disabled = as_id_vector(value$disabled),
+    filter = list(
+      kinds = as_id_vector(value$filter$kinds),
+      statuses = as_id_vector(value$filter$statuses),
+      values = as_id_vector(value$filter$values),
+      by = as_id_vector(value$filter$field)
+    ),
+    folded = list(stages = as_id_vector(value$folded$stages), lanes = as_id_vector(value$folded$lanes)),
+    full_screen = isTRUE(value$full_screen)
   )
 }
 

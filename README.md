@@ -144,14 +144,14 @@ A week before a review, a programmer is asked which study requirements have no t
 | Draw | `stage_map()`, `add_links()`, `add_zones()`, `add_steps()`, `add_variants()` (experimental) |
 | Ask | `sm_trace()`, `sm_orphans()`, `sm_missing()` |
 | Read back | `stage_map_tables()` (the tables a map holds), `stage_map_code()` (the R code that builds it) |
-| Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental) |
+| Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental), `stage_map_filter()` (experimental), `stage_map_fold()` (experimental), `stage_map_unfold()` (experimental) |
 | Examples | `stagemap_example()`: list the example apps, or run one by name |
 
 Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps, such as `"recipes"`.
 
 ## Status
 
-Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `add_variants()`, the `"levels"` and `"dates"` layouts with `target` and `variant`, `stage_map_show()`, `stage_map_hide()`, `stage_map_enable()`, `stage_map_disable()` and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. Writing a static image is not built yet.
+Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `add_variants()`, the `"levels"` and `"dates"` layouts with `target` and `variant`, the `flow`, `lens`, `density` and `full_screen` arguments of `stage_map()`, `stage_map_filter()`, `stage_map_fold()`, `stage_map_unfold()`, `stage_map_show()`, `stage_map_hide()`, `stage_map_enable()`, `stage_map_disable()`, the `filter`, `folded` and `full_screen` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. Writing a static image is not built yet.
 
 The coverage badge counts the R code the tests run. The JavaScript engine that draws the maps in the browser is tested there and is not part of that figure.
 

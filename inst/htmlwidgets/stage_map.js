@@ -3,7 +3,8 @@
  * render, `view.update` on later ones, `view.destroy` when the element leaves the page, `view.send` for commands from R,
  * and the engine's events, which it passes to Shiny. For an element with the id <id> it writes these inputs, which R
  * shapes (R/shiny.R): <id>_selected (the selected card ids, from the map's state), <id>_hovered (the card under the
- * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state), and a private <id>_stagemap_revision
+ * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state, asked again after a selection, a filter,
+ * a fold or full screen), and a private <id>_stagemap_revision
  * (how many choices the reader has made, which the stale-select rule reads). `x` is { v: 1, engine: { global, prefix, visual }, data, look, stamp }: the names of the engine's global, of its
  * events (`<prefix>:select`) and of the visual come from R, which reads them from the engine's contract; `stamp` is for
  * Shiny only. htmlwidgets loads this file before the widget's dependencies, so the engine is touched only inside the
@@ -11,8 +12,10 @@
  */
 (() => {
   const QUEUE_LIMIT = 10000; /* commands kept for a map that is not drawn yet; more is a loop, and the oldest go */
-  /* The engine's events the binding listens to. */
-  const EVENTS = ['select', 'hover'];
+  /* The engine's events the binding listens to. The last three only say that the state changed: a filter, and a fold,
+     an unfold or full screen (open and close). */
+  const EVENTS = ['select', 'hover', 'filter', 'open', 'close'];
+  const STATE_EVENTS = new Set(['filter', 'open', 'close']);
 
   const warned = new Set(); /* console warnings already written, so a repeated mistake is told once */
   const warnOnce = (key, words) => {
@@ -123,6 +126,7 @@
       let root = null;
       let view = null;
       let visual = null;
+      let shownLens = null; /* the `lens` option of the data drawn last */
       let engine = null; /* the engine's names, as R sent them with the data */
       let listening = []; /* the event types heard on the element */
       let watching = false;
@@ -215,6 +219,16 @@
         },
       };
 
+      /* The values picked in the `lens` column mean nothing once new data names another column or none: the engine would
+         go on filtering by a column it is no longer sent, and every card would stay faded. Kinds and statuses stay. A
+         map that is hidden does not answer `state`: the last state sent stands in. */
+      function letGoValues(oldLens) {
+        const state = view.send('state') ?? JSON.parse(lastState ?? 'null');
+        const filter = state?.filter;
+        if (!filter?.values?.length || filter.field !== oldLens) return;
+        widget.run({ id: el.id, command: 'filter', data: { kinds: filter.kinds, statuses: filter.statuses } });
+      }
+
       function unmount() {
         view?.destroy();
         root?.remove();
@@ -233,6 +247,7 @@
         }
         notReady = false; /* something drew, so ask again */
         scheduleState(); /* the selection reaches R from the state, whoever changed it */
+        if (STATE_EVENTS.has(name)) return; /* not a pick */
         /* A pick is the reader's or new data's. A choice by a command (by: 'host') is not, and while a command runs
            the engine does not answer `state`, which is why the push waits for the turn after the event. */
         if (running > 0 || (detail.cause && causes.has(detail.cause)) || detail.by === 'host') return;
@@ -269,10 +284,15 @@
         if (!kit) throw new Error(`the engine "${x.engine.global}" is not loaded`);
         /* The engine takes a page's look (colours, mode) inside the mount options, as `look`. */
         const options = x.look ? { look: x.look } : undefined;
+        const lens = x.data.options?.lens ?? null;
         if (view && visual === x.engine.visual) {
+          const oldLens = shownLens;
+          shownLens = lens;
           view.update(x.data, options);
+          if (oldLens !== null && oldLens !== lens) letGoValues(oldLens);
           return;
         }
+        shownLens = lens;
         unmount();
         root = document.createElement('div');
         el.replaceChildren(root);

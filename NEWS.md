@@ -28,3 +28,7 @@
 * The drawing engine is updated. Links run in straight segments with rounded corners; the legend of a grid map lists the statuses, when there are two or more, and its entries are buttons; stage headers and lane names have a button that folds them; and a map with variants has the switch between them in every layout and draws only the chosen one (#178).
 * `stage_map()` draws the new columns `width` and `folded` in `stages` and `height` and `folded` in `lanes`, and `add_links()` the new column `colour_from` in `kinds` (#178).
 * `stage_map()` draws arrows in a grid map that arrive at a card by its left or right side, using the top or bottom edge only where no side can be reached, and keeps the same gap between stacked cards across the map; link routes and map heights differ a little (#182).
+* *Experimental:* `stage_map()` gains `flow` (dots that run along the links), `lens` (a column of the cards to pick cards by; that column is sent to the map, and the same column of the links), `density` (how much room the grid takes) and `full_screen` (a button that puts the map over the window). `stage_map_code()` writes them (#184).
+* *Experimental:* `stage_map_filter()` filters a map in Shiny by link kind, status or the values of a column (#184).
+* *Experimental:* `stage_map_fold()` and `stage_map_unfold()` fold and unfold stages and lanes of a map in Shiny (#184).
+* *Experimental:* `input$<id>_state` also gives `filter`, `folded` and `full_screen`, and changes when the reader filters, folds or opens full screen (#184).
