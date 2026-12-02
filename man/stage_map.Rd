@@ -55,9 +55,9 @@ and \code{"dates"} layouts, and \code{target} and \code{variant} that go with th
 \item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}
 
-\item{variant}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the variant to start on (levels layout), from
-\code{\link[=add_variants]{add_variants()}}, as text or a whole number. It must be a variant of the map once \code{\link[=add_variants]{add_variants()}} has added them.
-\code{NULL} lets the engine choose.}
+\item{variant}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the variant to start on, from \code{\link[=add_variants]{add_variants()}}, as
+text or a whole number. It must be a variant of the map once \code{\link[=add_variants]{add_variants()}} has added them. \code{NULL} lets the
+engine choose.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},
@@ -142,8 +142,12 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \code{\link[=add_variants]{add_variants()}}).
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{kicker}, \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown
 on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{file}, \code{code} (a file's text, shown in the
-side panel under \code{file}), \code{code_lines} (the lines of \code{code} to mark, such as \code{"3, 5-7"}).
-\item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}.
+side panel under \code{file}), \code{code_lines} (the lines of \code{code} to mark, such as \code{"3, 5-7"}), \code{width} (the width in
+pixels of the stage's card columns; left out, the engine chooses), \code{folded} (\code{TRUE} starts the stage folded to
+counts of its cards; left out, it is \code{FALSE}).
+\item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
+chooses), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
+\code{FALSE}).
 }
 
 A \code{cards} row can also have \code{hidden} (\code{TRUE} leaves the card out of the picture), \code{disabled} (\code{TRUE} dims it and

@@ -41,9 +41,14 @@ studio_args_table <- function() {
     stages = c(
       file = "Stage code files are carried and written to code, not edited in the inspector.",
       code = "Stage code snippets are carried and written to code, not edited in the inspector.",
-      code_lines = "Marked code lines are carried and written to code, not edited in the inspector."
+      code_lines = "Marked code lines are carried and written to code, not edited in the inspector.",
+      width = "Stage widths are carried and written to code, not edited in the inspector.",
+      folded = "Whether a stage starts folded is carried and written to code, not edited in the inspector."
     ),
-    lanes = character(),
+    lanes = c(
+      height = "Lane heights are carried and written to code, not edited in the inspector.",
+      folded = "Whether a lane starts folded is carried and written to code, not edited in the inspector."
+    ),
     links = c(
       step = "Step associations are carried and written to code, not edited in this release.",
       variants = "Variants are carried and written to code, not edited in this release."

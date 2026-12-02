@@ -20,7 +20,9 @@ none_if_empty <- function(x) {
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"` or `"dashdot"`), `end` (`"arrow"`,
 #'   `"ring"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader hovers over,
 #'   focuses or picks them, or a step plays them; in print and in forced colours they are full strength; left out, it
-#'   is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture.
+#'   is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture. `colour_from`
+#'   (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take the colour of
+#'   their kind.
 #'
 #' A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
 #'
@@ -269,8 +271,9 @@ stage_map_twice_problems <- function(changes) {
 #' `r lifecycle::badge("experimental")`
 #'
 #' Variants are versions of one map that the reader switches between, such as a full release and a docs-only one. A
-#' card or a link lists the variants it belongs to in its `variants` column; [stage_map()]'s `variant` says which to
-#' start on.
+#' card or a link lists the variants it belongs to in its `variants` column, and one that lists none is in every
+#' variant. The map draws the cards and links of the chosen variant, in every layout; [stage_map()]'s `variant` says
+#' which to start on.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.

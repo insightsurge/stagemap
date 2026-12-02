@@ -305,8 +305,12 @@ function mount(root) {
       }
       if (target?.closest('[data-sms-try]')) return toggleGuide(root);
       if (target?.closest('.sms-skip')) {
-        /* The link's own jump leaves focus on the page; focus goes to the map's first stop, so the next Tab follows it. */
-        const stop = document.getElementById(`${ns}map`)?.querySelector('[tabindex="0"], button:not([disabled])');
+        /* The link's own jump leaves focus on the page; focus goes to the map's first card, past the legend's and the
+           headers' buttons, or to its first stop when it shows no card, so the next Tab follows it. */
+        const map = document.getElementById(`${ns}map`);
+        const stop =
+          map?.querySelector('[data-card][tabindex="0"]') ??
+          map?.querySelector('[tabindex="0"], button:not([disabled])');
         if (stop) {
           event.preventDefault();
           stop.focus();

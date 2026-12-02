@@ -1,7 +1,7 @@
 # What each field type of the engine's contract accepts and how it is written. Callers: convert_problems() and
-# convert_json(). The types are the contract's own (string, id, markdown, scalar, boolean, enum, words, ids, date and
-# icon); object, list and any (the contract's `json`) are handled by the converter itself. A rule has four parts, each
-# a function of the values `x` and the field's `spec`:
+# convert_json(). The types are the contract's own (string, id, markdown, scalar, number, boolean, enum,
+# words, ids, date and icon); object, list and any (the contract's `json`) are handled by the converter itself.
+# A rule has four parts, each a function of the values `x` and the field's `spec`:
 #   ok(x, spec)    does x have an accepted class?
 #   bad(x, spec)   which non-missing values are not accepted? (a logical vector the length of x)
 #   want(spec)     the accepted values in words, for a message
@@ -100,6 +100,13 @@ type_rules <- list(
     bad = function(x, spec) if (is.numeric(x)) !is.finite(x) else rep(FALSE, length(x)),
     want = function(spec) "text or a finite number",
     to = function(x) as_text(x)
+  ),
+  # A size or a measure the engine draws with: a number, never text. The engine applies its own limits.
+  number = list(
+    ok = function(x, spec) is.numeric(x),
+    bad = function(x, spec) !is.finite(x),
+    want = function(spec) "a finite number",
+    to = function(x) as.numeric(x)
   ),
   boolean = list(
     ok = function(x, spec) is.logical(x),

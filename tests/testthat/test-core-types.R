@@ -103,6 +103,21 @@ describe("the scalar type", {
   })
 })
 
+describe("the number type", {
+  it("writes a number as a number, and refuses text and a number that is not finite", {
+    spec <- list(rows = field("list", fields = list(width = field("number"))))
+    rows <- data.frame(width = c(180, NA))
+    expect_identical(convert_problems(list(rows = rows), spec), character())
+    expect_identical(as_list(convert_json(list(rows = rows), spec))$rows[[1]]$width, 180L)
+    expect_match(
+      convert_problems(list(rows = data.frame(width = "180")), spec),
+      "must be a finite number",
+      fixed = TRUE
+    )
+    expect_match(convert_problems(list(rows = data.frame(width = Inf)), spec), "must be a finite number", fixed = TRUE)
+  })
+})
+
 describe("the icon and ids types", {
   it("write an icon name as text, and ids as an array even with one id", {
     data <- list(rows = data.frame(id = "a", icon = "check"))
