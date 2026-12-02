@@ -43,7 +43,7 @@ stagemap_example <- function(name = NULL, ...) {
 # The example apps' one-line descriptions, by folder name. An app added under inst/examples/ needs a line here; a test
 # fails until it has one.
 example_about <- c(
-  recipes = "Pick a recipe, see its map and its code, and change the code by clicking its arguments.",
+  recipes = "Pick a recipe, edit its code beside its map, and see its tables, its Shiny inputs and its checks.",
   "shiny-demo" = "A garden shed project in a Shiny app, to try the functions for Shiny by hand."
 )
 

@@ -1,8 +1,10 @@
 /* The recipes app look: see the contract at the top of ../app.R.
  *
- * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below). The page uses the host's font; the code uses
- * the system's monospace. Layout: the map on top, the code beside the Inspector, the Data view below. The code box
- * and the Inspector have the same fixed height, so the code never changes height; below 700px they stack.
+ * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below).
+ * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and Copy; the
+ * code and the Inspector in a panel on the left, at full height; the map top right with the Data panel under it; and
+ * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
+ * they stack; a narrow page taller than that pins the map to the top.
  */
 :root {
   color-scheme: light;
@@ -27,9 +29,7 @@
   --rc-tok-op: #57606a;
   --rc-tok-com: #57606a;
   --rc-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --rc-box-height: 352px;
-  --rc-inspector-width: 352px;
-  --rc-gap: 14px;
+  --rc-shadow: rgba(31, 35, 40, 0.12);
 }
 
 /* Dark values, as the page's host asks for them: [data-bs-theme="dark"], or Quarto's quarto-dark body class when the
@@ -57,6 +57,7 @@
   --rc-tok-num: #ffa657;
   --rc-tok-op: #9da7b1;
   --rc-tok-com: #9da7b1;
+  --rc-shadow: rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 
@@ -65,43 +66,58 @@ body {
   color: var(--rc-ink);
 }
 
-/* Page layout. The ids sit side by side in Shiny's page container. */
-.container-fluid:has(> #rc-map) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rc-inspector-width);
-  grid-template-areas:
-    "picker copy"
-    "map map"
-    "code inspector"
-    "data data";
-  gap: var(--rc-gap);
-  align-items: start;
-  max-width: 1280px;
-  margin-inline: auto;
-  padding-block: var(--rc-gap);
+/* Page layout: the bar, then the areas, filling the window. Each area scrolls inside itself. */
+.container-fluid:has(> #rc-shell) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.rc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--rc-line-strong);
+  background: var(--rc-panel);
+  box-shadow: 0 2px 6px var(--rc-shadow);
+  z-index: 3;
+}
+
+.rc-brand {
+  font-size: 1.15em;
 }
 
 #rc-picker {
-  grid-area: picker;
   min-width: 0;
 }
 
 #rc-picker .form-group {
-  max-width: 24em;
-  margin-bottom: 0.5em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
-#rc-copy,
-.rc-actions {
-  grid-area: copy;
+#rc-picker label {
+  margin: 0;
+}
+
+#rc-picker .selectize-control,
+#rc-picker select {
+  width: min(24em, 62vw);
+  margin: 0;
 }
 
 .rc-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  align-self: end;
   min-width: 0;
+  margin-inline-start: auto;
 }
 
 .rc-status:not(:empty) {
@@ -115,25 +131,189 @@ body {
   overflow-wrap: anywhere;
 }
 
-#rc-map {
-  grid-area: map;
+#rc-shell {
+  --rc-left: clamp(300px, 25vw, 360px);
+  --rc-bottom: 240px;
+  display: grid;
+  flex: 1 1 0;
+  /* The map keeps its room: the left panel gives way when the window or the sidebar leaves too little. */
+  grid-template-columns: minmax(0, var(--rc-left)) 8px minmax(280px, 1fr) 44px;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+#rc-shell.rc-sidebar-on {
+  grid-template-columns: minmax(0, var(--rc-left)) 8px minmax(280px, 1fr) clamp(220px, 24vw, 340px);
+}
+
+#rc-shell.rc-side-off {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+
+#rc-shell.rc-side-off.rc-sidebar-on {
+  grid-template-columns: 44px minmax(0, 1fr) clamp(220px, 24vw, 340px);
+}
+
+#rc-shell.rc-side-off :is(#rc-side, #rc-vgrip),
+#rc-shell:not(.rc-side-off) #rc-rail {
+  display: none;
+}
+
+/* A head names its area and holds its buttons: a filled strip with an edge. */
+.rc-panelhead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 10px;
+  background: var(--rc-panel);
+  border-bottom: 1px solid var(--rc-line);
+}
+
+.rc-panelhead > :is(.rc-btn):first-of-type {
+  margin-inline-start: auto;
+}
+
+.rc-tip {
   min-width: 0;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+.rc-btn,
+#rc-rail button,
+#rc-sidebar-open {
+  min-height: 28px;
+  padding: 2px 12px;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 6px;
+  background: var(--rc-page);
+  color: var(--rc-ink);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.rc-btn:hover,
+#rc-rail button:hover,
+#rc-sidebar-open:hover {
+  background: var(--rc-accent-soft);
+}
+
+#rc-check {
+  border-color: var(--rc-accent);
+  background: var(--rc-accent);
+  color: var(--rc-page);
+}
+
+#rc-check:hover {
+  filter: brightness(1.12);
+}
+
+/* A folded side: a thin rail of buttons that open it, their words running down. */
+#rc-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 6px;
+  border-right: 1px solid var(--rc-line-strong);
+  background: var(--rc-panel);
+}
+
+#rc-rail button,
+#rc-sidebar-open {
+  padding: 12px 4px;
+  writing-mode: vertical-rl;
+}
+
+/* The left panel: Code, then the Inspector, at full height. */
+#rc-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--rc-panel);
+}
+
+.rc-sec {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 10px 0;
+}
+
+#rc-sec-code {
+  flex: 0 1 auto;
+  max-height: 62%;
+}
+
+#rc-sec-inspector {
+  flex: 1 1 0;
+  padding-bottom: 10px;
+}
+
+#rc-sec-code.rc-off,
+#rc-sec-inspector.rc-off {
+  flex: none;
+}
+
+#rc-side:has(#rc-sec-inspector.rc-off) #rc-sec-code:not(.rc-off) {
+  flex: 1 1 0;
+  max-height: none;
+  padding-bottom: 10px;
+}
+
+#rc-side .rc-sec.rc-off > :not(.rc-sechead) {
+  display: none;
+}
+
+.rc-sechead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--rc-ink);
+  font-weight: 700;
+  text-align: left;
+}
+
+.rc-sechead:hover {
+  background: var(--rc-accent-soft);
+}
+
+.rc-chevron {
+  width: 0.5em;
+  height: 0.5em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.rc-off .rc-chevron {
+  transform: rotate(-45deg);
 }
 
 #rc-code {
-  /* A column of fixed height: the code (the <pre>) scrolls, in both directions, in the space the add-call row and the
-     hint leave, so they stay in view and never scroll sideways. */
+  /* The code (the <pre>) scrolls, in both directions, in the space the add-call row and the hint leave, so they stay in
+     view and never scroll sideways. */
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  box-sizing: border-box;
-  grid-area: code;
   min-width: 0;
-  height: var(--rc-box-height);
+  min-height: 0;
   overflow: hidden;
-  background: var(--rc-code-bg);
+  background: var(--rc-page);
   color: var(--rc-code-ink);
   border: 1px solid var(--rc-line);
   border-radius: 6px;
+  box-shadow: 0 1px 3px var(--rc-shadow);
 }
 
 /* Shiny's output element between the box and its parts is the column that holds them. */
@@ -145,34 +325,325 @@ body {
 }
 
 #rc-inspector {
-  box-sizing: border-box;
-  grid-area: inspector;
+  flex: 1 1 auto;
   min-width: 0;
-  height: var(--rc-box-height);
+  min-height: 0;
   overflow: auto;
   padding: 0.75em 1em;
-  background: var(--rc-panel);
+  background: var(--rc-page);
   color: var(--rc-ink);
   border: 1px solid var(--rc-line);
   border-radius: 6px;
+  box-shadow: 0 1px 3px var(--rc-shadow);
   overflow-wrap: anywhere;
 }
 
-#rc-data {
-  box-sizing: border-box;
-  grid-area: data;
-  min-width: 0;
-  /* The table's own wrapper (.rc-table-wrap) is the one scroll box and the one region; this frame only clips its
-     corners. */
-  overflow: hidden;
-  border: 1px solid var(--rc-line);
-  border-radius: 6px;
+/* The handles share one look: a strip with a grip, so they are seen without colour. */
+.rc-grip {
+  position: relative;
+  background: var(--rc-line);
+  touch-action: none;
 }
 
-#rc-code:focus-visible,
-#rc-inspector:focus-visible {
+.rc-grip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 2px;
+  background: var(--rc-line-strong);
+}
+
+.rc-grip:hover,
+.rc-grip.rc-dragging {
+  background: var(--rc-accent-soft);
+}
+
+.rc-grip:hover::after,
+.rc-grip.rc-dragging::after {
+  background: var(--rc-accent);
+}
+
+#rc-vgrip {
+  cursor: col-resize;
+}
+
+#rc-vgrip::after {
+  width: 2px;
+  height: 36px;
+}
+
+#rc-hgrip {
+  flex: none;
+  height: 8px;
+  cursor: row-resize;
+}
+
+#rc-hgrip::after {
+  width: 36px;
+  height: 2px;
+}
+
+/* The map above, the Data panel under it. */
+#rc-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#rc-mapblock {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#rc-about {
+  flex: none;
+  max-height: 5.4em;
+  overflow: auto;
+  padding: 6px 14px 0;
+}
+
+#rc-map {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 12px 10px;
+}
+
+/* In Shiny the map takes the page's colours, and the engine then pads the map's root but still draws to the root's
+   whole width, so its right side is cut by the padding. Without side padding it draws what fits. */
+#rc-map [data-stagemap-visual][data-stagemap-mode] {
+  padding-inline: 0;
+  /* Without the padding a panel of its own would meet the words at its edge: the map sits on the page. */
+  background: transparent;
+}
+
+#rc-bottom {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: var(--rc-bottom);
+  max-height: calc(100% - 300px);
+  min-height: 0;
+  border-top: 1px solid var(--rc-line-strong);
+  box-shadow: 0 -4px 12px var(--rc-shadow);
+}
+
+#rc-bottom.rc-off {
+  height: auto;
+}
+
+#rc-bottom.rc-off > :is(#rc-data, #rc-hgrip) {
+  display: none;
+}
+
+#rc-data {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#rc-data > .shiny-html-output {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* The sidebar: one button down its edge until it is opened. */
+#rc-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--rc-line-strong);
+  background: var(--rc-panel);
+}
+
+#rc-sidebar.rc-off {
+  padding: 8px 6px;
+}
+
+#rc-sidebar.rc-off > #rc-sidebar-body,
+#rc-sidebar:not(.rc-off) > #rc-sidebar-open {
+  display: none;
+}
+
+#rc-sidebar-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rc-sidetabs {
+  display: flex;
+  gap: 4px;
+}
+
+#rc-events,
+#rc-checks {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--rc-page);
+  overflow-wrap: anywhere;
+}
+
+#rc-events[hidden],
+#rc-checks[hidden] {
+  display: none;
+}
+
+.rc-empty {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--rc-muted);
+  font-size: 0.9em;
+}
+
+.rc-log,
+.rc-result-section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-log li {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rc-line);
+  font-size: 0.88em;
+}
+
+.rc-log time {
+  color: var(--rc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#rc-sidebar code {
+  padding: 0;
+  background: transparent;
+  color: var(--rc-ink);
+  font-family: var(--rc-mono);
+}
+
+.rc-drives {
+  margin-top: 4px;
+  color: var(--rc-muted);
+}
+
+.rc-call {
+  display: block;
+  font-size: 0.92em;
+  white-space: pre-wrap;
+}
+
+.rc-result-section {
+  border-bottom: 1px solid var(--rc-line-strong);
+}
+
+.rc-result-section h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px 2px;
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.rc-count {
+  padding: 0 8px;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 999px;
+  font-size: 0.85em;
+}
+
+#rc-sidebar .rc-result-section > code.rc-call {
+  padding: 0 12px 6px;
+  color: var(--rc-muted);
+}
+
+button.rc-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  border-top: 1px solid var(--rc-line);
+  background: transparent;
+  color: var(--rc-ink);
+  font-size: 0.9em;
+  text-align: left;
+}
+
+button.rc-result:hover {
+  background: var(--rc-accent-soft);
+}
+
+/* The lit result: a tint, an edge and a bar at its start. */
+button.rc-result[aria-pressed="true"] {
+  background: var(--rc-lit-bg);
+  box-shadow: inset 4px 0 0 var(--rc-lit-line);
+  font-weight: 700;
+}
+
+.rc-result-id {
+  color: var(--rc-muted);
+  font-family: var(--rc-mono);
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.rc-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0.5em 0;
+}
+
+.rc-facts dd {
+  margin: 0;
+}
+
+#rc-inspector .btn {
+  margin: 0 6px 6px 0;
+  border: 1px solid var(--rc-line-strong);
+  background: var(--rc-panel);
+  color: var(--rc-ink);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#rc-inspector .btn:hover {
+  background: var(--rc-accent-soft);
+}
+
+:is(.rc-btn, .rc-sechead, .rc-grip, .rc-tab, .rc-result):focus-visible,
+:is(#rc-rail button, #rc-sidebar-open, #rc-events, #rc-checks, #rc-code, #rc-inspector):focus-visible {
   outline: 2px solid var(--rc-focus);
+  outline-offset: -2px;
+}
+
+/* Check is filled with the accent, so its ring is drawn outside it, on the panel's head. */
+#rc-check:focus-visible {
   outline-offset: 2px;
+}
+
+:is(.rc-btn, #rc-inspector .btn)[aria-busy="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rc-chevron {
+    transition: transform 0.15s;
+  }
 }
 
 /* The hidden copy source stays out of the page; Copy shows it for an instant when it has to select it. */
@@ -564,18 +1035,19 @@ button.rc-tab[aria-pressed="true"] {
 
 /* The server's own pieces: the recipe's name and lesson, the table frames and the Inspector's lines. */
 .rc-about-title {
-  margin: 0;
-  font-weight: 700;
+  display: none;
 }
 
 .rc-about {
-  margin: 0 0 0.5em;
+  margin: 0;
+  font-size: 0.9em;
   color: var(--rc-muted);
   overflow-wrap: anywhere;
 }
 
 .rc-table-wrap {
-  max-height: 384px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
 }
 
@@ -657,38 +1129,148 @@ button.rc-tab[aria-pressed="true"] {
   cursor: progress;
 }
 
-/* Narrow screens: one column. The Inspector comes after the code; the phone bottom sheet is a later step. -------- */
+/* Narrow or short screens: one column in the order of the page (panels.js puts the left panel between the map and the
+   Data panel), which scrolls as a whole; nothing scrolls sideways. ------------------------------------------------- */
 
-@media (max-width: 700px) {
-  .container-fluid:has(> #rc-map) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "picker"
-      "copy"
-      "map"
-      "code"
-      "inspector"
-      "data";
+@media (max-width: 700px), (max-height: 560px) {
+  .container-fluid:has(> #rc-shell) {
+    display: block;
+    height: auto;
+    overflow: visible;
   }
 
-  #rc-picker {
-    max-width: none;
+  #rc-shell {
+    flex: none;
   }
 
-  .rc-actions {
-    justify-content: flex-start;
+  #rc-shell,
+  #rc-shell.rc-sidebar-on,
+  #rc-shell.rc-side-off,
+  #rc-shell.rc-side-off.rc-sidebar-on {
+    display: block;
+  }
+
+  #rc-right {
+    display: block;
+  }
+
+  #rc-vgrip,
+  #rc-hgrip,
+  .rc-tip {
+    display: none;
+  }
+
+  #rc-mapblock {
+    height: max(360px, 70vh);
+  }
+
+  #rc-rail {
+    flex-direction: row;
+    border-right: 0;
+    border-block: 1px solid var(--rc-line-strong);
+  }
+
+  #rc-rail button,
+  #rc-sidebar-open {
+    padding: 6px 14px;
+    writing-mode: horizontal-tb;
+  }
+
+  #rc-side {
+    border-top: 1px solid var(--rc-line-strong);
+  }
+
+  #rc-sec-code,
+  #rc-side:has(#rc-sec-inspector.rc-off) #rc-sec-code:not(.rc-off) {
+    flex: none;
+    max-height: 420px;
+  }
+
+  #rc-sec-inspector {
+    flex: none;
+    padding-bottom: 10px;
   }
 
   #rc-inspector {
-    height: auto;
-    min-height: 128px;
-    max-height: var(--rc-box-height);
+    max-height: 360px;
+  }
+
+  #rc-bottom {
+    height: 320px;
+    max-height: none;
+  }
+
+  #rc-sidebar {
+    border-left: 0;
+    border-top: 1px solid var(--rc-line-strong);
+  }
+
+  #rc-events,
+  #rc-checks {
+    max-height: 360px;
+  }
+}
+
+/* The chips of a call are not code: they wrap, so every one is in view. */
+#rc-code .rc-line.rc-adds {
+  padding-inline-start: 2ch;
+  white-space: normal;
+}
+
+/* D-16: the picker's group headings follow the theme. */
+#rc-picker .selectize-dropdown .optgroup,
+#rc-picker .selectize-dropdown .optgroup-header {
+  background: var(--rc-page);
+  color: var(--rc-muted);
+}
+
+#rc-picker .selectize-dropdown .optgroup {
+  border-color: var(--rc-line);
+}
+
+/* A phone tall enough pins the map to the top, so it stays in view while the code under it is edited. What is scrolled
+   to under it keeps clear of it. */
+@media (max-width: 700px) and (min-height: 561px) {
+  #rc-mapblock {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    height: max(330px, 46vh);
+    background: var(--rc-page);
+    border-bottom: 1px solid var(--rc-line-strong);
+  }
+
+  #rc-about {
+    max-height: 3em;
+  }
+
+  :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex]) {
+    scroll-margin-top: calc(max(330px, 46vh) + 8px);
+  }
+}
+
+/* Touch and phones: the keys and buttons of the code are targets of at least 24 pixels. */
+@media (max-width: 700px), (pointer: coarse) {
+  #rc-code .rc-line {
+    min-height: 30px;
+    line-height: 30px;
+  }
+
+  #rc-code :is(button.rc-key, button.rc-add, button.rc-addcall, button.rc-drop) {
+    display: inline-block;
+    min-width: 24px;
+    min-height: 24px;
+    line-height: 22px;
+  }
+
+  #rc-code .rc-line.rc-adds {
+    line-height: 32px;
   }
 }
 
 /* Motion and forced colours --------------------------------------------------------------------------------------- */
 
-/* The page adds no animation of its own; this keeps smooth scrolling and Bootstrap's button fades off too. */
+/* The page adds no animation but the chevrons' turn; this keeps smooth scrolling and Bootstrap's button fades off too. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -744,8 +1326,24 @@ button.rc-tab[aria-pressed="true"] {
 
   #rc-code,
   #rc-inspector,
-  #rc-data {
+  #rc-sidebar,
+  #rc-bottom {
     border-color: CanvasText;
+  }
+
+  .rc-grip::after {
+    background: CanvasText;
+  }
+
+  button.rc-result[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* A pressed result or tab has an outline already: focus on it is a double one. */
+  #rc-sidebar button:is(.rc-result, .rc-tab)[aria-pressed="true"]:focus-visible {
+    outline: 5px double Highlight;
+    outline-offset: -5px;
   }
 }
 
@@ -774,7 +1372,6 @@ button.rc-drop,
 
 /* The copy text, shown only when Copy could not put it on the clipboard: selected, for Ctrl+C or Cmd+C. */
 #rc-copy-text.rc-manual {
-  grid-column: 1 / -1;
   max-height: 16em;
   margin: 0;
   padding: 0.75em 1em;

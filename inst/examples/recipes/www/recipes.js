@@ -167,7 +167,14 @@
         inPage('button.rc-add', (other) => other.dataset.add?.endsWith(`:${button.dataset.droptable}`) ?? false),
     },
     {
-      selector: 'button.rc-tab',
+      // A result of a check or a trace lights its card; the button stays where it is.
+      selector: 'button.rc-result',
+      input: 'rc_light',
+      attribute: 'light',
+      focus: (button) => () => (button.isConnected ? button : null),
+    },
+    {
+      selector: 'button.rc-tab[data-table]',
       input: 'rc_tab',
       attribute: 'table',
       focus: (button) => inPage('button.rc-tab', (other) => other.dataset.table === button.dataset.table),
@@ -255,8 +262,16 @@
       },
       true,
     );
+    // Another recipe's code starts at its beginning.
+    let recipe = byId('recipe')?.value;
     new MutationObserver(() => {
       const pre = code.querySelector('pre.rc-code');
+      const chosen = byId('recipe')?.value;
+      if (chosen !== recipe) {
+        recipe = chosen;
+        top = 0;
+        left = 0;
+      }
       if (pre) {
         pre.scrollTop = top;
         pre.scrollLeft = left;
@@ -376,9 +391,10 @@
         refreshLit(data);
       }
     });
+    // Escape lets go of the lit card; focus stays in the panel, on the table's frame.
     data.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && focusCell) {
-        focusCell.blur();
+        focusCell.closest('.rc-table-wrap')?.focus({ preventScroll: true });
       }
     });
 
@@ -667,6 +683,78 @@
     });
   };
 
+  /* Check and the lit results ----------------------------------------------------------------------------------- */
+
+  // Which result is lit shows on its button; Check and Clear highlight take that away with the light.
+  const press = (pressed) => {
+    for (const button of document.querySelectorAll('button.rc-result')) {
+      button.setAttribute('aria-pressed', String(button === pressed));
+    }
+  };
+
+  // Check and Trace are busy until the Checks tab shows their own answer: Check's click number as the stamp, any new
+  // draw for a trace. They give up with the wait of Copy.
+  const busy = (button, answered) => {
+    const checksTab = byId('rc-checks');
+    if (!button || !checksTab) {
+      return;
+    }
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-disabled', 'true');
+    const done = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      button.removeAttribute('aria-busy');
+      button.removeAttribute('aria-disabled');
+    };
+    const observer = new MutationObserver(() => {
+      if (answered(checksTab)) {
+        done();
+      }
+    });
+    observer.observe(checksTab, { childList: true, subtree: true });
+    const timer = window.setTimeout(done, ANSWER_LIMIT_MS);
+  };
+
+  let checks = 0;
+  let clears = 0;
+  const onRunClick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const trace = event.target.closest('#rc-inspector button[id^="rc_up_"], #rc-inspector button[id^="rc_down_"]');
+    if (trace) {
+      press(null); // the trace lights its whole path, not one result of the last
+      // The server's stamp for this click: the drawing and the direction of the button, and its click count, which
+      // Shiny's button binding has raised by now.
+      const [, direction, drawing] = trace.id.split('_');
+      const stamp = `trace-${drawing}-${direction}stream-${window.jQuery(trace).data('val')}`;
+      busy(trace, (tab) => tab.querySelector(`.rc-results[data-answered="${stamp}"]`) !== null);
+      return;
+    }
+    const result = event.target.closest('button.rc-result');
+    if (result) {
+      press(result);
+      return;
+    }
+    const check = event.target.closest('#rc-check');
+    if (check) {
+      if (check.getAttribute('aria-busy') === 'true') {
+        return;
+      }
+      flushPending(document.activeElement);
+      checks += 1;
+      press(null);
+      const number = checks;
+      busy(check, (tab) => tab.querySelector(`.rc-results[data-answered="${number}"]`) !== null);
+      send('rc_check', checks, { priority: 'event' });
+    } else if (event.target.closest('#rc-clear')) {
+      press(null);
+      clears += 1;
+      send('rc_clear', clears, { priority: 'event' });
+    }
+  };
+
   /* Start ------------------------------------------------------------------------------------------------------- */
 
   const label = (el, text) => {
@@ -678,11 +766,12 @@
 
   const start = () => {
     document.addEventListener('click', onActionClick);
+    document.addEventListener('click', onRunClick);
     // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy`)) {
+        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy, #rc-check`)) {
           flushPending(document.activeElement);
         }
       },
@@ -696,6 +785,20 @@
     }
     const inspector = byId('rc-inspector');
     label(inspector, 'Inspector');
+    if (inspector) {
+      new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
+      // A card picked with the keyboard opens in the Inspector: focus follows to its trace buttons.
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          const card = event.target instanceof Element ? event.target.closest('#rc-map [data-card]') : null;
+          if (card && (event.key === 'Enter' || event.key === ' ')) {
+            wantFocus(() => inspector.querySelector('button[id^="rc_up_"]'), card);
+          }
+        },
+        true,
+      );
+    }
     // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
     const data = byId('rc-data');
