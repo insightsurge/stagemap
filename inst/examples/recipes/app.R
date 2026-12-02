@@ -932,8 +932,9 @@ rc_section <- function(title, call = NULL, cards = NULL, note = NULL) {
   list(title = title, call = call, cards = cards, note = note)
 }
 
-# What the Check button finds in the recipe `parts`: the cards with no link, and for each stage the cards with no direct
-# link to the next one. A list of sections.
+# What the Check button finds in the recipe `parts`: a first section that says what was checked, then the cards with no
+# link, and for each stage the cards with no link to the next one. A map with one stage has no next one, and a map with
+# no links has nothing to check: each says so in one section. A list of sections.
 rc_check_sections <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
   tryCatch(
@@ -941,19 +942,24 @@ rc_check_sections <- function(parts) {
       map <- recipes$recipe_build(parts)
       tables <- stagemap::stage_map_tables(map)
       if (is.null(tables$links) || nrow(tables$links) == 0L) {
-        return(list(rc_section("Nothing to check", note = "The map has no links.")))
+        return(list(rc_section("Nothing to check", note = "The map has no links, so there is nothing to check.")))
+      }
+      stages <- as.character(tables$stages$id)
+      labels <- as.character(tables$stages$label)
+      checked <- if (length(stages) > 1L) {
+        "Two checks: cards with no link at all, and each stage's cards with no link to the next stage."
+      } else {
+        "One check: cards with no link at all. The map has one stage, so there is no next stage to look for."
       }
       orphans <- rc_section(
         "Cards with no link",
         "sm_orphans(map)",
         rc_result_cards(tables$cards, stagemap::sm_orphans(map)$id)
       )
-      stages <- as.character(tables$stages$id)
-      labels <- as.character(tables$stages$label)
       missing <- lapply(seq_len(max(length(stages) - 1L, 0L)), function(i) {
         found <- stagemap::sm_missing(map, stages[[i]], linked_to = stages[[i + 1L]])
         rc_section(
-          sprintf("%s: no direct link to %s", labels[[i]], labels[[i + 1L]]),
+          sprintf("%s: cards with no link to %s", labels[[i]], labels[[i + 1L]]),
           sprintf(
             "sm_missing(map, %s, linked_to = %s)",
             recipes$recipe_text(stages[[i]]),
@@ -962,7 +968,7 @@ rc_check_sections <- function(parts) {
           rc_result_cards(tables$cards, found$id)
         )
       })
-      c(list(orphans), missing)
+      c(list(rc_section("What was checked", note = checked), orphans), missing)
     },
     error = function(error) {
       list(rc_section("The map cannot be checked", note = cli::ansi_strip(conditionMessage(error))))

@@ -1195,18 +1195,44 @@ describe("rc_events_html()", {
 })
 
 describe("rc_check_sections()", {
-  it("lists the cards with no link, then each stage's cards with no direct link to the next", {
+  it("says what was checked, lists the cards with no link, then each stage's cards with no link to the next", {
     sections <- app$rc_check_sections(linked)
     map <- app$recipes$recipe_build(linked)
-    expect_identical(sections[[1]]$call, "sm_orphans(map)")
-    expect_identical(sections[[1]]$cards$id, sm_orphans(map)$id)
-    expect_length(sections, nrow(stage_map_tables(map)$stages))
-    expect_identical(sections[[2]]$cards$id, sm_missing(map, "spec", linked_to = "build")$id)
-    expect_match(sections[[2]]$title, "Specify: no direct link to Build", fixed = TRUE)
+    expect_match(sections[[1]]$note, "Two checks", fixed = TRUE)
+    expect_identical(sections[[2]]$call, "sm_orphans(map)")
+    expect_identical(sections[[2]]$cards$id, sm_orphans(map)$id)
+    expect_length(sections, nrow(stage_map_tables(map)$stages) + 1L)
+    expect_identical(sections[[3]]$cards$id, sm_missing(map, "spec", linked_to = "build")$id)
+    expect_identical(sections[[3]]$title, "Specify: cards with no link to Build")
   })
 
-  it("says that a map with no links has nothing to check, and why a map cannot be checked", {
-    expect_identical(app$rc_check_sections(unlinked)[[1]]$note, "The map has no links.")
+  it("says what was checked also when nothing is found", {
+    full <- linked
+    full$tables$cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"), lane = "l")
+    full$tables$stages <- data.frame(id = c("s", "t"), label = c("S", "T"))
+    full$tables$lanes <- data.frame(id = "l", label = "L")
+    full$tables[c("links", "kinds", "zones", "steps", "changes", "variants")] <- NULL
+    full$tables$links <- data.frame(from = "a", to = "b")
+    full$args <- list()
+    sections <- app$rc_check_sections(full)
+    expect_identical(vapply(sections[-1L], function(section) nrow(section$cards), 1L), c(0L, 0L))
+    html <- as.character(app$rc_checks_html(list(sections = sections, stamp = 1)))
+    expect_match(html, "Two checks", fixed = TRUE)
+    expect_equal(lengths(regmatches(html, gregexpr("None.", html, fixed = TRUE))), 2L)
+    # One stage has no next one, so only the cards with no link are looked for.
+    full$tables$cards$stage <- "s"
+    full$tables$stages <- full$tables$stages[1, ]
+    sections <- app$rc_check_sections(full)
+    expect_length(sections, 2L)
+    expect_match(sections[[1]]$note, "One check", fixed = TRUE)
+    expect_identical(sections[[2]]$call, "sm_orphans(map)")
+  })
+
+  it("says in one line that a map with no links has nothing to check, and why a map cannot be checked", {
+    sections <- app$rc_check_sections(unlinked)
+    expect_length(sections, 1L)
+    expect_identical(sections[[1]]$note, "The map has no links, so there is nothing to check.")
+    expect_null(sections[[1]]$cards)
     broken <- linked
     broken$args$layout <- "nowhere"
     expect_identical(app$rc_check_sections(broken)[[1]]$title, "The map cannot be checked")

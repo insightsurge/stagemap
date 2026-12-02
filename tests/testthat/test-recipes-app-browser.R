@@ -411,7 +411,11 @@ describe("the Checks tab", {
     )
     wait_page(app, "document.querySelector('#rc-checks .rc-results[data-answered=\\\"1\\\"]') !== null")
     page_settle(app)
-    expect_match(app$get_js("document.querySelector('#rc-checks').textContent"), "The map has no links.", fixed = TRUE)
+    expect_match(
+      app$get_js("document.querySelector('#rc-checks').textContent"),
+      "The map has no links, so there is nothing to check.",
+      fixed = TRUE
+    )
   })
 
   it("traces a card from its details in the Inspector, lights the path and lists it", {
