@@ -86,6 +86,9 @@ describe("the studio guide", {
       "document.querySelector('#studio-map').dispatchEvent(new CustomEvent('stagemap:hover', { bubbles: true, detail: { kind: 'card', id: null } }))"
     )
     expect_identical(app$get_js("getComputedStyle(document.querySelector('.sms-hint-next')).display"), "block")
+    # Each app is checked and stopped before the next starts: three studio pages at once outran a slow runner (#174)
+    expect_studio_clean(app)
+    app$stop()
 
     # A map with no guide has no bar, no button and no list
     app2 <- studio_driver("none")
@@ -95,10 +98,10 @@ describe("the studio guide", {
     expect_true(blank$button_hidden)
     expect_identical(blank$button, "")
     expect_length(blank$steps, 0L)
+    expect_studio_clean(app2)
+    app2$stop()
     app3 <- studio_driver("small")
     expect_true(guide_state(app3)$hidden)
-    expect_studio_clean(app)
-    expect_studio_clean(app2)
     expect_studio_clean(app3)
   })
 
