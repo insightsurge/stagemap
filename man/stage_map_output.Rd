@@ -57,9 +57,9 @@ with \code{by = "data"}. What a verb set stays too: a card hidden, shown, disabl
 map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
 new map's own state). Lit cards from \code{\link[=stage_map_highlight]{stage_map_highlight()}} stay lit, but only the cards and links that the new map
 has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
-the new map lacks, and a fold stays until the new map gives that stage or lane another \code{folded} value. A map in a tab that is not shown yet is drawn when
-the tab is shown, and one inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, \code{\link[shiny:insertUI]{shiny::insertUI()}}, a module or a modal works as it does
-anywhere else.
+the new map lacks, and a fold stays until the new map gives that stage or lane another \code{folded} value. A map in a tab
+that is not shown yet is drawn when the tab is shown, and one inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, \code{\link[shiny:insertUI]{shiny::insertUI()}}, a
+module or a modal works as it does anywhere else.
 In a module, give the output \code{ns("map")} and the proxy \code{"map"} (the plain or the namespaced id both work); the inputs
 below keep the module's own names, so the server reads \code{input$map_selected}.
 }
@@ -95,8 +95,8 @@ reader or a verb changed it. Fields may be added later and none will be removed.
 puts back the filter.
 }
 
-Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them, save
-\code{input$map_selected} yourself and give it to \code{\link[=stage_map_select]{stage_map_select()}} when the app is restored.
+Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
+save \code{input$map_selected} yourself and give it to \code{\link[=stage_map_select]{stage_map_select()}} when the app is restored.
 }
 
 \examples{

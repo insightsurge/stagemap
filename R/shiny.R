@@ -203,8 +203,8 @@ state_links <- function(links) {
 # `state` command. Ids are character vectors (`character(0)` when none); `stage` has length 0 or 1; `step` counts from
 # 1, with 0 at the start or without a player (the engine counts from 0 and says -1 for that); `highlighted$links` is a
 # data frame. The engine's `selected_ids` is `selected` here, and its `selected` (the lead) and `host_changes` are not
-# passed. In `filter`, the engine's `field` is `by` (length 0 or 1), as stage_map_filter() names it. Anything that is not
-# a list passes as it is.
+# passed. In `filter`, the engine's `field` is `by` (length 0 or 1), as stage_map_filter() names it. Anything that is
+# not a list passes as it is.
 sm_state_value <- function(value, shinysession, name) {
   if (!is.list(value)) {
     return(value)

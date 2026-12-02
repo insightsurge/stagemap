@@ -151,10 +151,10 @@ the engine to show the problem inside the widget.
 
 Column names are the engine's field names. A column the engine has no field for is not sent to it (but for the one
 \code{lens} names) and gives no warning: it stays in the data the widget keeps in R, so a table that carries more columns
-than the map needs can be passed as it is. A name with no field inside an option, such as an entry of \code{statuses} that is not a built-in status,
-is dropped with a warning that names it. An \code{NA} in an optional column counts as left out. Ids are written as text,
-so \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any size, and an empty or
-blank id is an error of class \code{stagemap_error_data} that names it.
+than the map needs can be passed as it is. A name with no field inside an option, such as an entry of \code{statuses} that
+is not a built-in status, is dropped with a warning that names it. An \code{NA} in an optional column counts as left out.
+Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any
+size, and an empty or blank id is an error of class \code{stagemap_error_data} that names it.
 }
 \section{Columns}{
 

@@ -115,9 +115,9 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
 #' new map's own state). Lit cards from [stage_map_highlight()] stay lit, but only the cards and links that the new map
 #' has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
-#' the new map lacks, and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that is not shown yet is drawn when
-#' the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or a modal works as it does
-#' anywhere else.
+#' the new map lacks, and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab
+#' that is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a
+#' module or a modal works as it does anywhere else.
 #' In a module, give the output `ns("map")` and the proxy `"map"` (the plain or the namespaced id both work); the inputs
 #' below keep the module's own names, so the server reads `input$map_selected`.
 #'
@@ -153,8 +153,8 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)`
 #'   puts back the filter.
 #'
-#' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them, save
-#' `input$map_selected` yourself and give it to [stage_map_select()] when the app is restored.
+#' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
+#' save `input$map_selected` yourself and give it to [stage_map_select()] when the app is restored.
 #'
 #' @param output_id The output's id, as one string. In a module, give `ns("map")` to `stage_map_output()`; the proxy
 #'   takes the plain `"map"` or the namespaced id.
@@ -245,8 +245,9 @@ stage_map_proxy <- function(
 #'
 #' Verbs that select, light, show, hide and disable cards on a map already on the page, through a proxy from
 #' [stage_map_proxy()]; [stage_map_filter()], [stage_map_fold()] and [stage_map_unfold()] filter and fold it. Each
-#' takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what `input$<id>_selected` and
-#' `input$<id>_state` report (see [stage_map_output()]); a verb never changes `input$<id>_pick`, which is the reader's.
+#' takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what
+#' `input$<id>_selected` and `input$<id>_state` report (see [stage_map_output()]); a verb never changes
+#' `input$<id>_pick`, which is the reader's.
 #'
 #' * `stage_map_select()` selects the cards in `ids`, the last as the lead, and lets go of what was selected before.
 #' * `stage_map_highlight()` keeps the cards in `ids` and the links between them clear and fades the rest.

@@ -46,8 +46,9 @@ join \code{ids} an error of class \code{stagemap_error_data}, and a \code{map} o
 \description{
 Verbs that select, light, show, hide and disable cards on a map already on the page, through a proxy from
 \code{\link[=stage_map_proxy]{stage_map_proxy()}}; \code{\link[=stage_map_filter]{stage_map_filter()}}, \code{\link[=stage_map_fold]{stage_map_fold()}} and \code{\link[=stage_map_unfold]{stage_map_unfold()}} filter and fold it. Each
-takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what \verb{input$<id>_selected} and
-\verb{input$<id>_state} report (see \code{\link[=stage_map_output]{stage_map_output()}}); a verb never changes \verb{input$<id>_pick}, which is the reader's.
+takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what
+\verb{input$<id>_selected} and \verb{input$<id>_state} report (see \code{\link[=stage_map_output]{stage_map_output()}}); a verb never changes
+\verb{input$<id>_pick}, which is the reader's.
 }
 \details{
 \itemize{
