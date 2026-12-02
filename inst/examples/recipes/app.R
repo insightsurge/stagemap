@@ -52,7 +52,8 @@
 #                    selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments of <fn>() kept
 #                    as written"
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
-#                    after each removable call's name
+#                    at the end of the line that holds each removable call's name; the page shows it while the line is
+#                    pointed at or has focus (always, where there is no hover), and it stays in the tab order
 #     <button type="button" class="rc-addcall" data-addcall="<fn>">+ <fn>()</button>   a call not in the chain,
 #                    in a row under the chain
 #     <p class="rc-hint">   one line under the code saying what can be clicked
@@ -245,8 +246,9 @@ rc_add_chips <- function(calls, args_of, parts) {
 # The code as the page's HTML (see the PAGE CONTRACT): a <pre> with one .rc-line per line; a run of spans with the same
 # key is one button.rc-key (a key that runs over several lines is one button on each line, all with the same key) with
 # a kind class (rc-fn for a call, rc-tbl for a table of `tables`, rc-val for the rest). The text before a run stays
-# outside its button, and all text is escaped. With the call list `calls`, a removable call's name is followed by its
-# `x take out` button, and `adds` (rc_add_chips()) puts the `+ <arg>` chips on a line of their own after each call.
+# outside its button, and all text is escaped. With the call list `calls`, the line that holds a removable call's name
+# ends with its `x take out` button, and `adds` (rc_add_chips()) puts the `+ <arg>` chips on a line of their own after
+# each call.
 rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tables = character()) {
   checkmate::assert_list(code, names = "unique")
   checkmate::assert_list(code$spans)
@@ -283,6 +285,7 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
   line_html <- function(spans) {
     keys <- vapply(spans, function(span) span$key %||% NA_character_, character(1))
     out <- character()
+    drops <- character()
     i <- 1L
     while (i <= length(spans)) {
       j <- i
@@ -308,13 +311,15 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
             esc(keys[[i]], TRUE),
             pressed,
             paste(inner, collapse = "")
-          ),
-          if (keys[[i]] %in% removable) drop_html(keys[[i]])
+          )
         )
+        if (keys[[i]] %in% removable) {
+          drops <- c(drops, drop_html(keys[[i]]))
+        }
       }
       i <- j + 1L
     }
-    sprintf('<span class="rc-line">%s</span>', paste(out, collapse = ""))
+    sprintf('<span class="rc-line">%s</span>', paste(c(out, drops), collapse = ""))
   }
   lines <- vapply(code$spans, line_html, character(1))
   # The line after which each call's chips go: the line before the next call starts, or the last line with text.

@@ -190,7 +190,8 @@ body {
 
 pre.rc-code {
   margin: 0;
-  padding: 0.75em 1em;
+  /* The top is short by the 0.7em each code line brings (see .rc-line), so the first line sits where it always did. */
+  padding: 0.05em 1em 0.75em;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -214,6 +215,13 @@ pre.rc-code {
   display: block;
   white-space: pre;
   min-height: 1.5em;
+}
+
+/* Room above a line of code, so the outline of the chosen argument (a 1px edge, or the 3px focus ring) keeps 0.4em or
+   more from the line above and is not clipped at the top of the box. A key's box reaches the top of the line, so the
+   ring (3px) and the 0.4em both come out of this padding. The chip lines go without: they hang under their call. */
+.rc-line:not(.rc-adds) {
+  padding-block-start: 0.7em;
 }
 
 .tok-name {
@@ -373,15 +381,33 @@ button.rc-addcall:focus-visible {
   color: var(--rc-ink);
 }
 
-/* "x take out": small and quiet after the call name; it spells out what it does, and is underlined when pointed at
-   or focused. */
+/* "x take out": small and quiet at the end of the line that holds the call's name; it spells out what it does, and is
+   underlined when pointed at or focused. It shows while the line is pointed at or has focus (and always where there
+   is no hover, as on a touch screen). Until then it is see-through and takes no clicks, but it stays in the tab order,
+   and its own focus shows it. */
 button.rc-drop {
   display: inline-block;
   vertical-align: 1px;
-  margin-inline-start: 0.6em;
+  margin-inline-start: 1.2em;
   padding: 0 0.3em;
   border: 0;
   border-radius: 3px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rc-line:hover button.rc-drop,
+.rc-line:focus-within button.rc-drop,
+button.rc-drop:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  button.rc-drop {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 button.rc-drop:hover,
