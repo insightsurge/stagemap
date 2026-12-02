@@ -63,6 +63,10 @@ add_links <- function(map, links, ..., kinds = NULL) {
   check_dots(...)
   call <- rlang::current_env()
   links <- none_if_empty(links)
+  lens <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["lens"]]
+  if (!is.null(lens)) {
+    stage_map_check_lens_column(links[[lens]], lens, "links", call)
+  }
   # The kinds belong to the links: with no links there is nothing to name, so none are added (a later call can).
   kinds <- if (!is.null(links)) none_if_empty(kinds)
   added <- sm_add_data(map, list(links = links, kinds = kinds), call = call)

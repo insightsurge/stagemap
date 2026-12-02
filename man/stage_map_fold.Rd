@@ -15,11 +15,11 @@ stage_map_unfold(map, ..., stages = NULL, lanes = NULL)
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
 \item{stages, lanes}{The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing;
-\code{NULL}, the default, or a vector of length zero for none. At least one id is needed between the two.}
+\code{NULL}, the default, or a vector of length zero for none. With no id at all, nothing is sent, so
+\verb{input$<id>_state$folded} can be given back as it is.}
 }
 \value{
-The proxy, invisibly. A \code{map} that is not a proxy is an error of class \code{stagemap_error_widget}, and a call
-with no id an error of class \code{stagemap_error_id}.
+The proxy, invisibly. A \code{map} that is not a proxy is an error of class \code{stagemap_error_widget}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{stage_map_fold()} folds stages and lanes of a map already on the page: their

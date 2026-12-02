@@ -791,6 +791,17 @@ describe("recipe_args()", {
   })
 })
 
+describe("recipe_lens_choices()", {
+  it("offers the columns of text, factors and numbers, but for the id and the engine's own names", {
+    cards <- data.frame(id = "a", label = "A", owner = factor("Ann"), cost = 2, done = TRUE, x = "left")
+    cards$about <- list("b")
+    cards$day <- as.Date("2026-03-02")
+    expect_identical(recipes$recipe_lens_choices(cards), c("label", "owner", "cost"))
+    expect_identical(recipes$recipe_lens_choices(NULL), character())
+    expect_error(recipes$recipe_lens_choices("cards"), "cards")
+  })
+})
+
 describe("recipe_set_arg()", {
   it("sets an argument, so the code writes it", {
     parts <- recipes$recipe_set_arg(all_recipes$sample$parts, "legend", FALSE)

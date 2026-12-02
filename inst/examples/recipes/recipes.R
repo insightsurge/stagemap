@@ -2463,11 +2463,12 @@ recipe_arg_choices <- function(name, parts) {
   )
 }
 
-# The columns of `cards` a lens can pick by: those of text, factors or numbers, but for the id.
+# The columns of `cards` a lens can pick by: those of text, factors or numbers, but for the id and for a name the engine
+# uses for its own drawing.
 recipe_lens_choices <- function(cards) {
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))
-  setdiff(as.character(names(cards)[usable]), "id")
+  setdiff(as.character(names(cards)[usable]), c("id", stage_map_lens_reserved))
 }
 
 # The R text of a value, as the code writes it.

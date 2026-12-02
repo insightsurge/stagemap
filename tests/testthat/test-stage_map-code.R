@@ -49,6 +49,25 @@ describe("stage_map_code()", {
     expect_false(any(grepl("flow|lens|density|full_screen", stage_map_code(slim()))))
   })
 
+  it("keeps a lens column that holds only NA, in the cards and the links, so the code runs", {
+    for (empty in list(NA, NA_character_, NA_real_)) {
+      map <- stage_map(
+        data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = empty),
+        lens = "owner"
+      ) |>
+        add_links(data.frame(from = "a", to = "b", owner = empty))
+      code <- expect_code_rebuilds(map)
+      expect_identical(sum(grepl("owner = NA", code, fixed = TRUE)), 2L)
+    }
+  })
+
+  it("checks the arguments of the table writer", {
+    expect_error(code_map_frame("tables", "cards", NULL), "tables")
+    expect_error(code_map_frame(list(), "", NULL), "name")
+    expect_error(code_map_frame(list(), "cards", 1), "lens")
+    expect_error(code_frame(data.frame(), keep = 1), "keep")
+  })
+
   it("writes the sizes and folds of stages and lanes, and a kind's colour from a card", {
     # Given a map with the columns that size and fold, and a kind coloured from its start card
     map <- stage_map(

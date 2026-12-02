@@ -126,6 +126,7 @@
       let root = null;
       let view = null;
       let visual = null;
+      let shownLens = null; /* the `lens` option of the data drawn last */
       let engine = null; /* the engine's names, as R sent them with the data */
       let listening = []; /* the event types heard on the element */
       let watching = false;
@@ -218,6 +219,16 @@
         },
       };
 
+      /* The values picked in the `lens` column mean nothing once new data names another column or none: the engine would
+         go on filtering by a column it is no longer sent, and every card would stay faded. Kinds and statuses stay. A
+         map that is hidden does not answer `state`: the last state sent stands in. */
+      function letGoValues(oldLens) {
+        const state = view.send('state') ?? JSON.parse(lastState ?? 'null');
+        const filter = state?.filter;
+        if (!filter?.values?.length || filter.field !== oldLens) return;
+        widget.run({ id: el.id, command: 'filter', data: { kinds: filter.kinds, statuses: filter.statuses } });
+      }
+
       function unmount() {
         view?.destroy();
         root?.remove();
@@ -273,10 +284,15 @@
         if (!kit) throw new Error(`the engine "${x.engine.global}" is not loaded`);
         /* The engine takes a page's look (colours, mode) inside the mount options, as `look`. */
         const options = x.look ? { look: x.look } : undefined;
+        const lens = x.data.options?.lens ?? null;
         if (view && visual === x.engine.visual) {
+          const oldLens = shownLens;
+          shownLens = lens;
           view.update(x.data, options);
+          if (oldLens !== null && oldLens !== lens) letGoValues(oldLens);
           return;
         }
+        shownLens = lens;
         unmount();
         root = document.createElement('div');
         el.replaceChildren(root);

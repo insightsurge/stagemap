@@ -98,8 +98,10 @@ for reduced motion. \code{FALSE}, the default, draws none.}
 \code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
 own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has none, when both its cards do. The column holds text or
-numbers. A name that is not a column of \code{cards} is an error of class \code{stagemap_error_data}. \code{NULL}, the default,
-offers no such list. In Shiny, \code{\link[=stage_map_filter]{stage_map_filter()}} picks values from the server.}
+numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards} or in the links), and a name
+the engine uses for its own drawing (\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename
+such a column) are errors of class \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny,
+\code{\link[=stage_map_filter]{stage_map_filter()}} picks values from the server.}
 
 \item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
 lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}

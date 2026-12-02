@@ -13,8 +13,8 @@ cards <- data.frame(
   owner = c("Ann", "Ann", "Bo", "Bo")
 )
 
-build_map <- function(title) {
-  stage_map(cards, title = title, flow = TRUE, lens = "owner", full_screen = TRUE) |>
+build_map <- function(title, lens = "owner") {
+  stage_map(cards, title = title, flow = TRUE, lens = lens, full_screen = TRUE) |>
     add_links(
       data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", "send")),
       kinds = data.frame(id = c("hand", "send"), label = c("Handed over", "Sent"))
@@ -32,11 +32,16 @@ ui <- fluidPage(
   actionButton("fold", "Fold"),
   actionButton("unfold", "Unfold"),
   actionButton("redraw", "Draw the map again"),
+  actionButton("no_lens", "Draw without the lens"),
+  actionButton("other_lens", "Draw with another lens"),
   verbatimTextOutput("dump")
 )
 
 server <- function(input, output, session) {
-  output$map <- render_stage_map(build_map(paste("Map", input$redraw)))
+  lens <- reactiveVal("owner")
+  observeEvent(input$no_lens, lens(NULL))
+  observeEvent(input$other_lens, lens("label"))
+  output$map <- render_stage_map(build_map(paste("Map", input$redraw), lens()))
   output$compact <- render_stage_map(stage_map(cards, density = "compact"))
   proxy <- stage_map_proxy("map", session)
   sent <- reactiveVal(0L)
@@ -53,8 +58,14 @@ server <- function(input, output, session) {
   verb("all", function() stage_map_filter(proxy))
   verb("fold", function() stage_map_fold(proxy, stages = "write", lanes = "code"))
   verb("unfold", function() stage_map_unfold(proxy, stages = "write", lanes = "code"))
+  # How many times the reader's pick changed: a filter, a fold and full screen are not picks.
+  picks <- reactiveVal(0L)
+  observeEvent(input$map_pick, picks(picks() + 1L))
   output$dump <- renderText(
-    as.character(jsonlite::toJSON(list(state = input$map_state, sent = jsonlite::unbox(sent())), null = "null"))
+    as.character(jsonlite::toJSON(
+      list(state = input$map_state, sent = jsonlite::unbox(sent()), picks = jsonlite::unbox(picks())),
+      null = "null"
+    ))
   )
 }
 
