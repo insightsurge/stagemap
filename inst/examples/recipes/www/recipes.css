@@ -1,0 +1,770 @@
+/* The recipes app look: see the contract at the top of ../app.R.
+ *
+ * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below). The page uses the host's font; the code uses
+ * the system's monospace. Layout: the map on top, the code beside the Inspector, the Data view below. The code box
+ * and the Inspector have the same fixed height, so the code never changes height; below 700px they stack.
+ */
+:root {
+  color-scheme: light;
+  --rc-page: #ffffff;
+  --rc-ink: #1f2328;
+  --rc-muted: #57606a;
+  --rc-panel: #f6f8fa;
+  --rc-line: #d0d7de;
+  --rc-line-strong: #6e7781;
+  --rc-accent: #1c46b8;
+  --rc-accent-soft: #dbe4fb;
+  --rc-focus: #1c46b8;
+  --rc-lit-bg: #fff1b8;
+  --rc-lit-line: #6b4e00;
+  --rc-code-bg: #f6f8fa;
+  --rc-code-ink: #1f2328;
+  --rc-tok-name: #1f2328;
+  --rc-tok-fn: #6639ba;
+  --rc-tok-arg: #116329;
+  --rc-tok-str: #0a3069;
+  --rc-tok-num: #953800;
+  --rc-tok-op: #57606a;
+  --rc-tok-com: #57606a;
+  --rc-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --rc-box-height: 352px;
+  --rc-inspector-width: 352px;
+  --rc-gap: 14px;
+}
+
+/* Dark values, as the page's host asks for them: [data-bs-theme="dark"], or Quarto's quarto-dark body class when the
+   page sets no [data-bs-theme] of its own. With no signal the page is light, whatever the system's setting is. The map
+   reads the page's background colour, so page and map agree. */
+:root[data-bs-theme="dark"],
+:root:not([data-bs-theme]):has(body.quarto-dark) {
+  --rc-page: #0d1117;
+  --rc-ink: #e6edf3;
+  --rc-muted: #9da7b1;
+  --rc-panel: #161b22;
+  --rc-line: #30363d;
+  --rc-line-strong: #8b949e;
+  --rc-accent: #8aabff;
+  --rc-accent-soft: #1b2a52;
+  --rc-focus: #8aabff;
+  --rc-lit-bg: #4a3a00;
+  --rc-lit-line: #ffd866;
+  --rc-code-bg: #0d1117;
+  --rc-code-ink: #e6edf3;
+  --rc-tok-name: #e6edf3;
+  --rc-tok-fn: #d2a8ff;
+  --rc-tok-arg: #7ee787;
+  --rc-tok-str: #a5d6ff;
+  --rc-tok-num: #ffa657;
+  --rc-tok-op: #9da7b1;
+  --rc-tok-com: #9da7b1;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--rc-page);
+  color: var(--rc-ink);
+}
+
+/* Page layout. The ids sit side by side in Shiny's page container. */
+.container-fluid:has(> #rc-map) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rc-inspector-width);
+  grid-template-areas:
+    "picker copy"
+    "map map"
+    "code inspector"
+    "data data";
+  gap: var(--rc-gap);
+  align-items: start;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-block: var(--rc-gap);
+}
+
+#rc-picker {
+  grid-area: picker;
+  min-width: 0;
+}
+
+#rc-picker .form-group {
+  max-width: 24em;
+  margin-bottom: 0.5em;
+}
+
+#rc-copy,
+.rc-actions {
+  grid-area: copy;
+}
+
+.rc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: end;
+  min-width: 0;
+}
+
+.rc-status:not(:empty) {
+  margin-inline-end: 0.75em;
+}
+
+.rc-status {
+  color: var(--rc-muted);
+  font-size: 0.9em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#rc-map {
+  grid-area: map;
+  min-width: 0;
+}
+
+#rc-code {
+  /* A column of fixed height: the code (the <pre>) scrolls, in both directions, in the space the add-call row and the
+     hint leave, so they stay in view and never scroll sideways. */
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  grid-area: code;
+  min-width: 0;
+  height: var(--rc-box-height);
+  overflow: hidden;
+  background: var(--rc-code-bg);
+  color: var(--rc-code-ink);
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+}
+
+/* Shiny's output element between the box and its parts is the column that holds them. */
+#rc-code > .shiny-html-output {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#rc-inspector {
+  box-sizing: border-box;
+  grid-area: inspector;
+  min-width: 0;
+  height: var(--rc-box-height);
+  overflow: auto;
+  padding: 0.75em 1em;
+  background: var(--rc-panel);
+  color: var(--rc-ink);
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+#rc-data {
+  box-sizing: border-box;
+  grid-area: data;
+  min-width: 0;
+  /* The table's own wrapper (.rc-table-wrap) is the one scroll box and the one region; this frame only clips its
+     corners. */
+  overflow: hidden;
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+}
+
+#rc-code:focus-visible,
+#rc-inspector:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 2px;
+}
+
+/* The hidden copy source stays out of the page; Copy shows it for an instant when it has to select it. */
+#rc-copy-text.rc-selectable {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  max-width: 1px;
+  max-height: 1px;
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Code ------------------------------------------------------------------------------------------------------------ */
+
+pre.rc-code {
+  margin: 0;
+  padding: 0.75em 1em;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--rc-mono);
+  font-size: 0.875em;
+  line-height: 1.5;
+  tab-size: 2;
+  /* The newline the server may put between lines is dropped between blocks; each line keeps its own spaces. */
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  flex: 1 1 auto;
+  min-height: 4em;
+  overflow: auto;
+  /* A key or chip scrolled to keeps some code around it in view. */
+  scroll-padding: 1em;
+}
+
+.rc-line {
+  display: block;
+  white-space: pre;
+  min-height: 1.5em;
+}
+
+.tok-name {
+  color: var(--rc-tok-name);
+}
+
+.tok-fn {
+  color: var(--rc-tok-fn);
+  font-weight: 600;
+}
+
+.tok-arg {
+  color: var(--rc-tok-arg);
+}
+
+.tok-str {
+  color: var(--rc-tok-str);
+}
+
+.tok-num {
+  color: var(--rc-tok-num);
+}
+
+.tok-op {
+  color: var(--rc-tok-op);
+}
+
+.tok-com {
+  color: var(--rc-tok-com);
+  font-style: italic;
+}
+
+/* A key looks like the code it holds, not like a button. Hover draws a dotted underline and a tint; the selected one
+   has a solid thick underline and an edge, so it is marked by more than colour. */
+button.rc-key {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.rc-key:hover,
+button.rc-key.rc-key-on {
+  background: var(--rc-accent-soft);
+  text-decoration: underline solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+button.rc-key:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 1px;
+}
+
+button.rc-key[aria-pressed="true"] {
+  background: var(--rc-accent-soft);
+  box-shadow: 0 0 0 1px var(--rc-accent);
+  text-decoration: underline solid;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--rc-accent);
+  text-underline-offset: 3px;
+}
+
+/* What a key is shows in its underline, so it does not rest on colour: a value is dashed, a table is dotted, a call
+   name takes the function colour of the code and has none until it is pointed at. The pressed rules above win. */
+button.rc-key.rc-val,
+button.rc-key.rc-tbl {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rc-line-strong);
+}
+
+button.rc-key.rc-val {
+  text-decoration-style: dashed;
+}
+
+button.rc-key.rc-tbl {
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+}
+
+button.rc-key.rc-fn {
+  font-weight: 600;
+}
+
+button.rc-key.rc-val:hover,
+button.rc-key.rc-tbl:hover,
+button.rc-key.rc-val.rc-key-on,
+button.rc-key.rc-tbl.rc-key-on {
+  text-decoration-style: solid;
+  text-decoration-color: currentcolor;
+}
+
+button.rc-key.rc-val[aria-pressed="true"],
+button.rc-key.rc-tbl[aria-pressed="true"] {
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--rc-accent);
+}
+
+/* Chips and the small buttons of the code panel. They stay below the code's line height, so a line with one is no
+   taller than a line without, and the code box does not grow. */
+button.rc-add,
+button.rc-addcall,
+button.rc-drop {
+  position: relative;
+  margin: 0;
+  background: transparent;
+  color: var(--rc-muted);
+  font-family: var(--rc-mono);
+  font-size: 0.85em;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* A pill with a dashed edge: an argument or a call that is not in the chain yet. The plus sign and the edge say so. */
+button.rc-add,
+button.rc-addcall {
+  display: inline-block;
+  padding: 0 0.6em;
+  border: 1px dashed var(--rc-line-strong);
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
+button.rc-add {
+  margin-inline: 0.4em 0;
+}
+
+button.rc-addcall {
+  margin: 0.4em 0.7em 0.4em 0;
+}
+
+button.rc-add:hover,
+button.rc-add:focus-visible,
+button.rc-addcall:hover,
+button.rc-addcall:focus-visible {
+  border-style: solid;
+  border-color: var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+}
+
+/* "x take out": small and quiet after the call name; it spells out what it does, and is underlined when pointed at
+   or focused. */
+button.rc-drop {
+  display: inline-block;
+  vertical-align: 1px;
+  margin-inline-start: 0.6em;
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: 3px;
+}
+
+button.rc-drop:hover,
+button.rc-drop:focus-visible {
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The hit area is 24 CSS pixels high and wider than the words (WCAG 2.2, target size), though the button is smaller: a
+   transparent box centred on it, so the line does not grow. Two of them on neighbouring lines share the few pixels
+   between (the lines are closer than 24px); the later one takes them. */
+button.rc-add::after,
+button.rc-addcall::after,
+button.rc-drop::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  left: -3px;
+  height: 24px;
+  transform: translateY(-50%);
+}
+
+/* A chip that opens a list rather than adding something, and the one whose list is open. */
+button.rc-add.rc-kept[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--rc-accent);
+}
+
+button.rc-add:focus-visible,
+button.rc-addcall:focus-visible,
+button.rc-drop:focus-visible,
+button.rc-tab:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 1px;
+}
+
+/* The calls that are not in the chain, in a row under the code; it stays in view. */
+.rc-addcalls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  padding: 0.25em 1em 0.25em;
+  border-top: 1px solid var(--rc-line);
+  font-family: var(--rc-mono);
+}
+
+/* One hint line at the foot of the code box. It stays in view and within the box's width. */
+.rc-hint {
+  flex: none;
+  margin: 0;
+  padding: 0.4em 1em;
+  border-top: 1px solid var(--rc-line);
+  background: var(--rc-code-bg);
+  color: var(--rc-muted);
+  font-size: 0.85em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* The table tabs above the open table: small pills; the open one is filled and has a solid edge and a mark. */
+#rc-data .rc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+button.rc-tab {
+  min-height: 24px;
+  min-width: 24px;
+  margin: 0.4em 0 0.4em 0.4em;
+  padding: 0.1em 0.7em;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.rc-tab:hover {
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+}
+
+button.rc-tab[aria-pressed="true"] {
+  border: 1px solid var(--rc-accent);
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--rc-accent);
+}
+
+/* Data ------------------------------------------------------------------------------------------------------------ */
+
+#rc-data table.rc-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.875em;
+}
+
+#rc-data table.rc-table + table.rc-table {
+  margin-top: var(--rc-gap);
+}
+
+#rc-data .rc-table caption {
+  padding: 0.5em 0.75em;
+  color: var(--rc-muted);
+  caption-side: top;
+  text-align: left;
+}
+
+#rc-data .rc-table th,
+#rc-data .rc-table td {
+  padding: 0.25em 0.75em;
+  border-bottom: 1px solid var(--rc-line);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+#rc-data .rc-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--rc-panel);
+  color: var(--rc-muted);
+  font-weight: 600;
+}
+
+#rc-data .rc-table td[data-id] {
+  cursor: default;
+}
+
+#rc-data .rc-table td[data-id]:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: -2px;
+}
+
+/* A cell that shares its id with the one pointed at: a tint and an inset edge (no change of weight, so no column moves). */
+#rc-data .rc-table td.rc-lit {
+  background: var(--rc-lit-bg);
+  box-shadow: inset 0 0 0 2px var(--rc-lit-line);
+}
+
+/* The server's own pieces: the recipe's name and lesson, the table frames and the Inspector's lines. */
+.rc-about-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.rc-about {
+  margin: 0 0 0.5em;
+  color: var(--rc-muted);
+  overflow-wrap: anywhere;
+}
+
+.rc-table-wrap {
+  max-height: 384px;
+  overflow: auto;
+}
+
+.rc-table-wrap:focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: -2px;
+}
+
+#rc-data .rc-table td.rc-na {
+  color: var(--rc-muted);
+  font-style: italic;
+}
+
+.rc-data-empty {
+  margin: 0;
+  padding: 0.75em 1em;
+  color: var(--rc-muted);
+}
+
+.rc-inspector-title {
+  margin: 0 0 0.5em;
+  font-weight: 700;
+}
+
+.rc-inspector-line {
+  margin: 0.5em 0;
+}
+
+/* The page's controls follow the theme (Shiny's Bootstrap draws them light). ------------------------------------- */
+
+#rc-picker label,
+#rc-inspector label {
+  color: var(--rc-ink);
+}
+
+#rc-picker .form-control,
+#rc-picker .selectize-input,
+#rc-picker .selectize-dropdown,
+#rc-inspector .form-control,
+#rc-inspector .selectize-input,
+#rc-inspector .selectize-dropdown {
+  background: var(--rc-page);
+  color: var(--rc-ink);
+  border-color: var(--rc-line-strong);
+  box-shadow: none;
+}
+
+#rc-picker .selectize-input input,
+#rc-inspector .selectize-input input {
+  color: var(--rc-ink);
+}
+
+#rc-picker .selectize-dropdown .active,
+#rc-inspector .selectize-dropdown .active {
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+}
+
+#rc-copy {
+  background: var(--rc-panel);
+  color: var(--rc-ink);
+  border: 1px solid var(--rc-line-strong);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#rc-copy:hover {
+  background: var(--rc-accent-soft);
+}
+
+#rc-copy:focus-visible,
+#rc-inspector :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 2px;
+}
+
+#rc-copy[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Narrow screens: one column. The Inspector comes after the code; the phone bottom sheet is a later step. -------- */
+
+@media (max-width: 700px) {
+  .container-fluid:has(> #rc-map) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "picker"
+      "copy"
+      "map"
+      "code"
+      "inspector"
+      "data";
+  }
+
+  #rc-picker {
+    max-width: none;
+  }
+
+  .rc-actions {
+    justify-content: flex-start;
+  }
+
+  #rc-inspector {
+    height: auto;
+    min-height: 128px;
+    max-height: var(--rc-box-height);
+  }
+}
+
+/* Motion and forced colours --------------------------------------------------------------------------------------- */
+
+/* The page adds no animation of its own; this keeps smooth scrolling and Bootstrap's button fades off too. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  #rc-copy,
+  button.rc-key,
+  button.rc-add,
+  button.rc-addcall,
+  button.rc-drop,
+  button.rc-tab,
+  #rc-inspector :is(input, select, textarea, button) {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  button.rc-key[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+    text-decoration-color: Highlight;
+  }
+
+  button.rc-key:hover,
+  button.rc-key.rc-key-on {
+    outline: 1px dotted CanvasText;
+  }
+
+  button.rc-key:focus-visible,
+  button.rc-add:focus-visible,
+  button.rc-addcall:focus-visible,
+  button.rc-drop:focus-visible,
+  button.rc-tab:focus-visible,
+  #rc-data .rc-table td[data-id]:focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  button.rc-tab[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
+
+  button.rc-add,
+  button.rc-addcall,
+  button.rc-tab {
+    border-color: CanvasText;
+  }
+
+  #rc-data .rc-table td.rc-lit {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  #rc-code,
+  #rc-inspector,
+  #rc-data {
+    border-color: CanvasText;
+  }
+}
+
+#rc-picker .selectize-control.single .selectize-input::after {
+  border-top-color: var(--rc-muted);
+}
+
+#rc-inspector code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--rc-accent-soft);
+  color: var(--rc-ink);
+  font-family: var(--rc-mono);
+}
+
+/* A hand selection of the code must parse, so the buttons and chips that are not code are left out of it. */
+button.rc-add,
+button.rc-addcall,
+button.rc-drop,
+.rc-line.rc-adds,
+.rc-addcalls,
+.rc-hint {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The copy text, shown only when Copy could not put it on the clipboard: selected, for Ctrl+C or Cmd+C. */
+#rc-copy-text.rc-manual {
+  grid-column: 1 / -1;
+  max-height: 16em;
+  margin: 0;
+  padding: 0.75em 1em;
+  overflow: auto;
+  border: 1px solid var(--rc-line);
+  border-radius: 6px;
+  background: var(--rc-code-bg);
+  color: var(--rc-code-ink);
+  font-family: var(--rc-mono);
+  font-size: 0.875em;
+  white-space: pre;
+}
+
+/* What the Inspector says under a control whose answer the map could not take. The words carry it; the edge marks it. */
+.rc-note {
+  padding-inline-start: 0.6em;
+  border-inline-start: 3px solid var(--rc-accent);
+  font-weight: 600;
+}
