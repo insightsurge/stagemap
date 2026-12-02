@@ -83,4 +83,8 @@ describe("stagemap_example() argument checks", {
     expect_error(stagemap_example(c("recipes", "shiny-demo")), "name")
     expect_error(stagemap_example(TRUE), "name")
   })
+
+  it("stops with stagemap_error_example when options are given without a name", {
+    expect_error(stagemap_example(port = 8080), "needs `name`", class = "stagemap_error_example")
+  })
 })

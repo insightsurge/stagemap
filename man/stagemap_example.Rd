@@ -9,7 +9,8 @@ stagemap_example(name = NULL, ...)
 \arguments{
 \item{name}{The name of an example app, as the list shows it, or \code{NULL} (the default) to list the apps.}
 
-\item{...}{Passed to \code{\link[shiny:runApp]{shiny::runApp()}}, for example \code{port} or \code{launch.browser}. Used only when \code{name} is given.}
+\item{...}{Passed to \code{\link[shiny:runApp]{shiny::runApp()}}, for example \code{port} or \code{launch.browser}. Only with a \code{name}: given
+without one, it is an error.}
 }
 \value{
 With \code{name = NULL}, the names of the example apps, invisibly; the names and one line about each are printed.

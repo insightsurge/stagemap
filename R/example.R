@@ -9,7 +9,8 @@
 #' * `shiny-demo`: a small garden shed project, to try the functions for 'Shiny' by hand.
 #'
 #' @param name The name of an example app, as the list shows it, or `NULL` (the default) to list the apps.
-#' @param ... Passed to [shiny::runApp()], for example `port` or `launch.browser`. Used only when `name` is given.
+#' @param ... Passed to [shiny::runApp()], for example `port` or `launch.browser`. Only with a `name`: given
+#'   without one, it is an error.
 #' @returns With `name = NULL`, the names of the example apps, invisibly; the names and one line about each are printed.
 #'   With a name, the value [shiny::runApp()] returns when the app stops, invisibly. An unknown `name` is an error
 #'   of class `stagemap_error_example` that lists the apps.
@@ -22,6 +23,16 @@ stagemap_example <- function(name = NULL, ...) {
   call <- rlang::current_env()
   checkmate::assert_string(name, min.chars = 1L, null.ok = TRUE)
   if (is.null(name)) {
+    if (...length() > 0L) {
+      sm_abort(
+        c(
+          "{.arg ...} is used only to run an app, so it needs {.arg name}.",
+          "i" = "Give the app's name, such as {.code stagemap_example(\"recipes\", ...)}."
+        ),
+        class = "stagemap_error_example",
+        call = call
+      )
+    }
     return(invisible(example_list()))
   }
   rlang::check_installed("shiny", reason = "to run an example app.", version = "1.7.5")
