@@ -316,12 +316,19 @@ factor_text <- function(x) {
   if (is.factor(x)) as.character(x) else x
 }
 
-# Runs `expr` (a checkmate assertion) and, when it fails, names the function the user called in the error: the
-# assertion's own call would be the helper. The error keeps its class.
+# Runs `expr` (a checkmate assertion, or a call of a function the user did not call) and names the function the user
+# called in its errors and warnings: their own call would be the helper. Each keeps its class.
 with_caller_call <- function(expr, call) {
   checkmate::assert_environment(call)
   tryCatch(
-    expr,
+    withCallingHandlers(
+      expr,
+      warning = function(cnd) {
+        cnd$call <- rlang::frame_call(call)
+        warning(cnd)
+        invokeRestart("muffleWarning")
+      }
+    ),
     error = function(cnd) {
       cnd$call <- rlang::frame_call(call)
       stop(cnd)

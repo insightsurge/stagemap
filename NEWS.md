@@ -32,3 +32,4 @@
 * *Experimental:* `stage_map_filter()` filters a map in Shiny by link kind, status or the values of a column (#184).
 * *Experimental:* `stage_map_fold()` and `stage_map_unfold()` fold and unfold stages and lanes of a map in Shiny (#184).
 * *Experimental:* `input$<id>_state` also gives `filter`, `folded` and `full_screen`, and changes when the reader filters, folds or opens full screen (#184).
+* *Experimental:* `level_map()`, `date_map()` and `board_map()` make a levels map, a dates map and a board with a column for each status. Each returns the widget `stage_map()` returns (#186).
