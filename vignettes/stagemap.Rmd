@@ -193,17 +193,11 @@ shinyApp(ui, server)
 
 Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps.
 
-## Change a map in the studio
+## Read a map back
 
-`stage_map_studio()` opens an app where a map is changed through forms. Click a card, a stage, a lane or a link and a form opens beside the map; a journal above the map lists the changes and has **Undo** (on a phone it shows the newest one). The **Ask** room runs `sm_trace()`, `sm_orphans()` and `sm_missing()` and lights the answer on the map, **Check** shows what stops `stage_map()` and offers fixes, and **R code** shows the code that builds the map, with the changed lines marked. **Done** closes the studio and returns the map. Without a map, it opens on a small example with a guide, **Try it**, that lists six steps.
+`stage_map_tables()` gives back the tables a map holds, and `stage_map_code()` writes the R code that builds it again.
 
-```{r studio, eval = FALSE}
-map <- stage_map_studio(map)
-```
-
-The code the studio shows is what `stage_map_code()` writes, and the tables are what `stage_map_tables()` gives back, so a map from the studio can be read in R again.
-
-```{r studio-read-back}
+```{r read-back}
 names(stage_map_tables(map))
 
 small <- stage_map(

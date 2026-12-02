@@ -1,6 +1,6 @@
 # The recipes of the recipes app (inst/examples/recipes/app.R) and the functions that turn one into a map, its code
 # and its argument list. The app and tests/testthat/test-recipes.R run this file with sys.source() in an environment
-# under the package's namespace, so internal helpers (code_map(), code_tokens(), studio_build()-style code) are in
+# under the package's namespace, so internal helpers (code_map(), code_tokens()) are in
 # reach without `:::`.
 #
 # A recipe is `list(id, title, about, parts)`, where `parts` is `list(tables, args)`: the shape map_parts() returns and
@@ -1823,7 +1823,7 @@ recipe_arg_names <- function() {
 
 # --- The map ------------------------------------------------------------------------------------------------------
 
-# The map of `parts`: stage_map() and the layers the tables call for, in the order studio_build() uses. An error in
+# The map of `parts`: stage_map() and the layers the tables call for. An error in
 # the data or an argument stops it (a recipe of recipes_all() has none); the app catches it where it shows the map.
 recipe_build <- function(parts) {
   recipe_assert_parts(parts)
@@ -2480,12 +2480,9 @@ recipe_is_default <- function(name, value) {
 # layer but the map and the dots.
 recipe_fn_args <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
-  if (identical(fn, "stage_map")) {
-    # studio_args_table() says which arguments exist, so a new one appears here until it is described.
-    all <- studio_args_table()
-    return(all$name[all$what == "arg"])
-  }
-  setdiff(names(formals(match.fun(fn))), c("map", "..."))
+  # Read from the function itself, so a new argument appears here until it is described.
+  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else "map"
+  setdiff(names(formals(match.fun(fn))), c(tables, "..."))
 }
 
 # One row of recipe_args(): the argument `name` of the call `fn`, described by `note`.
