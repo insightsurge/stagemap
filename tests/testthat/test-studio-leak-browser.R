@@ -7,7 +7,9 @@ describe("the studio leak count", {
   it("[SMS-085] keeps listener, observer, pending timer and node counts flat across 30 rounds of shell actions", {
     app <- studio_driver()
     # Warm-up round so lazy caches, theme storage and room state are already initialised.
+    since <- studio_stamp(app)
     studio_do(app, paste(studio_title_js("Warm up"), "document.querySelector('.sms-title').blur();"))
+    studio_wait_map(app, since)
     studio_open_code(app)
     click_now(app, "[data-sms-close='code']")
     click_now(app, ".sms-theme")
@@ -19,7 +21,7 @@ describe("the studio leak count", {
     journal_nodes <- function() {
       app$get_js("document.querySelectorAll('.sms-journal-list *').length")
     }
-    before <- studio_counts(app)
+    before <- studio_snapshot(app)$counts
     before_journal <- journal_nodes()
     expect_gt(before$listeners, 0L)
     expect_gt(before$observers, 0L)
@@ -62,7 +64,7 @@ describe("the studio leak count", {
     studio_wait_step(app)
     # Wait for the toast timer from any action to finish so pending timers settle to baseline.
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
-    after <- studio_counts(app)
+    after <- studio_snapshot(app)$counts
     after_journal <- journal_nodes()
 
     expect_identical(after$listeners, before$listeners)
@@ -109,9 +111,8 @@ describe("the studio leak count", {
     journal_nodes <- function() {
       app$get_js("document.querySelectorAll('.sms-journal-list *').length")
     }
-    # A pending timer (the held-text timer or a toast timeout) is not a leak: count once none is pending.
-    app$wait_for_js("window.__smsCounts().timers === 0")
-    before <- studio_counts(app)
+    # A pending timer (the held-text timer or a toast timeout) is not a leak: studio_snapshot() counts once none is.
+    before <- studio_snapshot(app)$counts
     before_journal <- journal_nodes()
 
     targets <- list(c("card", "u2"), c("stage", "u5"), c("lane", "u8"), c("link", "u10"))
@@ -140,8 +141,7 @@ describe("the studio leak count", {
 
     studio_wait_step(app)
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
-    app$wait_for_js("window.__smsCounts().timers === 0")
-    after <- studio_counts(app)
+    after <- studio_snapshot(app)$counts
     after_journal <- journal_nodes()
 
     expect_identical(after$listeners, before$listeners)
@@ -153,8 +153,15 @@ describe("the studio leak count", {
 
   it("[SMS-085] counts a synthetic listener, MutationObserver, pending timer and node when added and drops them when removed", {
     app <- studio_driver()
-    base <- studio_counts(app)
-    app$run_js(
+    # Each pair of counts is read in the one task that makes the change, so nothing else can happen between them
+    count <- function(change) {
+      read <- app$get_js(sprintf(
+        "(() => { const before = window.__smsCounts(); %s return { before, after: window.__smsCounts() }; })()",
+        change
+      ))
+      lapply(read, function(counts) lapply(counts, as.integer))
+    }
+    added <- count(
       "{ const node = document.createElement('div');
          const fn = () => {};
          const obs = new MutationObserver(() => {});
@@ -164,13 +171,12 @@ describe("the studio leak count", {
          const timer = setTimeout(() => {}, 60000);
          window.__smsCanary = { node, fn, obs, timer }; }"
     )
-    added <- studio_counts(app)
-    expect_identical(added$listeners, base$listeners + 1L)
-    expect_identical(added$observers, base$observers + 1L)
-    expect_identical(added$timers, base$timers + 1L)
-    expect_identical(added$nodes, base$nodes + 1L)
+    expect_identical(added$after$listeners, added$before$listeners + 1L)
+    expect_identical(added$after$observers, added$before$observers + 1L)
+    expect_identical(added$after$timers, added$before$timers + 1L)
+    expect_identical(added$after$nodes, added$before$nodes + 1L)
 
-    app$run_js(
+    removed <- count(
       "{ const { node, fn, obs, timer } = window.__smsCanary;
          node.removeEventListener('click', fn);
          obs.disconnect();
@@ -178,11 +184,10 @@ describe("the studio leak count", {
          node.remove();
          delete window.__smsCanary; }"
     )
-    removed <- studio_counts(app)
-    expect_identical(removed$listeners, base$listeners)
-    expect_identical(removed$observers, base$observers)
-    expect_identical(removed$timers, base$timers)
-    expect_identical(removed$nodes, base$nodes)
+    expect_identical(removed$after$listeners, removed$before$listeners - 1L)
+    expect_identical(removed$after$observers, removed$before$observers - 1L)
+    expect_identical(removed$after$timers, removed$before$timers - 1L)
+    expect_identical(removed$after$nodes, removed$before$nodes - 1L)
     expect_studio_clean(app)
   })
 
@@ -205,8 +210,7 @@ describe("the studio leak count", {
     studio_wait_step(app1)
     app1$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
 
-    app1$wait_for_js("window.__smsCounts().timers === 0")
-    before1 <- studio_counts(app1)
+    before1 <- studio_snapshot(app1)$counts
     before_j1 <- journal_nodes(app1)
     for (i in seq_len(30L)) {
       click_now(app1, ".sms-block [data-sms-room='map']")
@@ -221,8 +225,7 @@ describe("the studio leak count", {
     }
     studio_wait_step(app1)
     app1$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
-    app1$wait_for_js("window.__smsCounts().timers === 0")
-    after1 <- studio_counts(app1)
+    after1 <- studio_snapshot(app1)$counts
     after_j1 <- journal_nodes(app1)
     expect_identical(after1$listeners, before1$listeners)
     expect_identical(after1$observers, before1$observers)
@@ -249,8 +252,7 @@ describe("the studio leak count", {
     studio_wait_step(app2)
     app2$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
 
-    app2$wait_for_js("window.__smsCounts().timers === 0")
-    before2 <- studio_counts(app2)
+    before2 <- studio_snapshot(app2)$counts
     before_j2 <- journal_nodes(app2)
     for (i in seq_len(30L)) {
       click_now(app2, "[data-sms-room='check']")
@@ -269,8 +271,7 @@ describe("the studio leak count", {
 
     studio_wait_step(app2)
     app2$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
-    app2$wait_for_js("window.__smsCounts().timers === 0")
-    after2 <- studio_counts(app2)
+    after2 <- studio_snapshot(app2)$counts
     after_j2 <- journal_nodes(app2)
 
     expect_identical(after2$listeners, before2$listeners)
@@ -290,7 +291,7 @@ describe("the studio leak count", {
     studio_wait_step(app)
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
 
-    before <- studio_counts(app)
+    before <- studio_snapshot(app)$counts
     for (i in seq_len(30L)) {
       studio_open_code(app)
       app$run_js(studio_copy_js)
@@ -300,7 +301,7 @@ describe("the studio leak count", {
 
     studio_wait_step(app)
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
-    after <- studio_counts(app)
+    after <- studio_snapshot(app)$counts
 
     expect_identical(after$listeners, before$listeners)
     expect_identical(after$observers, before$observers)
@@ -336,7 +337,7 @@ describe("the studio leak count", {
     studio_wait_step(app)
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
 
-    before <- studio_counts(app)
+    before <- studio_snapshot(app)$counts
 
     questions <- c("trace", "orphans", "missing")
     for (i in seq_len(30L)) {
@@ -350,7 +351,7 @@ describe("the studio leak count", {
 
     studio_wait_step(app)
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn === undefined")
-    after <- studio_counts(app)
+    after <- studio_snapshot(app)$counts
 
     expect_identical(after$listeners, before$listeners)
     expect_identical(after$observers, before$observers)
@@ -383,12 +384,6 @@ describe("the studio leak count", {
       click_now(app, ".sms-block [data-sms-room='check']")
       click_now(app, "[data-sms-close='check']")
       studio_emulate(app, "width", 1280L)
-      # The map keeps its stage heads in view with listeners it adds only while a scrolling ancestor overflows when it
-      # is drawn. Back at 1280 the sheet is still as tall as the phone layout made it until the map has drawn again;
-      # a count read before then includes those listeners. The sheet fitting is the sign that draw has happened.
-      app$wait_for_js(
-        "(() => { const s = document.querySelector('.sms-sheet'); return s.scrollHeight <= s.clientHeight; })()"
-      )
     }
     # A few rounds first: what the page sets up once, on first use, is not a leak
     for (i in seq_len(3L)) {

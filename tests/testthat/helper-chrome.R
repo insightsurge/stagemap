@@ -3,7 +3,7 @@
 # its own Chromes, its own restart count and its own close at the end.
 #
 # Copied from mascot's tests/testthat/helper-chrome.R (with skip_without_chrome() from its helper-engine-js.R). It is
-# generic: if a bug or an improvement turns up here, tell mascot as well.
+# generic: if a bug or an improvement turns up here, tell mascot as well. Its pages use the waits in helper-wait.R.
 #
 # Chrome keeps its temporary files in TMPDIR and leaves com.google.Chrome.* folders behind, which R CMD check reports
 # as a NOTE ("detritus in the temp directory"). Pointing TMPDIR inside R's session temporary directory keeps them out
@@ -71,6 +71,7 @@ app_driver <- function(..., load_timeout = browser_timeout, env = parent.frame()
     }
   )
   withr::defer(app$stop(), envir = env)
+  page_stay_visible(app)
   app
 }
 
@@ -155,6 +156,7 @@ local_chrome_session <- function(env = parent.frame()) {
     ),
     envir = env
   )
+  page_stay_visible(session)
   session
 }
 

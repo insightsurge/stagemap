@@ -39,10 +39,8 @@ describe("what a studio redraw keeps", {
     since3 <- studio_stamp(app)
     studio_do(app, paste(studio_title_js("New title"), "document.querySelector('.sms-title').blur();"))
     studio_wait_map(app, since3)
-    expect_identical(
-      app$get_js("JSON.parse(document.getElementById('map_state').textContent).selected?.[0]"),
-      "b"
-    )
+    # Read from the redrawn map: the server's copy of the state is only sent again when the state changes
+    wait_page(app, "document.querySelector('#studio-map [data-card=\"b\"].sm-on') !== null")
     expect_studio_clean(app)
   })
 })
@@ -75,7 +73,7 @@ describe("repeated refusals and large fixture performance", {
       )
     )
     app$run_js("window.__smsBefore = true; location.reload();")
-    app$wait_for_js("window.__smsBefore === undefined")
+    wait_page(app, "window.__smsBefore === undefined")
     studio_wait_drawn(app)
     bytes <- app$get_js("window.__smsBench.bytes")
 

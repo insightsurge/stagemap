@@ -283,9 +283,11 @@ studio_abort_draw <- function(app, e) {
 }
 
 # Starts the studio app on the map `fixture` ("none", "small", "large", or "steps"), installs the count shim before
-# the page's scripts, and waits until the page has drawn the server's first message and the map. `copy_wait_ms` is
-# Copy's wait (the app's default when NULL); `...` goes to AppDriver$new().
-studio_driver <- function(fixture = "small", copy_wait_ms = NULL, ..., env = parent.frame()) {
+# the page's scripts, and waits until the page has drawn the server's first message and the map. `copy_wait_ms` is how
+# long Copy and Download wait for the server before giving up: the tests' shared limit, so an answer a test holds, or a
+# slow machine delays, is not given up on (a test of giving up passes a short one; NULL is the app's default). `...`
+# goes to AppDriver$new().
+studio_driver <- function(fixture = "small", copy_wait_ms = browser_timeout, ..., env = parent.frame()) {
   checkmate::assert_choice(fixture, c("none", "small", "large", "steps"))
   checkmate::assert_count(copy_wait_ms, positive = TRUE, null.ok = TRUE)
   checkmate::assert_environment(env)
@@ -299,10 +301,14 @@ studio_driver <- function(fixture = "small", copy_wait_ms = NULL, ..., env = par
   session <- app$get_chromote_session()
   session$Page$enable()
   session$Page$addScriptToEvaluateOnNewDocument(source = studio_count_shim())
-  app$run_js("window.__smsShimPending = true; location.reload();")
+  # Every app a run starts is a tab of one Chrome, and a port used again is the same origin: what an earlier app kept
+  # in the browser (the studio keeps its theme there) is cleared before the page loads again.
+  app$run_js(
+    "window.localStorage.clear(); window.sessionStorage.clear(); window.__smsShimPending = true; location.reload();"
+  )
   tryCatch(
     {
-      app$wait_for_js("window.__smsShimPending === undefined && typeof window.__smsCounts === 'function'")
+      wait_page(app, "window.__smsShimPending === undefined && typeof window.__smsCounts === 'function'")
       studio_wait_drawn(app)
     },
     error = function(e) studio_abort_draw(app, e)
@@ -313,13 +319,16 @@ studio_driver <- function(fixture = "small", copy_wait_ms = NULL, ..., env = par
 # Waits until the page has drawn a message from the server and the map has drawn its cards, with nothing pending.
 studio_wait_drawn <- function(app) {
   checkmate::assert_r6(app, "AppDriver")
-  app$wait_for_js(sprintf(
-    "(() => { const r = %s; const m = r && r.querySelector('[data-stagemap-stamp]');
+  wait_page(
+    app,
+    sprintf(
+      "(() => { const r = %s; const m = r && r.querySelector('[data-stagemap-stamp]');
       return r !== null && r.dataset.smsAck !== undefined && !r.hasAttribute('aria-busy') &&
       m !== null && !m.hasAttribute('aria-busy') && Number(m.getAttribute('data-stagemap-stamp')) >= 1 &&
       r.querySelectorAll('[data-card]').length > 0; })()",
-    studio_root_js
-  ))
+      studio_root_js
+    )
+  )
   invisible(app)
 }
 
@@ -328,13 +337,16 @@ studio_wait_drawn <- function(app) {
 studio_wait_step <- function(app) {
   checkmate::assert_r6(app, "AppDriver")
   app$run_js("window.__smsLastAck = null;")
-  app$wait_for_js(sprintf(
-    "(() => { const r = %s; const ok = r.querySelector('[data-sms-wait]') === null &&
+  wait_page(
+    app,
+    sprintf(
+      "(() => { const r = %s; const ok = r.querySelector('[data-sms-wait]') === null &&
       Number(r.dataset.smsAck) >= Number(r.dataset.smsSent) && !r.hasAttribute('aria-busy');
       if (ok) window.__smsLastAck = Number(r.dataset.smsAck);
       return ok; })()",
-    studio_root_js
-  ))
+      studio_root_js
+    )
+  )
   as.integer(app$get_js("window.__smsLastAck"))
 }
 
@@ -344,7 +356,7 @@ studio_do <- function(app, js) {
   checkmate::assert_r6(app, "AppDriver")
   checkmate::assert_string(js, min.chars = 1L)
   sent <- app$get_js(sprintf("(() => { %s; return Number(%s.dataset.smsSent); })()", js, studio_root_js))
-  app$wait_for_js(sprintf("Number(%s.dataset.smsAck) >= %d", studio_root_js, as.integer(sent)))
+  wait_page(app, sprintf("Number(%s.dataset.smsAck) >= %d", studio_root_js, as.integer(sent)))
   studio_wait_step(app)
   as.integer(sent)
 }
@@ -363,15 +375,18 @@ studio_wait_map <- function(app, since) {
   checkmate::assert_r6(app, "AppDriver")
   checkmate::assert_count(since)
   app$run_js("window.__smsLastStamp = null;")
-  app$wait_for_js(sprintf(
-    "(() => { const m = %s?.querySelector('[data-stagemap-stamp]'); if (!m) return false;
+  wait_page(
+    app,
+    sprintf(
+      "(() => { const m = %s?.querySelector('[data-stagemap-stamp]'); if (!m) return false;
       const stamp = Number(m.getAttribute('data-stagemap-stamp') ?? 0);
       const ok = stamp > %d && !m.hasAttribute('aria-busy') && m.querySelectorAll('[data-card]').length > 0;
       if (ok) window.__smsLastStamp = stamp;
       return ok; })()",
-    studio_root_js,
-    as.integer(since)
-  ))
+      studio_root_js,
+      as.integer(since)
+    )
+  )
   as.integer(app$get_js("window.__smsLastStamp"))
 }
 
@@ -566,14 +581,12 @@ studio_press <- function(app, key, modifiers = character(), code = key, key_code
   invisible(app)
 }
 
-# A real mouse click (press and release, with the click's user activation) in the middle of the element `selector`.
+# A real mouse click (press and release, with the click's user activation) in the middle of the element `selector`,
+# once it has come to rest there (wait_spot()).
 studio_click_real <- function(app, selector) {
   checkmate::assert_r6(app, "AppDriver")
   checkmate::assert_string(selector, min.chars = 1L)
-  box <- app$get_js(sprintf(
-    "(() => { const b = document.querySelector(%s).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()",
-    jsonlite::toJSON(selector, auto_unbox = TRUE)
-  ))
+  box <- wait_spot(app, selector)
   session <- app$get_chromote_session()
   for (type in c("mousePressed", "mouseReleased")) {
     session$Input$dispatchMouseEvent(type = type, x = box[[1]], y = box[[2]], button = "left", clickCount = 1L)
@@ -611,7 +624,9 @@ studio_emulate <- function(app, feature, value) {
     checkmate::assert_count(px, positive = TRUE)
     size <- app$get_window_size()
     app$set_window_size(width = as.integer(px), height = size$height, wait = FALSE)
-    app$wait_for_js(sprintf("window.innerWidth === %d", as.integer(px)))
+    wait_page(app, sprintf("window.innerWidth === %d", as.integer(px)))
+    # The map draws again on a later frame and the sheets slide: nothing announces it, so wait for a quiet page.
+    page_settle(app)
     return(invisible(app))
   }
   checkmate::assert_string(value)
@@ -905,7 +920,6 @@ expect_studio_clean <- function(app, closed = FALSE, ignore = NULL) {
   invisible(app)
 }
 
-# Reads the live counts of listeners, observers, pending timers and DOM nodes from the page shim.
 # Where the live listeners are, as a named integer vector ("target type" -> count), for saying what grew.
 studio_listener_map <- function(dump) {
   checkmate::assert_list(dump, names = "named")
@@ -926,12 +940,34 @@ studio_growth <- function(before, after) {
   }
 }
 
-# The counts and where the listeners are, read in one task of the page once no timer is pending, so no timer can start
-# between "the page is quiet" and "count it". It waits in the page with the browser's own timer, which the shim does
-# not count, for at most `browser_timeout`.
+# Has the map draw once more in the layout the page is in now: its box is made narrower and then given back, and each
+# time the drawing marked before must be gone. Some of what a draw leaves behind depends on the layout at that moment
+# (the engine listens to keep the stage heads in view only when a scrolling ancestor overflows as it draws), so a count
+# is comparable with another only after a draw in a settled page. When the map last drew is otherwise a matter of the
+# machine's speed.
+studio_redraw_map <- function(app) {
+  checkmate::assert_r6(app, "AppDriver")
+  for (narrower in c(TRUE, FALSE)) {
+    app$run_js(sprintf(
+      "{ const m = document.getElementById('studio-map'); m.querySelector('[data-card]').dataset.smsStale = '';
+         if (%s) { window.__smsWidth = m.style.width; m.style.width = (m.clientWidth - 8) + 'px'; }
+         else m.style.width = window.__smsWidth; }",
+      tolower(narrower)
+    ))
+    wait_page(app, "document.querySelector('#studio-map [data-sms-stale]') === null")
+    page_settle(app)
+  }
+  invisible(app)
+}
+
+# The counts and where the listeners are, for comparing two moments: after a draw in the layout of this moment
+# (studio_redraw_map()), then read in one task of the page once no timer is pending, so no timer can start between "the
+# page is quiet" and "count it". It waits in the page with the browser's own timer, which the shim does not count, for
+# at most `browser_timeout`; a timer still pending then shows in the count.
 studio_snapshot <- function(app) {
   checkmate::assert_r6(app, "AppDriver")
-  app$get_js(sprintf(
+  studio_redraw_map(app)
+  snapshot <- app$get_js(sprintf(
     "new Promise((resolve) => {
        const started = performance.now();
        const look = () => {
@@ -943,8 +979,12 @@ studio_snapshot <- function(app) {
      })",
     as.integer(browser_timeout)
   ))
+  snapshot$counts <- lapply(snapshot$counts, as.integer)
+  snapshot
 }
 
+# The live counts of this moment, as they are: for a test of the counting itself. Compare two moments with
+# studio_snapshot().
 studio_counts <- function(app) {
   checkmate::assert_r6(app, "AppDriver")
   counts <- app$get_js("window.__smsCounts()")

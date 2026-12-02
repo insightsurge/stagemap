@@ -89,7 +89,8 @@ describe("the htmlwidgets binding", {
           window.__again.renderValue({ ...x, engine: { ...x.engine, global: 'not_loaded' } });
           window.__handler({ id: 'map', command: 'select', data: { kind: 'card', ids: ['a'] }, revision: 0 });
           old.remove();
-          await new Promise((resolve) => setTimeout(resolve, 300));
+          // The widget notices the removal from a MutationObserver, which runs before the next task
+          await new Promise((resolve) => setTimeout(resolve, 0));
           window.__x = x;
         })()",
         x

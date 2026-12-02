@@ -33,7 +33,8 @@ describe("the studio journal and undo", {
     studio_do(app, paste(studio_title_js("Held before undo"), studio_click_js(".sms-undo")))
     expect_identical(studio_section(app, "header")$map_name, "A small piece of work")
     app$run_js("document.querySelector('.sms-title').blur()")
-    expect_identical(app$get_js("document.querySelector('.sms-title').value"), "A small piece of work")
+    # The field is written back on a timer after it loses focus
+    wait_page(app, "document.querySelector('.sms-title').value === 'A small piece of work'")
     states <- unlist(app$get_js("[...document.querySelectorAll('.sms-ev')].map((n) => n.dataset.smsState)"))
     expect_identical(states, c("done", "undone"))
     expect_match(studio_section(app, "journal")$text, "undone", fixed = TRUE)
