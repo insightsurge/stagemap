@@ -96,7 +96,8 @@
 #'   map" for screen readers.
 #' @param layout One of the layouts the engine lists: `"grid"` (the default), `"levels"` or `"dates"`. The grid puts
 #'   stages in columns and lanes in rows; `"levels"` draws each lane as a band flowing into `target`; `"dates"` draws a
-#'   table of lanes by stages with one stage per day and no links. `r lifecycle::badge("experimental")` The `"levels"`
+#'   table of lanes by stages with one stage per day and no links. [level_map()] and [date_map()] make those two and ask
+#'   for what each needs, and [board_map()] makes a grid with a column for each status. `r lifecycle::badge("experimental")` The `"levels"`
 #'   and `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.

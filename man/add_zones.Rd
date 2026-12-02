@@ -48,6 +48,9 @@ Other stage map:
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_steps]{add_steps()}},
 \code{\link[=add_variants]{add_variants()}},
+\code{\link[=board_map]{board_map()}},
+\code{\link[=date_map]{date_map()}},
+\code{\link[=level_map]{level_map()}},
 \code{\link[=stage_map]{stage_map()}},
 \code{\link[=stage_map_code]{stage_map_code()}},
 \code{\link[=stage_map_tables]{stage_map_tables()}}

@@ -155,6 +155,14 @@ stage_map(cards_review, stages, title = "Safety review") |>
   ))
 ```
 
+## Boards, dates and levels
+
+Three experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status. `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `target`.
+
+```{r board}
+board_map(cards, title = "Where the analysis stands", columns = c("waiting", "running", "done"))
+```
+
 ## Room, flow and picking by a column
 
 Four arguments of `stage_map()` change how a map is read. They are experimental. `lens` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = TRUE` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.

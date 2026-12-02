@@ -55,6 +55,9 @@ reference:
   - title: Stage maps
     contents:
       - stage_map
+      - level_map
+      - date_map
+      - board_map
       - add_links
       - add_zones
       - add_steps
