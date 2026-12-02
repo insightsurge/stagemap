@@ -8,13 +8,13 @@
 #' and that [sm_trace()], [sm_orphans()] and [sm_missing()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
-#' written first, as a variable named after its argument; the others are written in place. Lines keep to 80
-#' characters, except where a single string or number is longer, as it is never cut. Only arguments that differ from
-#' their defaults are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the
-#' cards. A column that holds only `NA` is not written: the map reads it as left out, so it is the one column
-#' [stage_map_tables()] of the rebuilt map lacks (the `lens` column is written even then). Text, numbers, `TRUE` and
-#' `FALSE`, factors and dates are written as
-#' you would type them; a column of another class is written as its values inside `structure()`, with its attributes.
+#' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
+#' except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
+#' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. A column
+#' that holds only `NA` is not written: the map reads it as left out, so it is the one column [stage_map_tables()] of
+#' the rebuilt map lacks (the `lens` column is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
+#' are written as you would type them; a column of another class is written as its values inside `structure()`, with its
+#' attributes.
 #'
 #' The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 #' bytes as they are and parse the file as UTF-8, as the example does: `writeLines(code, path, useBytes = TRUE)`, then
