@@ -658,6 +658,17 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     expect_lt(height("compact"), height("map"))
   })
 
+  it("tells the server what the reader filters in the legend, and when they let go", {
+    app <- open_engine_app()
+    click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
+    wait_for_server(app, "d.state.filter.statuses[0] === 'done'")
+    click_in_map(app, ".v-sm-legbtn[data-group=kinds][data-id=send]")
+    wait_for_server(app, "d.state.filter.kinds[0] === 'send'")
+    click_in_map(app, ".v-sm-showall")
+    wait_for_server(app, "d.state.filter.kinds.length === 0 && d.state.filter.statuses.length === 0")
+    expect_identical(faded(app), NULL)
+  })
+
   it("puts the map over the window from its Full screen button, and Escape closes it, with the state in step", {
     app <- open_engine_app()
     click_in_map(app, "[data-k=full-screen]")
@@ -725,10 +736,13 @@ describe("stage_map_fold() and stage_map_unfold() in a Shiny app", {
     expect_identical(app$get_js(pills), 0L)
   })
 
-  it("report a fold the reader makes with the button on a stage heading", {
+  it("report a fold the reader makes with the button on a stage heading, and an unfold by a click on a pill", {
     app <- open_engine_app()
     click_in_map(app, "[data-fold=\\\"stage:ship\\\"]")
     wait_for_server(app, "d.state.folded.stages[0] === 'ship'")
-    succeed()
+    expect_identical(ids(seen_by_server(app)$state$folded$stages), "ship")
+    click_in_map(app, ".v-sm-foldpill")
+    wait_for_server(app, "d.state.folded.stages.length === 0")
+    expect_identical(app$get_js("document.querySelectorAll('#map .v-sm-foldpill').length"), 0L)
   })
 })

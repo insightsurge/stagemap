@@ -389,8 +389,14 @@ describe("the stagemap.state input type", {
     filter <- list(kinds = list("hand"), statuses = list(), field = "owner", values = list("Ann"))
     for (held in list(filter, list(kinds = list(), statuses = list(), field = NULL, values = list()))) {
       state <- sm_state_value(answered(filter = held), NULL, "view_state")$filter
-      proxy <- sm_proxy("map", session = fake_session())
-      expect_no_error(do.call(stage_map_filter, c(list(proxy), state)))
+      session <- fake_session()
+      do.call(stage_map_filter, c(list(sm_proxy("map", session = session)), state))
+      session$flush()
+      sent <- as_list(session$sent[[1]]$message$data)
+      expect_identical(
+        sent,
+        if (length(held$values) > 0L) list(kinds = list("hand"), field = "owner", values = list("Ann"))
+      )
     }
   })
 

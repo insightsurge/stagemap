@@ -151,7 +151,7 @@ Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap
 
 ## Status
 
-Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `add_variants()`, the `"levels"` and `"dates"` layouts with `target` and `variant`, the `flow`, `lens`, `density` and `full_screen` arguments of `stage_map()`, `stage_map_filter()`, `stage_map_fold()`, `stage_map_unfold()`, `stage_map_show()`, `stage_map_hide()`, `stage_map_enable()`, `stage_map_disable()` and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. Writing a static image is not built yet.
+Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `add_variants()`, the `"levels"` and `"dates"` layouts with `target` and `variant`, the `flow`, `lens`, `density` and `full_screen` arguments of `stage_map()`, `stage_map_filter()`, `stage_map_fold()`, `stage_map_unfold()`, `stage_map_show()`, `stage_map_hide()`, `stage_map_enable()`, `stage_map_disable()`, the `filter`, `folded` and `full_screen` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. Writing a static image is not built yet.
 
 The coverage badge counts the R code the tests run. The JavaScript engine that draws the maps in the browser is tested there and is not part of that figure.
 

@@ -3,7 +3,8 @@
  * render, `view.update` on later ones, `view.destroy` when the element leaves the page, `view.send` for commands from R,
  * and the engine's events, which it passes to Shiny. For an element with the id <id> it writes these inputs, which R
  * shapes (R/shiny.R): <id>_selected (the selected card ids, from the map's state), <id>_hovered (the card under the
- * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state), and a private <id>_stagemap_revision
+ * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state, asked again after a selection, a filter,
+ * a fold or full screen), and a private <id>_stagemap_revision
  * (how many choices the reader has made, which the stale-select rule reads). `x` is { v: 1, engine: { global, prefix, visual }, data, look, stamp }: the names of the engine's global, of its
  * events (`<prefix>:select`) and of the visual come from R, which reads them from the engine's contract; `stamp` is for
  * Shiny only. htmlwidgets loads this file before the widget's dependencies, so the engine is touched only inside the

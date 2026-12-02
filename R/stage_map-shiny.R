@@ -144,11 +144,12 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
 #'   (the chosen stage's id, or `character(0)`), `step` (the step the player shows, counting from 1; `0` at the start or
 #'   without a player), `highlighted` (a list of `ids` and `links`, a data frame with the columns `from`, `to` and
-#'   `kind`, with no rows when none), `hidden` and `disabled` (card ids), `filter` (a list of `kinds`, `statuses`,
-#'   `values` and `by`, the column the values are read in, as the legend, the `lens` list or [stage_map_filter()] left
-#'   it; `character(0)` for what is not filtered), `folded` (a list of `stages` and `lanes`, the ids folded now) and
-#'   `full_screen` (`TRUE` while the map is over the whole window). It changes when any of them changes, whether the
-#'   reader or a verb changed it. Fields may be added later and none will be removed. `stage_map_highlight(proxy,
+#'   `kind`, with no rows when none), `hidden` and `disabled` (card ids), and, experimental
+#'   (`r lifecycle::badge("experimental")`), `filter` (a list of `kinds`, `statuses`, `values` and `by`, the column the
+#'   values are read in, as the legend, the `lens` list or [stage_map_filter()] left it; `character(0)` for what is not
+#'   filtered), `folded` (a list of `stages` and `lanes`, the ids folded now) and `full_screen` (`TRUE` while the map is
+#'   over the whole window). It changes when any of them changes, whether the reader or a verb changed it. Fields may be
+#'   added later and, but for the experimental ones, none will be removed. `stage_map_highlight(proxy,
 #'   state$highlighted$ids, links = state$highlighted$links)` puts back the lit cards, and `stage_map_filter(proxy,
 #'   kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)`
 #'   puts back the filter.

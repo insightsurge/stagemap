@@ -87,11 +87,12 @@ for a stage pick it holds the stage's id, so read the selected cards from \code{
 \item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage}
 (the chosen stage's id, or \code{character(0)}), \code{step} (the step the player shows, counting from 1; \code{0} at the start or
 without a player), \code{highlighted} (a list of \code{ids} and \code{links}, a data frame with the columns \code{from}, \code{to} and
-\code{kind}, with no rows when none), \code{hidden} and \code{disabled} (card ids), \code{filter} (a list of \code{kinds}, \code{statuses},
-\code{values} and \code{by}, the column the values are read in, as the legend, the \code{lens} list or \code{\link[=stage_map_filter]{stage_map_filter()}} left
-it; \code{character(0)} for what is not filtered), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now) and
-\code{full_screen} (\code{TRUE} while the map is over the whole window). It changes when any of them changes, whether the
-reader or a verb changed it. Fields may be added later and none will be removed. \code{stage_map_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards, and \code{stage_map_filter(proxy, kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)}
+\code{kind}, with no rows when none), \code{hidden} and \code{disabled} (card ids), and, experimental
+(\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}), \code{filter} (a list of \code{kinds}, \code{statuses}, \code{values} and \code{by}, the column the
+values are read in, as the legend, the \code{lens} list or \code{\link[=stage_map_filter]{stage_map_filter()}} left it; \code{character(0)} for what is not
+filtered), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now) and \code{full_screen} (\code{TRUE} while the map is
+over the whole window). It changes when any of them changes, whether the reader or a verb changed it. Fields may be
+added later and, but for the experimental ones, none will be removed. \code{stage_map_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards, and \code{stage_map_filter(proxy, kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)}
 puts back the filter.
 }
 
