@@ -19,11 +19,13 @@ in \code{\link[=stage_map]{stage_map()}}. It must be named.}
 
 \item{columns}{The status ids to draw as columns, in order, as text that is not blank or whole numbers, each once. It
 may name a status that no card has, which is then an empty column; every card's status must be in it. \code{NULL}, the
-default, draws the statuses the cards have, in the order of \code{statuses}, then of the engine's own five.}
+default, takes them from the cards: when \code{status} is a factor, all its levels in their order, used or not; else
+the statuses the cards have, in the order of \code{statuses}, then of the engine's own five.}
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. A card with no status, a card whose status is not in \code{columns} and a
-column that is not a status of the map are errors of class \code{stagemap_error_data} that name them.
+column (or a level of a factor \code{status}) that is not a status of the map are errors of class \code{stagemap_error_data}
+that name them.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{board_map()} draws a board: the stages of the map are the statuses, so each

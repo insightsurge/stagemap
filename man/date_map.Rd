@@ -10,8 +10,9 @@ date_map(cards, stages, lanes = NULL, ...)
 \item{cards}{A data frame with one row per card. Columns are listed under "Columns". It has no default.}
 
 \item{stages}{A data frame with one row per stage (a day), with the columns of "Columns" in \code{\link[=stage_map]{stage_map()}} and a
-\code{date} column, which is needed here: \code{Date} values, or text like \code{"2026-03-02"}. A \code{Date} column is kept in the
-widget as that text. A factor is refused. It has no default.}
+\code{date} column, which is needed here: \code{Date} values, or text like \code{"2026-03-02"}; a factor is refused. Every row
+needs a real day, each day once, with the rows in date order. A day with no row is not drawn: the table has the
+days given, not every day between them. It has no default.}
 
 \item{lanes}{A data frame with one row per lane (a row of the picture). See "Columns". \code{NULL} takes the lanes from
 the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order, for a label that
@@ -25,8 +26,9 @@ given: this function sets the layout, and the dates layout has no target. A valu
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column (or with one
-that holds only \code{NA}) and a \code{date} column that is neither \code{Date} nor text are errors of class
-\code{stagemap_error_data}.
+that holds only \code{NA}), a \code{date} column that is neither \code{Date} nor text, a row with no day or with a day the
+calendar lacks (such as \code{"2026-02-30"}), a day given twice and rows out of date order are errors of class
+\code{stagemap_error_data}; the last four name the rows.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{date_map()} is \code{\link[=stage_map]{stage_map()}} with the dates layout: a table of lanes by

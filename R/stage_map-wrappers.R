@@ -3,12 +3,14 @@
 # widget.
 
 # Refuses what the `...` of a wrapper cannot pass to stage_map(): a value with no name, a name stage_map() does not
-# take, a name given twice, and a name the wrapper sets itself. `dots` is the list of what landed in `...`; `set` names
-# the arguments of stage_map() the wrapper sets; `call` is the wrapper.
-check_map_dots <- function(dots, set, call) {
+# take, a name given twice, and a name the wrapper sets itself or has no use for. `dots` is the list of what landed in
+# `...`; `why` is named by those last arguments of stage_map() and says, for each, why it cannot be given; `call` is
+# the wrapper.
+check_map_dots <- function(dots, why, call) {
   checkmate::assert_list(dots)
-  checkmate::assert_character(set, any.missing = FALSE)
+  checkmate::assert_character(why, any.missing = FALSE, names = "unique")
   checkmate::assert_environment(call)
+  set <- names(why)
   given <- names(dots) %||% rep("", length(dots))
   own <- names(formals(rlang::frame_fn(call)))
   valid <- cli::cli_vec(setdiff(names(formals(stage_map)), c(own, set)), list("vec-trunc" = 100L))
@@ -17,9 +19,9 @@ check_map_dots <- function(dots, set, call) {
   unknown <- setdiff(given[nzchar(given)], c(valid, set))
   twice <- unique(given[nzchar(given) & duplicated(given)])
   problems <- c(
-    if (length(taken) > 0L) {
-      c("x" = cli::format_inline("{.arg {taken}} cannot be given: this function sets it itself."))
-    },
+    unlist(lapply(unique(taken), function(name) {
+      c("x" = paste0(cli::format_inline("{.arg {name}} cannot be given: "), why[[name]], "."))
+    })),
     if (unnamed > 0L) c("x" = sprintf("%d value%s without a name.", unnamed, if (unnamed > 1L) "s" else "")),
     if (length(unknown) > 0L) c("x" = cli::format_inline("{.fn stage_map} has no argument {.arg {unknown}}.")),
     if (length(twice) > 0L) c("x" = cli::format_inline("{.arg {twice}} {?is/are} given more than once."))
@@ -71,7 +73,7 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
   checkmate::assert_data_frame(cards)
   checkmate::assert_data_frame(stages, null.ok = TRUE)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
-  check_map_dots(list(...), "layout", call)
+  check_map_dots(list(...), c(layout = "this function draws the levels layout"), call)
   if (missing(target) || is.null(target)) {
     sm_abort(
       c("{.arg target} is needed.", "i" = "Name the card the levels flow into, such as {.code target = \"release\"}."),
@@ -93,14 +95,16 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
 #'
 #' @inheritParams stage_map
 #' @param stages A data frame with one row per stage (a day), with the columns of "Columns" in [stage_map()] and a
-#'   `date` column, which is needed here: `Date` values, or text like `"2026-03-02"`. A `Date` column is kept in the
-#'   widget as that text. A factor is refused. It has no default.
+#'   `date` column, which is needed here: `Date` values, or text like `"2026-03-02"`; a factor is refused. Every row
+#'   needs a real day, each day once, with the rows in date order. A day with no row is not drawn: the table has the
+#'   days given, not every day between them. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`. `layout` and `target` cannot be
 #'   given: this function sets the layout, and the dates layout has no target. A value with no name, a name
 #'   [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
 #' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column (or with one
-#'   that holds only `NA`) and a `date` column that is neither `Date` nor text are errors of class
-#'   `stagemap_error_data`.
+#'   that holds only `NA`), a `date` column that is neither `Date` nor text, a row with no day or with a day the
+#'   calendar lacks (such as `"2026-02-30"`), a day given twice and rows out of date order are errors of class
+#'   `stagemap_error_data`; the last four name the rows.
 #' @family stage map
 #' @examples
 #' map <- date_map(
@@ -132,14 +136,15 @@ date_map <- function(cards, stages, lanes = NULL, ...) {
   }
   checkmate::assert_data_frame(stages)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
-  check_map_dots(list(...), c("layout", "target"), call)
-  stages <- date_map_stages(stages, call)
+  why <- c(layout = "this function draws the dates layout", target = "the dates layout has no target")
+  check_map_dots(list(...), why, call)
+  date_map_check_stages(stages, call)
   with_caller_call(stage_map(cards, stages, lanes, ..., layout = "dates"), call)
 }
 
-# The stages of date_map(): they need a `date` column of `Date` values or text, and `Date` values become text such as
-# "2026-03-02". The converter judges the text. `call` is date_map().
-date_map_stages <- function(stages, call) {
+# Refuses stages that date_map() cannot lay out by day: they need a `date` column of `Date` values or text, with a real
+# day in every row, each day once and in date order. The error names the rows. `call` is date_map().
+date_map_check_stages <- function(stages, call) {
   checkmate::assert_data_frame(stages)
   checkmate::assert_environment(call)
   date <- stages[["date"]]
@@ -151,9 +156,7 @@ date_map_stages <- function(stages, call) {
       call = call
     )
   }
-  if (inherits(date, "Date")) {
-    stages$date <- format(date, "%Y-%m-%d")
-  } else if (!is.character(date) && length(date) > 0L) {
+  if (!inherits(date, "Date") && !is.character(date) && length(date) > 0L) {
     sm_abort(
       c(
         "{.field stages$date} must hold {.cls Date} values or text like \"2026-03-02\".",
@@ -163,7 +166,52 @@ date_map_stages <- function(stages, call) {
       call = call
     )
   }
-  stages
+  problems <- date_map_day_problems(date)
+  if (length(problems) > 0L) {
+    sm_abort(
+      c("Each row of {.arg stages} must be one day, in date order.", problems),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+# What is wrong with the days in `date` (`Date` values or text), as cli message lines that name the rows; NULL when
+# every row holds a real day, each day once and in date order.
+date_map_day_problems <- function(date) {
+  checkmate::assert(checkmate::check_class(date, "Date"), checkmate::check_character(date))
+  day <- if (inherits(date, "Date")) {
+    floor(as.numeric(date))
+  } else {
+    text <- rep(NA_character_, length(date))
+    written <- grepl(date_pattern, date)
+    text[written] <- date[written]
+    # A day that the calendar lacks, such as "2026-02-30", reads as NA.
+    as.numeric(as.Date(text, format = "%Y-%m-%d"))
+  }
+  day[!is.finite(day)] <- NA
+  missing <- is.na(date)
+  dated <- which(!is.na(day))
+  line <- function(rows, words) {
+    if (length(rows) == 0L) {
+      return(NULL)
+    }
+    rows <- as.character(rows)
+    c("x" = cli_escape(cli::format_inline(words)))
+  }
+  c(
+    line(which(missing), "{.field stages$date} is missing in row{?s} {rows}."),
+    line(which(!missing & is.na(day)), "{.field stages$date} is not a day of the calendar in row{?s} {rows}."),
+    line(
+      which(!is.na(day) & (duplicated(day) | duplicated(day, fromLast = TRUE))),
+      "{.field stages$date} repeats a day in row{?s} {rows}."
+    ),
+    line(
+      dated[-1L][diff(day[dated]) < 0],
+      "{.field stages$date} is earlier than the day above it in row{?s} {rows}."
+    )
+  )
 }
 
 #' Draw cards in one column for each status
@@ -186,9 +234,11 @@ date_map_stages <- function(stages, call) {
 #'   in [stage_map()]. It must be named.
 #' @param columns The status ids to draw as columns, in order, as text that is not blank or whole numbers, each once. It
 #'   may name a status that no card has, which is then an empty column; every card's status must be in it. `NULL`, the
-#'   default, draws the statuses the cards have, in the order of `statuses`, then of the engine's own five.
+#'   default, takes them from the cards: when `status` is a factor, all its levels in their order, used or not; else
+#'   the statuses the cards have, in the order of `statuses`, then of the engine's own five.
 #' @returns The widget [stage_map()] returns. A card with no status, a card whose status is not in `columns` and a
-#'   column that is not a status of the map are errors of class `stagemap_error_data` that name them.
+#'   column (or a level of a factor `status`) that is not a status of the map are errors of class `stagemap_error_data`
+#'   that name them.
 #' @family stage map
 #' @examples
 #' cards <- data.frame(
@@ -209,13 +259,22 @@ board_map <- function(cards, ..., lanes = NULL, columns = NULL) {
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   assert_id_values(columns, "columns", null_ok = TRUE)
   dots <- list(...)
-  check_map_dots(dots, c("stages", "layout", "target"), call)
+  why <- c(
+    stages = "the columns of a board are its statuses, which `columns` sets",
+    layout = "a board is a grid",
+    target = "a board has no target"
+  )
+  check_map_dots(dots, why, call)
   statuses <- normalise_statuses(dots[["statuses"]])
   found <- board_map_statuses(cards, call)
-  columns <- if (is.null(columns)) {
-    board_map_order(found, statuses)
+  status <- cards[["status"]]
+  columns <- if (!is.null(columns)) {
+    board_map_check_columns(as_text(columns), cards, found, statuses, "{.arg columns}", call)
+  } else if (is.factor(status)) {
+    levels <- levels(status)[!is.na(levels(status))]
+    board_map_check_columns(levels, cards, found, statuses, "the levels of {.field cards$status}", call)
   } else {
-    board_map_check_columns(as_text(columns), cards, found, statuses, call)
+    board_map_order(found, statuses)
   }
   cards$stage <- found
   stages <- data.frame(id = columns, label = board_map_words(columns, statuses))
@@ -266,13 +325,16 @@ board_map_order <- function(found, statuses) {
   order[order %in% found]
 }
 
-# `columns` as board_map() was given them, checked: each once, each a status of the map, and holding the status of every
-# card. `call` is board_map().
-board_map_check_columns <- function(columns, cards, found, statuses, call) {
+# The columns of a board as board_map() was given them (in `columns`, or as the levels of a factor), checked: each once,
+# each a status of the map, and holding the status of every card. `from` names where they came from, as cli text.
+# `call` is board_map().
+board_map_check_columns <- function(columns, cards, found, statuses, from, call) {
   checkmate::assert_character(columns, any.missing = FALSE)
   checkmate::assert_data_frame(cards)
   checkmate::assert_character(found, any.missing = FALSE)
+  checkmate::assert_string(from, min.chars = 1L)
   checkmate::assert_environment(call)
+  source <- cli::format_inline(from)
   twice <- unique(columns[duplicated(columns)])
   known <- stage_map_status_ids(list(statuses = if (is.data.frame(statuses)) statuses))
   unknown <- setdiff(columns, known)
@@ -281,7 +343,7 @@ board_map_check_columns <- function(columns, cards, found, statuses, call) {
     if (length(twice) > 0L) c("x" = cli::format_inline("{.arg columns} names {.val {twice}} more than once.")),
     if (length(unknown) > 0L) {
       c(
-        "x" = cli::format_inline("{.arg columns} names statuses that are not known: {.val {unknown}}."),
+        "x" = paste0("Not known as statuses in ", source, cli::format_inline(": {.val {unknown}}.")),
         "i" = cli::format_inline("Known statuses: {.val {known}}. Add one of your own to {.arg statuses}.")
       )
     },
