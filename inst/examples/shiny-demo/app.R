@@ -1,5 +1,4 @@
-# A demo app for the stage map in Shiny, to try every function by hand. Give the folder that holds this file to
-# runApp(): with the package installed, system.file("examples", "shiny-demo", package = "stagemap") is its path; from
+# A demo app for the stage map in Shiny, to try every function by hand. Run it with stagemap_example("shiny-demo"); from
 # a source checkout, load the package first with devtools::load_all().
 # The project is made up: a small garden shed, built in four stages. Everything here runs offline.
 # An app attaches the packages it uses.

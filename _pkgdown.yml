@@ -73,3 +73,6 @@ reference:
   - title: Studio
     contents:
       - stage_map_studio
+  - title: Example apps
+    contents:
+      - stagemap_example
