@@ -358,7 +358,8 @@ builder_set <- function(parts, name, table) {
     return(parts)
   }
   tryCatch(
-    recipe_set_table(parts, builder_call_of(name), name, table),
+    # recipe_set_table() is in recipes.R, sourced into the same environment.
+    recipe_set_table(parts, builder_call_of(name), name, table), # nolint: object_usage_linter.
     error = function(error) {
       builder_problem(cli::ansi_strip(conditionMessage(error)), "Change the rows and try again.")
     }
@@ -629,7 +630,7 @@ builder_problems <- function(parts) {
   }
   failure <- tryCatch(
     {
-      suppressWarnings(recipe_build(parts))
+      suppressWarnings(recipe_build(parts)) # nolint: object_usage_linter. From recipes.R, in the same environment.
       NULL
     },
     error = function(error) error

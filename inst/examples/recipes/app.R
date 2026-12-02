@@ -1601,12 +1601,9 @@ server <- function(input, output, session) {
 
   # A `+ <arg>` chip: the argument is written with its default and its control opens.
   observeEvent(input$rc_add, {
-    key <- NULL
-    new <- edit_both(function(parts) {
-      added <- rc_add_arg(parts, recipes$recipe_calls(parts), input$rc_add, rc_args_of(parts))
-      key <<- key %||% added$key
-      added$parts
-    })
+    add <- function(parts) rc_add_arg(parts, recipes$recipe_calls(parts), input$rc_add, rc_args_of(parts))
+    key <- add(parts_rv())$key
+    new <- edit_both(function(parts) add(parts)$parts)
     if (!is.null(new)) {
       select_key(key, rc_resolve_key(key, new, calls(), rc_args_of(new)))
     }
