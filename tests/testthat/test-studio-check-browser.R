@@ -118,6 +118,8 @@ describe("the Check room", {
     expect_identical(app$get_js("document.querySelector('.sms-title').value"), "Checked map")
     expect_identical(app$get_js("document.querySelector('.sms-stamp').textContent"), "")
     expect_studio_clean(app)
+    # Stopped before the next app starts, so only one studio page runs at a time (#174)
+    app$stop()
 
     # On a fresh broken map, apply a fix at once after held typing with messages held
     app2 <- studio_driver("none")
