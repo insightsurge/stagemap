@@ -1039,3 +1039,31 @@ describe("the server", {
     })
   })
 })
+
+describe("the recipe picker", {
+  choices <- app$rc_recipe_choices()
+
+  it("shows the recipes in groups, as optgroups of the picker", {
+    expect_named(choices, c("Start here", "Real work", "Learn step by step", "Big maps"))
+    expect_identical(unname(choices[["Start here"]]), "sample")
+    expect_identical(unname(unlist(choices[["Learn step by step"]])), paste0("learn_", 1:11))
+    html <- as.character(app$ui)
+    expect_identical(lengths(gregexpr("<optgroup", html, fixed = TRUE)), 4L)
+    expect_match(html, '<optgroup label="Learn step by step">', fixed = TRUE)
+    expect_match(html, '<option value="sample" selected>', fixed = TRUE)
+  })
+
+  it("names each choice by the title of its recipe, and holds every recipe once", {
+    expect_setequal(unlist(choices, use.names = FALSE), names(all_recipes))
+    expect_identical(names(choices$`Start here`), all_recipes$sample$title)
+    titles <- vapply(all_recipes, function(recipe) recipe$title, "")
+    expect_setequal(unlist(lapply(choices, names)), unname(titles))
+  })
+
+  it("opens on the lab sample", {
+    expect_identical(unlist(choices, use.names = FALSE)[[1L]], "sample")
+    shiny::testServer(shiny::shinyAppDir(app_dir), {
+      expect_identical(parts_rv()$args$title, all_recipes$sample$parts$args$title)
+    })
+  })
+})

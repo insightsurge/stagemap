@@ -10,6 +10,7 @@
 # CONTRACT (step one of #151). Builders keep these names and return shapes; anything else here is theirs to change.
 #
 # recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest.
+# recipe_groups()                    list of recipe ids by picker group, in the order the groups show.
 # recipe_build(parts)                the htmlwidget map; never errors for a recipe from recipes_all().
 # recipe_code(parts)                 list(lines = character(), spans = list()): one entry of `spans` per line, each a
 #                                    list of `list(text, class, key)`. `class` as code_tokens() gives it. `key` says
@@ -94,8 +95,8 @@
 # Each recipe's data is made up for this app. The first is the smallest (five cards in a grid). The clinical ones
 # (lineage, qc, submission, startup, trial) each use one more part of the chain; overnight, logistics, manufacturing
 # and scheduler are larger maps that tell a story with lanes, zones, links back to an earlier stage, link labels, mixed
-# statuses and steps; validation and release show the levels layout and a busy grid. The last eleven (bake_1 to bake_11)
-# are a gallery: each adds one input or option to the one before.
+# statuses and steps; validation shows the levels layout. The eleven learn_ recipes tell the story of the first one
+# step by step: each adds one input or option to the one before.
 
 recipes_all <- function() {
   recipes <- c(
@@ -109,14 +110,34 @@ recipes_all <- function() {
       recipe_trial(),
       recipe_logistics(),
       recipe_manufacturing(),
-      recipe_validation(),
-      recipe_release(),
-      recipe_scheduler()
+      recipe_validation()
     ),
-    recipe_bake()
+    recipe_learn(),
+    list(recipe_scheduler())
   )
   names(recipes) <- vapply(recipes, function(recipe) recipe$id, "")
   recipes
+}
+
+# The groups of the picker, in the order they show: `list(<group> = <recipe ids>)`. Every recipe is in exactly one, and
+# the first recipe of the first group is the one the app opens with.
+recipe_groups <- function() {
+  list(
+    "Start here" = "sample",
+    "Real work" = c(
+      "lineage",
+      "qc",
+      "submission",
+      "startup",
+      "overnight",
+      "trial",
+      "logistics",
+      "manufacturing",
+      "validation"
+    ),
+    "Learn step by step" = paste0("learn_", 1:11),
+    "Big maps" = "scheduler"
+  )
 }
 
 # One recipe: its id, title, one-line lesson and parts. The tables keep the order of map_table_names, so a recipe
@@ -795,68 +816,6 @@ recipe_validation <- function() {
   )
 }
 
-# A busy release: 60 cards, two to a cell, with links of one kind drawn as a trunk.
-recipe_release <- function() {
-  stages <- data.frame(
-    id = c("plan", "build", "test", "stage", "ship"),
-    label = c("Plan", "Build", "Test", "Stage", "Ship")
-  )
-  lanes <- data.frame(
-    id = c("api", "web", "mobile", "data", "docs", "ops"),
-    label = c("API", "Web app", "Mobile app", "Data pipeline", "Docs", "Operations")
-  )
-  grid <- expand.grid(k = 1:2, lane = seq_len(6), stage = seq_len(5))
-  card_id <- function(lane, stage, k) paste(lanes$id[lane], stages$id[stage], k, sep = "_")
-  status <- ifelse(
-    grid$stage <= 2L,
-    "done",
-    ifelse(grid$stage == 3L, ifelse(grid$k == 1L, "done", "running"), "waiting")
-  )
-  status[grid$lane == 3L & grid$stage == 3L & grid$k == 2L] <- "failed"
-  status[grid$lane == 5L & grid$stage == 2L & grid$k == 2L] <- "skipped"
-  cards <- data.frame(
-    id = card_id(grid$lane, grid$stage, grid$k),
-    label = paste(lanes$label[grid$lane], tolower(stages$label[grid$stage]), grid$k),
-    stage = stages$id[grid$stage],
-    lane = lanes$id[grid$lane],
-    status = status,
-    zone = ifelse(grid$stage == 4L, "freeze", NA_character_)
-  )
-  forward <- expand.grid(k = 1:2, lane = seq_len(6), stage = 1:4)
-  links <- data.frame(
-    from = c(card_id(forward$lane, forward$stage, forward$k), "api_plan_1", "api_plan_1", "api_plan_1"),
-    to = c(
-      card_id(forward$lane, forward$stage + 1L, forward$k),
-      "web_build_1",
-      "mobile_build_1",
-      "data_build_1"
-    ),
-    kind = rep(c("next", "needs"), times = c(nrow(forward), 3L))
-  )
-  recipe_make(
-    id = "release",
-    title = "A busy release",
-    about = "Sixty cards in a grid, two to a cell, with links of one kind drawn together as a trunk.",
-    tables = list(
-      cards = cards,
-      stages = stages,
-      lanes = lanes,
-      links = links,
-      kinds = data.frame(
-        id = c("next", "needs"),
-        label = c("Next step", "Needs this first"),
-        line = c("solid", "dashed")
-      ),
-      zones = data.frame(
-        id = "freeze",
-        label = "Change freeze",
-        note = "Only fixes go in once a card is here."
-      )
-    ),
-    args = list(title = "A busy release", cell_columns = 2, bundle_links = TRUE)
-  )
-}
-
 # A trial analysis from specifications to sign-off, with every dataset programmed twice, a comparison, and one
 # mismatch that sends a dataset back for rework. The steps run on from that mismatch.
 recipe_trial <- function() {
@@ -1527,78 +1486,78 @@ learned|retro|running||
   )
 }
 
-# --- The bake sale: a gallery of eleven recipes, each adding one input or option to the one before ------------------
-# Everything is made up. A step takes the columns and tables it needs from the full bake sale below, so the data is
-# written once.
+# --- The lab sample, step by step: a gallery of eleven recipes, each adding one input or option to the one before ----
+# It is the story of the starter recipe, told in more detail. Everything is made up. A step takes the columns and tables
+# it needs from the full tables below, so the data is written once.
 
-# The full tables of the bake sale: every column a card, stage, lane, link, kind, zone, step or change can have here.
-recipe_bake_data <- function() {
+# The full tables of the lab sample: every column a card, stage, lane, link, kind, zone, step or change can have here.
+recipe_learn_data <- function() {
   list(
     cards = data.frame(
-      id = c("recipe", "list", "buy", "bread", "buns", "label", "pack", "table", "sell", "count"),
+      id = c("choose", "form", "receive", "blood", "sugar", "label", "pack", "check", "send", "file"),
       label = c(
-        "Choose the recipes",
-        "Write the shopping list",
-        "Buy the ingredients",
-        "Bake the bread",
-        "Bake the buns",
-        "Print the labels",
-        "Pack the loaves",
-        "Set up the table",
-        "Sell",
-        "Count the money"
+        "Choose the tests",
+        "Fill in the request form",
+        "Receive the tube",
+        "Run the blood count",
+        "Run the glucose test",
+        "Print the result label",
+        "Pack the result",
+        "Check the report",
+        "Send the result",
+        "File the record"
       ),
-      stage = c("plan", "plan", "make", "make", "make", "make", "make", "sell", "sell", "sell"),
-      lane = c("kitchen", "shop", "shop", "kitchen", "kitchen", "stall", "stall", "stall", "stall", "shop"),
+      stage = c("collect", "collect", "test", "test", "test", "test", "test", "report", "report", "report"),
+      lane = c("lab", "office", "office", "lab", "lab", "clinic", "clinic", "clinic", "clinic", "office"),
       sub = c("Ana", "Ana", "Ben", "Cho", "Cho", "Dev", "Dev", "Dev", "Eli", "Ben"),
       text = c(
-        "Two recipes, *bread* and **buns**.",
+        "Two tests, *blood count* and **glucose**.",
         NA,
-        "Flour, yeast, salt and sugar.",
+        "Tube, label and form must match.",
         NA,
         NA,
         NA,
-        "Eight loaves to a box.",
+        "Eight results to a folder.",
         NA,
-        "Opens at ten.",
+        "Goes out at ten.",
         NA
       ),
       tone = c("blue", NA, NA, NA, NA, NA, NA, NA, "teal", NA),
       milestone = c(NA, NA, NA, NA, NA, NA, NA, NA, TRUE, NA),
       status = c("done", "done", "running", "waiting", "waiting", "failed", "waiting", "waiting", "waiting", "blocked"),
-      zone = c(NA, NA, NA, "taste", "taste", NA, NA, "stall", "stall", NA),
+      zone = c(NA, NA, NA, "readers", "readers", NA, NA, "release", "release", NA),
       variants = c(NA, NA, NA, NA, "full", "full", NA, NA, NA, NA),
       hidden = c(NA, NA, NA, NA, NA, TRUE, NA, NA, NA, NA),
       disabled = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, TRUE),
-      reason = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, "Waiting for the till"),
+      reason = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, "Waiting for the system"),
       stringsAsFactors = FALSE
     ),
     stages = data.frame(
-      id = c("plan", "make", "sell"),
-      label = c("Plan", "Make", "Sell"),
-      kicker = c("Week 1", "Week 2", "Saturday"),
-      text = c("What to bake, and what to buy.", "The kitchen is busy.", "The stall is open."),
+      id = c("collect", "test", "report"),
+      label = c("Collect", "Test", "Report"),
+      kicker = c("Monday", "Tuesday", "Wednesday"),
+      text = c("What to test, and what to collect.", "The lab is busy.", "The results go out."),
       date = c("2026-06-01", "2026-06-02", "2026-06-03"),
       flag = c(NA, "Busy", NA),
       tone = c(NA, "warn", NA),
       stringsAsFactors = FALSE
     ),
     lanes = data.frame(
-      id = c("kitchen", "shop", "stall"),
-      label = c("Kitchen", "Shop", "Stall"),
-      text = c("Where the baking happens.", "Buying and paying.", "Selling on the day.")
+      id = c("lab", "office", "clinic"),
+      label = c("Lab", "Office", "Clinic"),
+      text = c("Where the tests are run.", "Forms and records.", "Where the patient is seen.")
     ),
     links = data.frame(
-      from = c("recipe", "list", "buy", "buy", "bread", "buns", "label", "pack", "table", "sell", "recipe"),
-      to = c("list", "buy", "bread", "buns", "pack", "pack", "pack", "table", "sell", "count", "label"),
-      kind = c("hand", "hand", NA, NA, "check", "check", "tie", NA, NA, "pay", "note"),
-      label = c(NA, NA, NA, NA, "Taste test", NA, NA, NA, NA, "Takings", NA),
+      from = c("choose", "form", "receive", "receive", "blood", "sugar", "label", "pack", "check", "send", "choose"),
+      to = c("form", "receive", "blood", "sugar", "pack", "pack", "pack", "check", "send", "file", "label"),
+      kind = c("hand", "hand", NA, NA, "check", "check", "tie", NA, NA, "result", "note"),
+      label = c(NA, NA, NA, NA, "Second reader", NA, NA, NA, NA, "Result filed", NA),
       variants = c(NA, NA, NA, "full", NA, "full", "full", NA, NA, NA, "full"),
       stringsAsFactors = FALSE
     ),
     kinds = data.frame(
-      id = c("hand", "check", "tie", "note", "pay"),
-      label = c("Handed over", "Needs a check", "Belongs together", "For information", "Money"),
+      id = c("hand", "check", "tie", "note", "result"),
+      label = c("Handed over", "Needs a check", "Belongs together", "For information", "Result"),
       line = c("dashed", "dotted", "solid", "dashdot", "solid"),
       end = c("arrow", "ring", "none", "arrow", "arrow"),
       tone = c(NA, "warn", NA, "muted", "good"),
@@ -1606,30 +1565,37 @@ recipe_bake_data <- function() {
       stringsAsFactors = FALSE
     ),
     zones = data.frame(
-      id = c("taste", "stall"),
-      label = c("Taste first", "Two at the stall"),
-      text = c("Nothing leaves the kitchen untasted.", "Never one person alone with the till."),
-      note = c("Two people taste each batch before it is packed.", "The table and the sale are staffed by two people."),
+      id = c("readers", "release"),
+      label = c("Second reader", "Two to release"),
+      text = c("Nothing is reported unchecked.", "Never one person alone with a result."),
+      note = c(
+        "Two people read each result before it is packed.",
+        "The report is checked and sent by two people."
+      ),
       tone = c("orange", "good"),
       stringsAsFactors = FALSE
     ),
     steps = data.frame(
-      id = c("shopping", "baking", "sale"),
-      label = c("The shopping is done", "The baking is done", "Sale day"),
-      kicker = c("Week 1", "Week 2", "Saturday"),
-      text = c("Everything on the list is in the kitchen.", "The loaves are packed.", "The boxes go to the stall."),
-      stage = c("plan", "make", "sell"),
+      id = c("collected", "tested", "reported"),
+      label = c("The sample is collected", "The tests are done", "Report day"),
+      kicker = c("Monday", "Tuesday", "Wednesday"),
+      text = c(
+        "The tube and its form are in the lab.",
+        "The results are packed.",
+        "The results go to the clinic."
+      ),
+      stage = c("collect", "test", "report"),
       stringsAsFactors = FALSE
     ),
     changes = data.frame(
-      step = c("shopping", "baking", "baking", "sale", "sale", "sale"),
-      card = c("buy", "bread", "buns", "pack", "list", "count"),
+      step = c("collected", "tested", "tested", "reported", "reported", "reported"),
+      card = c("receive", "blood", "sugar", "pack", "form", "file"),
       status = c("done", "done", "done", "done", NA, "running"),
-      stage = c(NA, NA, NA, "sell", NA, NA),
+      stage = c(NA, NA, NA, "report", NA, NA),
       hidden = c(NA, NA, NA, NA, TRUE, NA),
       stringsAsFactors = FALSE
     ),
-    variants = data.frame(id = c("full", "small"), label = c("Full stall", "Small stall")),
+    variants = data.frame(id = c("full", "small"), label = c("Full panel", "Small panel")),
     statuses = data.frame(
       id = c("done", "blocked"),
       label = c("Finished", "Blocked"),
@@ -1640,8 +1606,8 @@ recipe_bake_data <- function() {
   )
 }
 
-# The bake sale's table `name` with only the columns `keep`.
-recipe_bake_pick <- function(data, name, keep) {
+# The lab sample's table `name` with only the columns `keep`.
+recipe_learn_pick <- function(data, name, keep) {
   checkmate::assert_list(data, names = "unique")
   checkmate::assert_choice(name, names(data))
   table <- data[[name]]
@@ -1650,35 +1616,48 @@ recipe_bake_pick <- function(data, name, keep) {
 }
 
 # The eleven steps of the gallery, in order: `list(title, about, tables, args)` for each.
-recipe_bake_steps <- function() {
-  data <- recipe_bake_data()
-  pick <- function(name, keep) recipe_bake_pick(data, name, keep)
+recipe_learn_steps <- function() {
+  data <- recipe_learn_data()
+  pick <- function(name, keep) recipe_learn_pick(data, name, keep)
   basic <- c("id", "label", "stage", "lane", "status")
   basics <- list(
     stages = pick("stages", c("id", "label")),
     lanes = pick("lanes", c("id", "label"))
   )
-  title <- list(title = "A bake sale")
+  title <- list(title = "A lab sample")
   stages_code <- pick("stages", c("id", "label"))
-  stages_code$file <- c("shopping-list.txt", NA, NA)
-  stages_code$code <- c("flour\nyeast\nsalt\nsugar", NA, NA)
+  stages_code$file <- c("request-form.txt", NA, NA)
+  stages_code$code <- c("blood count\nglucose\ncholesterol\nthyroid", NA, NA)
   stages_code$code_lines <- c("2-3", NA, NA)
   crowd_cards <- data.frame(
     id = 1:12,
-    label = c("Order form", "Flour", "Yeast", "Salt", "Sugar", "Mix", "Knead", "Prove", "Bake", "Cool", "Pack", "Sell"),
+    label = c(
+      "Request form",
+      "Blood tube",
+      "Urine pot",
+      "Swab",
+      "Saliva tube",
+      "Log them",
+      "Spin",
+      "Test",
+      "Read",
+      "Report",
+      "Pack",
+      "Send"
+    ),
     stage = c(1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3),
     lane = c(1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2),
     status = c("done", "done", "done", "done", "done", "running", rep("waiting", 6))
   )
   list(
     list(
-      title = "A bake sale: cards only",
+      title = "A lab sample: cards only",
       about = "Only the cards: the stages and the lanes are taken from the cards' own stage and lane columns.",
       tables = list(cards = pick("cards", c("id", "label", "stage", "lane"))),
       args = list()
     ),
     list(
-      title = "A bake sale: stages and lanes",
+      title = "A lab sample: stages and lanes",
       about = "Tables for stages and lanes give them labels and words of their own, such as a kicker and a date.",
       tables = list(
         cards = pick("cards", c("id", "label", "stage", "lane")),
@@ -1688,7 +1667,7 @@ recipe_bake_steps <- function() {
       args = title
     ),
     list(
-      title = "A bake sale: more on a card",
+      title = "A lab sample: more on a card",
       about = "A card can have a sub line, a text read as Markdown, a tone and a milestone.",
       tables = c(
         list(cards = pick("cards", c("id", "label", "stage", "lane", "sub", "text", "tone", "milestone"))),
@@ -1697,13 +1676,13 @@ recipe_bake_steps <- function() {
       args = title
     ),
     list(
-      title = "A bake sale: statuses",
+      title = "A lab sample: statuses",
       about = "A status on each card, with a table for your own words and a status of your own such as blocked.",
       tables = c(list(cards = pick("cards", basic)), basics, list(statuses = data$statuses)),
       args = title
     ),
     list(
-      title = "A bake sale: links and kinds",
+      title = "A lab sample: links and kinds",
       about = "Links join cards, and a kinds table gives each kind a line, an end, a tone and a quiet setting.",
       tables = c(
         list(cards = pick("cards", basic)),
@@ -1717,7 +1696,7 @@ recipe_bake_steps <- function() {
       args = title
     ),
     list(
-      title = "A bake sale: zones",
+      title = "A lab sample: zones",
       about = "A zone draws a labelled outline around the cards that name it in their zone column.",
       tables = c(
         list(cards = pick("cards", c(basic, "zone"))),
@@ -1732,7 +1711,7 @@ recipe_bake_steps <- function() {
       args = title
     ),
     list(
-      title = "A bake sale: steps and the player",
+      title = "A lab sample: steps and the player",
       about = "Steps bring a player that changes the status or the stage of cards, and a stage can show a file's code.",
       tables = list(
         cards = pick("cards", basic),
@@ -1744,10 +1723,10 @@ recipe_bake_steps <- function() {
         steps = pick("steps", c("id", "label", "kicker", "text", "stage")),
         changes = pick("changes", c("step", "card", "status", "stage", "hidden"))
       ),
-      args = c(title, list(intro = "How the sale comes together"))
+      args = c(title, list(intro = "How the report comes together"))
     ),
     list(
-      title = "A bake sale: variants and levels",
+      title = "A lab sample: variants and levels",
       about = "Variants name versions of the map, and the levels layout flows each lane into one target card.",
       tables = c(
         list(cards = pick("cards", c(basic, "variants"))),
@@ -1759,10 +1738,10 @@ recipe_bake_steps <- function() {
           variants = data$variants
         )
       ),
-      args = c(title, list(layout = "levels", target = "sell", variant = "full"))
+      args = c(title, list(layout = "levels", target = "send", variant = "full"))
     ),
     list(
-      title = "A bake sale: the dates layout",
+      title = "A lab sample: the dates layout",
       about = "The dates layout draws one stage a day from the stages' dates.",
       tables = c(
         list(cards = pick("cards", basic)),
@@ -1771,7 +1750,7 @@ recipe_bake_steps <- function() {
       args = c(title, list(layout = "dates"))
     ),
     list(
-      title = "A bake sale: hidden and disabled cards",
+      title = "A lab sample: hidden and disabled cards",
       about = "A hidden card is left out of the picture, and a disabled card is dimmed with its reason on the card.",
       tables = c(
         list(cards = pick("cards", c(basic, "hidden", "disabled", "reason"))),
@@ -1781,19 +1760,19 @@ recipe_bake_steps <- function() {
       args = title
     ),
     list(
-      title = "A bake sale: many cards in a cell",
+      title = "A lab sample: many cards in a cell",
       about = "Whole-number ids, two cards to a cell and links drawn as one trunk, with the other options.",
       tables = list(
         cards = crowd_cards,
-        stages = data.frame(id = 1:3, label = c("Gather", "Make", "Finish")),
-        lanes = data.frame(id = 1:2, label = c("Kitchen", "Shop")),
+        stages = data.frame(id = 1:3, label = c("Collect", "Test", "Report")),
+        lanes = data.frame(id = 1:2, label = c("Lab", "Clinic")),
         links = data.frame(
           from = c(1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
           to = c(2, 3, 4, 5, 6, 6, 6, 6, 7, 8, 9, 10, 11, 12)
         )
       ),
       args = list(
-        title = "Many cards in a cell",
+        title = "Many tubes in a cell",
         statuses = c(done = "Finished"),
         legend = FALSE,
         panels = FALSE,
@@ -1807,13 +1786,13 @@ recipe_bake_steps <- function() {
   )
 }
 
-# The gallery as recipes: ids `bake_1` to `bake_11`.
-recipe_bake <- function() {
-  steps <- recipe_bake_steps()
+# The gallery as recipes: ids `learn_1` to `learn_11`.
+recipe_learn <- function() {
+  steps <- recipe_learn_steps()
   lapply(seq_along(steps), function(i) {
     step <- steps[[i]]
     recipe_make(
-      id = paste0("bake_", i),
+      id = paste0("learn_", i),
       title = step$title,
       about = step$about,
       tables = step$tables,

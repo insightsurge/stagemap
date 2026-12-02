@@ -84,9 +84,8 @@ describe("recipes_all()", {
         "logistics",
         "manufacturing",
         "validation",
-        "release",
-        "scheduler",
-        paste0("bake_", 1:11)
+        paste0("learn_", 1:11),
+        "scheduler"
       )
     )
     expect_identical(names(all_recipes), unname(vapply(all_recipes, function(recipe) recipe$id, "")))
@@ -161,14 +160,6 @@ describe("recipes_all()", {
     )
     other <- setdiff(names(all_recipes), "validation")
     expect_false(any(vapply(other, function(id) setequal(layers(id), recipes$recipe_fns[-1L]), logical(1))))
-    # Sixty cards in a grid, two to a cell, with links of one kind that can share a trunk.
-    release <- all_recipes$release$parts
-    expect_identical(nrow(release$tables$cards), 60L)
-    expect_true(all(table(release$tables$cards$stage, release$tables$cards$lane) == 2L))
-    expect_identical(release$args$cell_columns, 2)
-    expect_true(release$args$bundle_links)
-    expect_identical(sort(layers("release")), c("add_links", "add_zones"))
-    expect_gte(sum(table(release$tables$links$from[release$tables$links$kind == "needs"]) >= 3L), 1L)
   })
 
   it("holds no card id twice", {
@@ -322,18 +313,24 @@ describe("the story recipes", {
   })
 })
 
-describe("the bake sale gallery", {
-  gallery <- all_recipes[paste0("bake_", 1:11)]
+describe("the learn-step-by-step recipes", {
+  gallery <- all_recipes[paste0("learn_", 1:11)]
+
+  it("tells the story of the starter, with its stages", {
+    starter <- all_recipes$sample$parts$tables$cards
+    expect_true(all(gallery$learn_2$parts$tables$stages$label %in% starter$stage))
+    expect_true(all(gallery$learn_2$parts$tables$lanes$label %in% c(starter$lane, "Office")))
+  })
 
   it("has eleven recipes, each with a title and one sentence", {
     expect_length(gallery, 11L)
     expect_false(anyDuplicated(vapply(gallery, function(recipe) recipe$title, "")) > 0L)
-    expect_true(all(startsWith(vapply(gallery, function(recipe) recipe$title, ""), "A bake sale")))
+    expect_true(all(startsWith(vapply(gallery, function(recipe) recipe$title, ""), "A lab sample")))
   })
 
   it("starts with the cards alone and reaches every layout and table", {
-    expect_identical(names(gallery$bake_1$parts$tables), "cards")
-    expect_identical(names(gallery$bake_1$parts$tables$cards), c("id", "label", "stage", "lane"))
+    expect_identical(names(gallery$learn_1$parts$tables), "cards")
+    expect_identical(names(gallery$learn_1$parts$tables$cards), c("id", "label", "stage", "lane"))
     layouts <- vapply(gallery, function(recipe) recipe$parts$args$layout %||% "grid", "")
     expect_setequal(layouts, c("grid", "levels", "dates"))
     tables <- unique(unlist(lapply(gallery, function(recipe) names(recipe$parts$tables))))
@@ -341,24 +338,47 @@ describe("the bake sale gallery", {
   })
 
   it("adds the input its title names to the step before", {
-    expect_true(all(c("kicker", "date", "flag") %in% names(gallery$bake_2$parts$tables$stages)))
-    expect_true(all(c("sub", "text", "tone", "milestone") %in% names(gallery$bake_3$parts$tables$cards)))
-    expect_identical(gallery$bake_4$parts$tables$statuses$id, c("done", "blocked"))
-    expect_true(all(c("links", "kinds") %in% names(gallery$bake_5$parts$tables)))
-    expect_true("zones" %in% names(gallery$bake_6$parts$tables))
-    expect_true(all(c("steps", "changes") %in% names(gallery$bake_7$parts$tables)))
-    expect_false(is.na(gallery$bake_7$parts$tables$stages$code[[1L]]))
-    expect_identical(gallery$bake_8$parts$args$layout, "levels")
-    expect_identical(gallery$bake_9$parts$args$layout, "dates")
-    expect_true(all(c("hidden", "disabled", "reason") %in% names(gallery$bake_10$parts$tables$cards)))
+    expect_true(all(c("kicker", "date", "flag") %in% names(gallery$learn_2$parts$tables$stages)))
+    expect_true(all(c("sub", "text", "tone", "milestone") %in% names(gallery$learn_3$parts$tables$cards)))
+    expect_identical(gallery$learn_4$parts$tables$statuses$id, c("done", "blocked"))
+    expect_true(all(c("links", "kinds") %in% names(gallery$learn_5$parts$tables)))
+    expect_true("zones" %in% names(gallery$learn_6$parts$tables))
+    expect_true(all(c("steps", "changes") %in% names(gallery$learn_7$parts$tables)))
+    expect_false(is.na(gallery$learn_7$parts$tables$stages$code[[1L]]))
+    expect_identical(gallery$learn_8$parts$args$layout, "levels")
+    expect_identical(gallery$learn_9$parts$args$layout, "dates")
+    expect_true(all(c("hidden", "disabled", "reason") %in% names(gallery$learn_10$parts$tables$cards)))
   })
 
   it("keeps whole-number ids and the short form of statuses in the last step", {
-    last <- gallery$bake_11$parts
+    last <- gallery$learn_11$parts
     expect_true(is.numeric(last$tables$cards$id))
     expect_identical(last$args$statuses, c(done = "Finished"))
     expect_identical(sm_widget_data(recipes$recipe_build(last))$options$cell_columns, 2L)
     expect_true("statuses = c(done = \"Finished\")" %in% trimws(sub(",$", "", recipes$recipe_code(last)$lines)))
+  })
+})
+
+describe("recipe_groups()", {
+  it("puts every recipe in exactly one group, and the lab sample first", {
+    groups <- recipes$recipe_groups()
+    ids <- unlist(groups, use.names = FALSE)
+    expect_setequal(ids, names(all_recipes))
+    expect_false(anyDuplicated(ids) > 0L)
+    expect_identical(names(groups), c("Start here", "Real work", "Learn step by step", "Big maps"))
+    expect_identical(groups[["Start here"]], "sample")
+    expect_identical(ids[[1L]], names(all_recipes)[[1L]])
+  })
+
+  it("holds the eleven learn steps in order, and the scheduler as the big map", {
+    groups <- recipes$recipe_groups()
+    expect_identical(groups[["Learn step by step"]], paste0("learn_", 1:11))
+    expect_identical(groups[["Big maps"]], "scheduler")
+    expect_true(all(c("overnight", "trial", "logistics", "manufacturing", "qc", "lineage") %in% groups[["Real work"]]))
+  })
+
+  it("keeps the recipes in the order of the groups", {
+    expect_identical(unlist(recipes$recipe_groups(), use.names = FALSE), names(all_recipes))
   })
 })
 
@@ -383,7 +403,7 @@ describe("recipe_build()", {
     expect_identical(sm_widget_data(map)$options$layout, "levels")
     expect_identical(sm_widget_data(map)$options$target, "release")
     expect_identical(sm_widget_data(map)$options$variant, "high")
-    map <- recipes$recipe_build(all_recipes$release$parts)
+    map <- recipes$recipe_build(all_recipes$learn_11$parts)
     expect_identical(sm_widget_data(map)$options$cell_columns, 2L)
     expect_true(sm_widget_data(map)$options$bundle_links)
   })
@@ -723,9 +743,9 @@ describe("recipe_args()", {
     expect_identical(row("cell_columns")$value, "1")
     expect_identical(row("dismiss")$value, "\"no_outside\"")
     expect_identical(recipes$recipe_args(all_recipes$sample$parts)$value[[4L]], "NULL")
-    release <- recipes$recipe_args(all_recipes$release$parts)
-    expect_identical(release$value[release$name == "cell_columns"], "2")
-    expect_true(release$written[release$name == "bundle_links"])
+    crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
+    expect_identical(crowd$value[crowd$name == "cell_columns"], "2")
+    expect_true(crowd$written[crowd$name == "bundle_links"])
   })
 
   it("counts an argument as written when the parts hold it, even at its default", {
