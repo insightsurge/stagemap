@@ -1,5 +1,6 @@
 # The maps with a function of their own: level_map() and date_map() choose a layout of stage_map(), and board_map()
-# makes the stages of a grid from the cards' statuses. Each ends in a call of stage_map(), so each gives the same widget.
+# makes the stages of a grid from the cards' statuses. Each ends in a call of stage_map(), so each gives the same
+# widget.
 
 # Refuses what the `...` of a wrapper cannot pass to stage_map(): a value with no name, a name stage_map() does not
 # take, a name given twice, and a name the wrapper sets itself. `dots` is the list of what landed in `...`; `set` names
@@ -9,7 +10,10 @@ check_map_dots <- function(dots, set, call) {
   checkmate::assert_character(set, any.missing = FALSE)
   checkmate::assert_environment(call)
   given <- names(dots) %||% rep("", length(dots))
-  valid <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", set))
+  valid <- cli::cli_vec(
+    setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", set)),
+    list("vec-trunc" = 100L)
+  )
   taken <- intersect(given, set)
   unnamed <- sum(!nzchar(given))
   unknown <- setdiff(given[nzchar(given)], c(valid, set))
@@ -23,12 +27,11 @@ check_map_dots <- function(dots, set, call) {
     if (length(twice) > 0L) c("x" = cli::format_inline("{.arg {twice}} {?is/are} given more than once."))
   )
   if (length(problems) > 0L) {
-    listed <- cli::cli_vec(valid, list("vec-trunc" = 100L))
     sm_abort(
       c(
         "{.code ...} takes named arguments of {.fn stage_map}.",
         stats::setNames(cli_escape(problems), names(problems)),
-        "i" = "It can pass on: {.arg {listed}}."
+        "i" = "It can pass on: {.arg {valid}}."
       ),
       class = "stagemap_error_dots",
       call = call
@@ -173,7 +176,6 @@ date_map_stages <- function(stages, call) {
 #' Each column is headed by the word of its status: the one `statuses` gives (see "Statuses" in [stage_map()]), or else
 #' the engine's own word, which for a status of your own is its id.
 #'
-#' @inheritParams stage_map
 #' @param cards A data frame with one row per card, with the columns of "Columns" in [stage_map()]. Every card needs a
 #'   `status`; `stage` is not needed, and a `stage` column is replaced by the status. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title` or `statuses`. `stages`, `layout` and
@@ -235,9 +237,9 @@ board_map_statuses <- function(cards, call) {
   found <- if (is.null(status)) rep(NA_character_, nrow(cards)) else as_text(status)
   without <- is.na(found) | !nzchar(trimws(found))
   if (any(without)) {
-    listed <- board_map_cards(cards, without)
+    none <- cli::format_inline("These cards have none: {.val {board_map_cards(cards, without)}}.")
     sm_abort(
-      c("Every card of a board needs a {.field status}.", "x" = "These cards have none: {.val {listed}}."),
+      c("Every card of a board needs a {.field status}.", "x" = cli_escape(none)),
       class = "stagemap_error_data",
       call = call
     )
@@ -274,8 +276,6 @@ board_map_check_columns <- function(columns, cards, found, statuses, call) {
   known <- stage_map_status_ids(list(statuses = if (is.data.frame(statuses)) statuses))
   unknown <- setdiff(columns, known)
   outside <- !found %in% columns
-  listed <- board_map_cards(cards, outside)
-  missed <- unique(found[outside])
   problems <- c(
     if (length(twice) > 0L) c("x" = cli::format_inline("{.arg columns} names {.val {twice}} more than once.")),
     if (length(unknown) > 0L) {
@@ -285,7 +285,12 @@ board_map_check_columns <- function(columns, cards, found, statuses, call) {
       )
     },
     if (any(outside)) {
-      c("x" = cli::format_inline("Not in {.arg columns}: the status {.val {missed}} of the cards {.val {listed}}."))
+      c(
+        "x" = cli::format_inline(
+          "Not in {.arg columns}: the status {.val {unique(found[outside])}} of the cards ",
+          "{.val {board_map_cards(cards, outside)}}."
+        )
+      )
     }
   )
   if (length(problems) > 0L) {

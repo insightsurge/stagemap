@@ -54,7 +54,8 @@ map" for screen readers.}
 \item{layout}{One of the layouts the engine lists: \code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid puts
 stages in columns and lanes in rows; \code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a
 table of lanes by stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask
-for what each needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"}
+for what each needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"}
 and \code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may grow.}
 
 \item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
