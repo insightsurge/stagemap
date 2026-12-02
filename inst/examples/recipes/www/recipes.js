@@ -716,7 +716,11 @@
     const trace = event.target.closest('#rc-inspector button[id^="rc_up_"], #rc-inspector button[id^="rc_down_"]');
     if (trace) {
       press(null); // the trace lights its whole path, not one result of the last
-      busy(trace, (tab) => tab.querySelector('.rc-results[data-answered^="trace-"]') !== null);
+      // The server's stamp for this click: the drawing and the direction of the button, and its click count, which
+      // Shiny's button binding has raised by now.
+      const [, direction, drawing] = trace.id.split('_');
+      const stamp = `trace-${drawing}-${direction}stream-${window.jQuery(trace).data('val')}`;
+      busy(trace, (tab) => tab.querySelector(`.rc-results[data-answered="${stamp}"]`) !== null);
       return;
     }
     const result = event.target.closest('button.rc-result');
@@ -724,12 +728,16 @@
       press(result);
       return;
     }
-    if (event.target.closest('#rc-check')) {
+    const check = event.target.closest('#rc-check');
+    if (check) {
+      if (check.getAttribute('aria-busy') === 'true') {
+        return;
+      }
       flushPending(document.activeElement);
       checks += 1;
       press(null);
       const number = checks;
-      busy(byId('rc-check'), (tab) => tab.querySelector(`.rc-results[data-answered="${number}"]`) !== null);
+      busy(check, (tab) => tab.querySelector(`.rc-results[data-answered="${number}"]`) !== null);
       send('rc_check', checks, { priority: 'event' });
     } else if (event.target.closest('#rc-clear')) {
       press(null);

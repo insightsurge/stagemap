@@ -407,6 +407,19 @@ describe("the Events tab", {
   })
 })
 
+describe("a busy Check", {
+  it("sends nothing more while it waits for its answer", {
+    app <- open_validation()
+    app$run_js("const b = document.querySelector('#rc-check'); b.click(); b.click(); b.click();")
+    wait_page(
+      app,
+      "document.querySelector('#rc-checks .rc-results') !== null && !document.querySelector('#rc-check').hasAttribute('aria-busy')"
+    )
+    page_settle(app)
+    expect_identical(app$get_js("document.querySelector('#rc-checks .rc-results').dataset.answered"), "1")
+  })
+})
+
 describe("the Checks tab", {
   it("is filled by Check, and a result lights its card until Clear highlight", {
     app <- open_validation()
@@ -458,6 +471,20 @@ describe("the Checks tab", {
     click_now(app, "#rc-inspector button[id^=rc_down_]")
     wait_page(app, "document.querySelector('#rc-checks').textContent.includes('Downstream of')")
     expect_true(shown_now(app, "#rc-checks button.rc-result"))
+    # The button is busy until the answer to its own click: the stamp carries the click's number.
+    trace <- "#rc-inspector button[id^=rc_down_]"
+    for (click in 2:3) {
+      page_settle(app)
+      click_now(app, trace)
+      wait_page(
+        app,
+        sprintf(
+          "document.querySelector('#rc-checks .rc-results[data-answered$=\\\"-downstream-%d\\\"]') !== null",
+          click
+        )
+      )
+      expect_false(app$get_js(sprintf("document.querySelector('%s').hasAttribute('aria-busy')", trace)), info = click)
+    }
     wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-dim').length > 0")
     succeed()
   })
