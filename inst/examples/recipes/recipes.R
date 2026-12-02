@@ -9,7 +9,8 @@
 #
 # CONTRACT (step one of #151). Builders keep these names and return shapes; anything else here is theirs to change.
 #
-# recipes_all()                      named list of recipes (at least five), names are the recipe ids.
+# recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest.
+# recipe_groups()                    list of recipe ids by picker group, in the order the groups show.
 # recipe_build(parts)                the htmlwidget map; never errors for a recipe from recipes_all().
 # recipe_code(parts)                 list(lines = character(), spans = list()): one entry of `spans` per line, each a
 #                                    list of `list(text, class, key)`. `class` as code_tokens() gives it. `key` says
@@ -91,22 +92,52 @@
 #     table that makes a layer that is recipe_drop_call(). Setting `intro` needs add_steps() in the chain.
 
 # --- The recipes --------------------------------------------------------------------------------------------------
-# Each recipe's data is made up for this app: the bread recipe is the smallest, and each of the others shows what a
-# piece of work in a clinical trial looks like on a map, with one more part of the chain in use.
+# Each recipe's data is made up for this app. The first is the smallest (five cards in a grid). The clinical ones
+# (lineage, qc, submission, startup, trial) each use one more part of the chain; overnight, logistics, manufacturing
+# and scheduler are larger maps that tell a story with lanes, zones, links back to an earlier stage, link labels, mixed
+# statuses and steps; validation shows the levels layout. The eleven learn_ recipes tell the story of the first one
+# step by step: each adds one input or option to the one before.
 
 recipes_all <- function() {
-  recipes <- list(
-    recipe_bread(),
-    recipe_lineage(),
-    recipe_qc(),
-    recipe_submission(),
-    recipe_startup(),
-    recipe_overnight(),
-    recipe_validation(),
-    recipe_release()
+  recipes <- c(
+    list(
+      recipe_sample(),
+      recipe_lineage(),
+      recipe_qc(),
+      recipe_submission(),
+      recipe_startup(),
+      recipe_overnight(),
+      recipe_trial(),
+      recipe_logistics(),
+      recipe_manufacturing(),
+      recipe_validation()
+    ),
+    recipe_learn(),
+    list(recipe_scheduler())
   )
   names(recipes) <- vapply(recipes, function(recipe) recipe$id, "")
   recipes
+}
+
+# The groups of the picker, in the order they show: `list(<group> = <recipe ids>)`. Every recipe is in exactly one, and
+# the first recipe of the first group is the one the app opens with.
+recipe_groups <- function() {
+  list(
+    "Start here" = "sample",
+    "Real work" = c(
+      "lineage",
+      "qc",
+      "submission",
+      "startup",
+      "overnight",
+      "trial",
+      "logistics",
+      "manufacturing",
+      "validation"
+    ),
+    "Learn step by step" = paste0("learn_", 1:11),
+    "Big maps" = "scheduler"
+  )
 }
 
 # One recipe: its id, title, one-line lesson and parts. The tables keep the order of map_table_names, so a recipe
@@ -127,30 +158,45 @@ recipe_sort_tables <- function(tables) {
   tables[c(intersect(map_table_names, names(tables)), setdiff(names(tables), map_table_names))]
 }
 
-# The smallest recipe: one table, a plain grid.
-recipe_bread <- function() {
+# A table written as text, for the larger recipes: the first line names the columns, the lines after it hold the rows,
+# cells are separated by a bar, and an empty cell is NA. Quotes and comment marks are plain text.
+recipe_table <- function(text) {
+  checkmate::assert_string(text, min.chars = 1L)
+  utils::read.table(
+    text = text,
+    header = TRUE,
+    sep = "|",
+    quote = "",
+    comment.char = "",
+    na.strings = "",
+    strip.white = TRUE,
+    fill = TRUE,
+    stringsAsFactors = FALSE
+  )
+}
+
+# The smallest recipe: one table, a plain grid, five cards.
+recipe_sample <- function() {
   recipe_make(
-    id = "bread",
-    title = "Baking a loaf",
-    about = "A plain grid: cards placed by stage and lane, each with a status.",
+    id = "sample",
+    title = "A lab sample's journey",
+    about = "A plain grid: five cards placed by stage and lane, each with a status.",
     tables = list(
       cards = data.frame(
-        id = c("weigh", "knead", "rise", "shape", "heat", "bake", "cool"),
+        id = c("draw", "label", "receive", "test", "report"),
         label = c(
-          "Weigh the flour",
-          "Knead the dough",
-          "First rise",
-          "Shape the loaf",
-          "Heat the oven",
-          "Bake the loaf",
-          "Cool on a rack"
+          "Take the blood sample",
+          "Label the tube",
+          "Receive it at the lab",
+          "Run the test",
+          "Send the result"
         ),
-        stage = c("Mix", "Mix", "Prove", "Prove", "Bake", "Bake", "Cool"),
-        lane = c("Dough", "Dough", "Dough", "Dough", "Oven", "Dough", "Dough"),
-        status = c("done", "done", "done", "running", "waiting", "waiting", "waiting")
+        stage = c("Collect", "Collect", "Receive", "Test", "Report"),
+        lane = c("Clinic", "Clinic", "Lab", "Lab", "Clinic"),
+        status = c("done", "done", "done", "running", "waiting")
       )
     ),
-    args = list(title = "Baking a loaf")
+    args = list(title = "A lab sample's journey")
   )
 }
 
@@ -464,83 +510,179 @@ recipe_startup <- function() {
   )
 }
 
-# A run through the night replayed in steps.
+# A night of agent work, the way a "who did what" picture tells it: an orchestrator splits the issues, builders write
+# them, gates and CI check them, reviewers read each from one angle, a fix round answers the findings and the
+# orchestrator merges. A finding that goes back to Build, one dropped item, and steps that replay the night.
 recipe_overnight <- function() {
   recipe_make(
     id = "overnight",
-    title = "Overnight multi-agent run",
-    about = "Steps replay a run through the night, and each step changes the status of some cards.",
+    title = "Overnight AI build run",
+    about = "An orchestrator, builders and reviewers work through the night, and steps replay it hour by hour.",
     tables = list(
-      cards = data.frame(
-        id = c("plan", "split", "code_a", "code_b", "test_a", "test_b", "fix", "draft", "send"),
-        label = c(
-          "Plan the analysis",
-          "Split the work in two",
-          "Write the model code",
-          "Write the report code",
-          "Test the model code",
-          "Test the report code",
-          "Fix a failed test",
-          "Draft the report",
-          "Check and send the report"
-        ),
-        stage = c("t22", "t22", "t00", "t00", "t02", "t02", "t04", "t04", "t06"),
-        lane = c("planner", "planner", "coder", "coder", "tester", "tester", "coder", "reporter", "reporter"),
-        status = c("running", rep("waiting", 8))
+      cards = recipe_table(
+        "
+id|label|stage|lane|status|zone|text
+pl_ui|Orchestrator: interface issues|plan|ui|done||Split by the orchestrator (large model).
+pl_data|Orchestrator: data issues|plan|data|done||Split by the orchestrator (large model).
+pl_docs|Orchestrator: docs issues|plan|docs|done||Split by the orchestrator (large model).
+pl_speed|Orchestrator: speed issues|plan|speed|done||Split by the orchestrator (large model).
+b_search|Builder A: search box|build|ui|done||Written by Builder A (large model).
+b_theme|Builder B: dark theme|build|ui|done||Written by Builder B (medium model).
+b_import|Builder C: import dates|build|data|done||Written by Builder C (medium model).
+b_export|Builder D: CSV export|build|data|running||Written by Builder D (small model).
+b_help|Builder E: help pages|build|docs|done||Written by Builder E (medium model).
+b_start|Builder F: faster start-up|build|speed|done||Written by Builder F (large model).
+g_search|Gates: search box|gates|ui|running|ci|Run by the build pipeline, with no agent.
+g_theme|Gates: dark theme|gates|ui|running|ci|Run by the build pipeline, with no agent.
+g_import|Gates: import dates|gates|data|running|ci|Run by the build pipeline, with no agent.
+g_help|Gates: help pages|gates|docs|running|ci|Run by the build pipeline, with no agent.
+g_start|Gates: faster start-up|gates|speed|running|ci|Run by the build pipeline, with no agent.
+rv_search_bug|Reviewer 1, bugs: search box|review|ui|waiting|read|Read for bugs by Reviewer 1 (large model).
+rv_search_api|Reviewer 2, API: search box|review|ui|waiting|read|Read for the API by Reviewer 2 (large model).
+rv_theme_bug|Reviewer 1, bugs: dark theme|review|ui|waiting|read|Read for bugs by Reviewer 1 (large model).
+rv_import_bug|Reviewer 1, bugs: import dates|review|data|waiting|read|Read for bugs by Reviewer 1 (large model).
+rv_import_api|Reviewer 2, API: import dates|review|data|waiting|read|Read for the API by Reviewer 2 (large model).
+rv_help_doc|Reviewer 3, docs: help pages|review|docs|waiting|read|Read for the docs by Reviewer 3 (medium model).
+rv_start_bug|Reviewer 1, bugs: faster start-up|review|speed|waiting|read|Read for bugs by Reviewer 1 (large model).
+fx_theme|Builder B: fix the contrast|fix|ui|waiting||Fixed by Builder B (medium model).
+fx_import|Builder C: other date formats|fix|data|waiting||Fixed by Builder C (medium model).
+fx_help|Builder E: reword two pages|fix|docs|waiting||Fixed by Builder E (medium model).
+m_search|Orchestrator: merge search box|merge|ui|waiting||Merged by the orchestrator (large model).
+m_theme|Orchestrator: merge dark theme|merge|ui|waiting||Merged by the orchestrator (large model).
+m_import|Orchestrator: merge dates|merge|data|waiting||Merged by the orchestrator (large model).
+m_export|CSV export dropped|merge|data|waiting||Dropped by the orchestrator (large model).
+m_help|Orchestrator: merge help pages|merge|docs|waiting||Merged by the orchestrator (large model).
+m_start|Orchestrator: merge start-up|merge|speed|waiting||Merged by the orchestrator (large model).
+"
       ),
-      stages = data.frame(
-        id = c("t22", "t00", "t02", "t04", "t06"),
-        label = c("22:00", "00:00", "02:00", "04:00", "06:00")
+      stages = recipe_table(
+        "
+id|label|kicker|text
+plan|Plan|Evening|The orchestrator splits the issues into work items.
+build|Build|All night|Six builder agents write the code, one item each; the size of each agent's model is on its card.
+gates|Gates and CI|Automatic|The same checks run for every item.
+review|Review|Three angles|Each reviewer reads an item for bugs, the API or the docs.
+fix|Fix round|Builders|A finding goes back to the builder who wrote the item.
+merge|Merge|Morning|The orchestrator merges what passed.
+"
       ),
-      lanes = data.frame(
-        id = c("planner", "coder", "tester", "reporter"),
-        label = c("Planner agent", "Coder agents", "Tester agent", "Reporter agent")
+      lanes = data.frame(id = c("ui", "data", "docs", "speed"), label = c("Interface", "Data", "Docs", "Speed")),
+      statuses = recipe_table(
+        "
+id|label|tone
+found|Finding|warn
+dropped|Dropped|muted
+"
       ),
-      steps = data.frame(
-        id = c("s1", "s2", "s3", "s4", "s5"),
-        label = c("The plan is made", "The code is written", "A test fails", "The fix lands", "The report is sent"),
-        text = c(
-          "The planner reads the brief and writes a plan.",
-          "Two coders work side by side.",
-          "One test fails and goes back to a coder.",
-          "The failed test passes and the draft starts.",
-          "The reporter checks the draft and sends it."
-        ),
-        stage = c("t22", "t00", "t02", "t04", "t06")
+      links = recipe_table(
+        "
+from|to|kind|label
+pl_ui|b_search|built|
+pl_ui|b_theme|built|
+pl_data|b_import|built|
+pl_data|b_export|built|
+pl_docs|b_help|built|
+pl_speed|b_start|built|
+b_theme|fx_theme|built|
+b_import|fx_import|built|
+b_help|fx_help|built|
+b_search|g_search|checked|
+b_theme|g_theme|checked|
+b_import|g_import|checked|
+b_help|g_help|checked|
+b_start|g_start|checked|
+fx_theme|m_theme|checked|
+fx_import|m_import|checked|
+fx_help|m_help|checked|
+rv_search_bug|m_search|checked|
+rv_search_api|m_search|checked|
+rv_import_api|m_import|checked|
+rv_start_bug|m_start|checked|
+g_search|rv_search_bug|reviewed|
+g_search|rv_search_api|reviewed|
+g_theme|rv_theme_bug|reviewed|
+g_import|rv_import_bug|reviewed|
+g_import|rv_import_api|reviewed|
+g_help|rv_help_doc|reviewed|
+g_start|rv_start_bug|reviewed|
+rv_theme_bug|fx_theme|reviewed|Low contrast
+rv_help_doc|fx_help|reviewed|Unclear wording
+rv_import_bug|b_import|reviewed|Date formats
+b_export|m_export|dropped|Duplicate
+"
       ),
-      changes = data.frame(
-        step = c("s1", "s1", "s2", "s2", "s3", "s3", "s3", "s4", "s4", "s4", "s5", "s5"),
-        card = c(
-          "plan",
-          "split",
-          "code_a",
-          "code_b",
-          "code_a",
-          "test_a",
-          "test_b",
-          "test_b",
-          "fix",
-          "draft",
-          "draft",
-          "send"
-        ),
-        status = c(
-          "done",
-          "done",
-          "running",
-          "running",
-          "done",
-          "running",
-          "failed",
-          "running",
-          "done",
-          "running",
-          "done",
-          "done"
-        )
+      kinds = recipe_table(
+        "
+id|label|line|end|tone
+built|Built|solid|arrow|
+reviewed|Reviewed|dashed|arrow|
+checked|Checked|dotted|ring|
+dropped|Dropped|dashdot|arrow|bad
+"
+      ),
+      zones = recipe_table(
+        "
+id|label|note|tone
+ci|Automatic checks|No agent decides these: a failing check stops the item.|teal
+read|Read by someone else|A reviewer never reviews code they wrote.|orange
+"
+      ),
+      steps = recipe_table(
+        "
+id|label|kicker|text|stage
+h01|Gates and CI|01:00|Five items run the checks; the date import fails once and is run again.|gates
+h02|Reviews, and one drop|02:00|Two reviewers find problems; the orchestrator drops the CSV export as a copy.|review
+h03|A finding goes back|03:00|The date review sends the item back to its builder, and the other two fixes start.|fix
+h04|The fix round|04:00|Two fixes land; the date fix starts.|fix
+h05|Last checks|05:00|The clean items are merged; the fixed ones are checked again.|merge
+h06|Merged|06:00|Everything that passed is merged.|merge
+"
+      ),
+      changes = recipe_table(
+        "
+step|card|status
+h01|g_search|done
+h01|g_theme|done
+h01|g_import|failed
+h01|g_help|done
+h01|g_start|done
+h01|rv_search_bug|running
+h01|rv_search_api|running
+h01|rv_theme_bug|running
+h01|rv_help_doc|running
+h01|rv_start_bug|running
+h02|g_import|done
+h02|rv_search_bug|done
+h02|rv_search_api|done
+h02|rv_start_bug|done
+h02|rv_theme_bug|found
+h02|rv_help_doc|found
+h02|rv_import_bug|running
+h02|rv_import_api|running
+h02|b_export|dropped
+h02|m_export|dropped
+h03|rv_import_bug|found
+h03|rv_import_api|done
+h03|b_import|running
+h03|fx_theme|running
+h03|fx_help|running
+h04|fx_theme|done
+h04|fx_help|done
+h04|b_import|done
+h04|fx_import|running
+h05|fx_import|done
+h05|m_search|done
+h05|m_start|done
+h05|m_theme|running
+h05|m_help|running
+h05|m_import|running
+h06|m_theme|done
+h06|m_help|done
+h06|m_import|done
+"
       )
     ),
-    args = list(title = "Overnight multi-agent run", intro = "One night, hour by hour")
+    args = list(title = "Overnight AI build run", intro = "Midnight to morning, hour by hour")
   )
 }
 
@@ -674,66 +816,989 @@ recipe_validation <- function() {
   )
 }
 
-# A busy release: 60 cards, two to a cell, with links of one kind drawn as a trunk.
-recipe_release <- function() {
-  stages <- data.frame(
-    id = c("plan", "build", "test", "stage", "ship"),
-    label = c("Plan", "Build", "Test", "Stage", "Ship")
-  )
-  lanes <- data.frame(
-    id = c("api", "web", "mobile", "data", "docs", "ops"),
-    label = c("API", "Web app", "Mobile app", "Data pipeline", "Docs", "Operations")
-  )
-  grid <- expand.grid(k = 1:2, lane = seq_len(6), stage = seq_len(5))
-  card_id <- function(lane, stage, k) paste(lanes$id[lane], stages$id[stage], k, sep = "_")
-  status <- ifelse(
-    grid$stage <= 2L,
-    "done",
-    ifelse(grid$stage == 3L, ifelse(grid$k == 1L, "done", "running"), "waiting")
-  )
-  status[grid$lane == 3L & grid$stage == 3L & grid$k == 2L] <- "failed"
-  status[grid$lane == 5L & grid$stage == 2L & grid$k == 2L] <- "skipped"
-  cards <- data.frame(
-    id = card_id(grid$lane, grid$stage, grid$k),
-    label = paste(lanes$label[grid$lane], tolower(stages$label[grid$stage]), grid$k),
-    stage = stages$id[grid$stage],
-    lane = lanes$id[grid$lane],
-    status = status,
-    zone = ifelse(grid$stage == 4L, "freeze", NA_character_)
-  )
-  forward <- expand.grid(k = 1:2, lane = seq_len(6), stage = 1:4)
-  links <- data.frame(
-    from = c(card_id(forward$lane, forward$stage, forward$k), "api_plan_1", "api_plan_1", "api_plan_1"),
-    to = c(
-      card_id(forward$lane, forward$stage + 1L, forward$k),
-      "web_build_1",
-      "mobile_build_1",
-      "data_build_1"
-    ),
-    kind = rep(c("next", "needs"), times = c(nrow(forward), 3L))
-  )
+# A trial analysis from specifications to sign-off, with every dataset programmed twice, a comparison, and one
+# mismatch that sends a dataset back for rework. The steps run on from that mismatch.
+recipe_trial <- function() {
   recipe_make(
-    id = "release",
-    title = "A busy release",
-    about = "Sixty cards in a grid, two to a cell, with links of one kind drawn together as a trunk.",
+    id = "trial",
+    title = "Clinical trial analysis",
+    about = "Each dataset is programmed twice and compared, one mismatch goes back, then review and sign-off.",
     tables = list(
-      cards = cards,
-      stages = stages,
-      lanes = lanes,
-      links = links,
-      kinds = data.frame(
-        id = c("next", "needs"),
-        label = c("Next step", "Needs this first"),
-        line = c("solid", "dashed")
+      cards = recipe_table(
+        "
+id|label|stage|lane|status|zone|milestone
+sp_pop|Spec: subject data|spec|pop|done||
+sp_ae|Spec: adverse events|spec|ae|done||
+sp_lb|Spec: lab results|spec|lab|done||
+sp_ef|Spec: efficacy scores|spec|efficacy|done||
+ds_pop|ADSL|adam|pop|done||
+ds_ae|ADAE|adam|ae|running||
+ds_lb|ADLB|adam|lab|done||
+ds_ef|ADEF|adam|efficacy|done||
+qc_pop|ADSL, programmed again|qc|pop|done|indep|
+qc_ae|ADAE, programmed again|qc|ae|done|indep|
+qc_lb|ADLB, programmed again|qc|lab|done|indep|
+qc_ef|ADEF, programmed again|qc|efficacy|done|indep|
+cm_pop|Compare ADSL|compare|pop|done||
+cm_ae|Compare ADAE|compare|ae|mismatch||
+cm_lb|Compare ADLB|compare|lab|done||
+cm_ef|Compare ADEF|compare|efficacy|running||
+tb_demog|Demographics table|tfl|pop|running||
+tb_ae|Adverse event table|tfl|ae|waiting||
+tb_lab|Lab shift table|tfl|lab|waiting||
+tb_eff|Efficacy table|tfl|efficacy|waiting||
+rv_pop|Statistician: demographics|review|pop|waiting|read|
+rv_ae|Statistician: adverse events|review|ae|waiting|read|
+rv_med|Physician: adverse events|review|ae|waiting|read|
+rv_lab|Statistician: lab shifts|review|lab|waiting|read|
+rv_eff|Statistician: efficacy|review|efficacy|waiting|read|
+so_pop|Sign off the demographics|signoff|pop|waiting||
+so_ae|Sign off the adverse events|signoff|ae|waiting||
+so_lab|Sign off the lab shifts|signoff|lab|waiting||
+so_eff|Sign off the efficacy|signoff|efficacy|waiting||
+so_study|Sign off the whole analysis|signoff|pop|waiting||TRUE
+"
       ),
-      zones = data.frame(
-        id = "freeze",
-        label = "Change freeze",
-        note = "Only fixes go in once a card is here."
+      stages = data.frame(
+        id = c("spec", "adam", "qc", "compare", "tfl", "review", "signoff"),
+        label = c(
+          "Specification",
+          "Analysis datasets",
+          "Programmed again",
+          "Comparison",
+          "Tables",
+          "Review",
+          "Sign-off"
+        )
+      ),
+      lanes = data.frame(
+        id = c("pop", "ae", "lab", "efficacy"),
+        label = c("Population", "Adverse events", "Labs", "Efficacy")
+      ),
+      statuses = data.frame(id = "mismatch", label = "Results differ", tone = "bad"),
+      links = recipe_table(
+        "
+from|to|kind|label
+sp_pop|ds_pop|spec|
+sp_pop|qc_pop|spec|
+sp_ae|ds_ae|spec|
+sp_ae|qc_ae|spec|
+sp_lb|ds_lb|spec|
+sp_lb|qc_lb|spec|
+sp_ef|ds_ef|spec|
+sp_ef|qc_ef|spec|
+ds_pop|cm_pop|result|
+qc_pop|cm_pop|result|
+ds_ae|cm_ae|result|
+qc_ae|cm_ae|result|
+ds_lb|cm_lb|result|
+qc_lb|cm_lb|result|
+ds_ef|cm_ef|result|
+qc_ef|cm_ef|result|
+cm_ae|ds_ae|rework|Mismatch
+cm_pop|tb_demog|goes|
+cm_ae|tb_ae|goes|
+cm_lb|tb_lab|goes|
+cm_ef|tb_eff|goes|
+tb_demog|rv_pop|goes|
+tb_ae|rv_ae|goes|
+tb_ae|rv_med|goes|
+tb_lab|rv_lab|goes|
+tb_eff|rv_eff|goes|
+rv_pop|so_pop|goes|
+rv_ae|so_ae|goes|
+rv_med|so_ae|goes|
+rv_lab|so_lab|goes|
+rv_eff|so_eff|goes|
+so_pop|so_study|goes|
+so_ae|so_study|goes|
+so_lab|so_study|goes|
+so_eff|so_study|goes|
+"
+      ),
+      kinds = recipe_table(
+        "
+id|label|line|end|tone
+spec|Written spec|solid|arrow|
+result|Result to compare|dashed|arrow|
+goes|Goes on to|solid|arrow|muted
+rework|Sent back for rework|dashdot|arrow|bad
+"
+      ),
+      zones = recipe_table(
+        "
+id|label|note|tone
+indep|Independent programming|The QC programmer works from the spec alone and never sees the other code.|orange
+read|Read by people|The statistician and the physician read the tables against the spec.|teal
+"
+      ),
+      steps = recipe_table(
+        "
+id|label|kicker|text|stage
+t1|ADAE is reworked|Day 1|The production programmer fixes the visit rule in ADAE and runs it again.|adam
+t2|The comparison matches|Day 2|ADAE and ADEF now match, and the tables can start.|compare
+t3|The tables are built|Day 3|All four tables are made from datasets that matched.|tfl
+t4|Review|Day 4|The statistician and the physician read the tables.|review
+t5|Sign-off|Day 5|Each area is signed off, then the whole analysis.|signoff
+"
+      ),
+      changes = recipe_table(
+        "
+step|card|status
+t1|ds_ae|done
+t1|cm_ae|running
+t2|cm_ae|done
+t2|cm_ef|done
+t2|tb_demog|done
+t2|tb_ae|running
+t2|tb_lab|running
+t2|tb_eff|running
+t3|tb_ae|done
+t3|tb_lab|done
+t3|tb_eff|done
+t3|rv_pop|running
+t3|rv_ae|running
+t3|rv_med|running
+t3|rv_lab|running
+t3|rv_eff|running
+t4|rv_pop|done
+t4|rv_ae|done
+t4|rv_med|done
+t4|rv_lab|done
+t4|rv_eff|done
+t4|so_pop|running
+t4|so_ae|running
+t4|so_lab|running
+t4|so_eff|running
+t5|so_pop|done
+t5|so_ae|done
+t5|so_lab|done
+t5|so_eff|done
+t5|so_study|done
+"
       )
     ),
-    args = list(title = "A busy release", cell_columns = 2, bundle_links = TRUE)
+    args = list(title = "Clinical trial analysis", intro = "From the mismatch to sign-off")
   )
+}
+
+# One order split over two warehouses, carried, held at customs and delivered: a storm delay, and an exception when the
+# invoice is missing, which sends the paperwork back to the warehouse.
+recipe_logistics <- function() {
+  recipe_make(
+    id = "logistics",
+    title = "An order across a border",
+    about = "One order goes through two warehouses, a carrier and customs, with a late truck and a held parcel.",
+    tables = list(
+      cards = recipe_table(
+        "
+id|label|sub|stage|lane|status|zone|milestone
+o_place|Order placed|Five items|order|cust|done||TRUE
+o_split|Split over two warehouses||order|east|done||
+o_inv|Issue the invoice|Broker|order|customs|done||
+p_east|Pick and pack three items||pick|east|done||
+p_west|Pick and pack two items||pick|west|done||
+h_east|Collect the east parcel||haul|carrier|running||
+h_west|Collect the west parcel|Road shut|haul|carrier|late|storm|
+h_hub|Sort at the hub||haul|carrier|waiting|storm|
+h_warn|Warn the customer of the delay||haul|cust|waiting||
+c_decl|Declare the goods||haul|customs|done||
+c_look|Inspect the parcels||border|customs|waiting|border|
+c_hold|Held: invoice missing||border|customs|waiting|border|
+c_clear|Cleared for import||last|customs|waiting||
+l_van|Load the delivery van||last|carrier|waiting||
+l_tell|Tell the customer the day||last|cust|waiting||
+l_door|Hand over at the door||done|carrier|waiting||
+d_done|Delivered|Signed for|done|cust|waiting||TRUE
+"
+      ),
+      stages = data.frame(
+        id = c("order", "pick", "haul", "border", "last", "done"),
+        label = c("Order and invoice", "Pick and pack", "Haul", "Border", "Cleared and out", "Delivered")
+      ),
+      lanes = data.frame(
+        id = c("cust", "east", "west", "carrier", "customs"),
+        label = c("Customer", "East warehouse", "West warehouse", "Carrier", "Customs and papers")
+      ),
+      statuses = recipe_table(
+        "
+id|label|tone|icon
+late|Late|warn|
+held|Held|bad|lock
+"
+      ),
+      links = recipe_table(
+        "
+from|to|kind|label
+o_place|o_split|paper|
+o_place|o_inv|paper|
+o_split|p_east|goods|
+o_split|p_west|goods|
+p_east|h_east|goods|
+p_west|h_west|goods|
+h_east|h_hub|goods|
+h_west|h_hub|late|A day late
+h_west|h_warn|tell|
+o_inv|c_decl|paper|
+h_hub|c_look|goods|
+c_decl|c_look|paper|
+c_look|c_hold|problem|
+c_hold|o_inv|problem|No invoice
+o_inv|c_clear|paper|New invoice
+c_look|c_clear|goods|
+c_clear|l_van|goods|
+c_clear|l_tell|tell|
+l_van|l_door|goods|
+l_tell|d_done|tell|
+l_door|d_done|goods|
+"
+      ),
+      kinds = recipe_table(
+        "
+id|label|line|end|tone
+goods|Goods move|solid|arrow|
+paper|Paperwork|dashed|arrow|
+tell|Tells the customer|dotted|arrow|muted
+late|Delay|dashdot|arrow|warn
+problem|Exception|dashdot|arrow|bad
+"
+      ),
+      zones = recipe_table(
+        "
+id|label|note|tone
+storm|Storm delay|The west road is shut for a day, so the west parcel leaves late.|orange
+border|At the border|Nothing passes until the officer has what is asked for.|blue
+"
+      ),
+      steps = recipe_table(
+        "
+id|label|kicker|text|stage
+g1|The west truck is late|Tuesday|The east parcel is collected; the customer is told about the delay.|haul
+g2|Customs holds the parcels|Wednesday|The officer finds no invoice, and the broker is asked for one.|border
+g3|The invoice is corrected|Thursday|A new invoice clears the parcels, and the delivery is planned.|last
+g4|Delivered|Friday|The van brings both parcels to the door.|done
+"
+      ),
+      changes = recipe_table(
+        "
+step|card|status
+g1|h_east|done
+g1|h_warn|done
+g1|h_hub|running
+g2|h_west|done
+g2|h_hub|done
+g2|c_look|done
+g2|c_hold|held
+g2|o_inv|running
+g3|o_inv|done
+g3|c_hold|done
+g3|c_clear|done
+g3|l_van|running
+g3|l_tell|done
+g4|l_van|done
+g4|l_door|done
+g4|d_done|done
+"
+      )
+    ),
+    args = list(title = "An order across a border", intro = "One order, Monday to Friday")
+  )
+}
+
+# A made-up room thermostat from design to field returns. A cracked hinge comes back from customers and opens a
+# corrective action that goes back to design, then through re-test and a new mould.
+recipe_manufacturing <- function() {
+  recipe_make(
+    id = "manufacturing",
+    title = "A product from design to returns",
+    about = "A thermostat goes from design to production, and field returns open a corrective action.",
+    tables = list(
+      cards = recipe_table(
+        "
+id|label|sub|stage|lane|status|zone|milestone
+d_req|Write the requirements|Quality|req|qual|done||
+d_case|Design the case||design|mech|done||
+ca_hinge|Corrective action: new hinge||design|mech|waiting||
+d_board|Design the circuit board||design|elec|done||
+d_fw|Write the firmware||design|soft|done||
+v_drop|Drop and heat tests|Test lab|validate|mech|done|indep|
+v_retest|Re-test the new hinge|Test lab|validate|mech|waiting|indep|
+v_emc|Radio interference test|Test lab|validate|elec|done|indep|
+v_fw|Firmware test run|Test lab|validate|soft|done|indep|
+r_sign|Release to production|Quality|release|qual|done||TRUE
+p_mould|Mould the cases|Factory|build|mech|done||
+p_remould|Change the mould|Factory|build|mech|waiting||
+p_board|Assemble the boards|Factory|build|elec|done||
+p_flash|Load the firmware|Factory|build|soft|done||
+p_check|Final inspection|Quality|build|qual|done||
+f_hinge|Returns: cracked hinge|Support|field|mech|failed|home|
+f_sensor|Returns: sensor drift|Support|field|elec|running|home|
+f_review|Review the returns|Quality|response|qual|running||
+f_update|Send a firmware update||response|soft|waiting||
+"
+      ),
+      stages = data.frame(
+        id = c("req", "design", "validate", "release", "build", "field", "response"),
+        label = c("Requirements", "Design", "Validation", "Release", "Production", "Field returns", "Response")
+      ),
+      lanes = data.frame(
+        id = c("mech", "elec", "soft", "qual"),
+        label = c("Case and hinge", "Electronics", "Firmware", "Quality")
+      ),
+      statuses = data.frame(id = "action", label = "Corrective action", tone = "warn"),
+      links = recipe_table(
+        "
+from|to|kind|label
+d_req|d_case|flows|
+d_req|d_board|flows|
+d_req|d_fw|flows|
+d_case|v_drop|tested|
+d_board|v_emc|tested|
+d_fw|v_fw|tested|
+v_drop|r_sign|flows|
+v_emc|r_sign|flows|
+v_fw|r_sign|flows|
+r_sign|p_mould|flows|
+r_sign|p_board|flows|
+r_sign|p_flash|flows|
+r_sign|p_check|flows|
+p_mould|f_hinge|evidence|Traced to the mould
+p_board|f_sensor|evidence|
+f_hinge|f_review|flows|
+f_sensor|f_review|flows|
+f_sensor|f_update|flows|
+f_hinge|ca_hinge|capa|Fix opened
+f_sensor|v_emc|capa|Drift test
+ca_hinge|v_retest|flows|
+v_retest|p_remould|flows|
+"
+      ),
+      kinds = recipe_table(
+        "
+id|label|line|end|tone
+flows|Work flows on|solid|arrow|
+tested|Tested by|dashed|arrow|
+evidence|Field evidence|dotted|arrow|warn
+capa|Corrective action|dashdot|arrow|bad
+"
+      ),
+      zones = data.frame(
+        id = c("indep", "home"),
+        label = c("Independent tests", "From customers' homes"),
+        note = c("A team that did not design the part runs these.", "Nothing here was seen in the lab."),
+        tone = c("teal", "orange")
+      ),
+      steps = recipe_table(
+        "
+id|label|kicker|text|stage
+m1|A corrective action opens|Month 10|The review traces the cracks to one hinge and opens a corrective action.|response
+m2|The hinge is redesigned|Month 11|The case team draws a stronger hinge; a firmware update answers the drift.|design
+m3|The new hinge passes|Month 12|The test lab drops and heats the new hinge; the factory starts on the mould.|validate
+m4|The mould is changed|Month 13|New cases come off the line, and the returns are closed.|build
+"
+      ),
+      changes = recipe_table(
+        "
+step|card|status
+m1|f_review|done
+m1|ca_hinge|action
+m2|ca_hinge|done
+m2|v_retest|running
+m2|f_update|done
+m2|f_sensor|done
+m3|v_retest|done
+m3|p_remould|running
+m4|p_remould|done
+m4|f_hinge|done
+"
+      )
+    ),
+    args = list(title = "A product from design to returns", intro = "From the first returns to the fix")
+  )
+}
+
+# The release of version 2 of a small scheduling app: 60 cards in 8 stages and 5 lanes, every kind of link, two zones,
+# a status of its own, and six steps that run from the end of the build to the first numbers. The people named are made
+# up, and each lane's cards go to the person who owns it.
+recipe_scheduler <- function() {
+  recipe_make(
+    id = "scheduler",
+    title = "Releasing a scheduling app",
+    about = "Sixty cards in eight stages and five lanes, with every kind of link, two zones and six steps.",
+    tables = list(
+      cards = recipe_table(
+        "
+id|label|stage|lane|status|text|milestone|zone|sub
+interviews|Customer interviews|disc|prod|done|Twelve calls with people who use it every day.|||Ana
+survey|Usage survey|disc|prod|done||||Ana
+bench|Market scan|disc|prod|done||||Ana
+research|Usability study|disc|dsn|done||||Cho
+debt|Tech debt review|disc|eng|done||||Dev
+audit|Support ticket review|disc|ops|done||||Ben
+goals|Goals and measures|def|prod|done|What *success* looks like, in numbers.|TRUE||Ana
+scope|Scope for 2.0|def|prod|done||||Ana
+reqs|Requirements|def|prod|done||||Ana
+flows|User flows|def|dsn|done||||Cho
+arch|Architecture options|def|eng|done||||Dev
+risks|Risk list|def|ops|done|Each risk has an owner and a plan.|||Ben
+budget|Budget|def|ops|done||||Ben
+wire|Wireframes|des|dsn|done||||Cho
+visual|Visual design|des|dsn|done||||Cho
+tokens|Design tokens|des|dsn|done||||Cho
+api|Interface design|des|eng|done||||Dev
+data|Data model|des|eng|done||||Dev
+testplan|Test plan|des|qa|done||||Eli
+privacy|Privacy review|des|ops|done|No personal data leaves the app without a reason.|||Ben
+cps|Capacity plan|des|ops|done||||Ben
+shell|App shell|bld|eng|done||||Dev
+cal|Calendar view|bld|eng|running||||Dev
+invite|Invitations|bld|eng|blocked|Waits for the privacy review.|||Dev
+remind|Reminders|bld|eng|waiting||||Dev
+sync|Sync service|bld|eng|running||||Dev
+comps|Component library|bld|dsn|done||||Cho
+copy|Interface text|bld|dsn|running||||Cho
+autotest|Automated tests|bld|qa|running||||Eli
+pipeline|Build pipeline|bld|ops|done||||Ben
+unit|Unit tests pass|ver|qa|running||||Eli
+integ|Integration tests|ver|qa|waiting||||Eli
+access|Accessibility check|ver|qa|waiting|||checks|Eli
+perf|Performance test|ver|qa|failed|Too slow with 5,000 events.||checks|Eli
+bash|Bug bash|ver|qa|waiting|||checks|Eli
+sec|Security review|ver|ops|waiting||||Ben
+fixes|Fix list|ver|eng|waiting||||Dev
+uat|Pilot users' feedback|ver|prod|waiting||||Ana
+staging|Staging environment|stg|ops|waiting||||Ben
+migrate|Data migration rehearsal|stg|eng|waiting||||Dev
+rollback|Rollback plan|stg|ops|waiting||||Ben
+docs|Help pages|stg|prod|waiting|||signoff|Ana
+train|Support training|stg|ops|waiting||||Ben
+notes|Release notes|stg|prod|waiting|||signoff|Ana
+gonogo|Go / no-go meeting|stg|prod|waiting|Everyone with a veto is in the room.|TRUE|signoff|Ana
+flag|Feature flags on|lch|eng|waiting||||Dev
+deploy|Deploy|lch|ops|waiting||||Ben
+rollout|Staged rollout|lch|ops|waiting||||Ben
+mon|Monitoring watch|lch|ops|waiting||||Ben
+hotfix|Hotfix window|lch|eng|skipped|Only used if monitoring finds a fault.|||Dev
+announce|Announcement|lch|prod|waiting||||Ana
+launch|Launch day|lch|prod|waiting||TRUE||Ana
+metrics|Measure adoption|lrn|prod|waiting||||Ana
+feedback|Collect feedback|lrn|prod|waiting||||Ana
+retro|Retrospective|lrn|prod|waiting||||Ana
+backlog|Next backlog|lrn|prod|waiting||||Ana
+survey2|Follow-up survey|lrn|dsn|waiting||||Cho
+fixes2|Performance follow-ups|lrn|eng|waiting||||Dev
+incidents|Incident review|lrn|ops|waiting||||Ben
+costs|Cost review|lrn|ops|waiting||||Ben
+"
+      ),
+      stages = recipe_table(
+        "
+id|label|kicker|text|date
+disc|Discover|Month 1|Listen to customers and look at what they use.|2026-03-02
+def|Define|Month 1|Agree the goals, the scope and the risks.|2026-03-09
+des|Design|Month 2|Screens, interfaces and the data model.|2026-03-16
+bld|Build|Months 2 to 4|The features are written and tested as they go.|2026-03-23
+ver|Verify|Month 4|Testing, security and the pilot users.|2026-03-30
+stg|Stage|Month 5|A full rehearsal, and the go / no-go meeting.|2026-04-06
+lch|Launch|Month 5|The release goes out in stages.|2026-04-13
+lrn|Learn|Month 6|What the release did, and what comes next.|2026-04-20
+"
+      ),
+      lanes = recipe_table(
+        "
+id|label|text
+prod|Product|What to build, and for whom.
+dsn|Design|How it looks and reads.
+eng|Engineering|The code.
+qa|Quality|Tests and checks.
+ops|Operations|Servers, people and rollout.
+"
+      ),
+      statuses = recipe_table(
+        "
+id|label|tone|icon
+blocked|Blocked|bad|lock
+"
+      ),
+      links = recipe_table(
+        "
+from|to|kind|label|step
+interviews|goals|hand||
+survey|goals|hand||
+bench|scope|hand||
+research|flows|hand||
+debt|arch|hand||
+audit|risks|hand||
+goals|scope|||
+scope|reqs|||
+risks|reqs|check||
+budget|scope|tie||
+risks|budget|info||
+reqs|flows|||
+reqs|wire|||
+flows|wire|||
+arch|api|||
+arch|data|||
+reqs|testplan|||
+risks|privacy|check||
+budget|cps|info||
+wire|visual|||
+visual|tokens|||
+api|data|tie||
+tokens|comps|||
+visual|comps|||
+wire|copy|info||
+api|shell|||
+data|sync|||
+cps|pipeline|info||
+privacy|invite|block|Waits for review|
+testplan|autotest|||
+shell|cal|||
+shell|invite|||
+comps|cal|||
+sync|cal|||
+cal|remind|||
+invite|remind|||
+copy|remind|info||
+pipeline|autotest|||
+autotest|unit|||
+pipeline|unit|||
+cal|integ|||
+invite|integ|||
+remind|integ|||
+sync|perf|||
+comps|access|||
+copy|access|info||
+unit|integ|||
+integ|bash|||
+integ|sec|check||
+invite|sec|check||
+access|fixes|check||
+perf|fixes|||
+sec|fixes|||
+bash|fixes|||
+fixes|uat|||fixed
+integ|staging|||
+staging|migrate|||
+migrate|rollback|check||
+uat|docs|info||
+docs|train|||
+docs|notes|||
+uat|gonogo|check|Sign-off|
+sec|gonogo|check||
+perf|gonogo|||
+rollback|gonogo|||
+train|gonogo|||
+gonogo|flag|||
+gonogo|deploy|||
+flag|deploy|tie||
+deploy|rollout|||
+rollout|mon|||launched
+mon|hotfix|check||
+rollout|launch|||
+notes|announce|||
+announce|launch|||
+launch|metrics|||
+launch|feedback|||
+mon|incidents|||
+feedback|survey2|||
+metrics|retro|||
+feedback|retro|||
+incidents|retro|||
+retro|backlog|||
+metrics|costs|||
+hotfix|fixes2|||
+fixes2|backlog|||
+survey2|backlog|||
+costs|backlog|||
+"
+      ),
+      kinds = recipe_table(
+        "
+id|label|line|end|tone|quiet
+hand|Hands over|solid|arrow||
+check|Needs a check|dashed|ring|warn|
+info|Informs|dotted|arrow|muted|TRUE
+block|Waits for|dashdot|ring|bad|
+tie|Belongs together|solid|none|teal|
+"
+      ),
+      zones = recipe_table(
+        "
+id|label|text|note|tone
+checks|Can stop the release|A failure here holds the release back.|The three checks are re-run after every fix.|violet
+signoff|Needs sign-off|Help pages, release notes and the meeting.|A card here is done when its people say yes.|orange
+"
+      ),
+      steps = recipe_table(
+        "
+id|label|kicker|text|stage
+built|The build wraps up|Month 4|Every feature is in, and the privacy review has let invitations through.|bld
+verified|Verification|Month 4|Most tests pass; the performance test does not.|ver
+fixed|The fixes go back to build|Month 4|The fix list is worked through, and the tests run again.|ver
+rehearsed|Staging|Month 5|The rehearsal passes and the meeting says go.|stg
+launched|Launch|Month 5|The release goes out in stages; the hotfix window is not needed.|lch
+learned|Learning|Month 6|The first numbers and the first feedback come in.|lrn
+"
+      ),
+      changes = recipe_table(
+        "
+step|card|status|stage|hidden
+built|cal|done||
+built|invite|done||
+built|remind|done||
+built|sync|done||
+built|copy|done||
+built|autotest|done||
+verified|unit|done||
+verified|integ|running||
+verified|access|running||
+verified|sec|running||
+fixed|perf|done||
+fixed|fixes|running|bld|
+fixed|integ|done||
+fixed|access|done||
+fixed|sec|done||
+fixed|bash|done||
+rehearsed|fixes|done|ver|
+rehearsed|uat|done||
+rehearsed|staging|done||
+rehearsed|migrate|done||
+rehearsed|rollback|done||
+rehearsed|gonogo|done||
+launched|flag|done||
+launched|deploy|done||
+launched|rollout|done||
+launched|announce|done||
+launched|launch|done||
+launched|hotfix|||TRUE
+learned|metrics|running||
+learned|feedback|running||
+learned|retro|running||
+"
+      )
+    ),
+    args = list(
+      title = "Releasing version 2 of a scheduling app",
+      bundle_links = TRUE,
+      intro = "From the end of the build to the first numbers"
+    )
+  )
+}
+
+# --- The lab sample, step by step: a gallery of eleven recipes, each adding one input or option to the one before ----
+# It is the story of the starter recipe, told in more detail. Everything is made up. A step takes the columns and tables
+# it needs from the full tables below, so the data is written once.
+
+# The full tables of the lab sample: every column a card, stage, lane, link, kind, zone, step or change can have here.
+recipe_learn_data <- function() {
+  list(
+    cards = data.frame(
+      id = c("choose", "form", "receive", "blood", "sugar", "label", "pack", "check", "send", "file"),
+      label = c(
+        "Choose the tests",
+        "Fill in the request form",
+        "Receive the tube",
+        "Run the blood count",
+        "Run the glucose test",
+        "Print the result label",
+        "Pack the result",
+        "Check the report",
+        "Send the result",
+        "File the record"
+      ),
+      stage = c("collect", "collect", "test", "test", "test", "test", "test", "report", "report", "report"),
+      lane = c("lab", "office", "office", "lab", "lab", "clinic", "clinic", "clinic", "clinic", "office"),
+      sub = c("Ana", "Ana", "Ben", "Cho", "Cho", "Dev", "Dev", "Dev", "Eli", "Ben"),
+      text = c(
+        "Two tests, *blood count* and **glucose**.",
+        NA,
+        "Tube, label and form must match.",
+        NA,
+        NA,
+        NA,
+        "Eight results to a folder.",
+        NA,
+        "Goes out at ten.",
+        NA
+      ),
+      tone = c("blue", NA, NA, NA, NA, NA, NA, NA, "teal", NA),
+      milestone = c(NA, NA, NA, NA, NA, NA, NA, NA, TRUE, NA),
+      status = c("done", "done", "running", "waiting", "waiting", "failed", "waiting", "waiting", "waiting", "blocked"),
+      zone = c(NA, NA, NA, "readers", "readers", NA, NA, "release", "release", NA),
+      variants = c(NA, NA, NA, NA, "full", "full", NA, NA, NA, NA),
+      hidden = c(NA, NA, NA, NA, NA, TRUE, NA, NA, NA, NA),
+      disabled = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, TRUE),
+      reason = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, "Waiting for the system"),
+      stringsAsFactors = FALSE
+    ),
+    stages = data.frame(
+      id = c("collect", "test", "report"),
+      label = c("Collect", "Test", "Report"),
+      kicker = c("Monday", "Tuesday", "Wednesday"),
+      text = c("What to test, and what to collect.", "The lab is busy.", "The results go out."),
+      date = c("2026-06-01", "2026-06-02", "2026-06-03"),
+      flag = c(NA, "Busy", NA),
+      tone = c(NA, "warn", NA),
+      stringsAsFactors = FALSE
+    ),
+    lanes = data.frame(
+      id = c("lab", "office", "clinic"),
+      label = c("Lab", "Office", "Clinic"),
+      text = c("Where the tests are run.", "Forms and records.", "Where the patient is seen.")
+    ),
+    links = data.frame(
+      from = c("choose", "form", "receive", "receive", "blood", "sugar", "label", "pack", "check", "send", "choose"),
+      to = c("form", "receive", "blood", "sugar", "pack", "pack", "pack", "check", "send", "file", "label"),
+      kind = c("hand", "hand", NA, NA, "check", "check", "tie", NA, NA, "result", "note"),
+      label = c(NA, NA, NA, NA, "Second reader", NA, NA, NA, NA, "Result filed", NA),
+      variants = c(NA, NA, NA, "full", NA, "full", "full", NA, NA, NA, "full"),
+      stringsAsFactors = FALSE
+    ),
+    kinds = data.frame(
+      id = c("hand", "check", "tie", "note", "result"),
+      label = c("Handed over", "Needs a check", "Belongs together", "For information", "Result"),
+      line = c("dashed", "dotted", "solid", "dashdot", "solid"),
+      end = c("arrow", "ring", "none", "arrow", "arrow"),
+      tone = c(NA, "warn", NA, "muted", "good"),
+      quiet = c(NA, NA, NA, TRUE, NA),
+      stringsAsFactors = FALSE
+    ),
+    zones = data.frame(
+      id = c("readers", "release"),
+      label = c("Second reader", "Two to release"),
+      text = c("Nothing is reported unchecked.", "Never one person alone with a result."),
+      note = c(
+        "Two people read each result before it is packed.",
+        "The report is checked and sent by two people."
+      ),
+      tone = c("orange", "good"),
+      stringsAsFactors = FALSE
+    ),
+    steps = data.frame(
+      id = c("collected", "tested", "reported"),
+      label = c("The sample is collected", "The tests are done", "Report day"),
+      kicker = c("Monday", "Tuesday", "Wednesday"),
+      text = c(
+        "The tube and its form are in the lab.",
+        "The results are packed.",
+        "The results go to the clinic."
+      ),
+      stage = c("collect", "test", "report"),
+      stringsAsFactors = FALSE
+    ),
+    changes = data.frame(
+      step = c("collected", "tested", "tested", "reported", "reported", "reported"),
+      card = c("receive", "blood", "sugar", "pack", "form", "file"),
+      status = c("done", "done", "done", "done", NA, "running"),
+      stage = c(NA, NA, NA, "report", NA, NA),
+      hidden = c(NA, NA, NA, NA, TRUE, NA),
+      stringsAsFactors = FALSE
+    ),
+    variants = data.frame(id = c("full", "small"), label = c("Full panel", "Small panel")),
+    statuses = data.frame(
+      id = c("done", "blocked"),
+      label = c("Finished", "Blocked"),
+      tone = c(NA, "warn"),
+      icon = c(NA, "lock"),
+      stringsAsFactors = FALSE
+    )
+  )
+}
+
+# The lab sample's table `name` with only the columns `keep`.
+recipe_learn_pick <- function(data, name, keep) {
+  checkmate::assert_list(data, names = "unique")
+  checkmate::assert_choice(name, names(data))
+  table <- data[[name]]
+  checkmate::assert_subset(keep, names(table))
+  table[keep]
+}
+
+# The eleven steps of the gallery, in order: `list(title, about, tables, args)` for each.
+recipe_learn_steps <- function() {
+  data <- recipe_learn_data()
+  pick <- function(name, keep) recipe_learn_pick(data, name, keep)
+  basic <- c("id", "label", "stage", "lane", "status")
+  basics <- list(
+    stages = pick("stages", c("id", "label")),
+    lanes = pick("lanes", c("id", "label"))
+  )
+  title <- list(title = "A lab sample")
+  stages_code <- pick("stages", c("id", "label"))
+  stages_code$file <- c("request-form.txt", NA, NA)
+  stages_code$code <- c("blood count\nglucose\ncholesterol\nthyroid", NA, NA)
+  stages_code$code_lines <- c("2-3", NA, NA)
+  crowd_cards <- data.frame(
+    id = 1:12,
+    label = c(
+      "Request form",
+      "Blood tube",
+      "Urine pot",
+      "Swab",
+      "Saliva tube",
+      "Log them",
+      "Spin",
+      "Test",
+      "Read",
+      "Report",
+      "Pack",
+      "Send"
+    ),
+    stage = c(1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3),
+    lane = c(1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2),
+    status = c("done", "done", "done", "done", "done", "running", rep("waiting", 6))
+  )
+  list(
+    list(
+      title = "A lab sample: cards only",
+      about = "Only the cards: the stages and the lanes are taken from the cards' own stage and lane columns.",
+      tables = list(cards = pick("cards", c("id", "label", "stage", "lane"))),
+      args = list()
+    ),
+    list(
+      title = "A lab sample: stages and lanes",
+      about = "Tables for stages and lanes give them labels and words of their own, such as a kicker and a date.",
+      tables = list(
+        cards = pick("cards", c("id", "label", "stage", "lane")),
+        stages = pick("stages", c("id", "label", "kicker", "text", "date", "flag", "tone")),
+        lanes = pick("lanes", c("id", "label", "text"))
+      ),
+      args = title
+    ),
+    list(
+      title = "A lab sample: more on a card",
+      about = "A card can have a sub line, a text read as Markdown, a tone and a milestone.",
+      tables = c(
+        list(cards = pick("cards", c("id", "label", "stage", "lane", "sub", "text", "tone", "milestone"))),
+        basics
+      ),
+      args = title
+    ),
+    list(
+      title = "A lab sample: statuses",
+      about = "A status on each card, with a table for your own words and a status of your own such as blocked.",
+      tables = c(list(cards = pick("cards", basic)), basics, list(statuses = data$statuses)),
+      args = title
+    ),
+    list(
+      title = "A lab sample: links and kinds",
+      about = "Links join cards, and a kinds table gives each kind a line, an end, a tone and a quiet setting.",
+      tables = c(
+        list(cards = pick("cards", basic)),
+        basics,
+        list(
+          statuses = data$statuses,
+          links = pick("links", c("from", "to", "kind", "label")),
+          kinds = data$kinds
+        )
+      ),
+      args = title
+    ),
+    list(
+      title = "A lab sample: zones",
+      about = "A zone draws a labelled outline around the cards that name it in their zone column.",
+      tables = c(
+        list(cards = pick("cards", c(basic, "zone"))),
+        basics,
+        list(
+          statuses = data$statuses,
+          links = pick("links", c("from", "to", "kind", "label")),
+          kinds = data$kinds,
+          zones = data$zones
+        )
+      ),
+      args = title
+    ),
+    list(
+      title = "A lab sample: steps and the player",
+      about = "Steps bring a player that changes the status or the stage of cards, and a stage can show a file's code.",
+      tables = list(
+        cards = pick("cards", basic),
+        stages = stages_code,
+        lanes = basics$lanes,
+        statuses = data$statuses,
+        links = pick("links", c("from", "to", "kind", "label")),
+        kinds = data$kinds,
+        steps = pick("steps", c("id", "label", "kicker", "text", "stage")),
+        changes = pick("changes", c("step", "card", "status", "stage", "hidden"))
+      ),
+      args = c(title, list(intro = "How the report comes together"))
+    ),
+    list(
+      title = "A lab sample: variants and levels",
+      about = "Variants name versions of the map, and the levels layout flows each lane into one target card.",
+      tables = c(
+        list(cards = pick("cards", c(basic, "variants"))),
+        basics,
+        list(
+          statuses = data$statuses,
+          links = pick("links", c("from", "to", "kind", "variants")),
+          kinds = data$kinds,
+          variants = data$variants
+        )
+      ),
+      args = c(title, list(layout = "levels", target = "send", variant = "full"))
+    ),
+    list(
+      title = "A lab sample: the dates layout",
+      about = "The dates layout draws one stage a day from the stages' dates.",
+      tables = c(
+        list(cards = pick("cards", basic)),
+        list(stages = pick("stages", c("id", "label", "date")), lanes = basics$lanes, statuses = data$statuses)
+      ),
+      args = c(title, list(layout = "dates"))
+    ),
+    list(
+      title = "A lab sample: hidden and disabled cards",
+      about = "A hidden card is left out of the picture, and a disabled card is dimmed with its reason on the card.",
+      tables = c(
+        list(cards = pick("cards", c(basic, "hidden", "disabled", "reason"))),
+        basics,
+        list(statuses = data$statuses, links = pick("links", c("from", "to", "kind")), kinds = data$kinds)
+      ),
+      args = title
+    ),
+    list(
+      title = "A lab sample: many cards in a cell",
+      about = "Whole-number ids, two cards to a cell and links drawn as one trunk, with the other options.",
+      tables = list(
+        cards = crowd_cards,
+        stages = data.frame(id = 1:3, label = c("Collect", "Test", "Report")),
+        lanes = data.frame(id = 1:2, label = c("Lab", "Clinic")),
+        links = data.frame(
+          from = c(1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
+          to = c(2, 3, 4, 5, 6, 6, 6, 6, 7, 8, 9, 10, 11, 12)
+        )
+      ),
+      args = list(
+        title = "Many tubes in a cell",
+        statuses = c(done = "Finished"),
+        legend = FALSE,
+        panels = FALSE,
+        motion = FALSE,
+        cell_columns = 2,
+        bundle_links = TRUE,
+        dismiss = "any",
+        player = TRUE
+      )
+    )
+  )
+}
+
+# The gallery as recipes: ids `learn_1` to `learn_11`.
+recipe_learn <- function() {
+  steps <- recipe_learn_steps()
+  lapply(seq_along(steps), function(i) {
+    step <- steps[[i]]
+    recipe_make(
+      id = paste0("learn_", i),
+      title = step$title,
+      about = step$about,
+      tables = step$tables,
+      args = step$args
+    )
+  })
 }
 
 # --- Checks on the parts ------------------------------------------------------------------------------------------

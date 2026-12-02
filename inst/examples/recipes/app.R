@@ -7,7 +7,8 @@
 #
 # nolint start: commented_code_linter.
 # Element ids
-#   #rc-picker     the recipe picker, a selectInput with input id `recipe`
+#   #rc-picker     the recipe picker, a selectInput with input id `recipe`, its recipes in groups (optgroups, from
+#                  recipe_groups()); the first recipe of the first group is the one the app opens with
 #   #rc-map        the map, stage_map_output("map")
 #   #rc-code       uiOutput("code"): <pre class="rc-code">, one <span class="rc-line"> per line; each span of
 #                  recipe_code() is <span class="tok-<class>">; spans that share a key are wrapped together in
@@ -92,6 +93,15 @@ rc_count_max <- 6L
 
 # Rows of a table the Data view draws; a longer table is cut, and the caption says so. Copy keeps every row.
 rc_max_rows <- 200L
+
+# The choices of the recipe picker: one named vector (title = id) for each group of recipe_groups(), so the picker shows
+# the groups as headings. Every recipe of recipes_all() is in a group.
+rc_recipe_choices <- function() {
+  all <- recipes$recipes_all()
+  lapply(recipes$recipe_groups(), function(ids) {
+    stats::setNames(ids, vapply(all[ids], function(recipe) recipe$title, ""))
+  })
+}
 
 # What changing an argument does to the map, in one line (the arguments that have one).
 rc_effects <- c(
@@ -750,11 +760,7 @@ ui <- fluidPage(
   ),
   div(
     id = "rc-picker",
-    selectInput(
-      "recipe",
-      "Recipe",
-      stats::setNames(names(recipes$recipes_all()), vapply(recipes$recipes_all(), function(recipe) recipe$title, ""))
-    ),
+    selectInput("recipe", "Recipe", rc_recipe_choices()),
     uiOutput("about")
   ),
   tags$button(id = "rc-copy", type = "button", class = "btn btn-default", "Copy"),
