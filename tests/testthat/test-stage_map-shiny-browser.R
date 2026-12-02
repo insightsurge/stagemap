@@ -611,6 +611,11 @@ faded <- function(app) {
   ids(app$get_js("[...document.querySelectorAll('#map [data-card].v-sm-dim')].map((e) => e.dataset.card).sort()"))
 }
 
+# The ids of the folded pills of the map, in the order drawn.
+pills <- function(app) {
+  ids(app$get_js("[...document.querySelectorAll('#map .v-sm-foldpill')].map((e) => e.dataset.card).sort()"))
+}
+
 # Opens the app of the filter, the folds and the engine's options.
 open_engine_app <- function(env = parent.frame()) {
   app <- open_app("stage-map-engine", env = env)
@@ -627,11 +632,19 @@ click_in_map <- function(app, selector) {
 }
 
 describe("the engine's options in a Shiny app: what the reader sees", {
-  it("runs a dot along the links with flow, and pauses them with its button", {
+  it("runs a dot along the links with flow, and pauses and plays them with its button", {
     app <- open_engine_app()
-    wait_page(app, "document.querySelectorAll('#map .v-sm-flow').length > 0")
-    expect_identical(app$get_js("document.querySelectorAll('#compact .v-sm-flow').length"), 0L)
-    expect_identical(app$get_js("document.querySelectorAll('#map [data-k=\\\"pause\\\"]').length"), 1L)
+    wait_page(app, "document.querySelectorAll('#map .v-sm-flow-core').length > 0")
+    dots <- "[...new Set([...document.querySelectorAll('#map .v-sm-flow-core')].map((e) => getComputedStyle(e).animationPlayState))].join()"
+    button <- "document.querySelector('#map [data-k=pause]').textContent"
+    expect_identical(app$get_js(dots), "running")
+    expect_identical(app$get_js(button), "Pause animation")
+    click_in_map(app, "[data-k=pause]")
+    wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Play animation'")
+    expect_identical(app$get_js(dots), "paused")
+    click_in_map(app, "[data-k=pause]")
+    wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Pause animation'")
+    expect_identical(app$get_js(dots), "running")
   })
 
   it("lists the lens column's values, fades the rest on a pick and tells the server", {
@@ -667,6 +680,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     click_in_map(app, ".v-sm-showall")
     wait_for_server(app, "d.state.filter.kinds.length === 0 && d.state.filter.statuses.length === 0")
     expect_identical(faded(app), NULL)
+    expect_identical(seen_by_server(app)$picks, 0L)
   })
 
   it("puts the map over the window from its Full screen button, and Escape closes it, with the state in step", {
@@ -677,6 +691,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     app$run_js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
     wait_for_server(app, "d.state.full_screen[0] === false")
     expect_true(app$get_js("document.querySelector('#map .v-sm-full') === null"))
+    expect_identical(seen_by_server(app)$picks, 0L)
   })
 })
 
@@ -708,19 +723,43 @@ describe("stage_map_filter() in a Shiny app", {
     expect_identical(faded(app), NULL)
   })
 
-  it("keeps the filter and the folds when the map is drawn again", {
+  it("keeps the filter and the folds when the map is drawn again, in the picture and in the state", {
     app <- open_engine_app()
     press(app, "by_owner")
     press(app, "fold")
     wait_for_server(app, "d.state.folded.stages[0] === 'write'")
+    page_settle(app)
+    folded <- pills(app)
+    dimmed <- faded(app)
+    expect_gt(length(folded), 0L)
+    expect_gt(length(dimmed), 0L)
     click_now(app, "#redraw")
     wait_page(app, "document.querySelector('#map .sm-head').textContent.includes('Map 1')")
     page_settle(app)
+    expect_identical(pills(app), folded)
+    expect_identical(faded(app), dimmed)
     d <- seen_by_server(app)
     expect_identical(ids(d$state$filter$values), "Ann")
     expect_identical(ids(d$state$folded$stages), "write")
     expect_identical(ids(d$state$folded$lanes), "code")
   })
+
+  for (button in c("no_lens", "other_lens")) {
+    it(paste("lets go of the lens's values, and keeps the statuses, when the map is drawn with", button), {
+      app <- open_engine_app()
+      # Given a status the reader filters by, and a value of the lens
+      click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
+      click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Ann]")
+      wait_for_server(app, "d.state.filter.values[0] === 'Ann' && d.state.filter.statuses[0] === 'done'")
+      # When the map is drawn again without that lens
+      click_now(app, paste0("#", button))
+      # Then only the status filters
+      wait_for_server(app, "d.state.filter.values.length === 0")
+      expect_identical(ids(seen_by_server(app)$state$filter$statuses), "done")
+      page_settle(app)
+      expect_identical(faded(app), c("b", "c", "d"))
+    })
+  }
 })
 
 describe("stage_map_fold() and stage_map_unfold() in a Shiny app", {
@@ -744,5 +783,6 @@ describe("stage_map_fold() and stage_map_unfold() in a Shiny app", {
     click_in_map(app, ".v-sm-foldpill")
     wait_for_server(app, "d.state.folded.stages.length === 0")
     expect_identical(app$get_js("document.querySelectorAll('#map .v-sm-foldpill').length"), 0L)
+    expect_identical(seen_by_server(app)$picks, 0L)
   })
 })

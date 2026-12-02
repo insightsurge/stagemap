@@ -686,6 +686,37 @@ describe("stage_map() lens", {
     )
   })
 
+  it("refuses a name the engine uses for its own drawing, and says to rename the column", {
+    for (name in stage_map_lens_reserved) {
+      taken <- cards
+      taken[[name]] <- "yes"
+      error <- expect_error(stage_map(taken, lens = name), "Rename", class = "stagemap_error_data", info = name)
+    }
+    expect_identical(error$call[[1]], quote(stage_map))
+  })
+
+  it("takes only text, factors or numbers, also under the name of an engine field, and names lens", {
+    expect_error(stage_map(transform(cards, hidden = FALSE), lens = "hidden"), "lens", class = "stagemap_error_data")
+    expect_error(stage_map(transform(cards, owner = TRUE), lens = "owner"), "lens", class = "stagemap_error_data")
+    dated <- transform(cards, when = as.Date("2026-03-02"))
+    expect_error(stage_map(dated, lens = "when"), "lens", class = "stagemap_error_data")
+    expect_error(
+      stage_map(cards, lens = "owner") |> add_links(data.frame(from = "a", to = "b", owner = TRUE)),
+      "lens",
+      class = "stagemap_error_data"
+    )
+    expect_no_error(stage_map(transform(cards, owner = NA), lens = "owner"))
+  })
+
+  it("checks the arguments of its checks", {
+    expect_error(stage_map_check_lens("cards", "owner", environment()), "cards")
+    expect_error(stage_map_check_lens(cards, 1, environment()), "lens")
+    expect_error(stage_map_check_lens(cards, "owner", "call"), "call")
+    expect_error(stage_map_check_lens_column("a", "", "cards", environment()), "lens")
+    expect_error(stage_map_check_lens_column("a", "owner", "stages", environment()), "table")
+    expect_error(stage_map_check_lens_column("a", "owner", "cards", "call"), "call")
+  })
+
   it("refuses a value that is not one name", {
     expect_error(stage_map(cards, lens = ""), "lens")
     expect_error(stage_map(cards, lens = NA_character_), "lens")

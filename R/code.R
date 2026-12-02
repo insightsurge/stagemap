@@ -230,18 +230,20 @@ code_value <- function(x) {
   code_vector(x)
 }
 
-# A data frame as a `data.frame()` node. A column that holds only NA is left out (in a table with rows). A column
+# A data frame as a `data.frame()` node. A column that holds only NA is left out (in a table with rows), unless `keep`
+# names it: it is then written with its typed NA. A column
 # with one value in every row is written once when another column gives the number of rows. Columns keep their order;
 # a name R cannot read bare gets backticks and the call gets `check.names = FALSE`, so the name comes back as it was.
 # A column named like an argument of data.frame() would be taken for that argument, so a table with one is written
 # with plain names (`x1`, `x2`, ...) inside `stats::setNames()`, which gives the real names back. A list column is
 # written item by item inside `I(list(...))`, so data.frame() keeps it one column.
-code_frame <- function(x) {
+code_frame <- function(x, keep = NULL) {
   checkmate::assert_data_frame(x)
+  checkmate::assert_character(keep, any.missing = FALSE, null.ok = TRUE)
   columns <- as.list(x)
   if (nrow(x) > 0L) {
     empty <- vapply(columns, function(column) is.atomic(column) && all(is.na(column)), logical(1))
-    columns <- columns[!empty]
+    columns <- columns[!empty | names(columns) %in% keep]
   }
   constant <- vapply(
     columns,

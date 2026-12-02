@@ -71,17 +71,14 @@ sm_words <- function(words, arg = "values") {
   unique(text)
 }
 
-# Sends `command` ("fold" or "unfold") once for each of the stages and then each of the lanes. At least one id is
-# needed. `call` is the verb. Returns the proxy, invisibly.
+# Sends `command` ("fold" or "unfold") once for each of the stages and then each of the lanes; with no id of either,
+# nothing is sent. `call` is the verb. Returns the proxy, invisibly.
 sm_send_folds <- function(proxy, command, stages, lanes, call) {
   checkmate::assert_class(proxy, "stagemap_proxy")
   checkmate::assert_choice(command, c("fold", "unfold"))
   checkmate::assert_environment(call)
   stages <- sm_ids(stages, "stages")
   lanes <- sm_ids(lanes, "lanes")
-  if (length(stages) == 0L && length(lanes) == 0L) {
-    sm_abort("Give at least one id in {.arg stages} or {.arg lanes}.", class = "stagemap_error_id", call = call)
-  }
   sm_send_each(proxy, command, stages, list(kind = "stage"), call = call)
   sm_send_each(proxy, command, lanes, list(kind = "lane"), call = call)
 }
@@ -115,7 +112,8 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
 #' new map's own state). Lit cards from [stage_map_highlight()] stay lit, but only the cards and links that the new map
 #' has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
-#' the new map lacks, and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab
+#' the new map lacks (and, when the new map names another `lens` column or none, without the values picked in the old one),
+#' and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab
 #' that is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a
 #' module or a modal works as it does anywhere else.
 #' In a module, give the output `ns("map")` and the proxy `"map"` (the plain or the namespaced id both work); the inputs
@@ -452,7 +450,7 @@ stage_map_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = N
   data <- drop_nulls(list(
     kinds = if (length(kinds) > 0L) I(kinds),
     statuses = if (length(statuses) > 0L) I(statuses),
-    field = if (length(values) > 0L && length(by) > 0L) by,
+    field = if (length(values) > 0L && length(by) > 0L) unname(by),
     values = if (length(values) > 0L) I(values)
   ))
   sm_send(map, "filter", data = if (length(data) > 0L) data, call = call)
@@ -472,9 +470,9 @@ stage_map_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = N
 #'
 #' @inheritParams stage_map_filter
 #' @param stages,lanes The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing;
-#'   `NULL`, the default, or a vector of length zero for none. At least one id is needed between the two.
-#' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`, and a call
-#'   with no id an error of class `stagemap_error_id`.
+#'   `NULL`, the default, or a vector of length zero for none. With no id at all, nothing is sent, so
+#'   `input$<id>_state$folded` can be given back as it is.
+#' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
 #' @family shiny
 #' @examplesIf interactive()
 #' library(shiny)

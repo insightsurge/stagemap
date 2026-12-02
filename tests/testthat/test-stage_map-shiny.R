@@ -670,6 +670,22 @@ describe("stage_map_filter()", {
     expect_identical(sent, list("{\"values\":[\"Ann\"]}", "null", "null"))
   })
 
+  it("sends names on its arguments as plain words", {
+    p <- fake_proxy()
+    stage_map_filter(
+      p$proxy,
+      kinds = c(k = "hand"),
+      statuses = c(s = "done"),
+      values = c(v = "Ann"),
+      by = c(column = "owner")
+    )
+    p$session$flush()
+    expect_identical(
+      unclass(p$session$sent[[1]]$message$data),
+      "{\"kinds\":[\"hand\"],\"statuses\":[\"done\"],\"field\":\"owner\",\"values\":[\"Ann\"]}"
+    )
+  })
+
   it("takes numbers and factors as words, written as the cards' column writes them", {
     p <- fake_proxy()
     stage_map_filter(p$proxy, kinds = factor("hand"), statuses = 7, values = c(100000, 2.5), by = character())
@@ -695,6 +711,8 @@ describe("stage_map_filter()", {
     expect_error(stage_map_filter(proxy, by = c("a", "b")), "by")
     expect_error(stage_map_filter(proxy, by = ""), "by")
     expect_error(stage_map_filter(proxy, by = 1), "by")
+    expect_error(stage_map_filter(proxy, by = NA), "by")
+    expect_error(stage_map_filter(proxy, by = NA_character_), "by")
   })
 })
 
@@ -716,11 +734,13 @@ describe("stage_map_fold() and stage_map_unfold()", {
     }
   })
 
-  it("need at least one id", {
+  it("send nothing with no id, and return the proxy invisibly, so the folds of the state go back as they are", {
     p <- fake_proxy()
+    none <- list(stages = character(), lanes = character())
     for (verb in list(stage_map_fold, stage_map_unfold)) {
-      expect_error(verb(p$proxy), class = "stagemap_error_id")
-      expect_error(verb(p$proxy, stages = character(), lanes = NULL), class = "stagemap_error_id")
+      expect_invisible(result <- verb(p$proxy))
+      expect_identical(result, p$proxy)
+      expect_identical(do.call(verb, c(list(p$proxy), none)), p$proxy)
     }
     expect_length(p$session$flush_callbacks, 0L)
   })
@@ -733,6 +753,15 @@ describe("stage_map_fold() and stage_map_unfold()", {
       expect_error(verb(proxy, stages = NA), "stages")
       expect_error(verb(proxy, lanes = ""), "lanes")
     }
+  })
+})
+
+describe("sm_send_folds()", {
+  it("checks its arguments", {
+    proxy <- fake_proxy()$proxy
+    expect_error(sm_send_folds("map", "fold", NULL, NULL, environment()), "proxy")
+    expect_error(sm_send_folds(proxy, "open", NULL, NULL, environment()), "command")
+    expect_error(sm_send_folds(proxy, "fold", NULL, NULL, "call"), "call")
   })
 })
 
