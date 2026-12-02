@@ -358,6 +358,36 @@ describe("the areas of the recipes app", {
   })
 })
 
+describe("the left panel on a narrow page", {
+  it("folds to the rail at 390 and opens again from it, with focus following", {
+    app <- open_validation(width = 390, height = 844)
+    expect_true(shown_now(app, "#rc-side"))
+    expect_false(shown_now(app, "#rc-rail"))
+    tap(app, "#rc-side-fold")
+    expect_false(shown_now(app, "#rc-side"))
+    expect_true(shown_now(app, "#rc-rail"))
+    expect_identical(focused(app), "Code")
+    expect_true(app$get_js("document.documentElement.scrollWidth <= window.innerWidth"))
+    tap(app, "#rc-rail button[data-open=code]")
+    expect_true(shown_now(app, "#rc-side"))
+    expect_false(shown_now(app, "#rc-rail"))
+  })
+})
+
+describe("a card picked while a title is typed", {
+  it("keeps the typed title, though the pick draws the Inspector again at once", {
+    app <- open_validation()
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    app$run_js(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Typed then picked'; i.dispatchEvent(new Event('input', { bubbles: true })); const c = document.querySelector('#map [data-card=\\\"code_fn\\\"]'); c.focus(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));"
+    )
+    app$wait_for_js("document.querySelector('#rc-inspector button[id^=rc_down_]') !== null")
+    wait_page(app, "document.querySelector('#rc-copy-text').textContent.includes('Typed then picked')")
+    expect_match(app$get_js("document.querySelector('#map').textContent"), "Typed then picked", fixed = TRUE)
+  })
+})
+
 describe("the Events tab", {
   it("opens with the first event, shows the input and the call back, and stays closed once the reader closes it", {
     app <- open_validation()

@@ -1490,11 +1490,16 @@ server <- function(input, output, session) {
     priority = 5
   )
 
-  observeEvent(input$rc_check, {
-    light(character())
-    checked(list(sections = rc_check_sections(parts_rv()), stamp = input$rc_check))
-    open_sidebar("checks")
-  })
+  # Below the control's priority and the one that marks results old, so a check sent with an edit runs after both.
+  observeEvent(
+    input$rc_check,
+    {
+      light(character())
+      checked(list(sections = rc_check_sections(parts_rv()), stamp = input$rc_check))
+      open_sidebar("checks")
+    },
+    priority = -5
+  )
 
   observeEvent(input$rc_light, {
     id <- input$rc_light
@@ -1516,12 +1521,16 @@ server <- function(input, output, session) {
     checked(list(sections = result$sections, stamp = paste0("trace-", drawing(), "-", direction)))
     open_sidebar("checks")
   }
-  observeEvent(input[[paste0("rc_up_", drawing())]], {
-    if (isTRUE(input[[paste0("rc_up_", drawing())]] > 0)) trace("upstream")
-  })
-  observeEvent(input[[paste0("rc_down_", drawing())]], {
-    if (isTRUE(input[[paste0("rc_down_", drawing())]] > 0)) trace("downstream")
-  })
+  observeEvent(
+    input[[paste0("rc_up_", drawing())]],
+    if (isTRUE(input[[paste0("rc_up_", drawing())]] > 0)) trace("upstream"),
+    priority = -5
+  )
+  observeEvent(
+    input[[paste0("rc_down_", drawing())]],
+    if (isTRUE(input[[paste0("rc_down_", drawing())]] > 0)) trace("downstream"),
+    priority = -5
+  )
 
   # What an app would receive from the map. A card the reader picks also opens in the Inspector.
   observeEvent(input$map_pick, {

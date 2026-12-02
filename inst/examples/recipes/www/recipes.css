@@ -152,7 +152,7 @@ body {
   grid-template-columns: 44px minmax(0, 1fr) clamp(250px, 24vw, 340px);
 }
 
-#rc-shell.rc-side-off > :is(#rc-side, #rc-vgrip),
+#rc-shell.rc-side-off :is(#rc-side, #rc-vgrip),
 #rc-shell:not(.rc-side-off) #rc-rail {
   display: none;
 }
