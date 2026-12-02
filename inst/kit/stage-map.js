@@ -7290,10 +7290,12 @@
       const ALLEY_EDGE = 18;
       const CORNER = 6;
 
+      const STACK_GAP = 16;
+      const SHARED_GAP = 22;
       const DENSITIES = {
-        auto: { card: 64, lines: 2, minCard: MIN_CARD, gap: GAP, colGap: COL_GAP, name: 21, lane: 6, gutter: GUTTER, gutterLabels: GUTTER_LABELS, alley: ALLEY, alleyLabels: ALLEY_LABELS, alleyEdge: ALLEY_EDGE },
+        auto: { card: 64, lines: 2, minCard: MIN_CARD, gap: STACK_GAP, colGap: COL_GAP, name: 21, lane: 6, gutter: GUTTER, gutterLabels: GUTTER_LABELS, alley: ALLEY, alleyLabels: ALLEY_LABELS, alleyEdge: ALLEY_EDGE },
         compact: { card: 50, lines: 1, minCard: 132, gap: 8, colGap: COL_GAP, name: 19, lane: 6, gutter: GUTTER, gutterLabels: GUTTER_LABELS, alley: ALLEY, alleyLabels: ALLEY_LABELS, alleyEdge: ALLEY_EDGE },
-        comfortable: { card: 76, lines: 2, minCard: 176, gap: 16, colGap: 16, name: 24, lane: 10, gutter: 44, gutterLabels: 76, alley: 28, alleyLabels: 40, alleyEdge: 22 },
+        comfortable: { card: 76, lines: 2, minCard: 176, gap: 20, colGap: 16, name: 24, lane: 10, gutter: 44, gutterLabels: 76, alley: 28, alleyLabels: 40, alleyEdge: 22 },
       };
       DENSITIES.fit = { ...DENSITIES.auto, fit: true };
       const FIT_MIN = 120;
@@ -7495,6 +7497,8 @@
 
         const cells = orderedCells(m);
         const alley = m.links.some((l) => l.label) ? D.alleyLabels : D.alley;
+        const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => m.stages[i].cols > 1 && list.length > 1));
+        const stacked = Math.max(columned ? alley : D.gap, room?.gap ?? 0);
         const backwards = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
         m.alleys = [];
         let y = HEAD;
@@ -7521,7 +7525,7 @@
                 const zoned = k > 0 && n.zone !== list[k - 1].zone;
                 const newRow = k > 0 && (!many || c === s.cols || zoned);
                 if (newRow) {
-                  const gap = room?.alleys?.get(`${lane.i}|${i}|${r}`) ?? (many ? alley : D.gap);
+                  const gap = Math.max(stacked, room?.alleys?.get(`${lane.i}|${i}|${r}`) ?? 0);
                   bottoms.push(y + at + ch);
                   gaps.push(gap);
                   at += ch + gap;
@@ -7654,7 +7658,7 @@
         };
       }
 
-      const GR = { margin: 6, stub: 8, track: 5, radius: 8, bend: 14, cross: 24, reuse: 0.7, tree: 0.1, wrongSide: 40, slotBias: 3, interior: 1.2, back: 5, slots: 7, share: 60, pill: 2, window: 160, hw: 2 };
+      const GR = { margin: 6, stub: 8, track: 5, radius: 8, bend: 14, cross: 24, reuse: 0.7, tree: 0.1, wrongSide: 40, endOn: 400, approach: 16, slotBias: 3, interior: 1.2, back: 5, slots: 7, share: 60, pill: 2, window: 160, hw: 2 };
       const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
       const GUTTER_MAX = 72;
       const lerpPt = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
@@ -7795,25 +7799,25 @@
       }
 
       function sidesFor(a, b) {
-        if (b.stage.i > a.stage.i) return { outSides: [[0, 0], [1, GR.wrongSide], [3, GR.wrongSide]], inSides: [[2, 0], [3, GR.wrongSide], [1, GR.wrongSide]] };
-        if (b.stage.i < a.stage.i) return { outSides: [[1, 0]], inSides: [[1, 0]] };
+        if (b.stage.i > a.stage.i) return { outSides: [[0, 0], [1, GR.wrongSide], [3, GR.wrongSide]], inSides: [[2, 0], [3, GR.endOn], [1, GR.endOn]] };
+        if (b.stage.i < a.stage.i) return { outSides: [[1, 0]], inSides: [[0, 0], [1, GR.endOn]] };
         if (Math.abs(a.y - b.y) < a.h / 2) {
           const e = b.x > a.x ? 0 : 2;
-          return { outSides: [[e, 0], [1, GR.wrongSide], [3, GR.wrongSide]], inSides: [[(e + 2) % 4, 0], [1, GR.wrongSide], [3, GR.wrongSide]] };
+          return { outSides: [[e, 0], [1, GR.wrongSide], [3, GR.wrongSide]], inSides: [[(e + 2) % 4, 0], [1, GR.endOn], [3, GR.endOn]] };
         }
         const down = b.y > a.y;
-        return { outSides: [[down ? 1 : 3, 0], [0, GR.wrongSide], [2, GR.wrongSide]], inSides: [[down ? 3 : 1, 0], [0, GR.wrongSide], [2, GR.wrongSide]] };
+        return { outSides: [[0, 0], [2, 6], [down ? 1 : 3, GR.wrongSide]], inSides: [[0, 0], [2, 6], [down ? 3 : 1, GR.endOn]], stacked: down ? 'down' : 'up' };
       }
 
       function slotsFor(links) {
         const groups = new Map();
         links.forEach((l, i) => {
           if (l.from === l.to) return;
-          const { outSides, inSides } = sidesFor(l.from, l.to);
+          const { outSides, inSides, stacked } = sidesFor(l.from, l.to);
           for (const [role, n, other, side] of [['o', l.from, l.to, outSides[0][0]], ['i', l.to, l.from, inSides[0][0]]]) {
             const key = `${n.id}:${role}:${side}`;
             if (!groups.has(key)) groups.set(key, []);
-            groups.get(key).push({ id: `${i}:${role}`, n, side, other, i, down: other.y > n.y });
+            groups.get(key).push({ id: `${i}:${role}`, n, side, other, i, down: other.y > n.y, stacked });
           }
         });
         const slots = new Map();
@@ -7822,6 +7826,7 @@
           const at = (e) => (sideways ? [e.other.y, e.other.x] : [e.other.x, e.other.y]);
           list.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
           list.forEach((e, k) => {
+            if (e.stacked) return slots.set(e.id, e.down ? e.n.slotN - 1 : 0);
             slots.set(e.id, Math.min(e.n.slotN - 1, Math.max(0, Math.round(((k + 1) * (e.n.slotN + 1)) / (list.length + 1)) - 1)));
           });
         }
@@ -7879,6 +7884,7 @@
           const tree = l.bundle ? (trees.get(l.bundle) ?? trees.set(l.bundle, { H: new Set(), V: new Set(), start: null, members: [] }).get(l.bundle)) : null;
           const { outSides, inSides } = sidesFor(a, b);
           const ports = (n, sides, other, role) => {
+            const clear = role === 'i' ? GR.approach : 3.5;
             const want = wanted.get(`${i}:${role}`);
             const out = [];
             for (const [side, pen] of sides) {
@@ -7890,12 +7896,12 @@
                   J = nearest(ys, p.at);
                   if (Math.abs(ys[J] - p.at) > 2.5) continue;
                   if (side === 0) {
-                    I = near(xs, n.x + n.w + 3.5);
-                    if (xs[I] < n.x + n.w + 3.5) continue;
+                    I = near(xs, n.x + n.w + clear);
+                    if (xs[I] < n.x + n.w + clear) continue;
                     edge = [n.x + n.w, ys[J]];
                   } else {
-                    I = near(xs, n.x - 3.5);
-                    if (xs[I] > n.x - 3.5) I--;
+                    I = near(xs, n.x - clear);
+                    if (xs[I] > n.x - clear) I--;
                     edge = [n.x, ys[J]];
                   }
                 } else {
@@ -7914,7 +7920,7 @@
                 if (I < 0 || J < 0 || I >= NX || J >= NY || G.blockedNode[idx(I, J)]) continue;
                 const stubLen = Math.abs(xs[I] - edge[0]) + Math.abs(ys[J] - edge[1]);
                 if (stubLen > 40) continue;
-                const key = `${n.id}:${role}:${side}:${p.slot}`;
+                const key = `${n.id}:${side}:${p.slot}`;
                 const place = pen ? p.bias * GR.slotBias : Math.abs(p.slot - want) * GR.slotBias;
                 out.push({ I, J, dir: side, edge, cost: pen + stubLen + place + (portUse.get(key) ?? 0) * GR.share, key, used: pen ? Infinity : (portUse.get(key) ?? 0) });
               }
@@ -8001,6 +8007,7 @@
               const gc = gcost[st];
               if (Math.round((gc + heur(I, J)) * 16) < Math.round(f * 16)) continue;
               for (const t of goals.get(node) ?? []) {
+                if (d === t.dir) continue;
                 const total = gc + t.cost + (d === (t.dir + 2) % 4 ? 0 : GR.bend);
                 if (total < best) {
                   best = total;
@@ -8017,7 +8024,8 @@
                 const n2 = idx(I2, J2);
                 if (G.blockedNode[n2]) continue;
                 const blocked = nd === 0 ? G.blockedH[node] : nd === 2 ? G.blockedH[n2] : nd === 1 ? G.blockedV[node] : G.blockedV[n2];
-                if (blocked || ys[J2] < minY) continue;
+                const climbs = back && xs[I2] > b.x + b.w && xs[I2] <= b.x + b.w + 40;
+                if (blocked || (ys[J2] < minY && !climbs)) continue;
                 const len = Math.abs(xs[I2] - xs[I]) + Math.abs(ys[J2] - ys[J]);
                 const horiz = nd === 0 || nd === 2;
                 const lo = nd === 0 || nd === 1 ? node : n2;
@@ -8187,6 +8195,7 @@
           if (!more.grew) break;
           for (const [k, v] of more.tails) room.tails.set(k, v);
           for (const [k, v] of more.alleys) room.alleys.set(k, v);
+          room.gap = Math.min(SHARED_GAP, Math.max(0, ...room.alleys.values()));
           room.top = Math.max(room.top, more.top);
         }
         return { grid, paths };
