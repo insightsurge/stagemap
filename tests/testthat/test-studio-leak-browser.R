@@ -23,7 +23,7 @@ describe("the studio leak count", {
     }
     before <- studio_snapshot(app)$counts
     before_journal <- journal_nodes()
-    expect_gt(before$listeners, 0L)
+    expect_gt(min(before$listeners), 0L)
     expect_gt(before$observers, 0L)
     expect_gt(before$nodes, 0L)
 

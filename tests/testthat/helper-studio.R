@@ -926,18 +926,19 @@ studio_listener_map <- function(dump) {
   unlist(dump)
 }
 
-# What grew between two snapshots: one line per "target type" whose listener count differs.
+# What grew between two snapshots: one line per "target type" whose listener count differs, as the page was and, where a
+# line differs only there, after the redraw.
 studio_growth <- function(before, after) {
-  b <- studio_listener_map(before$dump)
-  a <- studio_listener_map(after$dump)
-  keys <- union(names(a), names(b))
-  grown <- vapply(keys, function(k) (if (k %in% names(a)) a[[k]] else 0L) - (if (k %in% names(b)) b[[k]] else 0L), 0)
-  grown <- grown[grown != 0]
-  if (length(grown) == 0L) {
-    "no listener target changed"
-  } else {
-    paste0(names(grown), ": ", sprintf("%+d", as.integer(grown)))
+  differ <- function(field) {
+    b <- studio_listener_map(before[[field]] %||% structure(list(), names = character()))
+    a <- studio_listener_map(after[[field]] %||% structure(list(), names = character()))
+    keys <- union(names(a), names(b))
+    grown <- vapply(keys, function(k) (if (k %in% names(a)) a[[k]] else 0L) - (if (k %in% names(b)) b[[k]] else 0L), 0)
+    grown <- grown[grown != 0]
+    if (length(grown) == 0L) character() else paste0(names(grown), ": ", sprintf("%+d", as.integer(grown)))
   }
+  lines <- union(differ("dump"), differ("dump_as_is"))
+  if (length(lines) == 0L) "no listener target changed" else lines
 }
 
 # Has the map draw once more in the layout the page is in now: its box is made narrower and then given back, and each
@@ -960,14 +961,16 @@ studio_redraw_map <- function(app) {
   invisible(app)
 }
 
-# The counts and where the listeners are, for comparing two moments: after a draw in the layout of this moment
-# (studio_redraw_map()), then read in one task of the page once no timer is pending, so no timer can start between "the
-# page is quiet" and "count it". It waits in the page with the browser's own timer, which the shim does not count, for
-# at most `browser_timeout`; a timer still pending then shows in the count.
-studio_snapshot <- function(app) {
+# The listeners the engine adds in a draw only while a scrolling ancestor overflows (its keepInView()), as the shim
+# names their targets: whether they are there says how the page was laid out at the map's last draw.
+studio_layout_listeners <- c("window beforeprint", "window afterprint", "MAIN.sms-sheet scroll", "DIV.viz focusin")
+
+# The counts and where the listeners are, read in one task of the page once no timer is pending, so no timer can start
+# between "the page is quiet" and "count it". It waits in the page with the browser's own timer, which the shim does not
+# count, for at most `browser_timeout`; a timer still pending then shows in the count.
+studio_read_counts <- function(app) {
   checkmate::assert_r6(app, "AppDriver")
-  studio_redraw_map(app)
-  snapshot <- app$get_js(sprintf(
+  read <- app$get_js(sprintf(
     "new Promise((resolve) => {
        const started = performance.now();
        const look = () => {
@@ -979,8 +982,28 @@ studio_snapshot <- function(app) {
      })",
     as.integer(browser_timeout)
   ))
-  snapshot$counts <- lapply(snapshot$counts, as.integer)
-  snapshot
+  read$counts <- lapply(read$counts, as.integer)
+  read
+}
+
+# What two moments of the page are compared by. `listeners` has two numbers, and a comparison needs both:
+# - `as_is`: the page as it stands, so that what an action left on or inside the map's drawing counts. The one listener
+#   of each of studio_layout_listeners that depends on the layout at the last draw is taken off.
+# - `redrawn`: every listener, after the map has drawn once more in the layout of this moment (studio_redraw_map()), so
+#   that one of those four left behind by a draw counts. A redraw throws the old drawing away with all that was on it,
+#   which is why this number alone would miss a leak there.
+# `observers`, `timers` and `nodes` are the page's as it stands. `dump` and `dump_as_is` say where the listeners are.
+studio_snapshot <- function(app) {
+  checkmate::assert_r6(app, "AppDriver")
+  page_settle(app)
+  as_is <- studio_read_counts(app)
+  studio_redraw_map(app)
+  redrawn <- studio_read_counts(app)
+  there <- studio_listener_map(as_is$dump)
+  layout <- sum(pmin(there[names(there) %in% studio_layout_listeners], 1))
+  counts <- as_is$counts
+  counts$listeners <- c(as_is = as.integer(counts$listeners - layout), redrawn = redrawn$counts$listeners)
+  list(counts = counts, dump = redrawn$dump, dump_as_is = as_is$dump)
 }
 
 # The live counts of this moment, as they are: for a test of the counting itself. Compare two moments with

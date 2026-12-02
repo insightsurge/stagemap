@@ -114,8 +114,10 @@ step that comes late: the page's frames (wrap `requestAnimationFrame()`), the se
   description of its area's browser test file.
 - **Leak count** (`test-studio-leak-browser.R`): runs 30 rounds of each kind of action (the shell, targets and forms,
   layout and fixes, code, Ask, and the guide with the rooms and the phone width) and compares the counts of
-  `studio_snapshot()` (listeners, active observers, pending timers, DOM nodes) against the warm-up reading. A snapshot
-  first has the map draw once more in the page's layout (`studio_redraw_map()`).
+  `studio_snapshot()` (listeners, active observers, pending timers, DOM nodes) against the warm-up reading. Listeners
+  are counted twice: on the page as it stands, less the few the engine's draw adds only while the sheet overflows, and
+  all of them after the map has drawn once more in the page's layout (`studio_redraw_map()`). The first catches a leak
+  inside the drawing, which a redraw throws away; the second one among those few.
 - **Guide, keyboard and phone** (`test-studio-guide-browser.R`, `test-studio-keyboard-browser.R`,
   `test-studio-phone-browser.R`): the guide ticks on real actions; the keyboard file uses key events for what
   it tests (`studio_press()`; SMS-086 alone is pointer-free and checks that itself) and asserts where focus is; the
