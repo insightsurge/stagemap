@@ -110,6 +110,9 @@ describe("the studio helper argument checks", {
     expect_error(expect_studio_clean(fake_app, closed = "yes"), "closed")
     expect_error(expect_studio_clean(fake_app, ignore = 1), "ignore")
     expect_error(studio_counts("x"), "app")
+    expect_error(studio_redraw_map("x"), "app")
+    expect_error(studio_read_counts("x"), "app")
+    expect_error(studio_snapshot("x"), "app")
   })
 
   it("checks string builders and returns valid JS snippets", {

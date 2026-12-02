@@ -42,8 +42,8 @@ describe("typing a title", {
     app <- studio_driver()
     record_studio_events(app)
     # When a title is typed, one character at a time
-    app$run_js(studio_title_js("Plan B"))
-    held <- app$get_js("document.querySelector('.sms-title').dataset.smsSeq")
+    # Read in the same call: held text goes out on its own a moment later
+    held <- app$get_js(paste(studio_title_js("Plan B"), "document.querySelector('.sms-title').dataset.smsSeq"))
     studio_wait_step(app)
     # Then it was held, and went out once, with the whole title
     expect_identical(held, "Infinity")

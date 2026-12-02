@@ -72,18 +72,10 @@ drop_js <- function(fn) {
 
 read_json <- function(app, js) jsonlite::fromJSON(app$get_js(js), simplifyVector = FALSE)
 
-# Moves the mouse onto the name of the call `fn`, on its line and away from its take out button.
-point_at_line <- function(app, fn, x = NULL) {
-  spot <- app$get_js(sprintf(
-    "(() => {
-      const line = document.querySelector('#rc-code button.rc-drop[data-drop=\"%s\"]').closest('.rc-line');
-      line.scrollIntoView({ block: 'center' });
-      // The call's name: on the line itself, and never under the button, which takes no pointer while hidden.
-      const box = line.querySelector('.rc-key').getBoundingClientRect();
-      return [box.left + box.width / 2, box.top + box.height / 2];
-    })()",
-    fn
-  ))
+# Moves the mouse onto the name of the call `fn`, on its line and away from its take out button, once the name has come
+# to rest (wait_spot()).
+point_at_line <- function(app, fn) {
+  spot <- wait_spot(app, sprintf(".rc-line:has(button.rc-drop[data-drop=\"%s\"]) .rc-key", fn))
   app$get_chromote_session()$Input$dispatchMouseEvent(type = "mouseMoved", x = spot[[1L]], y = spot[[2L]])
   invisible(app)
 }

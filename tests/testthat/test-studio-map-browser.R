@@ -262,6 +262,7 @@ describe("the Map room", {
     expect_match(copied[[1L]]$text, "layout = \"levels\"", fixed = TRUE)
 
     # With messages held, Copy stays busy until layout ack arrives
+    since <- studio_stamp(app)
     hold_studio_messages(app)
     sent <- app$get_js(sprintf(
       "(() => { %s; %s; return Number(%s.dataset.smsSent); })()",
@@ -273,6 +274,7 @@ describe("the Map room", {
     studio_wait_held(app, sent)
     release_studio_messages(app)
     expect_identical(studio_wait_copy(app), "item")
+    studio_wait_map(app, since)
     copied2 <- studio_copied(app)
     expect_false(grepl("layout = \"levels\"", copied2[[length(copied2)]]$text, fixed = TRUE))
     expect_studio_clean(app)

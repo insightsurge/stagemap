@@ -114,8 +114,11 @@ describe("the studio target, inspector head, hint bar and keyboard", {
     app$run_js("document.querySelector('[data-sms-menu=\"stages\"]').focus()")
     studio_press(app, "Enter", key_code = 13L)
     studio_press(app, "ArrowDown", key_code = 40L)
+    # The answer moves focus on: hold it, so focus on the trigger is read before it on any machine
+    hold_studio_messages(app)
     studio_press(app, "Enter", key_code = 13L)
     expect_identical(app$get_js("document.activeElement?.dataset?.smsMenu"), "stages")
+    release_studio_messages(app)
     studio_wait_step(app)
     expect_identical(app$get_js("document.activeElement.id"), "studio-inspector-title")
 
@@ -185,16 +188,18 @@ describe("the card inspector form", {
 
     # Held text: three quick key presses send one event after hold_ms; Enter sends at once
     record_studio_events(app)
-    app$run_js(
+    # What was sent is read in the same call: the held text goes out on its own a moment later
+    sent_while_typing <- app$get_js(
       "{ const f = document.querySelector('.sms-inspector [data-sms-field=\"label\"] input');
          f.focus(); f.value = 'R';
          f.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'R', inputType: 'insertText' }));
          f.value = 'Re';
          f.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'e', inputType: 'insertText' }));
          f.value = 'Rev';
-         f.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'v', inputType: 'insertText' })); }"
+         f.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'v', inputType: 'insertText' })); }
+       window.__sms.sent.length"
     )
-    expect_length(studio_sent(app), 0L)
+    expect_identical(sent_while_typing, 0L)
     studio_wait_step(app)
     sent1 <- studio_sent(app)
     expect_length(sent1, 1L)
@@ -468,6 +473,8 @@ describe("the card inspector form", {
     app$wait_for_js("JSON.parse(document.getElementById('map_state').textContent).selected?.[0] === 'c'")
 
     # Clicking duplicated "b" while targeting "c" refuses and puts the map selection back to "c"
+    # The last refusal's message is taken down first, so the one waited for is this pick's
+    app$run_js("delete document.querySelector('.sms-toast').dataset.smsOn;")
     app$run_js(pick_card_js("b"))
     app$wait_for_js("document.querySelector('.sms-toast').dataset.smsOn !== undefined")
     expect_match(studio_section(app, "notice")$text, "out of date")
@@ -916,7 +923,8 @@ describe("keyboard-only inspector flow and layout at narrow and phone widths", {
 
     # 900px: header actions do not overlap inspector
     app$set_window_size(width = 900L, height = 700L, wait = FALSE)
-    app$wait_for_js("window.innerWidth === 900")
+    wait_page(app, "window.innerWidth === 900")
+    page_settle(app)
     mid <- app$get_js(
       "(() => {
          const insp = document.querySelector('.sms-inspector').getBoundingClientRect();
@@ -938,7 +946,8 @@ describe("keyboard-only inspector flow and layout at narrow and phone widths", {
 
     # 375px: inspector is a bottom sheet, map stays reachable above it when scrolled, no horizontal overflow
     app$set_window_size(width = 375L, height = 667L, wait = FALSE)
-    app$wait_for_js("window.innerWidth === 375")
+    wait_page(app, "window.innerWidth === 375")
+    page_settle(app)
     app$run_js("document.getElementById('studio-map').scrollIntoView({ block: 'start' })")
     sheet <- app$get_js(
       "(() => {

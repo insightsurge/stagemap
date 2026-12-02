@@ -8,6 +8,9 @@ skip_without_chrome()
 open_app <- function(name, map = "map", env = parent.frame()) {
   app <- app_driver(test_path("apps", name), env = env)
   wait_drawn(app, map)
+  app$run_js(
+    "window.__commands = 0; $(document).on('shiny:message', (e) => { if (e.message.custom?.['stagemap:command']) window.__commands += 1; });"
+  )
   app
 }
 
@@ -40,11 +43,14 @@ click_card <- function(app, id, map = "map") {
   ))
 }
 
-# Clicks the Shiny button `id`, and waits for the server's answer: the count of verbs it has run goes up.
+# Clicks the Shiny button `id`, one that runs a verb, and waits for the server's answer: the count of verbs it has run
+# goes up, and then the verb's command, which comes after the outputs, has reached the page.
 press <- function(app, id) {
   before <- seen_by_server(app)$sent
+  commands <- app$get_js("window.__commands")
   click_now(app, paste0("#", id))
   wait_for_server(app, sprintf("d.sent === %d", before + 1L))
+  wait_page(app, sprintf("window.__commands > %d", as.integer(commands)))
   invisible(app)
 }
 
@@ -187,6 +193,8 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     )
     wait_for_server(app, "d.state.stage.length === 1")
     press(app, "show_b")
+    # The map has run the command once it reports nothing hidden
+    wait_for_server(app, "d.state.hidden.length === 0")
     expect_identical(seen_by_server(app)$selected_runs, runs)
     # A change of the selection does count
     press(app, "select_c")
@@ -350,7 +358,8 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     # And the next press brings card b back, with c still picked
     click_now(app, "#redraw")
     app$wait_for_js("document.querySelectorAll('#map [data-card]').length === 4")
-    wait_for_server(app, "d.state.selected[0] === 'c'")
+    # Read from the new map: the server's copy already said c before it was drawn
+    wait_page(app, "document.querySelector('#map [data-card=\"c\"].sm-on') !== null")
     expect_identical(ids(seen_by_server(app)$selected), "c")
   })
 
@@ -386,6 +395,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     app <- open_app("stage-map-verbs")
     expect_match(app$get_js("document.getElementById('map').getAttribute('style')"), "height: 480px", fixed = TRUE)
     press(app, "hide_b")
+    wait_for_server(app, "d.state.hidden.length === 1")
     logs <- app$get_logs()
     expect_identical(nrow(logs[logs$level %in% c("warning", "error") & logs$location == "chromote", ]), 0L)
   })
@@ -565,6 +575,7 @@ describe("the demo app", {
   it("puts the map before the controls on a narrow screen", {
     app <- demo()
     app$set_window_size(width = 390, height = 800)
+    page_settle(app)
     expect_true(app$get_js(
       "document.getElementById('shed').getBoundingClientRect().top < document.querySelector('form.well').getBoundingClientRect().top"
     ))

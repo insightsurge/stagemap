@@ -25,7 +25,8 @@ One test file per R file (`R/trace.R` is tested in `tests/testthat/test-trace.R`
   line: skipped as a whole, it reports no snapshots, and testthat then deletes their saved files in `_snaps/`. Each
   `expect_snapshot()` skips itself on CRAN instead.
 - **Helpers** live in `tests/testthat/helper-<name>.R`, which testthat loads before every file: `helper-extended.R`
-  (`skip_unless_extended()`), `helper-chrome.R` (`skip_without_chrome()` and the shared Chromes), `helper-page.R`
+  (`skip_unless_extended()`), `helper-chrome.R` (`skip_without_chrome()` and the shared Chromes), `helper-wait.R` (the
+  waits every browser test shares, below), `helper-page.R`
   (drawing a widget on a page in that Chrome), `helper-stage_map.R` (the stage map's made-up data), `helper-kit.R`
   (the names the package relies on in the bundled engine, and where to find its files) and `helper-studio.R` (starting
   the studio's test app, waiting on its page, holding its answers, dropping and reopening its connection and standing
@@ -82,6 +83,23 @@ that makes a change and fires the action without waiting in between, then checks
 3. Its browser tests in `test-<name>-browser.R`, starting with `skip_without_chrome()`; its snapshot tests in
    `test-<name>-snap.R`. A Shiny app or view gets one "do X, then Y at once" test for each action (above).
 
+## Waiting in browser tests
+
+A browser test passes on a fast machine by luck when it reads, counts or clicks before the page has got there. The
+shared waits in `helper-wait.R` work on a shinytest2 app, a chromote tab and a page from `open_widget()`:
+
+| Helper | What it does |
+|---|---|
+| `page_stay_visible()` | keeps a tab visible and drawing while another is in front; `app_driver()` and `local_chrome_session()` call it |
+| `wait_page(page, js)` | waits until `js` is true on two polls in a row; the failure names `js` |
+| `page_settle(page)` | waits until the DOM, Shiny and the animations are quiet and three frames pass without a change |
+| `wait_spot(page, selector)` | the middle of an element, once the element is what lies there and has stopped moving |
+| `wait_polls()`, `wait_stable()` | the same two rules for a check or a value read in R |
+
+The rules for using them are in `.claude/rules/tests.md`. To make a timing failure happen on a fast machine, hold the
+step that comes late: the page's frames (wrap `requestAnimationFrame()`), the server's messages
+(`hold_studio_messages()`) or slow the page down with the DevTools `Emulation.setCPUThrottlingRate`.
+
 ## Studio helpers and scenarios
 
 - **Helpers** (`helper-studio.R`): `studio_small()`, `studio_large()`, and `studio_steps()` build the studio's test maps
@@ -95,8 +113,11 @@ that makes a change and fires the action without waiting in between, then checks
   `test-studio-scenarios.R` verifies the table's structure and checks that each `auto` scenario ID appears in an `it()`
   description of its area's browser test file.
 - **Leak count** (`test-studio-leak-browser.R`): runs 30 rounds of each kind of action (the shell, targets and forms,
-  layout and fixes, code, Ask, and the guide with the rooms and the phone width) and compares `studio_counts()`
-  (listeners, active observers, pending timers, DOM nodes) against the warm-up reading.
+  layout and fixes, code, Ask, and the guide with the rooms and the phone width) and compares the counts of
+  `studio_snapshot()` (listeners, active observers, pending timers, DOM nodes) against the warm-up reading. Listeners
+  are counted twice: on the page as it stands, less the few the engine's draw adds only while the sheet overflows, and
+  all of them after the map has drawn once more in the page's layout (`studio_redraw_map()`). The first catches a leak
+  inside the drawing, which a redraw throws away; the second one among those few.
 - **Guide, keyboard and phone** (`test-studio-guide-browser.R`, `test-studio-keyboard-browser.R`,
   `test-studio-phone-browser.R`): the guide ticks on real actions; the keyboard file uses key events for what
   it tests (`studio_press()`; SMS-086 alone is pointer-free and checks that itself) and asserts where focus is; the

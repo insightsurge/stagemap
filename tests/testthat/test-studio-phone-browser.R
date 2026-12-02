@@ -12,6 +12,7 @@ phone_driver <- function(width, fixture = "none", env = parent.frame()) {
     click_now(app, ".sms-start [data-sms-open='example']")
     app$wait_for_js("document.querySelector('.sms-start').hidden === true")
     studio_wait_step(app)
+    studio_wait_drawn(app)
   }
   studio_emulate(app, "width", width)
   studio_wait_step(app)
@@ -418,10 +419,7 @@ describe("the studio on a phone", {
     app <- phone_driver(390L)
     session <- app$get_chromote_session()
     session$Emulation$setTouchEmulationEnabled(enabled = TRUE)
-    app$run_js("document.querySelector('#studio-map [data-card=\"scale_weight\"]').scrollIntoView({ block: 'center' })")
-    pos <- app$get_js(
-      "(() => { const r = document.querySelector('#studio-map [data-card=\"scale_weight\"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"
-    )
+    pos <- wait_spot(app, "#studio-map [data-card=\"scale_weight\"]")
     session$Input$dispatchTouchEvent(type = "touchStart", touchPoints = list(list(x = pos[[1]], y = pos[[2]])))
     session$Input$dispatchTouchEvent(type = "touchEnd", touchPoints = list())
     app$wait_for_js("document.querySelector('.sms-inspector').hidden === false")

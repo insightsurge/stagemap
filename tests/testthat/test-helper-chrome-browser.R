@@ -91,16 +91,17 @@ describe("app_driver()", {
       shiny::fluidPage(shiny::textOutput("late")),
       function(input, output) {
         output$late <- shiny::renderText({
-          Sys.sleep(8)
+          Sys.sleep(30)
           "late"
         })
       }
     )
-    failure <- tryCatch(app_driver(slow, load_timeout = 2000), error = function(e) e)
+    # The limit leaves a slow machine time to start the app and connect the page; the answer comes long after it.
+    failure <- tryCatch(app_driver(slow, load_timeout = 10000), error = function(e) e)
     expect_match(conditionMessage(failure), "The app did not start", fixed = TRUE)
     expect_match(conditionMessage(failure), "connected:true", fixed = TRUE)
     expect_match(conditionMessage(failure), "busy:true", fixed = TRUE)
-    expect_match(conditionMessage(failure), "limit 2 s", fixed = TRUE)
+    expect_match(conditionMessage(failure), "limit 10 s", fixed = TRUE)
   })
 
   it("skips with the reason once the run's restarts are used up", {
