@@ -23,6 +23,7 @@
 #                  frames and the chain as shown
 # nolint end
 #
+# nolint start: commented_code_linter.
 # The areas (static elements of the ui; www/panels.js folds and resizes them, and nothing of that is in the server)
 #   .rc-top        the bar: the recipe picker and Copy
 #   #rc-shell      holds the areas; classes rc-side-off (the left panel folded) and rc-sidebar-on; the variables
@@ -37,6 +38,7 @@
 #                  button[data-side="events"|"checks"], #rc-events (uiOutput("events")) and #rc-checks
 #                  (uiOutput("checks"); each section is rc_section(), so a new kind of result is one more section)
 #   Below 700px panels.js moves #rc-rail and #rc-side between the map and the Data panel.
+# nolint end
 #
 # Inputs the page sends (Shiny.setInputValue)
 #   rc_key    the data-key of the clicked .rc-key button, {priority: "event"}
