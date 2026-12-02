@@ -418,6 +418,8 @@ body {
    whole width, so its right side is cut by the padding. Without side padding it draws what fits. */
 #rc-map [data-stagemap-visual][data-stagemap-mode] {
   padding-inline: 0;
+  /* Without the padding a panel of its own would meet the words at its edge: the map sits on the page. */
+  background: transparent;
 }
 
 #rc-bottom {
