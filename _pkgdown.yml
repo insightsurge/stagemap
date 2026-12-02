@@ -70,6 +70,8 @@ reference:
     contents:
       - stage_map_output
       - stage_map_select
+      - stage_map_filter
+      - stage_map_fold
   - title: Example apps
     contents:
       - stagemap_example

@@ -155,6 +155,18 @@ stage_map(cards_review, stages, title = "Safety review") |>
   ))
 ```
 
+## Room, flow and picking by a column
+
+Four arguments of `stage_map()` change how a map is read. They are experimental. `lens` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = TRUE` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
+
+```{r lens}
+cards_owned <- cards
+cards_owned$owner <- ifelse(cards_owned$lane == "Safety", "Safety team", "Study team")
+
+stage_map(cards_owned, stages, lens = "owner", flow = TRUE, density = "compact", full_screen = TRUE) |>
+  add_links(links, kinds = kinds)
+```
+
 ## Stage maps in Shiny
 
 Put `stage_map_output()` in the UI and `render_stage_map()` in the server. Read the reader's selection from `input$map_selected`, and update the drawn map without redrawing it through `stage_map_proxy()`.
@@ -190,6 +202,8 @@ server <- function(input, output, session) {
 
 shinyApp(ui, server)
 ```
+
+The server can also filter a drawn map with `stage_map_filter()` and fold its stages and lanes with `stage_map_fold()` and `stage_map_unfold()`. `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it.
 
 Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps.
 

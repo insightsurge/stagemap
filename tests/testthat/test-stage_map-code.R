@@ -29,6 +29,26 @@ describe("stage_map_code()", {
     expect_code_rebuilds(story_map())
   })
 
+  it("writes flow, lens, density and full_screen when they are not the defaults", {
+    # Given a map with each of them, and a lens column on the cards and the links
+    map <- stage_map(
+      data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = c("Ann", "Bo")),
+      flow = TRUE,
+      lens = "owner",
+      density = "compact",
+      full_screen = TRUE
+    ) |>
+      add_links(data.frame(from = "a", to = "b", owner = "Ann"))
+    # Then the code builds the same map again, and says each
+    expect_code_rebuilds(map)
+    code <- paste(stage_map_code(map), collapse = "\n")
+    for (words in c("flow = TRUE", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
+      expect_match(code, words, fixed = TRUE)
+    }
+    # And a map at the defaults says none of them
+    expect_false(any(grepl("flow|lens|density|full_screen", stage_map_code(slim()))))
+  })
+
   it("writes the sizes and folds of stages and lanes, and a kind's colour from a card", {
     # Given a map with the columns that size and fold, and a kind coloured from its start card
     map <- stage_map(

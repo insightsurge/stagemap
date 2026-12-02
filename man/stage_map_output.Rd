@@ -46,8 +46,9 @@ output; anything but a \code{\link[=stage_map]{stage_map()}} widget (or \code{NU
 \description{
 \code{stage_map_output()} puts a map in the user interface and \code{render_stage_map()} draws a \code{\link[=stage_map]{stage_map()}} in it from the
 server. \code{stage_map_proxy()} makes the proxy that the verbs (\code{\link[=stage_map_select]{stage_map_select()}}, \code{\link[=stage_map_highlight]{stage_map_highlight()}},
-\code{\link[=stage_map_show]{stage_map_show()}}, \code{\link[=stage_map_hide]{stage_map_hide()}}, \code{\link[=stage_map_enable]{stage_map_enable()}} and \code{\link[=stage_map_disable]{stage_map_disable()}}) send their commands
-through, so the map changes without being drawn again.
+\code{\link[=stage_map_show]{stage_map_show()}}, \code{\link[=stage_map_hide]{stage_map_hide()}}, \code{\link[=stage_map_enable]{stage_map_enable()}}, \code{\link[=stage_map_disable]{stage_map_disable()}}, \code{\link[=stage_map_filter]{stage_map_filter()}},
+\code{\link[=stage_map_fold]{stage_map_fold()}} and \code{\link[=stage_map_unfold]{stage_map_unfold()}}) send their commands through, so the map changes without being drawn
+again.
 }
 \details{
 The map is drawn again whenever the expression of \code{render_stage_map()} gives a new map, in place. The reader's pick
@@ -55,7 +56,8 @@ stays while its card is still in the new map, and is let go when the card is gon
 with \code{by = "data"}. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that over what the new
 map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
 new map's own state). Lit cards from \code{\link[=stage_map_highlight]{stage_map_highlight()}} stay lit, but only the cards and links that the new map
-has are lit; the ones left out are lit again if they come back. A map in a tab that is not shown yet is drawn when
+has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
+the new map lacks, and a fold stays until the new map gives that stage or lane another \code{folded} value. A map in a tab that is not shown yet is drawn when
 the tab is shown, and one inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, \code{\link[shiny:insertUI]{shiny::insertUI()}}, a module or a modal works as it does
 anywhere else.
 In a module, give the output \code{ns("map")} and the proxy \code{"map"} (the plain or the namespaced id both work); the inputs
@@ -85,11 +87,15 @@ for a stage pick it holds the stage's id, so read the selected cards from \code{
 \item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage}
 (the chosen stage's id, or \code{character(0)}), \code{step} (the step the player shows, counting from 1; \code{0} at the start or
 without a player), \code{highlighted} (a list of \code{ids} and \code{links}, a data frame with the columns \code{from}, \code{to} and
-\code{kind}, with no rows when none), \code{hidden} and \code{disabled} (card ids). It changes when any of them changes. Fields
-may be added later and none will be removed. \code{stage_map_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back what the state holds.
+\code{kind}, with no rows when none), \code{hidden} and \code{disabled} (card ids), \code{filter} (a list of \code{kinds}, \code{statuses},
+\code{values} and \code{by}, the column the values are read in, as the legend, the \code{lens} list or \code{\link[=stage_map_filter]{stage_map_filter()}} left
+it; \code{character(0)} for what is not filtered), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now) and
+\code{full_screen} (\code{TRUE} while the map is over the whole window). It changes when any of them changes, whether the
+reader or a verb changed it. Fields may be added later and none will be removed. \code{stage_map_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards, and \code{stage_map_filter(proxy, kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)}
+puts back the filter.
 }
 
-Bookmarking in Shiny does not save the map's selection or what a verb changed. To restore them, save
+Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them, save
 \code{input$map_selected} yourself and give it to \code{\link[=stage_map_select]{stage_map_select()}} when the app is restored.
 }
 
@@ -126,6 +132,8 @@ shinyApp(ui, server)
 }
 \seealso{
 Other shiny:
+\code{\link[=stage_map_filter]{stage_map_filter()}},
+\code{\link[=stage_map_fold]{stage_map_fold()}},
 \code{\link[=stage_map_select]{stage_map_select()}}
 }
 \concept{shiny}

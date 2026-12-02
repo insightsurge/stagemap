@@ -1,4 +1,4 @@
-# The stage map in Shiny: the output, the render function, the proxy and the six verbs. The plumbing they stand on (the
+# The stage map in Shiny: the output, the render function, the proxy and the verbs. The plumbing they stand on (the
 # proxy object, the queue of commands, the readers of what the page reports) is in shiny.R.
 
 # The ids of a verb as text, without repeats, in the order given. `NULL` and a vector of length zero are `character(0)`:
@@ -51,8 +51,43 @@ sm_map_kind <- function(map, widget_ok, call) {
   )
 }
 
-# Sends `command` once for each of `ids` (the engine takes one id for show, hide, enable and disable). `extra` is a
-# list of what else each command carries, one item per id or one for all. Returns the proxy, invisibly.
+# The words of a verb as text, without repeats: `NULL` and a vector of length zero are `character(0)`. A word is text
+# that is not blank, or a finite number, never `NA`; a number is written as the cards' column writes it.
+sm_words <- function(words, arg = "values") {
+  checkmate::assert_string(arg, min.chars = 1L)
+  if (length(words) == 0L) {
+    return(character())
+  }
+  if (is.factor(words)) {
+    words <- as.character(words)
+  }
+  checkmate::assert(
+    checkmate::check_character(words, any.missing = FALSE),
+    checkmate::check_numeric(words, any.missing = FALSE, finite = TRUE),
+    .var.name = paste(arg, "(text or numbers)")
+  )
+  text <- as_text(words)
+  checkmate::assert_character(trimws(text), min.chars = 1L, .var.name = paste(arg, "(not blank)"))
+  unique(text)
+}
+
+# Sends `command` ("fold" or "unfold") once for each of the stages and then each of the lanes. At least one id is
+# needed. `call` is the verb. Returns the proxy, invisibly.
+sm_send_folds <- function(proxy, command, stages, lanes, call) {
+  checkmate::assert_class(proxy, "stagemap_proxy")
+  checkmate::assert_choice(command, c("fold", "unfold"))
+  checkmate::assert_environment(call)
+  stages <- sm_ids(stages, "stages")
+  lanes <- sm_ids(lanes, "lanes")
+  if (length(stages) == 0L && length(lanes) == 0L) {
+    sm_abort("Give at least one id in {.arg stages} or {.arg lanes}.", class = "stagemap_error_id", call = call)
+  }
+  sm_send_each(proxy, command, stages, list(kind = "stage"), call = call)
+  sm_send_each(proxy, command, lanes, list(kind = "lane"), call = call)
+}
+
+# Sends `command` once for each of `ids` (the engine takes one id for show, hide, enable, disable, fold and unfold).
+# `extra` is a list of what else each command carries, one item per id or one for all. Returns the proxy, invisibly.
 sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::caller_env()) {
   checkmate::assert_class(proxy, "stagemap_proxy")
   checkmate::assert_string(command, min.chars = 1L)
@@ -70,15 +105,17 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'
 #' `stage_map_output()` puts a map in the user interface and `render_stage_map()` draws a [stage_map()] in it from the
 #' server. `stage_map_proxy()` makes the proxy that the verbs ([stage_map_select()], [stage_map_highlight()],
-#' [stage_map_show()], [stage_map_hide()], [stage_map_enable()] and [stage_map_disable()]) send their commands
-#' through, so the map changes without being drawn again.
+#' [stage_map_show()], [stage_map_hide()], [stage_map_enable()], [stage_map_disable()], [stage_map_filter()],
+#' [stage_map_fold()] and [stage_map_unfold()]) send their commands through, so the map changes without being drawn
+#' again.
 #'
 #' The map is drawn again whenever the expression of `render_stage_map()` gives a new map, in place. The reader's pick
 #' stays while its card is still in the new map, and is let go when the card is gone: `input$map_pick` then reports it
 #' with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that over what the new
 #' map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
 #' new map's own state). Lit cards from [stage_map_highlight()] stay lit, but only the cards and links that the new map
-#' has are lit; the ones left out are lit again if they come back. A map in a tab that is not shown yet is drawn when
+#' has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
+#' the new map lacks, and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that is not shown yet is drawn when
 #' the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or a modal works as it does
 #' anywhere else.
 #' In a module, give the output `ns("map")` and the proxy `"map"` (the plain or the namespaced id both work); the inputs
@@ -107,11 +144,16 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
 #'   (the chosen stage's id, or `character(0)`), `step` (the step the player shows, counting from 1; `0` at the start or
 #'   without a player), `highlighted` (a list of `ids` and `links`, a data frame with the columns `from`, `to` and
-#'   `kind`, with no rows when none), `hidden` and `disabled` (card ids). It changes when any of them changes. Fields
-#'   may be added later and none will be removed. `stage_map_highlight(proxy, state$highlighted$ids, links =
-#'   state$highlighted$links)` puts back what the state holds.
+#'   `kind`, with no rows when none), `hidden` and `disabled` (card ids), `filter` (a list of `kinds`, `statuses`,
+#'   `values` and `by`, the column the values are read in, as the legend, the `lens` list or [stage_map_filter()] left
+#'   it; `character(0)` for what is not filtered), `folded` (a list of `stages` and `lanes`, the ids folded now) and
+#'   `full_screen` (`TRUE` while the map is over the whole window). It changes when any of them changes, whether the
+#'   reader or a verb changed it. Fields may be added later and none will be removed. `stage_map_highlight(proxy,
+#'   state$highlighted$ids, links = state$highlighted$links)` puts back the lit cards, and `stage_map_filter(proxy,
+#'   kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)`
+#'   puts back the filter.
 #'
-#' Bookmarking in Shiny does not save the map's selection or what a verb changed. To restore them, save
+#' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them, save
 #' `input$map_selected` yourself and give it to [stage_map_select()] when the app is restored.
 #'
 #' @param output_id The output's id, as one string. In a module, give `ns("map")` to `stage_map_output()`; the proxy
@@ -201,8 +243,9 @@ stage_map_proxy <- function(
 
 #' Change a stage map in Shiny without drawing it again
 #'
-#' Six verbs that act on a map already on the page, through a proxy from [stage_map_proxy()]. Each takes the proxy
-#' first and returns it invisibly, so calls pipe. They change what the reader sees and what `input$<id>_selected` and
+#' Verbs that select, light, show, hide and disable cards on a map already on the page, through a proxy from
+#' [stage_map_proxy()]; [stage_map_filter()], [stage_map_fold()] and [stage_map_unfold()] filter and fold it. Each
+#' takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what `input$<id>_selected` and
 #' `input$<id>_state` report (see [stage_map_output()]); a verb never changes `input$<id>_pick`, which is the reader's.
 #'
 #' * `stage_map_select()` selects the cards in `ids`, the last as the lead, and lets go of what was selected before.
@@ -345,6 +388,127 @@ stage_map_disable <- function(map, ids, reason) {
   checkmate::assert_character(trimws(reason), min.chars = 1L, .var.name = "reason (not blank)")
   once <- !duplicated(ids)
   sm_send_each(map, "disable", ids[once], list(reason = if (length(reason) > 1L) reason[once] else reason), call = call)
+}
+
+#' Filter a stage map in Shiny
+#'
+#' `r lifecycle::badge("experimental")` Keeps the marks of a map already on the page clear by link kind, by status or
+#' by the values of a column, and fades the rest; nothing moves. It is the filter the reader changes with the legend and
+#' the `lens` list of [stage_map()], so a call replaces what the reader chose there.
+#'
+#' Each call sets the whole filter: an argument that is left out, `NULL` or of length zero filters nothing, and
+#' `stage_map_filter(proxy)` lets go of everything. A mark stays clear when it passes every argument given. `kinds`
+#' keeps the links of those kinds and the cards they join; `statuses` keeps the cards with those statuses and the links
+#' between two of them; `values` keeps the cards and links that hold one of those words in the column `by`. While cards
+#' are lit with [stage_map_highlight()], a mark is clear only when both keep it.
+#'
+#' The proxy does not know the map. For a kind or status the map does not have, or `values` on a map with no `lens` and
+#' no `by`, the page writes a warning to the browser's console and changes nothing. A value that no card holds is not an
+#' error: no card stays clear. `input$<id>_state$filter` reports the filter (see [stage_map_output()]).
+#'
+#' @param map A proxy made by [stage_map_proxy()].
+#' @param ... Must stay empty. It makes every argument after it a named argument.
+#' @param kinds Link kind ids, as text that is not blank or whole numbers, with none missing; `NULL`, the default, or a
+#'   vector of length zero for all.
+#' @param statuses Status ids, given like `kinds`.
+#' @param values The words to keep clear, as text that is not blank or finite numbers, with none missing; `NULL`, the
+#'   default, or a vector of length zero for all.
+#' @param by The name of the column to read `values` in, as one string: the column `lens` of [stage_map()] names, or
+#'   another column the map sends to the page (one the engine has a field for, such as `sub`). `NULL`, the default, or a
+#'   vector of length zero means the map's `lens` column. Without `values` it does nothing.
+#' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
+#' @family shiny
+#' @examplesIf interactive()
+#' library(shiny)
+#' cards <- data.frame(
+#'   id = c("draft", "review", "publish"),
+#'   label = c("Draft", "Review", "Publish"),
+#'   stage = c("write", "check", "ship"),
+#'   lane = "docs",
+#'   owner = c("Ann", "Bo", "Ann")
+#' )
+#' ui <- fluidPage(
+#'   selectInput("owner", "Owner", c("Everyone" = "", "Ann", "Bo")),
+#'   stage_map_output("map", height = "420px")
+#' )
+#' server <- function(input, output, session) {
+#'   output$map <- render_stage_map(stage_map(cards, lens = "owner"))
+#'   observeEvent(input$owner, {
+#'     stage_map_proxy("map") |> stage_map_filter(values = if (nzchar(input$owner)) input$owner)
+#'   })
+#' }
+#' shinyApp(ui, server)
+#' @export
+stage_map_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by = NULL) {
+  call <- rlang::current_env()
+  sm_map_kind(map, widget_ok = FALSE, call = call)
+  check_dots(...)
+  checkmate::assert_character(by, min.chars = 1L, any.missing = FALSE, max.len = 1L, null.ok = TRUE)
+  kinds <- sm_ids(kinds, "kinds")
+  statuses <- sm_ids(statuses, "statuses")
+  values <- sm_words(values)
+  data <- drop_nulls(list(
+    kinds = if (length(kinds) > 0L) I(kinds),
+    statuses = if (length(statuses) > 0L) I(statuses),
+    field = if (length(values) > 0L && length(by) > 0L) by,
+    values = if (length(values) > 0L) I(values)
+  ))
+  sm_send(map, "filter", data = if (length(data) > 0L) data, call = call)
+  invisible(map)
+}
+
+#' Fold and unfold the stages and lanes of a stage map in Shiny
+#'
+#' `r lifecycle::badge("experimental")` `stage_map_fold()` folds stages and lanes of a map already on the page: their
+#' cards are drawn as counts by status, and the links that reached them attach to those. `stage_map_unfold()` draws the
+#' cards again. The reader can do the same with the buttons on the stage headings and lane names, and
+#' `input$<id>_state$folded` reports what is folded (see [stage_map_output()]).
+#'
+#' Each id sends one command. The `"levels"` and `"dates"` layouts have no folds: there, and for an id the map does not
+#' have, the page writes a warning to the browser's console and changes nothing. A map outside Shiny starts folded
+#' through the `folded` column of `stages` and `lanes` in [stage_map()].
+#'
+#' @inheritParams stage_map_filter
+#' @param stages,lanes The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing;
+#'   `NULL`, the default, or a vector of length zero for none. At least one id is needed between the two.
+#' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`, and a call
+#'   with no id an error of class `stagemap_error_id`.
+#' @family shiny
+#' @examplesIf interactive()
+#' library(shiny)
+#' cards <- data.frame(
+#'   id = c("draft", "review", "publish"),
+#'   label = c("Draft", "Review", "Publish"),
+#'   stage = c("write", "check", "ship"),
+#'   lane = "docs"
+#' )
+#' ui <- fluidPage(
+#'   actionButton("fold", "Fold Write"),
+#'   actionButton("unfold", "Unfold Write"),
+#'   stage_map_output("map", height = "420px")
+#' )
+#' server <- function(input, output, session) {
+#'   output$map <- render_stage_map(stage_map(cards))
+#'   proxy <- stage_map_proxy("map")
+#'   observeEvent(input$fold, stage_map_fold(proxy, stages = "write"))
+#'   observeEvent(input$unfold, stage_map_unfold(proxy, stages = "write"))
+#' }
+#' shinyApp(ui, server)
+#' @export
+stage_map_fold <- function(map, ..., stages = NULL, lanes = NULL) {
+  call <- rlang::current_env()
+  sm_map_kind(map, widget_ok = FALSE, call = call)
+  check_dots(...)
+  sm_send_folds(map, "fold", stages, lanes, call)
+}
+
+#' @rdname stage_map_fold
+#' @export
+stage_map_unfold <- function(map, ..., stages = NULL, lanes = NULL) {
+  call <- rlang::current_env()
+  sm_map_kind(map, widget_ok = FALSE, call = call)
+  check_dots(...)
+  sm_send_folds(map, "unfold", stages, lanes, call)
 }
 
 # The `links` of stage_map_highlight() as the engine reads them: NULL for none (also a data frame with no rows), else

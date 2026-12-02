@@ -11,8 +11,10 @@
  */
 (() => {
   const QUEUE_LIMIT = 10000; /* commands kept for a map that is not drawn yet; more is a loop, and the oldest go */
-  /* The engine's events the binding listens to. */
-  const EVENTS = ['select', 'hover'];
+  /* The engine's events the binding listens to. The last three only say that the state changed: a filter, and a fold,
+     an unfold or full screen (open and close). */
+  const EVENTS = ['select', 'hover', 'filter', 'open', 'close'];
+  const STATE_EVENTS = new Set(['filter', 'open', 'close']);
 
   const warned = new Set(); /* console warnings already written, so a repeated mistake is told once */
   const warnOnce = (key, words) => {
@@ -233,6 +235,7 @@
         }
         notReady = false; /* something drew, so ask again */
         scheduleState(); /* the selection reaches R from the state, whoever changed it */
+        if (STATE_EVENTS.has(name)) return; /* not a pick */
         /* A pick is the reader's or new data's. A choice by a command (by: 'host') is not, and while a command runs
            the engine does not answer `state`, which is why the push waits for the turn after the event. */
         if (running > 0 || (detail.cause && causes.has(detail.cause)) || detail.by === 'host') return;

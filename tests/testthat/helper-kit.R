@@ -3,9 +3,30 @@
 # file of the engine adds it here, so a new copy of the engine that drops it fails a test, not a user's page.
 kit_relied_on <- list(
   # The calls the page makes to the engine, by the names the contract gives them.
-  commands = c("select", "highlight", "size", "history", "show", "hide", "disable", "enable", "state"),
+  commands = c(
+    "select",
+    "highlight",
+    "size",
+    "history",
+    "show",
+    "hide",
+    "disable",
+    "enable",
+    "state",
+    "filter",
+    "fold",
+    "unfold"
+  ),
   # What the engine announces, with the package's prefix.
-  events = c("stagemap:select", "stagemap:size", "stagemap:hover", "stagemap:link"),
+  events = c(
+    "stagemap:select",
+    "stagemap:size",
+    "stagemap:hover",
+    "stagemap:link",
+    "stagemap:filter",
+    "stagemap:open",
+    "stagemap:close"
+  ),
   # The options the package sends or checks, by their names in the contract's `options`.
   options = c(
     "layout",
@@ -20,7 +41,11 @@ kit_relied_on <- list(
     "bundle_links",
     "highlight",
     "dismiss",
-    "hosted"
+    "hosted",
+    "flow",
+    "lens",
+    "density",
+    "full_screen"
   ),
   # The fields of an event the page hands to R, as the contract names them: the seven of `input$<id>_pick`, the three
   # that the browser tests check are empty on a lone map (`via`, `at` and `seq`), and the two of a hover that
@@ -29,6 +54,8 @@ kit_relied_on <- list(
     select = c("kind", "id", "ids", "from", "label", "still", "by", "via", "at", "seq"),
     hover = c("kind", "id")
   ),
+  # The other fields of the state R reads, with the filter's own.
+  state_other = c("filter", "folded", "full_screen", "kinds", "statuses", "field", "values", "stages", "lanes"),
   # The fields of the state that hold ids, and the others R reads (`selected_ids`, `stage`, `step`, `highlighted`,
   # `hidden`, `disabled`): the contract says "lists of ids" in the words of the `state` command.
   state_id_lists = c("selected_ids", "hidden", "disabled", "highlighted"),
