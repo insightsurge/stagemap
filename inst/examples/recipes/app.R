@@ -64,9 +64,11 @@
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
 #
 # Custom messages the server sends
-#   rc_side        list(tab = "events"|"checks", auto): opens the sidebar on that tab, sent after the flush; `auto` (the
+#   rc_side        list(tab = "events"|"checks", auto, quiet): opens the sidebar on that tab, sent after the flush;
+#                  `quiet` (the first mistake in added rows) leaves focus where it is; `auto` (the
 #                  first event) does nothing to a sidebar that is open or that the reader has opened, closed or chosen a
 #                  tab of, and nothing on a stacked page. Not `auto` on a stacked page also brings the tab into view
+#   rc_copy_ready  (its `earlier` is TRUE while the data has a mistake, so the copy is of the last that built)
 #   rc_copy_ready  list(n = <the ping's number>), written once the flush that holds everything sent up to that ping
 #             is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it (data-answered) and
 #             reads the text only after its own number has come back; it gives up after 5 s and does not copy.
@@ -1262,6 +1264,18 @@ rc_entry_ui <- function(tables) {
   )
 }
 
+# The line beside the map and the code while the typed data has a mistake: they show the data that last built. NULL
+# while the data is right, and while there is no map to show (`built` is FALSE).
+rc_stale_ui <- function(mistakes, built, what) {
+  checkmate::assert_list(mistakes)
+  checkmate::assert_flag(built)
+  checkmate::assert_choice(what, c("map", "code"))
+  if (length(mistakes) == 0L || !built) {
+    return(NULL)
+  }
+  tags$p(class = "rc-stale rc-note", sprintf("The %s shows the last data that built, not your latest edit.", what))
+}
+
 # The form of one row of the table `name`: a box for each of `columns`, a list for a column with set values, the needed
 # ones marked. `drawing` numbers the inputs, so a form drawn again starts empty.
 rc_row_form_ui <- function(name, columns, drawing) {
@@ -1314,6 +1328,7 @@ ui <- fluidPage(
         id = "rc-sec-code",
         class = "rc-sec",
         rc_section_head("code", "Code", "rc-code"),
+        uiOutput("stale_code"),
         div(id = "rc-code", uiOutput("code"))
       ),
       tags$section(
@@ -1338,6 +1353,7 @@ ui <- fluidPage(
           rc_button("rc-check", "Check")
         ),
         div(id = "rc-about", uiOutput("about")),
+        uiOutput("stale_map", role = "status"),
         div(id = "rc-map", stagemap::stage_map_output("map", height = "100%"))
       ),
       tags$section(
@@ -1445,9 +1461,10 @@ server <- function(input, output, session) {
   }
   # Opens the sidebar on a tab. `auto` marks an opening the reader did not ask for: the page leaves a sidebar the
   # reader has opened or closed as it is.
-  open_sidebar <- function(tab, auto = FALSE) {
+  open_sidebar <- function(tab, auto = FALSE, quiet = FALSE) {
     # After the flush, so what the tab shows is on the page when the page looks at it.
-    session$onFlushed(function() session$sendCustomMessage("rc_side", list(tab = tab, auto = auto)), once = TRUE)
+    message <- list(tab = tab, auto = auto, quiet = quiet)
+    session$onFlushed(function() session$sendCustomMessage("rc_side", message), once = TRUE)
   }
   add_events <- function(entries) {
     if (length(entries) == 0L) {
@@ -1850,6 +1867,15 @@ server <- function(input, output, session) {
     open(name)
     TRUE
   }
+  # Rows added: the first mistake they bring opens the Checks tab, without taking focus from the entry.
+  take_rows <- function(result, name) {
+    right <- length(mistakes()) == 0L
+    taken <- take(result, name)
+    if (taken && right && length(mistakes()) > 0L) {
+      open_sidebar("checks", quiet = TRUE)
+    }
+    taken
+  }
   add_rows <- function(replace) {
     name <- entry_table()
     rows <- if (identical(input$rc_way, "upload")) {
@@ -1865,7 +1891,7 @@ server <- function(input, output, session) {
     }
     result <- if (recipes$builder_failed(rows)) rows else recipes$builder_add(draft(), name, rows, replace)
     # What was typed stays in its box until it is in a table.
-    if (take(result, name) && !identical(input$rc_way, "upload")) {
+    if (take_rows(result, name) && !identical(input$rc_way, "upload")) {
       updateTextAreaInput(session, "rc_paste", value = "")
     }
   }
@@ -1885,7 +1911,7 @@ server <- function(input, output, session) {
     values <- lapply(seq_along(columns), function(i) input[[sprintf("rc_cell_%d_%d", form_number(), i)]])
     row <- recipes$builder_row(stats::setNames(values, columns))
     result <- if (recipes$builder_failed(row)) row else recipes$builder_add(draft(), name, row)
-    take(result, name)
+    take_rows(result, name)
   })
 
   output$rc_remove_ui <- renderUI({
@@ -1925,6 +1951,9 @@ server <- function(input, output, session) {
     open("cards")
   })
 
+  built <- reactive(NROW(parts_rv()$tables$cards) > 0L)
+  output$stale_map <- renderUI(rc_stale_ui(mistakes(), built(), "map"))
+  output$stale_code <- renderUI(rc_stale_ui(mistakes(), built(), "code"))
   output$rc_notice <- renderUI(rc_notice_ui(refused(), mistakes(), dirty()))
   output$events <- renderUI(rc_events_html(events()))
   output$checks <- renderUI(rc_checks_html(rc_with_mistakes(checked(), mistakes())))
@@ -1934,15 +1963,27 @@ server <- function(input, output, session) {
     input$rc_copy_ping,
     {
       n <- input$rc_copy_ping
-      session$onFlushed(function() session$sendCustomMessage("rc_copy_ready", list(n = n)), once = TRUE)
+      # `earlier`: the copy text is of the data that last built, not of the latest edit.
+      earlier <- length(mistakes()) > 0L
+      session$onFlushed(
+        function() session$sendCustomMessage("rc_copy_ready", list(n = n, earlier = earlier)),
+        once = TRUE
+      )
     },
     priority = -10
   )
 
-  output[["rc-copy-text"]] <- renderText(paste0(paste(recipes$recipe_copy_text(parts_rv()), collapse = "\n"), "\n"))
+  # Empty tables give no map yet, so there is nothing to copy.
+  output[["rc-copy-text"]] <- renderText({
+    parts <- parts_rv()
+    if (NROW(parts$tables$cards) == 0L) {
+      return("")
+    }
+    paste0(paste(recipes$recipe_copy_text(parts), collapse = "\n"), "\n")
+  })
   # A folded panel is hidden, and its output must be up to date when it opens again.
   hidden <- c("rc-copy-text", "code", "inspector", "data", "events", "checks", "about", "tip")
-  for (name in c(hidden, "rc_notice", "rc_row_form", "rc_remove_ui")) {
+  for (name in c(hidden, "rc_notice", "rc_row_form", "rc_remove_ui", "stale_map", "stale_code")) {
     outputOptions(output, name, suspendWhenHidden = FALSE)
   }
 }

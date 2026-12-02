@@ -104,6 +104,22 @@ describe("the data entry of the recipes app", {
     wait_page(app, "document.querySelector('#rc-data table[data-table=links]') !== null")
     expect_identical(cards_drawn(app), 5L)
     expect_false(grepl("nobody", app$get_js("document.querySelector('#rc-copy-text').textContent"), fixed = TRUE))
+    # The first mistake opens Checks, and focus stays in the entry.
+    wait_page(app, "document.querySelector('#rc-checks').getClientRects().length > 0")
+    expect_true(app$get_js("document.querySelector('#rc-entry').contains(document.activeElement)"))
+    wait_page(
+      app,
+      "document.querySelector('#rc-mapblock').textContent.includes('The map shows the last data that built')"
+    )
+    wait_page(
+      app,
+      "document.querySelector('#rc-sec-code').textContent.includes('The code shows the last data that built')"
+    )
+    press_button(app, "#rc-copy")
+    wait_page(
+      app,
+      "document.querySelector('.rc-status').textContent === 'Copied the last data that built, not your latest edit.' || document.querySelector('.rc-status').textContent.startsWith('Copy failed')"
+    )
     press_button(app, "#rc-show-checks")
     wait_page(app, "document.activeElement.id === 'rc-checks'")
     expect_match(app$get_js("document.querySelector('#rc-checks').textContent"), "no card has that id", fixed = TRUE)
@@ -118,6 +134,8 @@ describe("the data entry of the recipes app", {
     app <- open_builder()
     press_button(app, "#rc_empty")
     wait_page(app, "document.querySelector('#rc-map').textContent.includes('Add a card to see the map')")
+    press_button(app, "#rc-copy")
+    wait_page(app, "document.querySelector('.rc-status').textContent === 'Nothing to copy yet: add a card first.'")
     paste_text(app, new_card)
     press_button(app, "#rc_add_rows")
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 1")

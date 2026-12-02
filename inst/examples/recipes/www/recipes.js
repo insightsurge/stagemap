@@ -487,6 +487,7 @@
       window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
         const answered = Number(message?.n);
         pre.dataset.answered = String(answered);
+        pre.dataset.earlier = String(message?.earlier === true);
         for (const [n, done] of waiters) {
           if (n <= answered) {
             done();
@@ -631,7 +632,8 @@
     selection: 'Copied',
     manual: 'Copy failed. The text to copy is shown below and selected: press Ctrl+C or Cmd+C.',
     late: 'The page is still waiting for the server. Try again.',
-    empty: 'Nothing to copy yet.',
+    empty: 'Nothing to copy yet: add a card first.',
+    earlier: 'Copied the last data that built, not your latest edit.',
   };
 
   const watchCopy = (button, pre) => {
@@ -669,7 +671,13 @@
           if (how === 'manual') {
             showForHand(pre);
           }
-          say(MESSAGES[how], how === 'manual' || how === 'late');
+          // While the data has a mistake, what was copied is the version before it.
+          const copied = how === 'item' || how === 'text' || how === 'selection';
+          if (copied && pre.dataset.earlier === 'true') {
+            say(MESSAGES.earlier, true);
+            return;
+          }
+          say(MESSAGES[how], how === 'manual' || how === 'late' || how === 'empty');
         })
         .catch((error) => {
           showForHand(pre);

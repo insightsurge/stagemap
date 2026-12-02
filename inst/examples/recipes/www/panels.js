@@ -116,6 +116,9 @@
     }
     showTab(tab);
     setSidebar(true);
+    if (message?.quiet) {
+      return;
+    }
     // Focus goes to what was asked for, so the keyboard is next to it; on a stacked page it is brought into view too.
     byId(`rc-${tab}`).focus({ preventScroll: true });
     if (stacked()) {

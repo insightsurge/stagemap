@@ -1505,6 +1505,16 @@ describe("the builder's pieces of the page", {
     expect_error(app$rc_notice_ui(NULL, list(), 1), "kept")
   })
 
+  it("say by the map and by the code that they show the data that last built", {
+    html <- as.character(app$rc_stale_ui(list(mistake), TRUE, "map"))
+    expect_match(html, "The map shows the last data that built", fixed = TRUE)
+    expect_null(app$rc_stale_ui(list(), TRUE, "code"))
+    expect_null(app$rc_stale_ui(list(mistake), FALSE, "code"))
+    expect_error(app$rc_stale_ui("a", TRUE, "map"), "mistakes")
+    expect_error(app$rc_stale_ui(list(), 1, "map"), "built")
+    expect_error(app$rc_stale_ui(list(), TRUE, "data"), "what")
+  })
+
   it("draw the entry and the form of one row with a name for every box", {
     expect_match(as.character(app$rc_entry_ui(c("cards", "links"))), "Start from empty tables", fixed = TRUE)
     html <- as.character(app$rc_row_form_ui("cards", c("id", "status", "milestone"), 3))
@@ -1601,6 +1611,7 @@ describe("the server's recipe builder", {
       session$setInputs(rc_empty = 1)
       expect_identical(nrow(parts_rv()$tables$cards), 0L)
       expect_length(mistakes(), 0L)
+      expect_identical(output[["rc-copy-text"]], "")
       session$setInputs(recipe = ids[[2L]])
       expect_false(dirty())
       expect_identical(parts_rv(), all_recipes[[ids[[2L]]]]$parts)
