@@ -4,7 +4,7 @@
  * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and Copy; the
  * code and the Inspector in a panel on the left, at full height; the map top right with the Data panel under it; and
  * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
- * they stack.
+ * they stack; a narrow page taller than that pins the map to the top.
  */
 :root {
   color-scheme: light;

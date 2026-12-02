@@ -593,7 +593,9 @@ describe("the narrow page after a press", {
     app <- open_validation(width = 390, height = 844)
     tap(app, "#rc-check")
     wait_page(app, "document.activeElement.id === 'rc-checks'")
-    expect_true(in_view(app, "#rc-checks"))
+    # Most of the tab, not a sliver of it at the foot of the window, and clear of the pinned map.
+    wait_page(app, "document.querySelector('#rc-sidebar').getBoundingClientRect().top <= window.innerHeight - 330")
+    expect_gte(box(app, "#rc-sidebar")$top, box(app, "#rc-mapblock")$bottom - 1)
     tap(app, "#rc-checks button.rc-result[data-light=req_in]")
     wait_page(app, "document.activeElement.dataset.card === 'req_in'")
     expect_true(in_view(app, "#map [data-card=\\\"req_in\\\"]"))

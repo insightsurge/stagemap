@@ -38,7 +38,8 @@
 #                  button[data-side="events"|"checks"], #rc-events (uiOutput("events")) and #rc-checks
 #                  (uiOutput("checks"); each section is rc_section(), so a new kind of result is one more section)
 #   Below 700px of width, or 560px of height, the areas stack, and panels.js moves #rc-rail and #rc-side between the
-#   map and the Data panel.
+#   map and the Data panel. A narrow page taller than 560px pins #rc-mapblock to the top while #rc-right is read.
+#   textOutput("tip") in the map's head says what can be clicked (rc_map_tip()).
 # nolint end
 #
 # Inputs the page sends (Shiny.setInputValue)
