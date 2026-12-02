@@ -3,6 +3,8 @@
 # under the package's namespace, so internal helpers (code_map(), code_tokens()) are in
 # reach without `:::`.
 #
+# builder.R, beside this file, reads typed rows into the tables of a recipe's parts and says what is wrong with them.
+#
 # A recipe is `list(id, title, about, parts)`, where `parts` is `list(tables, args)`: the shape map_parts() returns and
 # code_map() takes. The app keeps the chain as these parts; the map is built from them and the code is printed from
 # them, never parsed back.

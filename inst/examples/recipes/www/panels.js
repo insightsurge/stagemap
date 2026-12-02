@@ -66,6 +66,24 @@
     resized();
   };
 
+  // The data entry beside the tables. Opened, the panel is given room for it, within what the map keeps.
+  const ENTRY_ROOM = 380;
+  const setEntry = (open) => {
+    byId('rc-entry').hidden = !open;
+    byId('rc-entry-open').setAttribute('aria-expanded', String(open));
+    if (open) {
+      setBottom(true);
+      const spec = GRIPS['rc-hgrip'];
+      if (!stacked() && spec.size(byId(spec.area).getBoundingClientRect()) < ENTRY_ROOM) {
+        resizeTo(byId('rc-hgrip'), spec, ENTRY_ROOM);
+      }
+      // Shiny draws the outputs of what has come into view.
+      window.jQuery?.(byId('rc-entry')).trigger('shown');
+      byId('rc_table').focus({ preventScroll: !stacked() });
+    }
+    resized();
+  };
+
   // The sidebar starts closed. Once the reader has opened or closed it, or chosen a tab, an event leaves it alone.
   let readerChose = false;
 
@@ -144,7 +162,14 @@
     if (!button) {
       return;
     }
-    if (button.matches('#rc-code button.rc-tbl')) {
+    if (button.id === 'rc-entry-open') {
+      setEntry(button.getAttribute('aria-expanded') !== 'true');
+    } else if (button.id === 'rc-show-checks') {
+      readerChose = true;
+      showTab('checks');
+      setSidebar(true);
+      byId('rc-checks').focus({ preventScroll: !stacked() });
+    } else if (button.matches('#rc-code button.rc-tbl')) {
       setBottom(true);
     } else if (button.dataset.light) {
       showCard(button.dataset.light);

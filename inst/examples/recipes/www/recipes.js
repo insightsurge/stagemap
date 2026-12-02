@@ -4,6 +4,7 @@
  *   - a click on button.rc-key (Enter and Space are native for a button) sends the key to Shiny as rc_key;
  *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover, once per
  *     frame with the settled value;
+ *   - an action of the data entry sends what its boxes still hold before itself;
  *   - Copy starts the clipboard write inside the click, with the text as a promise; the promise resolves with the
  *     text of #rc-copy-text once the server has answered the click's own rc_copy_ping (see the contract).
  * The server draws #rc-code, #rc-inspector and #rc-data again after each change, so everything here is delegated
@@ -31,8 +32,7 @@
   // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
   // may still hold an older one.
   const flushPending = (el) => {
-    const inspector = byId('rc-inspector');
-    if (!inspector || !el || !inspector.contains(el) || !el.id || el.id.endsWith('-selectized')) {
+    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id || el.id.endsWith('-selectized')) {
       return false;
     }
     const textual =
@@ -771,7 +771,8 @@
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy, #rc-check`)) {
+        const actions = `${ACTION_BUTTONS}, #rc-copy, #rc-check, #rc-entry button`;
+        if (event.target instanceof Element && event.target.closest(actions)) {
           flushPending(document.activeElement);
         }
       },
@@ -801,6 +802,20 @@
     }
     // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
+    const entry = byId('rc-entry');
+    entry?.addEventListener('focusout', (event) => flushPending(event.target));
+    // A press with no pointer or focus change first (a script, assistive technology) still sends what a box holds.
+    entry?.addEventListener(
+      'click',
+      (event) => {
+        if (event.target instanceof Element && event.target.closest('button')) {
+          for (const box of entry.querySelectorAll('textarea, input[type="text"][id]')) {
+            flushPending(box);
+          }
+        }
+      },
+      true,
+    );
     const data = byId('rc-data');
     if (data) {
       // No label here: each table's own wrapper is the region (and the scroll box) the server draws.

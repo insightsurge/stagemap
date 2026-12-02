@@ -437,14 +437,125 @@ body {
   height: auto;
 }
 
-#rc-bottom.rc-off > :is(#rc-data, #rc-hgrip) {
+#rc-bottom.rc-off > :is(#rc-databody, #rc-hgrip) {
   display: none;
+}
+
+#rc-databody {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 #rc-data {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+#rc-data-actions {
+  margin-inline-start: auto;
+}
+
+#rc-bottom .rc-panelhead > #rc-bottom-fold {
+  margin-inline-start: 0;
+}
+
+#rc-entry .radio-inline {
+  margin: 0 12px 4px 0;
+}
+
+/* The data entry beside the tables. ------------------------------------------------------------------------------ */
+
+#rc-entry {
+  flex: 0 0 clamp(240px, 36%, 360px);
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 12px;
+  border-right: 1px solid var(--rc-line-strong);
+  background: var(--rc-panel);
+}
+
+#rc-entry[hidden] {
+  display: none;
+}
+
+#rc-entry .form-group,
+#rc-entry .shiny-input-container {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+#rc-entry label {
+  color: var(--rc-ink);
+}
+
+#rc-entry .form-control {
+  border-color: var(--rc-line-strong);
+  background: var(--rc-page);
+  color: var(--rc-ink);
+  box-shadow: none;
+}
+
+#rc-entry textarea {
+  font-family: var(--rc-mono);
+  white-space: pre;
+}
+
+#rc-entry .btn {
+  border: 1px solid var(--rc-line-strong);
+  background: var(--rc-page);
+  color: var(--rc-ink);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#rc-entry .btn:hover {
+  background: var(--rc-accent-soft);
+}
+
+#rc-entry :is(input, select, textarea, button):focus-visible,
+#rc-entry .input-group:focus-within {
+  outline: 2px solid var(--rc-focus);
+  outline-offset: 1px;
+}
+
+#rc-entry hr {
+  margin: 10px 0;
+  border-color: var(--rc-line);
+}
+
+.rc-entry-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rc-notice {
+  margin: 0 0 8px;
+  color: var(--rc-muted);
+  font-size: 0.9em;
+}
+
+.rc-notice.rc-note {
+  color: var(--rc-ink);
+}
+
+.rc-mistakes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-mistakes li {
+  padding: 8px 12px;
+  border-top: 1px solid var(--rc-line);
+  font-size: 0.9em;
+}
+
+.rc-mistakes p {
+  margin: 0 0 4px;
 }
 
 #rc-data > .shiny-html-output {
@@ -1198,6 +1309,25 @@ button.rc-tab[aria-pressed="true"] {
   #rc-bottom {
     height: 320px;
     max-height: none;
+  }
+
+  /* The entry is above the tables, and the panel is as tall as the two. */
+  #rc-bottom:has(#rc-entry:not([hidden])) {
+    height: auto;
+  }
+
+  #rc-databody {
+    flex-direction: column;
+  }
+
+  #rc-entry {
+    flex: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--rc-line-strong);
+  }
+
+  #rc-data {
+    min-height: 280px;
   }
 
   #rc-sidebar {

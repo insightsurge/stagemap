@@ -34,3 +34,4 @@
 * *Experimental:* `input$<id>_state` also gives `filter`, `folded` and `full_screen`, and changes when the reader filters, folds or opens full screen (#184).
 * *Experimental:* `level_map()`, `date_map()` and `board_map()` make a levels map, a dates map and a board with a column for each status. Each returns the widget `stage_map()` returns (#186).
 * The recipes example app has a new layout: the code and the Inspector in a panel on the left, the map beside it with the tables under it, and a sidebar with the Shiny inputs the map sends (Events) and the results of `sm_orphans()`, `sm_missing()` and `sm_trace()` (Checks). Each area folds, and two of them resize (#169).
+* In the recipes example app, you can build a map from your own data: paste rows from a spreadsheet, upload a CSV file or add one row with a form, to any table, starting from a recipe or from empty tables. A mistake is said in plain words with a fix, and the map keeps the last data that worked (#159).
