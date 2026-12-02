@@ -80,16 +80,31 @@ describe("rc_code_html() with the call list", {
     expect_match(html, 'class="rc-key rc-val" data-key="1:title"', fixed = TRUE)
   })
 
-  it("puts a take out button after the name of a call that can go, and only there", {
+  it("puts a take out button at the end of the line of a call that can go, and only there", {
     html <- html()
     expect_equal(lengths(regmatches(html, gregexpr("rc-drop", html, fixed = TRUE))), 1L)
-    expect_match(
-      html,
-      "add_links</span></button><button type=\"button\" class=\"rc-drop\" data-drop=\"add_links\"",
-      fixed = TRUE
-    )
+    lines <- strsplit(html, "\n", fixed = TRUE)[[1L]]
+    line <- lines[grepl("add_links", lines, fixed = TRUE)]
+    expect_match(line, "(links)</span><button type=\"button\" class=\"rc-drop\" data-drop=\"add_links\"", fixed = TRUE)
+    expect_match(line, "&times; take out</button></span>(</pre>)?$")
     expect_match(html, 'aria-label="Take out add_links()"', fixed = TRUE)
+    expect_no_match(html, "</button><button type=\"button\" class=\"rc-drop\"", fixed = TRUE)
     expect_no_match(as.character(app$rc_code_html(code)), "rc-drop", fixed = TRUE)
+  })
+
+  it("puts the take out button on the line that holds the name of a call written over several lines", {
+    wrapped <- list(
+      lines = c("add_links(", "  links", ")"),
+      spans = list(
+        list(span("add_links", "2", "fn"), span("(", NA_character_)),
+        list(span("  ", NA_character_), span("links", "2:links")),
+        list(span(")", NA_character_))
+      )
+    )
+    html <- as.character(app$rc_code_html(wrapped, calls = calls))
+    lines <- strsplit(html, "\n", fixed = TRUE)[[1L]]
+    expect_equal(grep("rc-drop", lines), 1L)
+    expect_match(lines[[1L]], "</button></span>(</pre>)?$")
   })
 
   it("puts the add chips on a line after the last line of their call, escaped", {
