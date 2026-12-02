@@ -1082,3 +1082,317 @@ describe("the recipe picker", {
     })
   })
 })
+
+# A recipe with links, three of its cards in a row, and the same recipe without its links.
+linked <- parts_of("validation")
+unlinked <- linked
+unlinked$tables$links <- NULL
+unlinked$tables$kinds <- NULL
+
+describe("rc_proxy_call() and rc_event()", {
+  it("write the call on the map's proxy, with its arguments as R text", {
+    expect_identical(
+      app$rc_proxy_call("stage_map_select", list(c("a", "b"))),
+      "stage_map_proxy(\"map\") |> stage_map_select(c(\"a\", \"b\"))"
+    )
+    expect_identical(
+      app$rc_proxy_call("stage_map_fold", list(stages = "w")),
+      "stage_map_proxy(\"map\") |> stage_map_fold(stages = \"w\")"
+    )
+    expect_identical(app$rc_proxy_call("stage_map_filter"), "stage_map_proxy(\"map\") |> stage_map_filter()")
+    expect_identical(app$rc_event("input$x", "1"), list(input = "input$x", value = "1", drive = NULL))
+  })
+
+  it("check their arguments", {
+    expect_error(app$rc_proxy_call(""), "fn")
+    expect_error(app$rc_proxy_call("a", "b"), "args")
+    expect_error(app$rc_event("", "1"), "input")
+    expect_error(app$rc_event("input$x", 1), "value")
+    expect_error(app$rc_event("input$x", "1", 2), "drive")
+  })
+})
+
+describe("rc_pick_event()", {
+  cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"))
+
+  it("gives the pick as the app receives it and the call that picks the same", {
+    entry <- app$rc_pick_event(list(kind = "card", ids = list("a"), by = "reader"), cards)
+    expect_identical(entry$input, "input$map_pick")
+    expect_identical(entry$value, "kind = \"card\", ids = \"a\", by = \"reader\"")
+    expect_match(entry$drive, "stage_map_select(\"a\")", fixed = TRUE)
+  })
+
+  it("lights a stage's cards for a stage, lets go for neither, and says nothing for no pick", {
+    expect_match(
+      app$rc_pick_event(list(kind = "stage", ids = "t"), cards)$drive,
+      "stage_map_highlight(\"b\")",
+      fixed = TRUE
+    )
+    expect_null(app$rc_pick_event(list(kind = "stage", ids = "empty"), cards)$drive)
+    expect_match(
+      app$rc_pick_event(list(kind = "all", ids = list()), cards)$drive,
+      "stage_map_select(NULL)",
+      fixed = TRUE
+    )
+    expect_null(app$rc_pick_event("card", cards))
+    expect_null(app$rc_pick_event(list(kind = 1), cards))
+    expect_error(app$rc_pick_event(list(), "cards"), "cards")
+  })
+})
+
+describe("rc_followed_state() and rc_state_events()", {
+  none <- list(kinds = list(), statuses = list(), values = list(), by = list())
+  state <- function(filter = none, folded = list(stages = list(), lanes = list()), full = FALSE) {
+    app$rc_followed_state(list(filter = filter, folded = folded, full_screen = full, highlighted = list(ids = "a")))
+  }
+
+  it("follows the filter, the folds and full screen, and no lit card", {
+    expect_named(state(), c("filter", "folded", "full_screen"))
+    expect_identical(app$rc_state_events(state(), state()), list())
+    expect_identical(app$rc_followed_state(NULL)$full_screen, FALSE)
+  })
+
+  it("writes the call that filters the same, and the one that lets go", {
+    kept <- state(filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()))
+    entry <- app$rc_state_events(state(), kept)[[1]]
+    expect_identical(entry$input, "input$map_state$filter")
+    expect_identical(entry$value, "statuses = \"done\"")
+    expect_match(entry$drive, "stage_map_filter(statuses = \"done\")", fixed = TRUE)
+    entry <- app$rc_state_events(kept, state())[[1]]
+    expect_identical(entry$value, "nothing filtered")
+    expect_match(entry$drive, "stage_map_filter()", fixed = TRUE)
+  })
+
+  it("writes fold and unfold for what changed, and full screen with no call", {
+    one <- state(folded = list(stages = list("w"), lanes = list()))
+    two <- state(folded = list(stages = list(), lanes = list("l")))
+    entry <- app$rc_state_events(one, two)[[1]]
+    expect_identical(entry$value, "lanes = \"l\"")
+    expect_match(entry$drive, "stage_map_fold(lanes = \"l\")", fixed = TRUE)
+    expect_match(entry$drive, "stage_map_unfold(stages = \"w\")", fixed = TRUE)
+    expect_identical(app$rc_state_events(one, state())[[1]]$value, "nothing folded")
+    full <- app$rc_state_events(state(), state(full = TRUE))[[1]]
+    expect_identical(full$value, "TRUE")
+    expect_null(full$drive)
+  })
+
+  it("check their arguments", {
+    expect_error(app$rc_followed_state("state"), "state")
+    expect_error(app$rc_state_events("a", list()), "old")
+    expect_error(app$rc_state_events(list(), "b"), "new")
+  })
+})
+
+describe("rc_events_html()", {
+  it("lists the entries with their calls, escaped, and says what to do when there are none", {
+    expect_match(as.character(app$rc_events_html(list())), "Click a card", fixed = TRUE)
+    entry <- c(app$rc_event("input$map_pick", "<b>", "stage_map_proxy()"), list(time = "10:00:00"))
+    html <- as.character(app$rc_events_html(list(entry, utils::modifyList(entry, list(drive = NULL)))))
+    expect_match(html, "&lt;b&gt;", fixed = TRUE)
+    expect_equal(lengths(regmatches(html, gregexpr("Drives the map back", html, fixed = TRUE))), 1L)
+    expect_error(app$rc_events_html("a"), "events")
+  })
+})
+
+describe("rc_check_sections()", {
+  it("lists the cards with no link, then each stage's cards with no direct link to the next", {
+    sections <- app$rc_check_sections(linked)
+    map <- app$recipes$recipe_build(linked)
+    expect_identical(sections[[1]]$call, "sm_orphans(map)")
+    expect_identical(sections[[1]]$cards$id, sm_orphans(map)$id)
+    expect_length(sections, nrow(stage_map_tables(map)$stages))
+    expect_identical(sections[[2]]$cards$id, sm_missing(map, "spec", linked_to = "build")$id)
+    expect_match(sections[[2]]$title, "Specify: no direct link to Build", fixed = TRUE)
+  })
+
+  it("says that a map with no links has nothing to check, and why a map cannot be checked", {
+    expect_identical(app$rc_check_sections(unlinked)[[1]]$note, "The map has no links.")
+    broken <- linked
+    broken$args$layout <- "nowhere"
+    expect_identical(app$rc_check_sections(broken)[[1]]$title, "The map cannot be checked")
+    expect_error(app$rc_check_sections("parts"), "parts")
+  })
+})
+
+describe("rc_trace_result()", {
+  it("lists the cards a trace reaches, without the start, and lights them all", {
+    result <- app$rc_trace_result(linked, "code_fn", "downstream")
+    traced <- sm_trace(app$recipes$recipe_build(linked), "code_fn", direction = "downstream")
+    expect_identical(result$ids, traced$id)
+    expect_identical(result$sections[[1]]$cards$id, setdiff(traced$id, "code_fn"))
+    expect_match(result$sections[[1]]$title, "Downstream of", fixed = TRUE)
+    expect_match(result$sections[[1]]$call, "direction = \"downstream\"", fixed = TRUE)
+  })
+
+  it("says when no card is linked that way, or the card cannot be traced", {
+    none <- app$rc_trace_result(unlinked, "code_fn", "upstream")
+    expect_identical(none$sections[[1]]$note, "No card is linked that way.")
+    gone <- app$rc_trace_result(linked, "nobody", "upstream")
+    expect_identical(gone$ids, character())
+    expect_identical(gone$sections[[1]]$title, "The card cannot be traced")
+  })
+
+  it("checks its arguments", {
+    expect_error(app$rc_trace_result("parts", "a", "upstream"), "parts")
+    expect_error(app$rc_trace_result(linked, "", "upstream"), "id")
+    expect_error(app$rc_trace_result(linked, "a", "sideways"), "direction")
+  })
+})
+
+describe("rc_section(), rc_result_cards() and rc_checks_html()", {
+  cards <- data.frame(id = c("a", "b"), label = c("<A>", "B"))
+
+  it("show each section's title, call, count and cards as buttons, stamped with the request", {
+    sections <- list(app$rc_section("Found", "f(x)", app$rc_result_cards(cards, "a")))
+    html <- as.character(app$rc_checks_html(list(sections = sections, stamp = 3)))
+    expect_match(html, 'data-answered="3"', fixed = TRUE)
+    expect_match(html, 'data-light="a"', fixed = TRUE)
+    expect_match(html, "&lt;A&gt;", fixed = TRUE)
+    expect_match(as.character(app$rc_checks_html(NULL)), "Press Check", fixed = TRUE)
+  })
+
+  it("say None for an empty list, and count what they do not list", {
+    empty <- app$rc_section("Found", cards = app$rc_result_cards(cards, character()))
+    expect_match(as.character(app$rc_checks_html(list(sections = list(empty), stamp = 1))), "None.", fixed = TRUE)
+    many <- data.frame(id = as.character(seq_len(103)), label = "x")
+    long <- app$rc_section("Found", cards = many)
+    expect_match(as.character(app$rc_checks_html(list(sections = list(long), stamp = 1))), "3 more", fixed = TRUE)
+  })
+
+  it("check their arguments", {
+    expect_error(app$rc_section(""), "title")
+    expect_error(app$rc_section("a", call = 1), "call")
+    expect_error(app$rc_section("a", cards = "a"), "cards")
+    expect_error(app$rc_section("a", note = 1), "note")
+    expect_error(app$rc_result_cards("cards", "a"), "cards")
+    expect_error(app$rc_result_cards(cards, 1), "ids")
+    expect_error(app$rc_checks_html("a"), "result")
+  })
+})
+
+describe("a card in the Inspector", {
+  resolve <- function(key) {
+    app$rc_resolve_key(key, linked, app$recipes$recipe_calls(linked), app$rc_args_of(linked))
+  }
+
+  it("opens for a card of the recipe, and for nothing else", {
+    expect_identical(resolve("card:code_fn"), list(type = "card", id = "code_fn"))
+    expect_identical(resolve("card:nobody"), list(type = "none"))
+    expect_identical(resolve("card:"), list(type = "none"))
+  })
+
+  it("shows what the card holds and the two trace buttons of this drawing", {
+    html <- as.character(app$rc_inspector_ui(resolve("card:code_fn"), linked, app$rc_args_of(linked), 4))
+    expect_match(html, "Write the function", fixed = TRUE)
+    expect_match(html, "<dt>Stage</dt>", fixed = TRUE)
+    expect_match(html, "<dd>Build</dd>", fixed = TRUE)
+    expect_match(html, 'id="rc_up_4"', fixed = TRUE)
+    expect_match(html, 'id="rc_down_4"', fixed = TRUE)
+    bare <- list(tables = list(cards = data.frame(id = "a", label = "A", stage = "s", lane = NA, sub = "Ann")))
+    html <- as.character(app$rc_card_ui("a", bare, 1))
+    expect_match(html, "<dd>Ann</dd>", fixed = TRUE)
+    expect_false(grepl("<dt>Lane</dt>", html, fixed = TRUE))
+  })
+
+  it("checks its arguments", {
+    expect_error(app$rc_card_ui("", linked, 1), "id")
+    expect_error(app$rc_card_ui("a", "parts", 1), "parts")
+    expect_error(app$rc_card_ui("a", linked, 0), "drawing")
+  })
+})
+
+describe("the parts of the page", {
+  it("check their arguments", {
+    expect_error(app$rc_section_head("", "A", "b"), "name")
+    expect_error(app$rc_section_head("a", "", "b"), "label")
+    expect_error(app$rc_section_head("a", "A", ""), "controls")
+    expect_error(app$rc_button("", "A"), "id")
+    expect_error(app$rc_button("a", ""), "label")
+    expect_error(app$rc_grip("", "vertical", "a", "A"), "id")
+    expect_error(app$rc_grip("a", "diagonal", "a", "A"), "orientation")
+    expect_error(app$rc_grip("a", "vertical", "", "A"), "controls")
+    expect_error(app$rc_grip("a", "vertical", "a", ""), "label")
+  })
+})
+
+describe("the server's results and events", {
+  server_app <- shiny::shinyAppDir(app_dir)
+  # The server takes the first value of the recipe picker as the one it already shows.
+  start <- function(session) {
+    session$setInputs(recipe = ids[[1L]])
+    session$setInputs(recipe = "validation")
+  }
+  ids <- names(all_recipes)
+
+  it("keeps a result lit, restores it when a pointer leaves the data, and lets go on Clear highlight", {
+    shiny::testServer(server_app, {
+      start(session)
+      session$setInputs(rc_check = 1)
+      expect_identical(checked()$stamp, 1)
+      session$setInputs(rc_light = "req_in")
+      expect_identical(lit(), "req_in")
+      session$setInputs(rc_hover = "cards:code_fn")
+      session$setInputs(rc_hover = NULL)
+      expect_identical(lit(), "req_in")
+      session$setInputs(rc_light = "nobody")
+      expect_identical(lit(), "req_in")
+      session$setInputs(rc_clear = 1)
+      expect_identical(lit(), character())
+    })
+  })
+
+  it("marks the results old when the map changes, and answers a check sent with the change for the new map", {
+    shiny::testServer(server_app, {
+      start(session)
+      session$setInputs(rc_check = 1)
+      session$setInputs(rc_drop = "add_links")
+      expect_identical(checked()$sections[[1]]$title, "The map changed")
+      session$setInputs(rc_addcall = "add_links")
+      session$setInputs(rc_drop = "add_links", rc_check = 2)
+      expect_identical(checked()$stamp, 2)
+      expect_identical(checked()$sections[[1]]$title, "Nothing to check")
+    })
+  })
+
+  it("opens a picked card in the Inspector, traces it, and closes it when the reader lets go", {
+    shiny::testServer(server_app, {
+      start(session)
+      session$setInputs(map_pick = list(kind = "card", id = "code_fn", ids = "code_fn", by = "reader"))
+      expect_identical(sel(), "card:code_fn")
+      number <- drawing()
+      do.call(session$setInputs, stats::setNames(list(0), paste0("rc_down_", number)))
+      expect_null(checked())
+      do.call(session$setInputs, stats::setNames(list(1), paste0("rc_down_", number)))
+      expect_match(checked()$sections[[1]]$title, "Downstream of", fixed = TRUE)
+      expect_true("code_fn" %in% lit())
+      do.call(session$setInputs, stats::setNames(list(1), paste0("rc_up_", number)))
+      expect_match(checked()$sections[[1]]$title, "Upstream of", fixed = TRUE)
+      session$setInputs(map_pick = list(kind = "all", ids = list(), by = "reader"))
+      expect_null(sel())
+    })
+  })
+
+  it("logs picks and changes of the state, newest first and no more than it keeps, and starts again with a recipe", {
+    shiny::testServer(server_app, {
+      start(session)
+      state <- function(full) list(filter = list(), folded = list(), full_screen = full)
+      session$setInputs(map_state = state(FALSE))
+      expect_length(events(), 0L)
+      session$setInputs(map_state = state(TRUE))
+      expect_identical(events()[[1]]$input, "input$map_state$full_screen")
+      session$setInputs(map_pick = list(kind = "card", ids = "code_fn", by = "data"))
+      expect_identical(events()[[1]]$input, "input$map_pick")
+      expect_null(sel())
+      session$setInputs(map_pick = "nonsense")
+      expect_length(events(), 2L)
+      for (i in seq_len(60)) {
+        session$setInputs(map_state = state(i %% 2 == 0))
+      }
+      expect_length(events(), 50L)
+      expect_match(output$events$html, "input$map_state$full_screen", fixed = TRUE)
+      session$setInputs(recipe = "sample")
+      expect_length(events(), 0L)
+      expect_null(checked())
+    })
+  })
+})

@@ -167,7 +167,14 @@
         inPage('button.rc-add', (other) => other.dataset.add?.endsWith(`:${button.dataset.droptable}`) ?? false),
     },
     {
-      selector: 'button.rc-tab',
+      // A result of a check or a trace lights its card; the button stays where it is.
+      selector: 'button.rc-result',
+      input: 'rc_light',
+      attribute: 'light',
+      focus: (button) => () => (button.isConnected ? button : null),
+    },
+    {
+      selector: 'button.rc-tab[data-table]',
       input: 'rc_tab',
       attribute: 'table',
       focus: (button) => inPage('button.rc-tab', (other) => other.dataset.table === button.dataset.table),
@@ -667,6 +674,37 @@
     });
   };
 
+  /* Check and the lit results ----------------------------------------------------------------------------------- */
+
+  // Which result is lit shows on its button; Check and Clear highlight take that away with the light.
+  const press = (pressed) => {
+    for (const button of document.querySelectorAll('button.rc-result')) {
+      button.setAttribute('aria-pressed', String(button === pressed));
+    }
+  };
+
+  let checks = 0;
+  const onRunClick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const result = event.target.closest('button.rc-result');
+    if (result) {
+      press(result);
+      return;
+    }
+    if (event.target.closest('#rc-check')) {
+      flushPending(document.activeElement);
+      checks += 1;
+      press(null);
+      send('rc_check', checks, { priority: 'event' });
+    } else if (event.target.closest('#rc-clear')) {
+      press(null);
+      checks += 1;
+      send('rc_clear', checks, { priority: 'event' });
+    }
+  };
+
   /* Start ------------------------------------------------------------------------------------------------------- */
 
   const label = (el, text) => {
@@ -678,11 +716,12 @@
 
   const start = () => {
     document.addEventListener('click', onActionClick);
+    document.addEventListener('click', onRunClick);
     // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy`)) {
+        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy, #rc-check`)) {
           flushPending(document.activeElement);
         }
       },

@@ -1,22 +1,23 @@
 skip_without_chrome()
 
-# The recipes app's code panel in a real browser (inst/examples/recipes/): the room above the chosen argument's outline,
-# and where each call's "x take out" sits and when it shows. The recipe "overnight" has four calls: stage_map(),
-# which cannot be taken out, then add_links(), add_zones() and add_links(), each line ending with its button; add_links() fits on one line.
+# The recipes app in a real browser (inst/examples/recipes/): its areas (how they fold, resize and stack), the Events
+# and Checks sidebar, and in the code panel the room above the chosen argument's outline and where each call's
+# "x take out" sits and when it shows. The recipe "overnight" has four calls: stage_map(), which cannot be taken out,
+# then add_links(), add_zones() and add_links(), each line ending with its button; add_links() fits on one line.
 
 app_dir <- system.file("examples", "recipes", package = "stagemap")
 
 # The app on the recipe `recipe`, once its code is drawn. The app's own file names the package by asNamespace(), which
 # the test driver's local-package loading does not cover, so a small app of its own attaches the package first and then
 # runs the example's folder.
-open_recipes <- function(recipe = "overnight", env = parent.frame()) {
+open_recipes <- function(recipe = "overnight", env = parent.frame(), width = 1440, height = 900) {
   wrapper <- withr::local_tempdir(.local_envir = env)
   writeLines(
     c("library(stagemap)", sprintf("shiny::shinyAppDir(%s)", deparse(normalizePath(app_dir)))),
     file.path(wrapper, "app.R")
   )
-  app <- app_driver(wrapper, env = env)
-  app$set_inputs(recipe = recipe)
+  app <- app_driver(wrapper, env = env, width = width, height = height)
+  app$set_inputs(recipe = recipe, wait_ = FALSE)
   app$wait_for_js("document.querySelector('#rc-code button.rc-key[data-key=\"2\"]') !== null")
   app
 }
@@ -165,5 +166,279 @@ describe("the take out button of a call", {
     app$wait_for_js("document.querySelectorAll('#rc-code button.rc-drop').length === 2")
     app$wait_for_js("document.activeElement?.dataset?.addcall === 'add_links'")
     expect_equal(app$get_js("document.activeElement.dataset.addcall"), "add_links")
+  })
+})
+
+# The box of the element `selector` names: left, top, width and height, rounded.
+box <- function(app, selector) {
+  read_json(
+    app,
+    sprintf(
+      "(() => { const r = document.querySelector('%s').getBoundingClientRect();
+      return JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width),
+        height: Math.round(r.height), bottom: Math.round(r.bottom), right: Math.round(r.right) }); })()",
+      selector
+    )
+  )
+}
+
+shown_now <- function(app, selector) {
+  app$get_js(sprintf(
+    "(() => { const e = document.querySelector('%s'); return e !== null && e.getClientRects().length > 0; })()",
+    selector
+  ))
+}
+
+focused <- function(app) app$get_js("document.activeElement.id || document.activeElement.textContent.trim()")
+
+# A click as a person's click is, on the element `selector` names.
+tap <- function(app, selector) {
+  app$run_js(sprintf(
+    "(() => { const e = document.querySelector('%s'); e.focus(); e.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); })()",
+    selector
+  ))
+}
+
+# The recipe "validation" once its map is drawn.
+open_validation <- function(env = parent.frame(), ...) {
+  app <- open_recipes("validation", env = env, ...)
+  app$wait_for_js("document.querySelector('#map [data-card=\\\"code_fn\\\"]') !== null")
+  page_settle(app)
+  app
+}
+
+faded_cards <- function(app) app$get_js("document.querySelectorAll('#map [data-card].v-sm-dim').length")
+
+describe("the areas of the recipes app", {
+  it("puts the code on the left at full height, the map top right, Data under it and the sidebar closed", {
+    app <- open_validation()
+    side <- box(app, "#rc-side")
+    map <- box(app, "#rc-map")
+    data <- box(app, "#rc-bottom")
+    expect_equal(side$left, 0)
+    expect_equal(side$bottom, 900)
+    expect_gt(map$left, side$right - 1)
+    expect_gt(data$top, map$bottom - 1)
+    expect_gt(data$left, side$right - 1)
+    expect_gt(map$height, 300)
+    expect_false(shown_now(app, "#rc-sidebar-body"))
+    expect_true(shown_now(app, "#rc-sidebar-open"))
+  })
+
+  it("folds the left panel to a rail, gives the map its room, keeps it folded through a redraw and opens it again", {
+    app <- open_validation()
+    wide <- box(app, "#rc-map")$width
+    tap(app, "#rc-side-fold")
+    page_settle(app)
+    expect_false(shown_now(app, "#rc-side"))
+    expect_gt(box(app, "#rc-map")$width, wide + 200)
+    wait_page(app, "document.querySelector('#map svg').getBoundingClientRect().width > 0")
+    expect_identical(focused(app), "Code")
+    app$set_inputs(recipe = "sample", wait_ = FALSE)
+    app$wait_for_js("document.querySelector('#rc-about').textContent.length > 0")
+    page_settle(app)
+    expect_false(shown_now(app, "#rc-side"))
+    tap(app, "#rc-rail button[data-open=inspector]")
+    expect_true(shown_now(app, "#rc-inspector"))
+    expect_identical(focused(app), "Inspector")
+  })
+
+  it("folds the Code and the Inspector sections apart", {
+    app <- open_validation()
+    tap(app, "#rc-sec-code .rc-sechead")
+    expect_false(shown_now(app, "#rc-code"))
+    expect_true(shown_now(app, "#rc-inspector"))
+    expect_identical(
+      app$get_js("document.querySelector('#rc-sec-code .rc-sechead').getAttribute('aria-expanded')"),
+      "false"
+    )
+    tap(app, "#rc-sec-inspector .rc-sechead")
+    expect_false(shown_now(app, "#rc-inspector"))
+    tap(app, "#rc-sec-code .rc-sechead")
+    expect_true(shown_now(app, "#rc-code pre"))
+  })
+
+  it("folds the Data panel and shows the table of the recipe chosen meanwhile when it opens", {
+    app <- open_validation()
+    tall <- box(app, "#rc-map")$height
+    tap(app, "#rc-bottom-fold")
+    page_settle(app)
+    expect_false(shown_now(app, "#rc-data"))
+    expect_gt(box(app, "#rc-map")$height, tall + 100)
+    app$set_inputs(recipe = "sample", wait_ = FALSE)
+    app$wait_for_js("document.querySelector('#rc-about').textContent.includes('sample')")
+    tap(app, "#rc-bottom-fold")
+    wait_page(app, "document.querySelectorAll('#rc-data table.rc-table tbody tr').length === 5")
+    expect_true(shown_now(app, "#rc-data table"))
+  })
+
+  it("resizes the panels from the keyboard, within limits that leave the map its room", {
+    app <- open_validation()
+    for (grip in list(
+      list(id = "rc-vgrip", area = "#rc-side", size = "width", grow = "ArrowRight", shrink = "ArrowLeft"),
+      list(id = "rc-hgrip", area = "#rc-bottom", size = "height", grow = "ArrowUp", shrink = "ArrowDown")
+    )) {
+      app$run_js(sprintf("document.getElementById('%s').focus()", grip$id))
+      first <- box(app, grip$area)[[grip$size]]
+      press_key(app, grip$grow)
+      expect_equal(box(app, grip$area)[[grip$size]], first + 16, info = grip$id)
+      press_key(app, grip$shrink)
+      expect_equal(box(app, grip$area)[[grip$size]], first, info = grip$id)
+      press_key(app, "End")
+      largest <- box(app, grip$area)[[grip$size]]
+      now <- function() {
+        as.numeric(app$get_js(sprintf("document.getElementById('%s').getAttribute('aria-valuenow')", grip$id)))
+      }
+      expect_equal(now(), largest, info = grip$id)
+      expect_gt(box(app, "#rc-map")$width, 200)
+      expect_gt(box(app, "#rc-map")$height, 150)
+      press_key(app, "Home")
+      expect_lt(box(app, grip$area)[[grip$size]], first)
+    }
+  })
+
+  it("resizes the left panel by dragging its handle", {
+    app <- open_validation()
+    grip <- box(app, "#rc-vgrip")
+    mouse <- function(type, x, buttons) {
+      app$get_chromote_session()$Input$dispatchMouseEvent(
+        type = type,
+        x = x,
+        y = grip$top + 100,
+        button = "left",
+        buttons = buttons,
+        clickCount = 1
+      )
+    }
+    mouse("mouseMoved", grip$left + 3, 0)
+    mouse("mousePressed", grip$left + 3, 1)
+    mouse("mouseMoved", grip$left + 90, 1)
+    mouse("mouseReleased", grip$left + 90, 0)
+    wait_page(
+      app,
+      sprintf("Math.abs(document.querySelector('#rc-side').getBoundingClientRect().width - %d) < 4", grip$left + 90)
+    )
+    succeed()
+  })
+
+  it("keeps the map in view while an argument is edited, at 1440 and at 1024", {
+    for (width in c(1440, 1024)) {
+      app <- open_validation(width = width, height = 768)
+      tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+      app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+      app$run_js(
+        "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Seen while typed'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true }));"
+      )
+      wait_page(app, "document.querySelector('#map').textContent.includes('Seen while typed')")
+      map <- box(app, "#rc-map")
+      expect_gte(map$top, 0)
+      expect_lte(map$bottom, 768)
+      expect_gt(map$height, 200)
+      expect_true(app$get_js("document.documentElement.scrollWidth <= window.innerWidth"))
+      expect_true(app$get_js("document.documentElement.scrollHeight <= window.innerHeight"))
+    }
+  })
+
+  it("stacks at 390 in the order it reads, with nothing scrolling sideways and the sidebar closed under Data", {
+    app <- open_validation(width = 390, height = 844)
+    expect_true(app$get_js("document.documentElement.scrollWidth <= window.innerWidth"))
+    order <- app$get_js(
+      "['rc-mapblock', 'rc-side', 'rc-bottom', 'rc-sidebar'].map((id) => document.getElementById(id).getBoundingClientRect().top)"
+    )
+    expect_false(is.unsorted(unlist(order)))
+    follows <- "(a, b) => Boolean(document.getElementById(a).compareDocumentPosition(document.getElementById(b)) & 4)"
+    for (pair in list(c("rc-mapblock", "rc-side"), c("rc-side", "rc-bottom"), c("rc-bottom", "rc-sidebar"))) {
+      expect_true(app$get_js(sprintf("(%s)('%s', '%s')", follows, pair[[1]], pair[[2]])), info = pair)
+    }
+    expect_false(shown_now(app, "#rc-sidebar-body"))
+    # An event does not open the sidebar on a narrow page.
+    tap(app, "#map [data-card=\\\"code_fn\\\"]")
+    app$wait_for_js("document.querySelector('#rc-events .rc-log') !== null")
+    expect_false(shown_now(app, "#rc-sidebar-body"))
+  })
+})
+
+describe("the Events tab", {
+  it("opens with the first event, shows the input and the call back, and stays closed once the reader closes it", {
+    app <- open_validation()
+    tap(app, "#map [data-card=\\\"code_fn\\\"]")
+    wait_page(app, "document.querySelector('#rc-events .rc-log') !== null")
+    expect_true(shown_now(app, "#rc-events"))
+    log <- app$get_js("document.querySelector('#rc-events').textContent")
+    expect_match(log, "input$map_pick", fixed = TRUE)
+    expect_match(log, "stage_map_select(\"code_fn\")", fixed = TRUE)
+    tap(app, "#rc-sidebar-fold")
+    expect_identical(focused(app), "rc-sidebar-open")
+    tap(app, "#map .v-sm-legbtn[data-group=statuses][data-id=done]")
+    app$wait_for_js("document.querySelector('#rc-events').textContent.includes('stage_map_filter')")
+    expect_false(shown_now(app, "#rc-sidebar-body"))
+    tap(app, "#rc-sidebar-open")
+    expect_true(shown_now(app, "#rc-events .rc-log"))
+  })
+})
+
+describe("the Checks tab", {
+  it("is filled by Check, and a result lights its card until Clear highlight", {
+    app <- open_validation()
+    tap(app, "#rc-check")
+    wait_page(app, "document.querySelector('#rc-checks .rc-results[data-answered=\\\"1\\\"]') !== null")
+    expect_true(shown_now(app, "#rc-checks"))
+    expect_equal(faded_cards(app), 0L)
+    tap(app, "#rc-checks button.rc-result[data-light=req_in]")
+    wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-dim').length > 5")
+    expect_identical(
+      app$get_js(
+        "document.querySelector('#rc-checks button.rc-result[data-light=req_in]').getAttribute('aria-pressed')"
+      ),
+      "true"
+    )
+    lit <- faded_cards(app)
+    # A pointer on the data lights its own card, and leaves the result's lit when it goes.
+    app$run_js("document.querySelector('#rc-data td[data-id=\\\"cards:code_fn\\\"]').focus()")
+    wait_page(app, "!document.querySelector('#map [data-card=\\\"code_fn\\\"]').classList.contains('v-sm-dim')")
+    app$run_js("document.activeElement.blur()")
+    wait_page(app, "document.querySelector('#map [data-card=\\\"code_fn\\\"]').classList.contains('v-sm-dim')")
+    expect_equal(faded_cards(app), lit)
+    tap(app, "#rc-clear")
+    wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-dim').length === 0")
+    expect_identical(app$get_js("document.querySelectorAll('#rc-checks button[aria-pressed=true]').length"), 0L)
+  })
+
+  it("checks the map as just changed when a call is taken out and Check follows at once", {
+    app <- open_validation()
+    app$run_js(
+      "document.querySelector('#rc-code button.rc-drop[data-drop=add_links]').click(); document.querySelector('#rc-check').click();"
+    )
+    wait_page(app, "document.querySelector('#rc-checks .rc-results[data-answered=\\\"1\\\"]') !== null")
+    page_settle(app)
+    expect_match(app$get_js("document.querySelector('#rc-checks').textContent"), "The map has no links.", fixed = TRUE)
+  })
+
+  it("traces a card from its details in the Inspector, lights the path and lists it", {
+    app <- open_validation()
+    tap(app, "#map [data-card=\\\"code_fn\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector button[id^=rc_down_]') !== null")
+    expect_match(app$get_js("document.querySelector('#rc-inspector').textContent"), "A card of the map", fixed = TRUE)
+    page_settle(app)
+    click_now(app, "#rc-inspector button[id^=rc_down_]")
+    wait_page(app, "document.querySelector('#rc-checks').textContent.includes('Downstream of')")
+    expect_true(shown_now(app, "#rc-checks button.rc-result"))
+    wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-dim').length > 0")
+    succeed()
+  })
+})
+
+describe("Copy with the new areas", {
+  it("copies a title typed just before the click, with the code panel folded afterwards", {
+    app <- open_validation()
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    app$run_js(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Typed then copied'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#rc-copy').click();"
+    )
+    wait_page(app, "document.querySelector('#rc-copy-text').dataset.answered === '1'")
+    expect_match(app$get_js("document.querySelector('#rc-copy-text').textContent"), "Typed then copied", fixed = TRUE)
+    tap(app, "#rc-side-fold")
+    expect_match(app$get_js("document.querySelector('#rc-copy-text').textContent"), "Typed then copied", fixed = TRUE)
   })
 })

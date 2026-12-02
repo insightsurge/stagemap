@@ -33,3 +33,4 @@
 * *Experimental:* `stage_map_fold()` and `stage_map_unfold()` fold and unfold stages and lanes of a map in Shiny (#184).
 * *Experimental:* `input$<id>_state` also gives `filter`, `folded` and `full_screen`, and changes when the reader filters, folds or opens full screen (#184).
 * *Experimental:* `level_map()`, `date_map()` and `board_map()` make a levels map, a dates map and a board with a column for each status. Each returns the widget `stage_map()` returns (#186).
+* The recipes example app has a new layout: the code and the Inspector in a panel on the left, the map beside it with the tables under it, and a sidebar with the Shiny inputs the map sends (Events) and the results of `sm_orphans()`, `sm_missing()` and `sm_trace()` (Checks). Each area folds, and two of them resize (#169).
