@@ -160,7 +160,11 @@ stage_map(cards_review, stages, title = "Safety review") |>
 Three experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status. `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `target`.
 
 ```{r board}
-board_map(cards, title = "Where the analysis stands", columns = c("waiting", "running", "done"))
+board_map(
+  cards,
+  title = "Where the analysis stands",
+  columns = c("waiting", "running", "done")
+)
 ```
 
 ## Room, flow and picking by a column
