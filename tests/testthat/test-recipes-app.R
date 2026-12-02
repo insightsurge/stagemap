@@ -211,14 +211,14 @@ describe("rc_resolve_key()", {
     expect_true(call$removable)
     expect_false(resolve("1")$removable)
     expect_equal(resolve("2:zones")$call, "2")
-    arg <- resolve("2:intro", "overnight")
+    arg <- resolve("4:intro", "overnight")
     expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_steps", "intro"))
   })
 
   it("opens the statuses table from the key of a kept argument that is a table", {
     statuses <- resolve("1:statuses", "qc")
     expect_equal(c(statuses$type, statuses$name, statuses$table), c("arg", "statuses", "statuses"))
-    expect_null(resolve("1:statuses", "bread")$table)
+    expect_null(resolve("1:statuses", "sample")$table)
   })
 
   it("names the list of kept arguments for the key of the kept chip", {
@@ -268,7 +268,7 @@ describe("rc_value_from_input()", {
 })
 
 describe("rc_edit()", {
-  parts <- parts_of("bread")
+  parts <- parts_of("sample")
 
   it("changes nothing for the value the parts hold or a value the argument cannot take", {
     expect_null(app$rc_edit(parts, "title", parts$args$title))
@@ -406,7 +406,7 @@ describe("rc_inspector_ui()", {
   })
 
   it("draws the control of an argument of another call", {
-    html <- ui("2:intro", "overnight", drawing = 4L)
+    html <- ui("4:intro", "overnight", drawing = 4L)
     expect_match(html, 'id="arg_4_intro"', fixed = TRUE)
     expect_match(html, "An argument of add_steps().", fixed = TRUE)
   })
@@ -453,7 +453,7 @@ describe("rc_add_chips()", {
   it("lists an argument of another call", {
     parts <- parts_of("overnight")
     chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
-    expect_equal("intro" %in% chips[["2"]], is.null(parts$args$intro))
+    expect_equal("intro" %in% chips[["4"]], is.null(parts$args$intro))
   })
 })
 
@@ -461,9 +461,9 @@ describe("chips that can take no value", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
   it("leaves out target and variant while the layout is not levels, and variant while there are no variants", {
-    bread <- parts_of("bread")
-    expect_false(any(c("target", "variant") %in% chips_of(bread)[["1"]]))
-    levels <- app$recipes$recipe_set_arg(bread, "layout", "levels", keep_default = TRUE)
+    sample <- parts_of("sample")
+    expect_false(any(c("target", "variant") %in% chips_of(sample)[["1"]]))
+    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
     expect_true("target" %in% chips_of(levels)[["1"]])
     expect_false("variant" %in% chips_of(levels)[["1"]])
     with_variants <- app$recipes$recipe_add_call(levels, "add_variants")
@@ -471,12 +471,12 @@ describe("chips that can take no value", {
   })
 
   it("gives NULL for a click on such a chip", {
-    bread <- parts_of("bread")
-    calls <- app$recipes$recipe_calls(bread)
-    args_of <- app$rc_args_of(bread)
-    expect_null(app$rc_add_arg(bread, calls, "1:target", args_of))
-    expect_null(app$rc_add_arg(bread, calls, "1:variant", args_of))
-    levels <- app$recipes$recipe_set_arg(bread, "layout", "levels", keep_default = TRUE)
+    sample <- parts_of("sample")
+    calls <- app$recipes$recipe_calls(sample)
+    args_of <- app$rc_args_of(sample)
+    expect_null(app$rc_add_arg(sample, calls, "1:target", args_of))
+    expect_null(app$rc_add_arg(sample, calls, "1:variant", args_of))
+    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
     expect_null(app$rc_add_arg(levels, calls, "1:variant", app$rc_args_of(levels)))
     expect_false(is.null(app$rc_add_arg(levels, calls, "1:target", app$rc_args_of(levels))))
   })
@@ -486,25 +486,25 @@ describe("the table chips", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
   it("offer stages and lanes when the recipe leaves them out, kinds with links and changes with steps", {
-    bread <- parts_of("bread")
-    expect_equal(app$rc_table_chips(bread, app$recipes$recipe_calls(bread))[["1"]], c("stages", "lanes"))
-    expect_true(all(c("stages", "lanes") %in% chips_of(bread)[["1"]]))
-    links <- app$recipes$recipe_add_call(bread, "add_links")
+    sample <- parts_of("sample")
+    expect_equal(app$rc_table_chips(sample, app$recipes$recipe_calls(sample))[["1"]], c("stages", "lanes"))
+    expect_true(all(c("stages", "lanes") %in% chips_of(sample)[["1"]]))
+    links <- app$recipes$recipe_add_call(sample, "add_links")
     expect_equal(app$rc_table_chips(links, app$recipes$recipe_calls(links))[["2"]], "kinds")
-    steps <- app$recipes$recipe_add_call(bread, "add_steps")
+    steps <- app$recipes$recipe_add_call(sample, "add_steps")
     expect_equal(app$rc_table_chips(steps, app$recipes$recipe_calls(steps))[["2"]], "changes")
     expect_length(app$rc_table_chips(parts_of("overnight"), app$recipes$recipe_calls(parts_of("overnight"))), 0L)
   })
 
   it("adds the table a chip names, and gives NULL when the call has no such chip", {
-    bread <- parts_of("bread")
-    calls <- app$recipes$recipe_calls(bread)
-    added <- app$rc_add_arg(bread, calls, "1:stages", app$rc_args_of(bread))
+    sample <- parts_of("sample")
+    calls <- app$recipes$recipe_calls(sample)
+    added <- app$rc_add_arg(sample, calls, "1:stages", app$rc_args_of(sample))
     expect_true("stages" %in% names(added$parts$tables))
     expect_equal(added$key, "1:stages")
     expect_null(app$rc_add_arg(added$parts, calls, "1:stages", app$rc_args_of(added$parts)))
-    expect_null(app$rc_add_arg(bread, calls, "1:kinds", app$rc_args_of(bread)))
-    expect_null(app$rc_add_arg(bread, calls, "2:kinds", app$rc_args_of(bread)))
+    expect_null(app$rc_add_arg(sample, calls, "1:kinds", app$rc_args_of(sample)))
+    expect_null(app$rc_add_arg(sample, calls, "2:kinds", app$rc_args_of(sample)))
   })
 
   it("takes an optional table out and keeps it aside, and refuses any other", {
@@ -689,13 +689,13 @@ describe("the server", {
 
   it("drops a late answer from an older drawing even when the same argument is selected again", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(rc_key = "1:title")
-      bread_drawing <- drawing()
+      sample_drawing <- drawing()
       session$setInputs(recipe = "validation")
       session$setInputs(rc_key = "1:title")
-      expect_gt(drawing(), bread_drawing)
-      set_arg(session, "title", "Late bread title", bread_drawing)
+      expect_gt(drawing(), sample_drawing)
+      set_arg(session, "title", "Late sample title", sample_drawing)
       expect_identical(parts_rv()$args$title, all_recipes$validation$parts$args$title)
       set_arg(session, "title", "Dinner title", drawing())
       expect_equal(parts_rv()$args$title, "Dinner title")
@@ -774,7 +774,7 @@ describe("the server", {
   })
   it("opens an argument from its + chip", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       before <- drawing()
       session$setInputs(rc_add = "1:legend")
       expect_equal(sel(), "1:legend")
@@ -790,9 +790,9 @@ describe("the server", {
 
   it("edits an argument of a call other than stage_map()", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "overnight")
-      session$setInputs(rc_key = "2:intro")
+      session$setInputs(rc_key = "4:intro")
       set_arg(session, "intro", "Before the first step", drawing())
       expect_equal(parts_rv()$args$intro, "Before the first step")
       expect_match(output[["rc-copy-text"]], "Before the first step", fixed = TRUE)
@@ -801,7 +801,7 @@ describe("the server", {
 
   it("takes a call out and puts it back, and starts the selection again each time", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "submission")
       session$setInputs(rc_key = "2:zones")
       expect_equal(open(), "zones")
@@ -828,7 +828,7 @@ describe("the server", {
 
   it("keeps stage_map(), and ignores a call that is not in the chain or is already in it", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "submission")
       before <- parts_rv()
       session$setInputs(rc_drop = "stage_map")
@@ -842,7 +842,7 @@ describe("the server", {
 
   it("takes a call out with the Inspector's button, only once it is clicked, and only for the drawing it is in", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "submission")
       session$setInputs(rc_key = "2")
       old <- drawing()
@@ -859,7 +859,7 @@ describe("the server", {
 
   it("opens the table of a tab, and ignores a tab that names no table", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "submission")
       expect_match(
         as.character(output$data$html),
@@ -880,7 +880,7 @@ describe("the server", {
   })
   it("opens the statuses table from its key and shows the kept argument's reason", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "qc")
       session$setInputs(rc_key = "1:statuses")
       expect_equal(open(), "statuses")
@@ -891,7 +891,7 @@ describe("the server", {
 
   it("opens the kept list from its chip and writes the default of another chip", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       before <- parts_rv()
       session$setInputs(rc_add = "1:kept")
       expect_equal(sel(), "1:kept")
@@ -910,7 +910,7 @@ describe("the server", {
         inputs <- c(action, stats::setNames(list(value), paste0("arg_", drawing(), "_title")))
         do.call(session$setInputs, inputs)
       }
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "submission")
       session$setInputs(rc_key = "1:title")
       act_and_edit(list(rc_drop = "add_zones"), "Before the drop")
@@ -935,7 +935,7 @@ describe("the server", {
         highlights <- Filter(function(message) identical(message$command, "highlight"), sent)
         as.character(highlights[[length(highlights)]]$data)
       }
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(recipe = "submission")
       card <- all_recipes$submission$parts$tables$cards$id[[3L]]
       session$setInputs(rc_hover = paste0("cards:", card))
@@ -950,7 +950,7 @@ describe("the server", {
 
   it("applies a flag, a count and a choice edit", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(rc_key = "1:legend")
       set_arg(session, "legend", FALSE, drawing())
       expect_false(parts_rv()$args$legend)
@@ -969,7 +969,7 @@ describe("the server", {
 
   it("adds a table from its chip, opens it, takes it out with the Inspector button and brings it back", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       before <- parts_rv()
       expect_match(
         as.character(output$code$html),
@@ -1007,7 +1007,7 @@ describe("the server", {
 
   it("ignores a table chip the call does not offer", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       before <- parts_rv()
       session$setInputs(rc_add = "1:kinds")
       session$setInputs(rc_add = "1:changes")
@@ -1020,7 +1020,7 @@ describe("the server", {
 
   it("tells a reader under the control when a count is not one the map can take, until a valid one comes", {
     shiny::testServer(server_app, {
-      session$setInputs(recipe = "bread")
+      session$setInputs(recipe = "sample")
       session$setInputs(rc_key = "1:cell_columns")
       expect_null(count_note())
       for (bad in list(0, 7, 2.5, -1, NA_real_)) {
