@@ -485,12 +485,9 @@ stage_map_check_lens_column <- function(column, lens, table, call) {
     is.numeric(column) ||
     (is.logical(column) && all(is.na(column)))
   if (!good) {
-    where <- paste0(table, "$", lens)
+    found <- cli::format_inline("{.field {paste0(table, '$', lens)}} is {.cls {class(column)}}.")
     sm_abort(
-      c(
-        "{.arg lens} must name a column of text or numbers.",
-        "x" = cli_escape(cli::format_inline("{.field {where}} is {.cls {class(column)}}."))
-      ),
+      c("{.arg lens} must name a column of text or numbers.", "x" = cli_escape(found)),
       class = "stagemap_error_data",
       call = call
     )
