@@ -142,14 +142,13 @@ drawn_width_js <- function(id) {
   )
 }
 
-# Waits until the map `id` is drawn to the width of its output, give or take 32 px, the map's padding on both sides: in
-# Shiny the picture runs that far past its box (the skipped test of "a map in Shiny and the width of its box").
+# Waits until the map `id` is drawn to fill its output: neither wider than it nor much narrower.
 fits <- function(app, id) {
   wait_page(
     app,
     sprintf(
       "(() => { const w = %s; const box = document.getElementById('%s')?.clientWidth;
-         return box > 0 && Math.abs(w - box) <= 33; })()",
+         return box > 0 && w > box * 0.8 && w <= box + 1; })()",
       drawn_width_js(id),
       id
     )
@@ -359,11 +358,8 @@ describe("a map in a container that is hidden", {
 
 describe("a map in Shiny and the width of its box", {
   it("draws no wider than its box, so that nothing scrolls sideways when the cards fit", {
-    skip(paste(
-      "Issue #141: with the look that follows the page (what a map in Shiny gets) the engine draws the grid past its",
-      "box by the map's padding, 32 px. The engine is a generated copy, so the change belongs to it."
-    ))
     app <- open_practices()
+    fits(app, "main")
     page_settle(app)
     expect_true(app$get_js(
       "(() => { const s = document.querySelector('#main .sm-scroll'); return s.scrollWidth <= s.clientWidth; })()"
