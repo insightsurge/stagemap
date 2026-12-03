@@ -69,7 +69,8 @@
 #   rc_table_revision  a number that rises with each table the reader chooses in rc_table
 #   input$map_pick and input$map_state are the map's own: the server writes them into the Events tab, and a card the
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
-#   The paste box belongs to the recipe: the page keeps each one's text.
+#   The paste box belongs to the recipe and the table: the page keeps each one's text.
+#   rc_paste_kept   TRUE while text waits for another table of the recipe shown
 #
 # Custom messages the server sends. The page registers each with window.rcHear(type, handler), from recipes.js
 #   rc_side        list(tab = "events"|"checks", auto, quiet): opens the sidebar on that tab, sent after the flush;
@@ -84,6 +85,7 @@
 #   rc_table       list(value, revision): the server's own choice of table for rc_table; it carries the revision of the
 #                  reader's choice it answers, and the page ignores an older one
 #   rc_file_clear  empties the file box once its file is used, or the table or recipe changes
+#   rc_paste_clear the id of a recipe being reset: the page drops its paste texts and empties the box
 #   rc_unsaved     TRUE or FALSE: whether the server holds changes, which a reload would drop; the page then warns
 #                  before it is left
 #
@@ -126,6 +128,7 @@
 # nolint end
 #
 # What the page does on its own
+#   window.rcOpenInspector(), from panels.js, opens the left panel and its Inspector
 #   hover or focus on td[data-id] adds class rc-lit to every td with the same data-id; the server lights the card on
 #   the map with stage_map_proxy("map") |> stage_map_highlight(<card ids>).
 
@@ -2242,7 +2245,7 @@ server <- function(input, output, session) {
       }
       show_recipe(current())
       # What is typed and not yet added belongs to the recipe too.
-      updateTextAreaInput(session, "rc_paste", value = "")
+      session$sendCustomMessage("rc_paste_clear", current())
       rm(list = form_keys(), envir = typed_cells)
       drawn$key <- NULL
     }
@@ -2264,7 +2267,9 @@ server <- function(input, output, session) {
     if (identical(what, "reset") && !lost) {
       keep_form()
       text <- input$rc_paste
-      lost <- (is.character(text) && any(nzchar(trimws(text)))) || forms_typed(form_keys())
+      lost <- (checkmate::test_string(text) && nzchar(trimws(text))) ||
+        isTRUE(input$rc_paste_kept) ||
+        forms_typed(form_keys())
     }
     if (lost) {
       asked(what)

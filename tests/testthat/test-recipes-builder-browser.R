@@ -360,6 +360,48 @@ describe("the data entry of the recipes app", {
     succeed()
   })
 
+  it("keeps the paste box with its table too, and Reset asks for text that waits for another", {
+    app <- open_builder()
+    paste_text(app, "id,label")
+    choose(app, "#rc_table", "links")
+    wait_page(app, "document.querySelector('#rc_paste').value === ''")
+    page_settle(app)
+    press_button(app, "#rc_reset")
+    wait_page(app, "document.querySelector('#rc_no') !== null")
+    press_button(app, "#rc_no")
+    # A tab of the Data view changes the table too.
+    wait_page(app, "document.querySelector('#rc_no') === null")
+    press_button(app, "#rc-data button[data-table=cards]")
+    wait_page(app, "document.querySelector('#rc_paste').value === 'id,label'")
+    choose(app, "#rc_table", "links")
+    wait_page(app, "document.querySelector('#rc_paste').value === ''")
+    page_settle(app)
+    press_button(app, "#rc_reset")
+    wait_page(app, "document.querySelector('#rc_yes') !== null")
+    press_button(app, "#rc_yes")
+    wait_page(app, "document.querySelector('#rc_table').value === 'cards'")
+    page_settle(app)
+    expect_identical(app$get_js("document.querySelector('#rc_paste').value"), "")
+    expect_false(app$get_js(
+      "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"
+    ))
+  })
+
+  it("answers the question before data is dropped with Escape, keeping the data", {
+    app <- open_builder()
+    paste_text(app, new_card)
+    press_button(app, "#rc_add_rows")
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length === 6")
+    page_settle(app)
+    press_button(app, "#rc_reset")
+    wait_page(app, "document.activeElement?.id === 'rc_no'")
+    app$run_js(
+      "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))"
+    )
+    wait_page(app, "document.querySelector('#rc_no') === null && document.activeElement?.id === 'rc_reset'")
+    expect_identical(cards_drawn(app), 6L)
+  })
+
   it("empties the file box once its file is added", {
     app <- open_builder()
     path <- withr::local_tempfile(fileext = ".csv")
@@ -397,6 +439,11 @@ describe("the data entry of the recipes app", {
       "(() => { const values = { id: 'hand', label: 'By hand', stage: 'Collect', lane: 'Clinic' }; let last; for (const group of document.querySelectorAll('#rc_row_form .form-group')) { const name = group.querySelector('label').textContent.replace(' (needed)', ''); const box = group.querySelector('input'); if (box && values[name]) { box.focus(); box.value = values[name]; box.dispatchEvent(new Event('input', { bubbles: true })); last = box; } } last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()"
     )
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 6")
+    # Focus is in the form for the next row, on its first box, which is empty again.
+    wait_page(
+      app,
+      "document.activeElement === document.querySelector('#rc_row_form input') && document.activeElement.value === ''"
+    )
     succeed()
   })
 

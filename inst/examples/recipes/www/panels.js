@@ -361,6 +361,16 @@
     });
   };
 
+  // For recipes.js: T on a map card opens the Inspector when it is closed.
+  window.rcOpenInspector = () => {
+    if (byId('rc-shell').classList.contains('rc-side-off')) {
+      setSide(true);
+    }
+    if (byId('rc-sec-inspector').classList.contains('rc-off')) {
+      setSection('inspector', true);
+    }
+  };
+
   const start = () => {
     document.addEventListener('click', onClick);
     watchFirstDraw();

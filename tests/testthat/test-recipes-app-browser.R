@@ -883,6 +883,23 @@ describe("the keyboard", {
     wait_page(app, "document.activeElement.id.startsWith('rc_up_')")
     press_key(app, "Escape")
     wait_page(app, "document.activeElement.dataset.card === 'code_fn'")
+    # From the results of a trace, Escape comes back too.
+    press_key(app, "t")
+    wait_page(app, "document.activeElement.id.startsWith('rc_up_')")
+    app$run_js("document.activeElement.click()")
+    wait_page(app, "document.activeElement.id === 'rc-checks'")
+    press_key(app, "Escape")
+    wait_page(app, "document.activeElement.dataset.card === 'code_fn'")
+    # With the panel hidden and the Inspector folded, T opens them.
+    app$run_js(
+      "document.querySelector('#rc-sec-inspector .rc-sechead').click(); document.querySelector('#rc-side-fold').click()"
+    )
+    app$run_js("document.querySelector('#map [data-card=\"code_fn\"]').focus()")
+    press_key(app, "t")
+    wait_page(
+      app,
+      "document.activeElement.id.startsWith('rc_up_') && document.activeElement.getClientRects().length > 0"
+    )
     succeed()
   })
 
