@@ -477,7 +477,7 @@ describe("builder_problems()", {
     expect_identical(recipes$builder_list(c("a", "b", "c")), "a, b and c")
     expect_error(recipes$builder_check_rows("a"), "rows")
     expect_error(recipes$builder_records("a", "|"), "sep")
-    expect_error(recipes$builder_either(character()), "x")
+    expect_error(recipes$builder_list("a", ""), "word")
     expect_error(recipes$builder_value_words("a", "b"), "spec")
     expect_error(recipes$builder_value_words(list(), 1), "value")
     expect_error(recipes$builder_value_problems("a"), "tables")

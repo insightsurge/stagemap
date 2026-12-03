@@ -29,13 +29,14 @@ builder_quote <- function(x) {
   sprintf("\"%s\"", x)
 }
 
-# Words joined as a sentence joins them: "a", "a and b", "a, b and c".
-builder_list <- function(x) {
+# Words joined as a sentence joins them, with `word` before the last: "a", "a and b", "a, b or c".
+builder_list <- function(x, word = "and") {
   checkmate::assert_character(x, min.len = 1L)
+  checkmate::assert_string(word, min.chars = 1L)
   if (length(x) == 1L) {
     return(x)
   }
-  paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+  paste(paste(x[-length(x)], collapse = ", "), word, x[length(x)])
 }
 
 # --- The tables and their columns ------------------------------------------------------------------------------------
@@ -51,8 +52,6 @@ builder_fields <- function(name) {
 builder_columns <- function(name, table = NULL) {
   checkmate::assert_choice(name, map_table_names)
   checkmate::assert_data_frame(table, null.ok = TRUE)
-  fields <- builder_fields(name)
-  needed <- names(fields)[vapply(fields, function(field) field$required, logical(1))]
   often <- list(
     cards = c("status", "sub"),
     stages = character(),
@@ -65,7 +64,7 @@ builder_columns <- function(name, table = NULL) {
     changes = c("status", "stage"),
     variants = character()
   )
-  unique(c(needed, often[[name]], names(table)))
+  unique(c(builder_needed(name), often[[name]], names(table)))
 }
 
 # --- Reading rows ----------------------------------------------------------------------------------------------------
@@ -352,19 +351,8 @@ builder_empty <- function() {
 # The call that takes the table `name`.
 builder_call_of <- function(name) {
   checkmate::assert_choice(name, map_table_names)
-  calls <- c(
-    cards = "stage_map",
-    stages = "stage_map",
-    lanes = "stage_map",
-    statuses = "stage_map",
-    links = "add_links",
-    kinds = "add_links",
-    zones = "add_zones",
-    steps = "add_steps",
-    changes = "add_steps",
-    variants = "add_variants"
-  )
-  calls[[name]]
+  tables <- recipe_call_tables # nolint: object_usage_linter. From recipes.R, in the same environment.
+  rep(names(tables), lengths(tables))[[match(name, unlist(tables))]]
 }
 
 # `parts` with `table` as the table `name`, or a problem.
@@ -378,7 +366,7 @@ builder_set <- function(parts, name, table) {
     parts$tables$cards <- table
     return(parts)
   }
-  needs <- c(kinds = "links", changes = "steps")
+  needs <- recipe_needs
   if (name %in% names(needs) && nrow(table) > 0L && !is.data.frame(parts$tables[[needs[[name]]]])) {
     return(builder_problem(
       sprintf("The %s table needs %s first.", name, needs[[name]]),
@@ -400,11 +388,7 @@ builder_set <- function(parts, name, table) {
       # does not name yet is told as a mistake, not dropped.
       record <- if (nrow(table) > 0L && name %in% names(recipe_optional_tables)) parts$parked[[name]]
       if (!is.null(record)) {
-        parts <- recipe_unpark_columns(parts, record$columns, record$order)
-        parts$parked[[name]] <- NULL
-        if (length(parts$parked) == 0L) {
-          parts$parked <- NULL
-        }
+        parts <- recipe_unparked(recipe_unpark_columns(parts, record$columns, record$order), name)
       }
       recipe_set_table(parts, fn, name, table)
     },
@@ -518,7 +502,7 @@ builder_row <- function(values, needed = character()) {
   checkmate::assert_list(values, names = "unique")
   checkmate::assert_character(needed, any.missing = FALSE)
   cells <- lapply(values, function(value) {
-    text <- if (is.character(value) && length(value) == 1L) trimws(value) else NA_character_
+    text <- if (checkmate::test_string(value)) trimws(value) else NA_character_
     if (!is.na(text) && nzchar(text)) text else NA_character_
   })
   filled <- !vapply(cells, is.na, logical(1))
@@ -608,8 +592,7 @@ builder_missing_problems <- function(tables) {
   out <- list()
   for (name in intersect(names(tables), map_table_names)) {
     table <- tables[[name]]
-    fields <- builder_fields(name)
-    for (column in names(fields)[vapply(fields, function(field) field$required, logical(1))]) {
+    for (column in builder_needed(name)) {
       if (!column %in% names(table)) {
         out <- c(
           out,
@@ -643,15 +626,6 @@ builder_missing_problems <- function(tables) {
   out
 }
 
-# Words to choose one of: "a", "a or b", "a, b or c".
-builder_either <- function(x) {
-  checkmate::assert_character(x, min.len = 1L)
-  if (length(x) == 1L) {
-    return(x)
-  }
-  paste(paste(x[-length(x)], collapse = ", "), "or", x[length(x)])
-}
-
 # What is wrong with a value of a field of the kind `spec` (its type and values), as list(is, fix).
 builder_value_words <- function(spec, value) {
   checkmate::assert_list(spec)
@@ -659,11 +633,11 @@ builder_value_words <- function(spec, value) {
   if (identical(spec$type, "enum")) {
     near <- builder_nearest(value, spec$values)
     return(list(
-      is = sprintf("which is not one of %s", builder_either(spec$values)),
+      is = sprintf("which is not one of %s", builder_list(spec$values, "or")),
       fix = if (!is.null(near)) {
         sprintf("Did you mean %s? Or leave the cell empty.", builder_quote(near))
       } else {
-        sprintf("Use %s, or leave the cell empty.", builder_either(spec$values))
+        sprintf("Use %s, or leave the cell empty.", builder_list(spec$values, "or"))
       }
     ))
   }
@@ -769,7 +743,7 @@ builder_argument_problems <- function(parts) {
   say <- function(problem, fix) found$out <- c(found$out, list(builder_problem(problem, fix)))
   cards <- tables$cards
   lens <- args$lens
-  if (is.character(lens) && length(lens) == 1L && !lens %in% names(cards)) {
+  if (checkmate::test_string(lens) && !lens %in% names(cards)) {
     say(
       sprintf("The code's lens lists the column %s, which the cards table does not have.", builder_quote(lens)),
       sprintf("Add a column named %s to the cards, or change lens in the code.", lens)

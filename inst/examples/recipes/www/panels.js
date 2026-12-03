@@ -372,12 +372,8 @@
     if (narrow.matches) {
       place(true);
     }
-    const listen = () => window.Shiny.addCustomMessageHandler('rc_side', fromServer);
-    if (typeof window.Shiny?.addCustomMessageHandler === 'function') {
-      listen();
-    } else {
-      window.jQuery?.(document).one('shiny:connected', listen);
-    }
+    // From recipes.js, which the page loads first.
+    window.rcHear('rc_side', fromServer);
   };
 
   if (document.readyState === 'loading') {

@@ -721,7 +721,7 @@ describe("the server", {
     shiny::testServer(server_app, {
       expect_error(output$about, class = "shiny.silent.error")
       session$setInputs(recipe = "validation")
-      expect_match(as.character(output$about$html), all_recipes$validation$title, fixed = TRUE)
+      expect_match(as.character(output$about$html), all_recipes$validation$about, fixed = TRUE)
       session$setInputs(recipe = NULL)
       expect_error(output$about, class = "shiny.silent.error")
     })

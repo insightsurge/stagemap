@@ -273,7 +273,7 @@ describe("the areas of the recipes app", {
     expect_false(shown_now(app, "#rc-data"))
     expect_gt(box(app, "#rc-map")$height, tall + 100)
     app$set_inputs(recipe = "sample", wait_ = FALSE)
-    app$wait_for_js("document.querySelector('#rc-about').textContent.includes('sample')")
+    app$wait_for_js("document.querySelector('#rc-about').textContent.includes('five cards')")
     tap(app, "#rc-bottom-fold")
     wait_page(app, "document.querySelectorAll('#rc-data table.rc-table tbody tr').length === 5")
     expect_true(shown_now(app, "#rc-data table"))

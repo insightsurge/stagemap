@@ -1121,10 +1121,6 @@ button.rc-tab[aria-pressed="true"] {
   font-size: 0.875em;
 }
 
-#rc-data table.rc-table + table.rc-table {
-  margin-top: var(--rc-gap);
-}
-
 #rc-data .rc-table caption {
   padding: 0.5em 0.75em;
   color: var(--rc-muted);
@@ -1165,11 +1161,7 @@ button.rc-tab[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--rc-lit-line);
 }
 
-/* The server's own pieces: the recipe's name and lesson, the table frames and the Inspector's lines. */
-.rc-about-title {
-  display: none;
-}
-
+/* The server's own pieces: the recipe's lesson, the table frames and the Inspector's lines. */
 .rc-about {
   margin: 0;
   font-size: 0.9em;
@@ -1218,22 +1210,18 @@ button.rc-tab[aria-pressed="true"] {
 #rc-picker .form-control,
 #rc-picker .selectize-input,
 #rc-picker .selectize-dropdown,
-#rc-inspector .form-control,
-#rc-inspector .selectize-input,
-#rc-inspector .selectize-dropdown {
+#rc-inspector .form-control {
   background: var(--rc-page);
   color: var(--rc-ink);
   border-color: var(--rc-line-strong);
   box-shadow: none;
 }
 
-#rc-picker .selectize-input input,
-#rc-inspector .selectize-input input {
+#rc-picker .selectize-input input {
   color: var(--rc-ink);
 }
 
-#rc-picker .selectize-dropdown .active,
-#rc-inspector .selectize-dropdown .active {
+#rc-picker .selectize-dropdown .active {
   background: var(--rc-accent-soft);
   color: var(--rc-ink);
 }
@@ -1368,7 +1356,7 @@ button.rc-tab[aria-pressed="true"] {
   white-space: normal;
 }
 
-/* D-16: the picker's group headings follow the theme. */
+/* The picker's group headings follow the theme. */
 #rc-picker .selectize-dropdown .optgroup,
 #rc-picker .selectize-dropdown .optgroup-header {
   background: var(--rc-page);

@@ -20,6 +20,18 @@
 
   const shinyReady = () => typeof window.Shiny === 'object' && window.Shiny !== null;
 
+  // Registers `handler` for the server's message `type` once Shiny is there; panels.js uses it too.
+  const hear = (type, handler) => {
+    // Shiny takes only a function of one argument.
+    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
+  };
+  window.rcHear = hear;
+
   const send = (name, value, options) => {
     if (shinyReady() && typeof window.Shiny.setInputValue === 'function') {
       window.Shiny.setInputValue(name, value, options);
@@ -32,7 +44,7 @@
   // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
   // may still hold an older one.
   const flushPending = (el) => {
-    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id || el.id.endsWith('-selectized')) {
+    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id) {
       return false;
     }
     const textual =
@@ -483,24 +495,17 @@
   class EmptyError extends Error {}
 
   const hearReady = (pre) => {
-    const listen = () => {
-      window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
-        const answered = Number(message?.n);
-        pre.dataset.answered = String(answered);
-        pre.dataset.earlier = String(message?.earlier === true);
-        pre.dataset.waiting = String(message?.waiting === true);
-        for (const [n, done] of waiters) {
-          if (n <= answered) {
-            done();
-          }
+    hear('rc_copy_ready', (message) => {
+      const answered = Number(message?.n);
+      pre.dataset.answered = String(answered);
+      pre.dataset.earlier = String(message?.earlier === true);
+      pre.dataset.waiting = String(message?.waiting === true);
+      for (const [n, done] of waiters) {
+        if (n <= answered) {
+          done();
         }
-      });
-    };
-    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
-      listen();
-    } else if (typeof window.jQuery === 'function') {
-      window.jQuery(document).one('shiny:connected', listen);
-    }
+      }
+    });
   };
 
   // The text of #rc-copy-text once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
@@ -866,16 +871,6 @@
     }).observe(entry, { childList: true, subtree: true });
     hear('rc_table', applyTable);
     hear('rc_file_clear', clearFile);
-  };
-
-  const hear = (type, handler) => {
-    // Shiny takes only a function of one argument.
-    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
-    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
-      listen();
-    } else if (typeof window.jQuery === 'function') {
-      window.jQuery(document).one('shiny:connected', listen);
-    }
   };
 
   // Empties the file box, so a file is never added twice or to a table it was not chosen for.
