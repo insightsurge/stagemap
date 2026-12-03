@@ -1,7 +1,8 @@
 # The app the browser tests of common server-side Shiny practices drive (test-shiny-browser.R). Every map is built on the
 # server: the page that is sent first has none, so the widget's files arrive with the first renderUI(). Each button does
 # one thing to the page, and the text output "dump" writes what the server saw as JSON (a vector is always an array).
-# The query "?csp=" adds a Content-Security-Policy to the page. The app can be bookmarked in its URL.
+# The query "?csp=" adds a Content-Security-Policy to the page, and "&fixed=1" one map output that is in the page from the
+# start. The app can be bookmarked in its URL.
 library(shiny)
 library(stagemap)
 
@@ -68,9 +69,7 @@ ui <- function(request) {
     tags$script(HTML(
       "$(document).one('shiny:connected', () => Shiny.addCustomMessageHandler('command', (m) => { window.__own = m; }));"
     )),
-    # Under a policy one map is in the page from the start: jQuery runs the scripts of a dependency that arrives later
-    # as inline script, which a policy for the app's own site refuses.
-    if (length(policy) == 1L && !is.na(policy)) stage_map_output("fixed", height = "480px"),
+    if (!is.null(parseQueryString(request$QUERY_STRING)$fixed)) stage_map_output("fixed", height = "480px"),
     actionButton("redraw", "Draw the slot again"),
     actionButton("clear", "Empty the slot"),
     actionButton("leak", "Draw the slot with a planted leak"),

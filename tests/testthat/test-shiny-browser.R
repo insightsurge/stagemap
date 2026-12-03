@@ -527,34 +527,49 @@ describe("a map and more than one session or frame", {
 })
 
 describe("a map under a Content-Security-Policy", {
-  # Under a policy the app has one output in its page from the start ("fixed"), with which the package's files come.
-  under <- function(policy, env = parent.frame()) {
+  # Opens the app under `policy`, where its first map arrives with renderUI(); `query` can add the output that is in the
+  # page from the start ("&fixed=1").
+  under <- function(policy, query = "", env = parent.frame()) {
     app <- open_practices(env = env)
-    app$run_js(sprintf("location.search = '?csp=%s'", policy))
+    app$run_js(sprintf("location.search = '?csp=%s%s'", policy, query))
     wait_page(app, "window.__violations !== undefined")
-    map_drawn(app, "fixed")
     map_drawn(app, "main")
     pick_card(app, "main", "a")
     page_settle(app)
     app
   }
-  # What the page refused that came from the package's own scripts.
+  # What the page refused that came from the package's own scripts, or from jQuery running a script of theirs inline.
   refused <- function(app) {
     unlist(app$get_js(
-      "window.__violations.filter((v) => /stage-map|stage_map/.test(v.source)).map((v) => v.directive)"
+      "window.__violations.filter((v) => /stage-map|stage_map|jquery/.test(v.source) && v.directive.startsWith('script'))
+         .map((v) => v.directive)"
     ))
   }
 
-  it("runs the package's scripts where only scripts from the app's own site may run", {
+  it("draws a map that first arrives with renderUI() where only scripts from the app's own site may run", {
     app <- under("script")
     expect_null(refused(app))
-    pick_card(app, "fixed", "c")
+    click_now(app, "#select_main")
+    wait_selected(app, "main", "b")
+    expect_identical(marked(app, "main"), "b")
   })
 
-  it("draws and answers where only style sheets from the app's own site may apply: its scripts are refused nothing", {
-    app <- under("style")
+  it("draws a map whose output is in the page from the start under the same policy", {
+    app <- under("script", "&fixed=1")
+    map_drawn(app, "fixed")
     expect_null(refused(app))
     pick_card(app, "fixed", "c")
+    expect_identical(marked(app, "fixed"), "c")
+  })
+
+  it("draws and answers where only style sheets from the app's own site may apply: its scripts are refused no style", {
+    app <- under("style", "&fixed=1")
+    map_drawn(app, "fixed")
+    expect_null(unlist(app$get_js(
+      "window.__violations.filter((v) => /stage-map|stage_map/.test(v.source)).map((v) => v.directive)"
+    )))
+    pick_card(app, "fixed", "c")
+    expect_identical(marked(app, "fixed"), "c")
   })
 
   it("keeps the output's size where only style sheets from the app's own site may apply", {
@@ -562,7 +577,7 @@ describe("a map under a Content-Security-Policy", {
       "Issue #141: the output's width and height are a style attribute, as in every htmlwidgets output, which",
       "style-src 'self' refuses. Sizing it another way is more than a change to one function."
     ))
-    app <- under("style")
+    app <- under("style", "&fixed=1")
     expect_identical(app$get_js("document.getElementById('fixed').style.height"), "480px")
   })
 })
