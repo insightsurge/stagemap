@@ -493,12 +493,9 @@ body {
   padding: 6px 12px 10px;
 }
 
-/* In Shiny the map takes the page's colours, and the engine then pads the map's root but still draws to the root's
-   whole width, so its right side is cut by the padding. Without side padding it draws what fits. Not in full screen:
-   there the map covers the app and needs the engine's own ground and edges. */
+/* The map sits on the page rather than on a panel of its own. Not in full screen: there the map covers the app and
+   needs the engine's own ground. */
 #rc-map [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full) {
-  padding-inline: 0;
-  /* Without the padding a panel of its own would meet the words at its edge: the map sits on the page. */
   background: transparent;
 }
 
