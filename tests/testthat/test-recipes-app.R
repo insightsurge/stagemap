@@ -1723,6 +1723,52 @@ describe("the server's recipe builder", {
     })
   })
 
+  it("keeps every edit of the code while another recipe is shown, and still calls changed data changed", {
+    shiny::testServer(server_app, {
+      start(session)
+      away_and_back <- function(id) {
+        session$setInputs(recipe = ids[[2L]])
+        session$setInputs(recipe = id)
+      }
+      session$setInputs(recipe = "validation")
+      own <- parts_rv()
+      session$setInputs(rc_add = "1:legend")
+      edited <- parts_rv()
+      away_and_back("validation")
+      expect_identical(parts_rv(), edited)
+      expect_identical(draft(), edited)
+      expect_false(dirty())
+      expect_match(output$about$html, all_recipes$validation$about, fixed = TRUE)
+      # Reset still asks, and brings the recipe back as written.
+      session$setInputs(rc_reset = 1)
+      expect_identical(asked(), "reset")
+      session$setInputs(rc_yes = 1)
+      expect_identical(parts_rv(), own)
+      # A call taken out, put back, and an optional table taken out.
+      session$setInputs(rc_drop = "add_zones")
+      dropped <- parts_rv()
+      away_and_back("validation")
+      expect_identical(parts_rv(), dropped)
+      session$setInputs(rc_addcall = "add_zones")
+      back <- parts_rv()
+      expect_false(identical(back, dropped))
+      away_and_back("validation")
+      expect_identical(parts_rv(), back)
+      session$setInputs(rc_key = "1:lanes")
+      do.call(session$setInputs, stats::setNames(list(1), paste0("rc_droptable_", drawing())))
+      without <- parts_rv()
+      expect_null(without$tables$lanes)
+      away_and_back("validation")
+      expect_identical(parts_rv(), without)
+      expect_false(dirty())
+      # Changed data is still told as changed after the same round trip.
+      paste_rows(session, "id,label,stage,lane\nmine,Mine,s,l", 1, button = "rc_replace")
+      away_and_back("validation")
+      expect_true(dirty())
+      expect_match(output$about$html, "Your own data", fixed = TRUE)
+    })
+  })
+
   it("removes only the row of the list the reader saw", {
     shiny::testServer(server_app, {
       start(session)

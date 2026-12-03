@@ -1648,10 +1648,14 @@ server <- function(input, output, session) {
   forms_kept <- reactiveVal(0L)
   removal <- new.env(parent = emptyenv())
   removal$number <- 0L
-  # Whether the data of this recipe was changed here, and the changed ones of the recipes left, so that choosing
-  # another recipe never drops what was typed.
+  # Whether the data of this recipe was changed here (what the lesson and the entry's notice go by), and the recipes
+  # left with changes of any kind, to their data or their code, so that choosing another recipe never drops one.
   dirty <- reactiveVal(FALSE)
   changed <- new.env(parent = emptyenv())
+  # Whether the parts `typed` hold changes of their own against the recipe `own`.
+  changes <- function(typed, own) {
+    !identical(typed, own) && !identical(typed, recipes$builder_empty())
+  }
   current <- reactiveVal(names(all)[[1L]])
   # The one-row form: `form_redraw` asks for a new drawing; `drawn` is the one on the page (its recipe and table, its
   # columns and the number in its inputs' ids); `typed_cells` holds what was typed in each form, so that a redraw, such
@@ -1731,11 +1735,11 @@ server <- function(input, output, session) {
     light(character())
     checked(NULL)
   }
-  # Shows the recipe `id`: as it was left when its data was changed, else as written.
+  # Shows the recipe `id`: as it was left when it was changed, else as written.
   show_recipe <- function(id) {
     saved <- changed[[id]]
     own <- all[[id]]$parts
-    dirty(!is.null(saved))
+    dirty(isTRUE(saved$dirty))
     current(id)
     draft(saved$draft %||% own)
     parts_rv(saved$parts %||% own)
@@ -1749,8 +1753,11 @@ server <- function(input, output, session) {
     {
       req(input$recipe)
       req(all[[input$recipe]])
-      if (dirty()) {
-        changed[[current()]] <- list(draft = draft(), parts = parts_rv())
+      if (dirty() || changes(draft(), all[[current()]]$parts)) {
+        changed[[current()]] <- list(draft = draft(), parts = parts_rv(), dirty = dirty())
+      } else if (exists(current(), envir = changed, inherits = FALSE)) {
+        # Edited back to the recipe as written: nothing is left to keep.
+        rm(list = current(), envir = changed)
       }
       show_recipe(input$recipe)
       open("cards")
@@ -2241,10 +2248,6 @@ server <- function(input, output, session) {
   # Whether the row forms named by `keys` hold anything typed.
   forms_typed <- function(keys) {
     any(vapply(keys, function(key) any(nzchar(trimws(unlist(typed_cells[[key]])))), logical(1)))
-  }
-  # Whether the parts `typed` hold changes of their own against the recipe `own`.
-  changes <- function(typed, own) {
-    !identical(typed, own) && !identical(typed, recipes$builder_empty())
   }
   ask_or_discard <- function(what) {
     lost <- changes(draft(), all[[current()]]$parts)
