@@ -4,6 +4,7 @@
  *   - a click on button.rc-key (Enter and Space are native for a button) sends the key to Shiny as rc_key;
  *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover, once per
  *     frame with the settled value;
+ *   - an action of the data entry sends what its boxes still hold before itself;
  *   - Copy starts the clipboard write inside the click, with the text as a promise; the promise resolves with the
  *     text of #rc-copy-text once the server has answered the click's own rc_copy_ping (see the contract).
  * The server draws #rc-code, #rc-inspector and #rc-data again after each change, so everything here is delegated
@@ -31,8 +32,7 @@
   // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
   // may still hold an older one.
   const flushPending = (el) => {
-    const inspector = byId('rc-inspector');
-    if (!inspector || !el || !inspector.contains(el) || !el.id || el.id.endsWith('-selectized')) {
+    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id || el.id.endsWith('-selectized')) {
       return false;
     }
     const textual =
@@ -487,6 +487,8 @@
       window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
         const answered = Number(message?.n);
         pre.dataset.answered = String(answered);
+        pre.dataset.earlier = String(message?.earlier === true);
+        pre.dataset.waiting = String(message?.waiting === true);
         for (const [n, done] of waiters) {
           if (n <= answered) {
             done();
@@ -631,7 +633,9 @@
     selection: 'Copied',
     manual: 'Copy failed. The text to copy is shown below and selected: press Ctrl+C or Cmd+C.',
     late: 'The page is still waiting for the server. Try again.',
-    empty: 'Nothing to copy yet.',
+    empty: 'Nothing to copy yet: add a card first.',
+    earlier: 'Copied the last data that built, not your latest edit.',
+    waiting: 'Nothing to copy yet: your cards have a mistake, see Checks.',
   };
 
   const watchCopy = (button, pre) => {
@@ -669,7 +673,21 @@
           if (how === 'manual') {
             showForHand(pre);
           }
-          say(MESSAGES[how], how === 'manual' || how === 'late');
+          // While the data has a mistake, what was copied is the version before it.
+          const earlier = pre.dataset.earlier === 'true';
+          if (earlier && (how === 'item' || how === 'text' || how === 'selection')) {
+            say(MESSAGES.earlier, true);
+            return;
+          }
+          if (earlier && how === 'manual') {
+            say(`${MESSAGES.manual} It is the last data that built, not your latest edit.`, true);
+            return;
+          }
+          if (how === 'empty' && pre.dataset.waiting === 'true') {
+            say(MESSAGES.waiting, true);
+            return;
+          }
+          say(MESSAGES[how], how === 'manual' || how === 'late' || how === 'empty');
         })
         .catch((error) => {
           showForHand(pre);
@@ -764,14 +782,209 @@
     }
   };
 
+  /* The data entry ---------------------------------------------------------------------------------------------- */
+
+  // The table the reader chose last, counted, so that the server's own choice never undoes a later one.
+  let tableRevision = 0;
+  let filesChosen = 0;
+
+  const applyTable = (message) => {
+    const select = byId('rc_table');
+    if (!select || Number(message?.revision) < tableRevision || select.value === message?.value) {
+      return;
+    }
+    // jQuery's change tells Shiny; it is not the reader's choice, so it is not counted below.
+    window.jQuery(select).val(message.value).trigger('change.selectInputBinding');
+  };
+
+  const watchEntry = (entry) => {
+    // Native events only: the reader's own choice.
+    entry.addEventListener(
+      'change',
+      (event) => {
+        if (event.target?.id === 'rc_table') {
+          tableRevision += 1;
+          send('rc_table_revision', tableRevision, { priority: 'event' });
+        }
+      },
+      true,
+    );
+    // jQuery hears a file chosen in the box and one dropped on it.
+    window.jQuery?.(entry).on('change', '#rc_file', (event) => {
+      const size = event.target.files?.[0]?.size;
+      if (size !== undefined) {
+        filesChosen += 1;
+        send('rc_file_chosen', { n: filesChosen, size }, { priority: 'event' });
+      }
+    });
+    // Enter in a box of the one-row form adds the row.
+    entry.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing && event.target.matches?.('#rc_row_form input')) {
+        event.preventDefault();
+        flushPending(event.target);
+        byId('rc_add_row').click();
+      }
+    });
+    keepPastes();
+    warnBeforeLeaving();
+    // Focus: to the safe answer when a question appears, back to its button when answered, and to the list of rows
+    // after one is removed (the table's list when it has none left).
+    entry.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest('button') : null;
+      if (!button) {
+        return;
+      }
+      if (button.id === 'rc_empty' || button.id === 'rc_reset') {
+        wantFocus(() => byId('rc_no'), button);
+      } else if (button.id === 'rc_yes' || button.id === 'rc_no') {
+        const asked = button.closest('[data-asked]')?.dataset.asked;
+        stopWanting();
+        byId(`rc_${asked}`)?.focus();
+      } else if (button.id === 'rc_remove_row') {
+        // Not every browser focuses a button it clicks: without that, focus would sit on the control about to go.
+        button.focus({ preventScroll: true });
+        const choose = () => entry.querySelector('#rc_remove_ui :is(select, input)');
+        const before = choose();
+        wantFocus(() => {
+          const now = choose();
+          if (now === before) {
+            return null;
+          }
+          return now ?? (button.isConnected ? null : byId('rc_table'));
+        }, button);
+      }
+    });
+    let shown = null;
+    new MutationObserver(() => {
+      applyFocus();
+      // Why a press did nothing is brought into view beside it.
+      const refused = entry.querySelector('.rc-refused');
+      if (refused && refused !== shown) {
+        refused.scrollIntoView({ block: 'nearest' });
+      }
+      shown = refused;
+    }).observe(entry, { childList: true, subtree: true });
+    hear('rc_table', applyTable);
+    hear('rc_file_clear', clearFile);
+  };
+
+  const hear = (type, handler) => {
+    // Shiny takes only a function of one argument.
+    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
+  };
+
+  // Empties the file box, so a file is never added twice or to a table it was not chosen for.
+  const clearFile = () => {
+    const input = byId('rc_file');
+    if (!input?.value) {
+      return;
+    }
+    input.value = '';
+    const group = input.closest('.form-group');
+    const name = group?.querySelector('input[type="text"]');
+    if (name) {
+      name.value = '';
+    }
+    const progress = byId('rc_file_progress');
+    if (progress) {
+      progress.style.visibility = 'hidden';
+    }
+  };
+
+  // The text of the paste box belongs to its recipe: the page keeps each one's, and swaps them as the recipe changes.
+  const pastes = new Map();
+
+  const keepPastes = () => {
+    let shown = byId('recipe')?.value;
+    window.jQuery?.(document).on('change', '#recipe', (event) => {
+      const box = byId('rc_paste');
+      const next = event.target.value;
+      if (!box || !next || next === shown) {
+        return;
+      }
+      pastes.set(shown, box.value);
+      shown = next;
+      const text = pastes.get(next) ?? '';
+      window.jQuery(box).val(text).trigger('change.textInputBinding');
+      send('rc_paste', text);
+    });
+  };
+
+  // Typed data lives only as long as the page: leaving or reloading it asks first while there is any.
+  const warnBeforeLeaving = () => {
+    let held = false;
+    hear('rc_unsaved', (message) => {
+      held = message === true;
+    });
+    const typed = (text) => typeof text === 'string' && text.trim() !== '';
+    window.addEventListener('beforeunload', (event) => {
+      const boxes = Array.from(document.querySelectorAll('#rc_paste, #rc_row_form input, #rc_row_form select'));
+      if (held || boxes.some((box) => typed(box.value)) || Array.from(pastes.values()).some(typed)) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+  };
+
+  // On a narrow page the map is pinned over what scrolls under it, and a browser takes a control behind it as in view:
+  // one that gets focus there is scrolled clear (its scroll margin says by how much).
+  const clearOfMap = (event) => {
+    const map = byId('rc-mapblock');
+    const el = event.target;
+    if (!map || !(el instanceof Element) || map.contains(el) || window.getComputedStyle(map).position !== 'sticky') {
+      return;
+    }
+    if (
+      el.closest('#rc-side, #rc-rail, #rc-bottom') &&
+      el.getBoundingClientRect().top < map.getBoundingClientRect().bottom
+    ) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
+  // A card picked with Enter keeps focus, as one picked with the mouse does. T on a card goes to the trace buttons of
+  // the card the Inspector shows (they may still be on their way), and Escape on one of them goes back to that card.
+  const watchTraceKeys = (inspector) => {
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (!(event.target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const card = event.target.closest('#rc-map [data-card]');
+        if (card && (event.key === 't' || event.key === 'T')) {
+          event.preventDefault();
+          const trace = () => inspector.querySelector(`button[data-of="${CSS.escape(card.dataset.card)}"]`);
+          wantFocus(trace, card);
+          applyFocus();
+          return;
+        }
+        const button = event.target.closest('#rc-inspector button[data-of]');
+        if (button && event.key === 'Escape') {
+          const back = byId('rc-map')?.querySelector(`[data-card="${CSS.escape(button.dataset.of)}"]`);
+          back?.focus({ preventScroll: true });
+          back?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      },
+      true,
+    );
+  };
+
   const start = () => {
+    document.addEventListener('focusin', clearOfMap);
     document.addEventListener('click', onActionClick);
     document.addEventListener('click', onRunClick);
     // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy, #rc-check`)) {
+        const actions = `${ACTION_BUTTONS}, #rc-copy, #rc-check, #rc-entry button`;
+        if (event.target instanceof Element && event.target.closest(actions)) {
           flushPending(document.activeElement);
         }
       },
@@ -787,20 +1000,27 @@
     label(inspector, 'Inspector');
     if (inspector) {
       new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
-      // A card picked with the keyboard opens in the Inspector: focus follows to its trace buttons.
-      document.addEventListener(
-        'keydown',
-        (event) => {
-          const card = event.target instanceof Element ? event.target.closest('#rc-map [data-card]') : null;
-          if (card && (event.key === 'Enter' || event.key === ' ')) {
-            wantFocus(() => inspector.querySelector('button[id^="rc_up_"]'), card);
-          }
-        },
-        true,
-      );
+      watchTraceKeys(inspector);
     }
     // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
+    const entry = byId('rc-entry');
+    if (entry) {
+      watchEntry(entry);
+    }
+    entry?.addEventListener('focusout', (event) => flushPending(event.target));
+    // A press with no pointer or focus change first (a script, assistive technology) still sends what a box holds.
+    entry?.addEventListener(
+      'click',
+      (event) => {
+        if (event.target instanceof Element && event.target.closest('button')) {
+          for (const box of entry.querySelectorAll('textarea, input[type="text"][id]')) {
+            flushPending(box);
+          }
+        }
+      },
+      true,
+    );
     const data = byId('rc-data');
     if (data) {
       // No label here: each table's own wrapper is the region (and the scroll box) the server draws.

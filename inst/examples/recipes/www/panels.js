@@ -63,6 +63,29 @@
     button.setAttribute('aria-expanded', String(open));
     button.textContent = open ? 'Collapse' : 'Open';
     button.setAttribute('aria-label', `${button.textContent} the Data panel`);
+    // The entry folds away with the panel, so Add data does not say it is open.
+    if (!open) {
+      byId('rc-entry').hidden = true;
+      byId('rc-entry-open').setAttribute('aria-expanded', 'false');
+    }
+    resized();
+  };
+
+  // The data entry beside the tables. Opened, the panel is given room for it, within what the map keeps.
+  const ENTRY_ROOM = 380;
+  const setEntry = (open) => {
+    byId('rc-entry').hidden = !open;
+    byId('rc-entry-open').setAttribute('aria-expanded', String(open));
+    if (open) {
+      setBottom(true);
+      const spec = GRIPS['rc-hgrip'];
+      if (!stacked() && spec.size(byId(spec.area).getBoundingClientRect()) < ENTRY_ROOM) {
+        resizeTo(byId('rc-hgrip'), spec, ENTRY_ROOM);
+      }
+      // Shiny draws the outputs of what has come into view.
+      window.jQuery?.(byId('rc-entry')).trigger('shown');
+      byId('rc_table').focus({ preventScroll: !stacked() });
+    }
     resized();
   };
 
@@ -98,6 +121,9 @@
     }
     showTab(tab);
     setSidebar(true);
+    if (message?.quiet) {
+      return;
+    }
     // Focus goes to what was asked for, so the keyboard is next to it; on a stacked page it is brought into view too.
     byId(`rc-${tab}`).focus({ preventScroll: true });
     if (stacked()) {
@@ -144,7 +170,14 @@
     if (!button) {
       return;
     }
-    if (button.matches('#rc-code button.rc-tbl')) {
+    if (button.id === 'rc-entry-open') {
+      setEntry(button.getAttribute('aria-expanded') !== 'true');
+    } else if (button.id === 'rc-show-checks') {
+      readerChose = true;
+      showTab('checks');
+      setSidebar(true);
+      byId('rc-checks').focus({ preventScroll: !stacked() });
+    } else if (button.matches('#rc-code button.rc-tbl')) {
       setBottom(true);
     } else if (button.dataset.light) {
       showCard(button.dataset.light);
@@ -269,8 +302,68 @@
     resized();
   };
 
+  // On a phone a map with a player and a long legend starts with no card in the pinned box: after a recipe is first
+  // drawn, the box scrolls just far enough to show one.
+  let showCards = true;
+
+  const toFirstCard = (card) => {
+    const area = byId('rc-mapblock');
+    for (let box = card.parentElement; box && box !== area; box = box.parentElement) {
+      const frame = box.getBoundingClientRect();
+      const at = card.getBoundingClientRect();
+      const below = at.bottom - Math.min(frame.top + box.clientHeight, area.getBoundingClientRect().bottom);
+      const scrolls = box.scrollHeight > box.clientHeight && /auto|scroll/.test(window.getComputedStyle(box).overflowY);
+      if (below > 0 && scrolls) {
+        box.scrollTop += Math.min(below + 8, at.top - frame.top);
+      }
+    }
+  };
+
+  // The engine draws after the map's value arrives, over some frames: the box moves once a first card has a place that
+  // holds from one frame to the next. A map with no card within FIRST_CARD_FRAMES is left as it is.
+  const FIRST_CARD_FRAMES = 600;
+
+  const awaitFirstCard = (map, frames, before) => {
+    const card = map.querySelector('[data-card]');
+    const at = card?.getBoundingClientRect();
+    const place = at?.height ? `${Math.round(at.top)} ${Math.round(at.height)}` : '';
+    if (place !== '' && place === before) {
+      toFirstCard(card);
+    } else if (frames > 0) {
+      window.requestAnimationFrame(() => awaitFirstCard(map, frames - 1, place));
+    }
+  };
+
+  const watchFirstDraw = () => {
+    let drawn = null;
+    window.jQuery?.(document).on('change', '#recipe', () => {
+      showCards = true;
+      // The card of the map being left is not the one to wait for.
+      drawn = byId('rc-map')?.querySelector('[data-card]') ?? null;
+    });
+    window.jQuery?.(document).on('shiny:value', (event) => {
+      const map = byId('rc-map');
+      if (event.name !== 'map' || !showCards || !map) {
+        return;
+      }
+      showCards = false;
+      if (stacked()) {
+        const leaving = drawn;
+        const start = () => {
+          if (leaving?.isConnected) {
+            window.requestAnimationFrame(start);
+          } else {
+            awaitFirstCard(map, FIRST_CARD_FRAMES, '');
+          }
+        };
+        window.requestAnimationFrame(start);
+      }
+    });
+  };
+
   const start = () => {
     document.addEventListener('click', onClick);
+    watchFirstDraw();
     for (const [id, spec] of Object.entries(GRIPS)) {
       watchGrip(byId(id), spec);
     }

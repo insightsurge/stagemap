@@ -3,6 +3,8 @@
 # under the package's namespace, so internal helpers (code_map(), code_tokens()) are in
 # reach without `:::`.
 #
+# builder.R, beside this file, reads typed rows into the tables of a recipe's parts and says what is wrong with them.
+#
 # A recipe is `list(id, title, about, parts)`, where `parts` is `list(tables, args)`: the shape map_parts() returns and
 # code_map() takes. The app keeps the chain as these parts; the map is built from them and the code is printed from
 # them, never parsed back.
@@ -2321,6 +2323,9 @@ recipe_starter <- function(parts, fn) {
     stages <- parts$tables$stages
     stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(cards$stage))
     stage_labels <- if (is.data.frame(stages)) as.character(stages$label) else stage_ids
+    if (length(stage_ids) == 0L) {
+      cli::cli_abort("{.fn add_steps} needs a card in a stage to start from.", class = "stagemap_error")
+    }
     k <- min(length(stage_ids), 6L)
     parts$tables$steps <- data.frame(
       id = paste0("step", seq_len(k)),

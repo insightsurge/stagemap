@@ -224,7 +224,7 @@ shinyApp(ui, server)
 
 The server can also filter a drawn map with `stage_map_filter()` and fold its stages and lanes with `stage_map_fold()` and `stage_map_unfold()`. `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it.
 
-Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
+Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; you can add your own rows to any table, pasted from a spreadsheet, uploaded as a CSV file or typed one at a time, starting from a recipe or from empty tables, and a mistake in them is said in plain words with a fix; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
 
 ## Read a map back
 

@@ -139,6 +139,17 @@ code_typed_na <- function(x) {
   }
 }
 
+# TRUE for each of `x` that holds a bidirectional control. R refuses one written bare and takes no escape for it inside
+# backticks, so such a name can only be written as a string.
+code_has_bidi <- function(x) {
+  checkmate::assert_character(x, any.missing = FALSE)
+  held <- rep(FALSE, length(x))
+  for (control in code_bidi_controls) {
+    held <- held | grepl(rawToChar(control$bytes), enc2utf8(x), fixed = TRUE, useBytes = TRUE)
+  }
+  held
+}
+
 # The arguments of data.frame() that a column of the same name would be taken for.
 code_frame_args <- c("row.names", "check.rows", "check.names", "fix.empty.names", "stringsAsFactors")
 
@@ -234,7 +245,8 @@ code_value <- function(x) {
 # names it: it is then written with its typed NA. A column
 # with one value in every row is written once when another column gives the number of rows. Columns keep their order;
 # a name R cannot read bare gets backticks and the call gets `check.names = FALSE`, so the name comes back as it was.
-# A column named like an argument of data.frame() would be taken for that argument, so a table with one is written
+# A column named like an argument of data.frame() would be taken for that argument, and a name that holds a
+# bidirectional control cannot be written as a name, so a table with either is written
 # with plain names (`x1`, `x2`, ...) inside `stats::setNames()`, which gives the real names back. A list column is
 # written item by item inside `I(list(...))`, so data.frame() keeps it one column.
 code_frame <- function(x, keep = NULL) {
@@ -268,7 +280,7 @@ code_frame <- function(x, keep = NULL) {
   })
   # A column with names would give data.frame() its row names: `row.names = NULL` keeps them as numbers.
   named <- any(vapply(columns, function(column) !is.null(names(column)), logical(1)))
-  if (any(names(columns) %in% code_frame_args)) {
+  if (any(names(columns) %in% code_frame_args) || any(code_has_bidi(as.character(names(columns))))) {
     names(args) <- paste0("x", seq_along(args))
     if (named) {
       args$row.names <- code_atom("NULL")
