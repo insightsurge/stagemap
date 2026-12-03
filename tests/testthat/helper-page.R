@@ -47,3 +47,59 @@ wait_for_page <- function(page, js, timeout = browser_timeout) {
   }
   invisible(page)
 }
+
+# Default virtual key codes for common keys when `key_code` is not supplied explicitly.
+key_codes <- c(
+  Backspace = 8L,
+  Tab = 9L,
+  Enter = 13L,
+  Escape = 27L,
+  Space = 32L,
+  ArrowLeft = 37L,
+  ArrowUp = 38L,
+  ArrowRight = 39L,
+  ArrowDown = 40L
+)
+
+# A real key press (keyDown, then keyUp) through the browser's input domain, sent to the element with focus.
+# `modifiers` is any subset of c("alt", "ctrl", "meta", "shift").
+press_key <- function(app, key, modifiers = character(), code = key, key_code = 0L) {
+  checkmate::assert_r6(app, "AppDriver")
+  checkmate::assert_string(key, min.chars = 1L)
+  checkmate::assert_character(modifiers, any.missing = FALSE)
+  checkmate::assert_subset(modifiers, c("alt", "ctrl", "meta", "shift"))
+  checkmate::assert_string(code, min.chars = 1L)
+  checkmate::assert_count(key_code)
+  if (key_code == 0L) {
+    if (key %in% names(key_codes)) {
+      key_code <- key_codes[[key]]
+    } else if (nchar(key) == 1L) {
+      key_code <- as.integer(charToRaw(toupper(key))[[1L]])
+    }
+  }
+  mod_bits <- c(alt = 1L, ctrl = 2L, meta = 4L, shift = 8L)
+  mod_mask <- sum(mod_bits[modifiers])
+  session <- app$get_chromote_session()
+  key_text <- if (identical(key, "Enter")) {
+    "\r"
+  } else if (identical(key, " ")) {
+    " "
+  } else {
+    ""
+  }
+  for (type in c("keyDown", "keyUp")) {
+    args <- list(
+      type = type,
+      key = key,
+      code = code,
+      modifiers = as.integer(mod_mask),
+      windowsVirtualKeyCode = as.integer(key_code)
+    )
+    if (identical(type, "keyDown") && nzchar(key_text)) {
+      args$text <- key_text
+      args$unmodifiedText <- key_text
+    }
+    do.call(session$Input$dispatchKeyEvent, args)
+  }
+  invisible(app)
+}

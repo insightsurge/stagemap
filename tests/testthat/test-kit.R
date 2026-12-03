@@ -100,6 +100,13 @@ describe("the bundled stage-map engine", {
     expect_setequal(setdiff(kit_relied_on$state_id_lists, "highlighted"), state_id_lists)
   })
 
+  it("still describes the filter, the folds and full screen in the state", {
+    about <- kit_contract()$command_data$state$about
+    for (field in kit_relied_on$state_other) {
+      expect_match(about, field, fixed = TRUE, info = field)
+    }
+  })
+
   it("names only files that are in the copy", {
     # Given the files the contract says a page loads
     contract <- kit_contract()

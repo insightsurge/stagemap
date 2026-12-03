@@ -46,10 +46,10 @@ four kinds of test file, their first lines, where each runs, how to run them): `
   - `wait_page()` wants its condition on two polls in a row; `page_settle()` follows a change nothing announces (a new
     width, a redraw on a later frame); `wait_spot()` gives a position to click or tap once the element rests there;
   - compare counts (listeners, nodes) only between settled moments, and make what depends on the layout at the last
-    draw the same at both (`studio_snapshot()`), without dropping what a redraw would throw away;
+    draw the same at both, without dropping what a redraw would throw away;
   - open pages with `app_driver()` or `local_chrome_session()`, which keep every tab visible: a hidden tab runs no
     animation frame and slows its timers. A driver for an app that keeps something in the browser clears it before the
-    page loads (`studio_driver()`): tabs share one Chrome, and a port used again is the same origin;
+    page loads: tabs share one Chrome, and a port used again is the same origin;
   - a time limit that a test expects to pass leaves a slow machine room: seconds more than the fast case needs;
   - before fixing a flaky test, make it fail by forcing the late step (hold the frames, the messages or the answer),
     and say in the pull request how.

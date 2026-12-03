@@ -4,20 +4,60 @@
  *   - a click on button.rc-key (Enter and Space are native for a button) sends the key to Shiny as rc_key;
  *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover, once per
  *     frame with the settled value;
- *   - Copy starts the clipboard write inside the click, with the text as a promise; the promise resolves with the
- *     text of #rc-copy-text once the server has answered the click's own rc_copy_ping (see the contract).
+ *   - "Reset this recipe" asks through the server; focus goes to the safe answer and back, Escape keeps the edits, and
+ *     the browser warns before a reload drops edits;
+ *   - "Copy code" and "Copy Shiny module" start the clipboard write inside the click, with the text as a promise; the
+ *     promise resolves with the text of the button's own <pre> once the server has answered the click's own
+ *     rc_copy_ping (see the contract);
+ *   - button[data-scheme] in the bar picks light, dark or the system's setting, as [data-bs-theme] on <html>.
  * The server draws #rc-code, #rc-inspector and #rc-data again after each change, so everything here is delegated
  * from the document or re-applied after a draw.
  */
 (() => {
   const LIT = 'rc-lit';
-  // How long Copy waits for the server's answer at most.
+  // How long a copy button waits for the server's answer at most.
   const ANSWER_LIMIT_MS = 5000;
   const STATUS_MS = 2500;
 
   const byId = (id) => document.getElementById(id);
 
+  /* Light or dark ------------------------------------------------------------------------------------------------ */
+
+  // The choice in the bar becomes Bootstrap's [data-bs-theme] on <html>, which the page's styles and the map follow.
+  // System takes the system's setting and keeps following it. This runs from the <head>, before the page is drawn, and
+  // the choice lasts until the page is left.
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  let scheme = 'system';
+  const showScheme = () => {
+    const dark = scheme === 'dark' || (scheme === 'system' && systemDark.matches);
+    document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+    for (const button of document.querySelectorAll('button[data-scheme]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.scheme === scheme));
+    }
+  };
+  systemDark.addEventListener('change', showScheme);
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button[data-scheme]') : null;
+    if (button) {
+      scheme = button.dataset.scheme;
+      showScheme();
+    }
+  });
+  showScheme();
+
   const shinyReady = () => typeof window.Shiny === 'object' && window.Shiny !== null;
+
+  // Registers `handler` for the server's message `type` once Shiny is there; panels.js uses it too.
+  const hear = (type, handler) => {
+    // Shiny takes only a function of one argument.
+    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
+  };
+  window.rcHear = hear;
 
   const send = (name, value, options) => {
     if (shinyReady() && typeof window.Shiny.setInputValue === 'function') {
@@ -27,17 +67,14 @@
 
   // An input in the Inspector that is still waiting to send (a text box being typed in) is sent now, before the
   // action that follows it; an immediate setInputValue() for the action would otherwise cancel its debounce. It is
-  // called when focus leaves the Inspector and when a pointer presses Copy or a key, so it sees the control that had
+  // called when focus leaves the Inspector and when a pointer presses a copy button or a key, so it sees the control that had
   // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
   // may still hold an older one.
   const flushPending = (el) => {
-    const inspector = byId('rc-inspector');
-    if (!inspector || !el || !inspector.contains(el) || !el.id || el.id.endsWith('-selectized')) {
+    if (!el?.closest?.('#rc-inspector') || !el.id) {
       return false;
     }
-    const textual =
-      el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search'));
-    if (textual) {
+    if (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search')) {
       send(el.id, el.value);
       return true;
     }
@@ -167,7 +204,14 @@
         inPage('button.rc-add', (other) => other.dataset.add?.endsWith(`:${button.dataset.droptable}`) ?? false),
     },
     {
-      selector: 'button.rc-tab',
+      // A result of a check or a trace lights its card; the button stays where it is.
+      selector: 'button.rc-result',
+      input: 'rc_light',
+      attribute: 'light',
+      focus: (button) => () => (button.isConnected ? button : null),
+    },
+    {
+      selector: 'button.rc-tab[data-table]',
       input: 'rc_tab',
       attribute: 'table',
       focus: (button) => inPage('button.rc-tab', (other) => other.dataset.table === button.dataset.table),
@@ -244,23 +288,25 @@
   const watchCode = (code) => {
     watchKeys(code);
     let top = 0;
-    let left = 0;
     code.addEventListener(
       'scroll',
       (event) => {
         if (event.target instanceof Element && event.target.matches('pre.rc-code')) {
           top = event.target.scrollTop;
-          left = event.target.scrollLeft;
         }
       },
       true,
     );
+    // Another recipe's code starts at its beginning.
+    let recipe = byId('recipe')?.value;
     new MutationObserver(() => {
       const pre = code.querySelector('pre.rc-code');
-      if (pre) {
-        pre.scrollTop = top;
-        pre.scrollLeft = left;
+      const chosen = byId('recipe')?.value;
+      if (chosen !== recipe) {
+        recipe = chosen;
+        top = 0;
       }
+      if (pre) pre.scrollTop = top;
       applyFocus();
     }).observe(code, { childList: true, subtree: true });
   };
@@ -376,9 +422,10 @@
         refreshLit(data);
       }
     });
+    // Escape lets go of the lit card; focus stays in the panel, on the table's frame.
     data.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && focusCell) {
-        focusCell.blur();
+        focusCell.closest('.rc-table-wrap')?.focus({ preventScroll: true });
       }
     });
 
@@ -436,29 +483,10 @@
 
   /* Copy -------------------------------------------------------------------------------------------------------- */
 
-  const makeStatus = (button) => {
-    let actions = button.closest('.rc-actions');
-    if (!actions) {
-      actions = document.createElement('div');
-      actions.className = 'rc-actions';
-      button.parentNode.insertBefore(actions, button);
-      actions.appendChild(button);
-    }
-    let status = actions.querySelector('.rc-status');
-    if (!status) {
-      status = document.createElement('span');
-      status.className = 'rc-status';
-      status.setAttribute('role', 'status');
-      status.setAttribute('aria-live', 'polite');
-      actions.insertBefore(status, button);
-    }
-    return status;
-  };
-
-  // Copy asks the server a question of its own: rc_copy_ping with a number, sent after any input still waiting. The
-  // server answers with the custom message rc_copy_ready carrying that number, sent once the flush that holds the
-  // copy text for everything before the ping has been written. The page stamps #rc-copy-text with it
-  // (data-answered), so the text is read only after its own answer, never after a busy or idle signal that may belong
+  // A copy button asks the server a question of its own: rc_copy_ping with a number, sent after any input still
+  // waiting. The server answers with the custom message rc_copy_ready carrying that number, sent once the flush that
+  // holds the copy texts for everything before the ping has been written. The page stamps them with it
+  // (data-answered), so a text is read only after its own answer, never after a busy or idle signal that may belong
   // to something else.
   const waiters = new Map();
   let pings = 0;
@@ -466,26 +494,19 @@
   class LateError extends Error {}
   class EmptyError extends Error {}
 
-  const hearReady = (pre) => {
-    const listen = () => {
-      window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
-        const answered = Number(message?.n);
-        pre.dataset.answered = String(answered);
-        for (const [n, done] of waiters) {
-          if (n <= answered) {
-            done();
-          }
+  const hearReady = (sources) => {
+    hear('rc_copy_ready', (message) => {
+      const answered = Number(message?.n);
+      for (const pre of sources) pre.dataset.answered = String(answered);
+      for (const [n, done] of waiters) {
+        if (n <= answered) {
+          done();
         }
-      });
-    };
-    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
-      listen();
-    } else if (typeof window.jQuery === 'function') {
-      window.jQuery(document).one('shiny:connected', listen);
-    }
+      }
+    });
   };
 
-  // The text of #rc-copy-text once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
+  // The text of the element `pre` once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
   const textAfterAnswer = (pre, n) =>
     new Promise((resolve, reject) => {
       const read = () => {
@@ -618,29 +639,29 @@
     empty: 'Nothing to copy yet.',
   };
 
-  const watchCopy = (button, pre) => {
-    const status = makeStatus(button);
-    let clearTimer = 0;
-    // A message about a failure stays until the next Copy click; "Copied" goes after STATUS_MS.
-    const say = (message, keep) => {
-      window.clearTimeout(clearTimer);
-      status.textContent = message;
-      if (!keep) {
-        clearTimer = window.setTimeout(() => {
-          status.textContent = '';
-        }, STATUS_MS);
-      }
-    };
-    hearReady(pre);
+  // One line beside the buttons says how the last copy went. A message about a failure stays until the next click;
+  // "Copied" goes after STATUS_MS.
+  let statusTimer = 0;
+  const say = (message, keep) => {
+    const status = document.querySelector('.rc-status');
+    window.clearTimeout(statusTimer);
+    status.textContent = message;
+    if (!keep) {
+      statusTimer = window.setTimeout(() => {
+        status.textContent = '';
+      }, STATUS_MS);
+    }
+  };
+
+  const watchCopy = (button, pre, sources) => {
     button.addEventListener('click', () => {
       if (button.getAttribute('aria-busy') === 'true') {
         return;
       }
       button.setAttribute('aria-busy', 'true');
       button.setAttribute('aria-disabled', 'true');
-      window.clearTimeout(clearTimer);
-      status.textContent = '';
-      hideForHand(pre);
+      say('', true);
+      for (const source of sources) hideForHand(source);
       // A click with no pointerdown or focusout first (a script, assistive technology) still sends a waiting input.
       flushPending(document.activeElement);
       pings += 1;
@@ -653,7 +674,7 @@
           if (how === 'manual') {
             showForHand(pre);
           }
-          say(MESSAGES[how], how === 'manual' || how === 'late');
+          say(MESSAGES[how], how === 'manual' || how === 'late' || how === 'empty');
         })
         .catch((error) => {
           showForHand(pre);
@@ -667,6 +688,78 @@
     });
   };
 
+  /* Check and the lit results ----------------------------------------------------------------------------------- */
+
+  // Which result is lit shows on its button; Check and Clear highlight take that away with the light.
+  const press = (pressed) => {
+    for (const button of document.querySelectorAll('button.rc-result')) {
+      button.setAttribute('aria-pressed', String(button === pressed));
+    }
+  };
+
+  // Check and Trace are busy until the Checks tab shows their own answer: Check's click number as the stamp, any new
+  // draw for a trace. They give up with the wait of a copy button.
+  const busy = (button, answered) => {
+    const checksTab = byId('rc-checks');
+    if (!button || !checksTab) {
+      return;
+    }
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-disabled', 'true');
+    const done = () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      button.removeAttribute('aria-busy');
+      button.removeAttribute('aria-disabled');
+    };
+    const observer = new MutationObserver(() => {
+      if (answered(checksTab)) {
+        done();
+      }
+    });
+    observer.observe(checksTab, { childList: true, subtree: true });
+    const timer = window.setTimeout(done, ANSWER_LIMIT_MS);
+  };
+
+  let checks = 0;
+  let clears = 0;
+  const onRunClick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+    const trace = event.target.closest('#rc-inspector button[id^="rc_up_"], #rc-inspector button[id^="rc_down_"]');
+    if (trace) {
+      press(null); // the trace lights its whole path, not one result of the last
+      // The server's stamp for this click: the drawing and the direction of the button, and its click count, which
+      // Shiny's button binding has raised by now.
+      const [, direction, drawing] = trace.id.split('_');
+      const stamp = `trace-${drawing}-${direction}stream-${window.jQuery(trace).data('val')}`;
+      busy(trace, (tab) => tab.querySelector(`.rc-results[data-answered="${stamp}"]`) !== null);
+      return;
+    }
+    const result = event.target.closest('button.rc-result');
+    if (result) {
+      press(result);
+      return;
+    }
+    const check = event.target.closest('#rc-check');
+    if (check) {
+      if (check.getAttribute('aria-busy') === 'true') {
+        return;
+      }
+      flushPending(document.activeElement);
+      checks += 1;
+      press(null);
+      const number = checks;
+      busy(check, (tab) => tab.querySelector(`.rc-results[data-answered="${number}"]`) !== null);
+      send('rc_check', checks, { priority: 'event' });
+    } else if (event.target.closest('#rc-clear')) {
+      press(null);
+      clears += 1;
+      send('rc_clear', clears, { priority: 'event' });
+    }
+  };
+
   /* Start ------------------------------------------------------------------------------------------------------- */
 
   const label = (el, text) => {
@@ -676,13 +769,128 @@
     }
   };
 
+  /* Reset ------------------------------------------------------------------------------------------------------- */
+
+  // "Reset this recipe" and the question before edits are dropped: focus goes to the safe answer when the question
+  // appears and back to the button when it is answered, and Escape on either keeps the edits. A press with no pointer
+  // or focus change first (a script, assistive technology) still sends what the Inspector holds before itself.
+  const watchReset = (side) => {
+    side.addEventListener(
+      'click',
+      (event) => {
+        const button = event.target instanceof Element ? event.target.closest('button') : null;
+        if (button?.id === 'rc_reset') {
+          flushPending(document.activeElement);
+          wantFocus(() => byId('rc_no'), button);
+        } else if (button?.id === 'rc_yes' || button?.id === 'rc_no') {
+          stopWanting();
+          byId('rc_reset').focus();
+        }
+      },
+      true,
+    );
+    side.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && event.target.closest?.('#rc_reset, [data-asked]') && byId('rc_no')) {
+        event.preventDefault();
+        byId('rc_no').click();
+      }
+    });
+    new MutationObserver(applyFocus).observe(side, { childList: true, subtree: true });
+  };
+
+  // Edits live only as long as the page: leaving or reloading it asks first while there is any.
+  const warnBeforeLeaving = () => {
+    let held = false;
+    hear('rc_unsaved', (message) => {
+      held = message === true;
+    });
+    window.addEventListener('beforeunload', (event) => {
+      if (held) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+  };
+
+  // On a narrow page the map is pinned over what scrolls under it, and a browser takes a control behind it as in view:
+  // one that gets focus there is scrolled clear (its scroll margin says by how much).
+  const clearOfMap = (event) => {
+    const map = byId('rc-mapblock');
+    const el = event.target;
+    if (!map || !(el instanceof Element) || map.contains(el) || window.getComputedStyle(map).position !== 'sticky') {
+      return;
+    }
+    if (
+      el.closest('#rc-side, #rc-rail, #rc-bottom') &&
+      el.getBoundingClientRect().top < map.getBoundingClientRect().bottom
+    ) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
+  // A card picked with Enter keeps focus, as one picked with the mouse does. T on a card goes to the trace buttons of
+  // the card the Inspector shows (they may still be on their way), opening the panel if it is closed. Escape on one of
+  // them, or in the Checks tab after a trace, goes back to that card.
+  const watchTraceKeys = (inspector) => {
+    let traced = null;
+    const backTo = (id) => {
+      const card = byId('rc-map')?.querySelector(`[data-card="${CSS.escape(id)}"]`);
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    document.addEventListener(
+      'click',
+      (event) => {
+        const button = event.target instanceof Element ? event.target.closest('button') : null;
+        if (button?.matches('#rc-inspector button[data-of]')) {
+          traced = button.dataset.of;
+        } else if (button?.id === 'rc-check') {
+          traced = null;
+        }
+      },
+      true,
+    );
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (!(event.target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const card = event.target.closest('#rc-map [data-card]');
+        if (card && (event.key === 't' || event.key === 'T')) {
+          event.preventDefault();
+          const trace = () => inspector.querySelector(`button[data-of="${CSS.escape(card.dataset.card)}"]`);
+          if (trace()) {
+            window.rcOpenInspector();
+          }
+          wantFocus(trace, card);
+          applyFocus();
+          return;
+        }
+        if (event.key !== 'Escape') {
+          return;
+        }
+        const button = event.target.closest('#rc-inspector button[data-of]');
+        if (button) {
+          backTo(button.dataset.of);
+        } else if (traced && event.target.closest('#rc-checks')) {
+          backTo(traced);
+        }
+      },
+      true,
+    );
+  };
+
   const start = () => {
+    document.addEventListener('focusin', clearOfMap);
     document.addEventListener('click', onActionClick);
-    // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
+    document.addEventListener('click', onRunClick);
+    // Before focus moves to a key, a chip, a tab or a copy button, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.target instanceof Element && event.target.closest(`${ACTION_BUTTONS}, #rc-copy`)) {
+        const actions = `${ACTION_BUTTONS}, button[data-copy], #rc-check, #rc_reset`;
+        if (event.target instanceof Element && event.target.closest(actions)) {
           flushPending(document.activeElement);
         }
       },
@@ -696,18 +904,28 @@
     }
     const inspector = byId('rc-inspector');
     label(inspector, 'Inspector');
-    // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
+    if (inspector) {
+      new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
+      watchTraceKeys(inspector);
+    }
+    // Focus leaving a control (Tab to a copy button or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
+    const side = byId('rc-side');
+    if (side) {
+      watchReset(side);
+    }
+    warnBeforeLeaving();
     const data = byId('rc-data');
     if (data) {
       // No label here: each table's own wrapper is the region (and the scroll box) the server draws.
       watchData(data);
     }
-    const button = byId('rc-copy');
-    const pre = byId('rc-copy-text');
-    if (button && pre) {
-      watchCopy(button, pre);
-    }
+    const copies = Array.from(document.querySelectorAll('button[data-copy]'));
+    const sources = copies.map((button) => byId(button.dataset.copy));
+    hearReady(sources);
+    copies.forEach((button, i) => {
+      watchCopy(button, sources[i], sources);
+    });
   };
 
   if (document.readyState === 'loading') {

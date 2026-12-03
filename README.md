@@ -137,30 +137,21 @@ sm_trace(map, "req_ae")[, c("id", "stage", "direction", "distance")]
 
 A week before a review, a programmer is asked which study requirements have no test. When the links live in a slide and a spreadsheet, the answer means cross-checking by hand. With cards and links in R, the map and the checks read the same tables, so the answer is a function call and a highlighted card. The map and the checks help reviewers inspect links; qualification of the software stays with your own procedures.
 
-## The studio
-
-`stage_map_studio()` opens a Shiny app where you click a card, a stage, a lane or a link and change it in a form. The app keeps a journal with Undo, runs `sm_trace()`, `sm_orphans()` and `sm_missing()` on the map, shows what stops `stage_map()` and how to fix it, and writes the R code for every change. **Done** gives the map back to R.
-
-```r
-map <- stage_map_studio(map)
-```
-
 ## Exports
 
 | Job | Functions |
 | --- | --- |
-| Draw | `stage_map()`, `add_links()`, `add_zones()`, `add_steps()`, `add_variants()` (experimental) |
+| Draw | `stage_map()`, `level_map()` (experimental), `date_map()` (experimental), `board_map()` (experimental), `add_links()`, `add_zones()`, `add_steps()`, `add_variants()` (experimental) |
 | Ask | `sm_trace()`, `sm_orphans()`, `sm_missing()` |
 | Read back | `stage_map_tables()` (the tables a map holds), `stage_map_code()` (the R code that builds it) |
-| Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental) |
-| Studio | `stage_map_studio()` (experimental): change a map through forms in an app, ask it questions, check it, copy its R code, and take the map back to R |
+| Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental), `stage_map_filter()` (experimental), `stage_map_fold()` (experimental), `stage_map_unfold()` (experimental) |
 | Examples | `stagemap_example()`: list the example apps, or run one by name |
 
-Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps, such as `"recipes"`.
+Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps, such as `"recipes"`, where you change a map's code beside the map, copy it with "Copy code" or as a whole app with the map in a Shiny module with "Copy Shiny module", and see the inputs a Shiny app receives and what the map's checks find.
 
 ## Status
 
-Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `add_variants()`, the `"levels"` and `"dates"` layouts with `target` and `variant`, `stage_map_show()`, `stage_map_hide()`, `stage_map_enable()`, `stage_map_disable()` and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. Writing a static image is not built yet.
+Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `level_map()`, `date_map()`, `board_map()`, `add_variants()`, the `"levels"` and `"dates"` layouts with `target` and `variant`, the `flow`, `lens`, `density` and `full_screen` arguments of `stage_map()`, `stage_map_filter()`, `stage_map_fold()`, `stage_map_unfold()`, `stage_map_show()`, `stage_map_hide()`, `stage_map_enable()`, `stage_map_disable()`, the `filter`, `folded` and `full_screen` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. Writing a static image is not built yet.
 
 The coverage badge counts the R code the tests run. The JavaScript engine that draws the maps in the browser is tested there and is not part of that figure.
 

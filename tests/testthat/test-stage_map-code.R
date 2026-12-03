@@ -29,6 +29,55 @@ describe("stage_map_code()", {
     expect_code_rebuilds(story_map())
   })
 
+  it("writes flow, lens, density and full_screen when they are not the defaults", {
+    # Given a map with each of them, and a lens column on the cards and the links
+    map <- stage_map(
+      data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = c("Ann", "Bo")),
+      flow = TRUE,
+      lens = "owner",
+      density = "compact",
+      full_screen = TRUE
+    ) |>
+      add_links(data.frame(from = "a", to = "b", owner = "Ann"))
+    # Then the code builds the same map again, and says each
+    expect_code_rebuilds(map)
+    code <- paste(stage_map_code(map), collapse = "\n")
+    for (words in c("flow = TRUE", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
+      expect_match(code, words, fixed = TRUE)
+    }
+    # And a map at the defaults says none of them
+    expect_false(any(grepl("flow|lens|density|full_screen", stage_map_code(slim()))))
+  })
+
+  it("keeps a lens column that holds only NA, in the cards and the links, so the code runs", {
+    for (empty in list(NA, NA_character_, NA_real_)) {
+      map <- stage_map(
+        data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = empty),
+        lens = "owner"
+      ) |>
+        add_links(data.frame(from = "a", to = "b", owner = empty))
+      code <- expect_code_rebuilds(map)
+      expect_identical(sum(grepl("owner = NA", code, fixed = TRUE)), 2L)
+    }
+  })
+
+  it("writes a column name that holds a bidirectional control as a string, so the code parses", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", extra = "x")
+    names(cards)[5] <- "bidi\u202ename"
+    map <- stage_map(cards, lens = "bidi\u202ename")
+    code <- expect_code_rebuilds(map)
+    expect_false(any(grepl("\u202e", code, fixed = TRUE)))
+    expect_identical(code_has_bidi(c("a", "b\u2066")), c(FALSE, TRUE))
+    expect_error(code_has_bidi(1), "x")
+  })
+
+  it("checks the arguments of the table writer", {
+    expect_error(code_map_frame("tables", "cards", NULL), "tables")
+    expect_error(code_map_frame(list(), "", NULL), "name")
+    expect_error(code_map_frame(list(), "cards", 1), "lens")
+    expect_error(code_frame(data.frame(), keep = 1), "keep")
+  })
+
   it("writes the sizes and folds of stages and lanes, and a kind's colour from a card", {
     # Given a map with the columns that size and fold, and a kind coloured from its start card
     map <- stage_map(

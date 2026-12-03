@@ -1,60 +1,60 @@
 # The recipes of the recipes app (inst/examples/recipes/app.R) and the functions that turn one into a map, its code
 # and its argument list. The app and tests/testthat/test-recipes.R run this file with sys.source() in an environment
-# under the package's namespace, so internal helpers (code_map(), code_tokens(), studio_build()-style code) are in
+# under the package's namespace, so internal helpers (code_map(), code_tokens()) are in
 # reach without `:::`.
 #
 # A recipe is `list(id, title, about, parts)`, where `parts` is `list(tables, args)`: the shape map_parts() returns and
 # code_map() takes. The app keeps the chain as these parts; the map is built from them and the code is printed from
 # them, never parsed back.
 #
-# CONTRACT (step one of #151). Builders keep these names and return shapes; anything else here is theirs to change.
+# nolint start: commented_code_linter.
+# CONTRACT. The app and its tests rely on these names and return shapes.
 #
 # recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest.
 # recipe_groups()                    list of recipe ids by picker group, in the order the groups show.
 # recipe_build(parts)                the htmlwidget map; never errors for a recipe from recipes_all().
-# recipe_code(parts)                 list(lines = character(), spans = list()): one entry of `spans` per line, each a
-#                                    list of `list(text, class, key)`. `class` as code_tokens() gives it. `key` says
-#                                    which part of the chain the span belongs to:
+# recipe_code(parts)                 the chain only: every table is a variable declared apart (the Data view and Copy
+#                                    hold the data frames), so the code panel shows `stage_map(cards, stages, lanes)
+#                                    |> add_links(links, kinds = kinds) |> ...`. A list(lines = character(), spans =
+#                                    list()): one entry of `spans` per line, each a list of `list(text, class, key)`.
+#                                    `class` as code_tokens() gives it. `key` says which part of the chain the span
+#                                    belongs to:
 #                                      "<call>"        the function name of call number <call> (1 = stage_map());
 #                                      "<call>:<arg>"  an argument of that call, name and value (`1:layout`,
-#                                                      `1:cards`, `2:links`); a table lifted into a variable line
-#                                                      (`cards <- data.frame(`) keys to the argument that takes it;
-#                                      NA              anything else (`library(stagemap)`, `|>`, blank lines).
+#                                                      `1:cards`, `2:links`);
+#                                      NA              anything else (`|>`, blank lines).
 #                                    Keys come from the call list (code_map_calls()), never from parsing the text.
 #                                    paste0() of a line's span texts gives the line back.
-# recipe_args(parts)                 data.frame, one row per stage_map() argument except cards, stages, lanes and
-#                                    `...`: name, written (logical), value (the R text as written, or the default's
-#                                    text when not written), kind ("text", "choice", "flag", "count", "table",
-#                                    "kept"), choices (list column; character() when none), help (one line),
-#                                    levels_only (logical: only the levels layout uses it), why (the reason a "kept"
-#                                    argument is not edited here; NA otherwise).
-# recipe_set_arg(parts, name, value) parts with `args[[name]]` set; a value equal to the default is removed, so the
-#                                    code stops writing it. `name` is a stage_map() argument, `intro` or `highlight`;
-#                                    `statuses` is a table: set `parts$tables$statuses`.
-# recipe_id_columns()                data.frame(table, column, refers): the columns that hold a card, stage, lane or
-#                                    link id, for the Data view's cross-table highlight (`refers` is the table whose
-#                                    `id` the cell names, such as cards$stage -> "stages").
-#
-# CONTRACT, round 2 (hints, buttons and every call; #151 step two pulled forward).
-#
-# recipe_code(parts)                 now the chain only: every table is a variable declared apart (the Data view and
-#                                    Copy hold the data frames), so the code panel shows `stage_map(cards, stages,
-#                                    lanes) |> add_links(links, kinds = kinds) |> ...`. Keys as before.
-# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy
-#                                    copies).
+# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy code
+#                                    copies, and what runs).
+# recipe_module_text(parts)          character: a whole Shiny app that runs as pasted (what Copy Shiny module
+#                                    copies): the libraries, every data frame, my_map_module_ui() and
+#                                    my_map_module_server(), which takes each table as a reactive and returns the
+#                                    reader's pick as one, and a small app that calls them.
 # recipe_calls(parts)                data.frame, one row per call the app knows, in chain order: fn ("stage_map",
 #                                    "add_links", "add_zones", "add_steps", "add_variants"), present (logical), key
 #                                    (its "<call>" key when present, NA otherwise), tables (list column: the tables it
-#                                    takes), about (one plain line: what the call does), removable (FALSE for
-#                                    stage_map).
-# recipe_args(parts, fn), fn defaulting to "stage_map"
-#                                    as before, for any call in recipe_calls(); every argument of that call (except
-#                                    `...` and the map itself), written or not, so the page can show `+ <name>` chips.
-# recipe_set_arg(parts, name, value, fn, keep_default), fn defaulting to "stage_map", keep_default to FALSE
-#                                    as before, for any call's argument; a table argument is set in parts$tables.
-#                                    With keep_default = TRUE a value equal to the default stays in the parts, so the
-#                                    code writes it (the `+ <name>` chip) and recipe_args() reports it as written.
-# recipe_drop_call(parts, fn)        parts without that call: its tables move to parts$parked, and the cards columns
+#                                    takes, present or not), about (one plain line: what the call does), removable
+#                                    (FALSE for stage_map).
+# recipe_args(parts, fn = "stage_map")
+#                                    data.frame, one row per argument of the call `fn`, written or not, except `...`,
+#                                    the map itself and, for stage_map, cards, stages and lanes: name, written
+#                                    (logical), value (the R text as written, or the default's text when not written),
+#                                    kind ("text", "choice", "flag", "count", "table", "kept"), choices (list column;
+#                                    character() when none), help (one line), levels_only (logical: only the levels
+#                                    layout uses it), why (the reason a "kept" argument is not edited here; NA
+#                                    otherwise). A layer's rows include its tables (`links`, `kinds`, ...) as kind
+#                                    "table", so a chip can add one. An argument is "written" when it is in
+#                                    `parts$args`: the code writes it even when it equals the default. The kept
+#                                    arguments (statuses, motion, dismiss, player, panels, width, height, element_id)
+#                                    belong to stage_map(); no layer takes them.
+# recipe_set_arg(parts, name, value, fn = "stage_map", keep_default = FALSE)
+#                                    parts with the argument `name` of the call `fn` set; `name` may also be a table,
+#                                    `intro` (needs add_steps() in the chain) or `highlight`. A value equal to the
+#                                    default is removed, so the code stops writing it, unless `keep_default` (the
+#                                    `+ <name>` chip). A table is set in `parts$tables`; NULL, or no rows, takes it
+#                                    out, and for the table that makes a layer that is recipe_drop_call().
+# recipe_drop_call(parts, fn)        parts without that call: its tables move to `parts$parked`, and the cards columns
 #                                    that point at them (zone for add_zones, variants for add_variants) go too, so
 #                                    the map never turns into an error card.
 # recipe_add_call(parts, fn)         parts with that call back: parked tables and columns return if there are any,
@@ -63,11 +63,17 @@
 #                                    what was parked when it was taken out returns, otherwise a starter table made
 #                                    from the recipe's own tables (stages and lanes from the cards' own values, with a
 #                                    line of text so the code writes them; kinds from the kinds the links name, or one
-#                                    kind that every link gets; one change for the first step). `kinds` needs
-#                                    `links` and `changes` needs `steps`. Taking one out is recipe_set_arg(parts, name,
-#                                    NULL, fn) (fn "stage_map" for stages and lanes), which parks it the way kinds is.
+#                                    kind that every link gets; one change for the first step). `kinds` needs `links`
+#                                    and `changes` needs `steps` (recipe_needs). Taking one out is
+#                                    recipe_set_arg(parts, name, NULL, fn), which parks it.
+# recipe_id_columns()                data.frame(table, column, refers): the columns that hold a card, stage, lane or
+#                                    link id, for the Data view's cross-table highlight (`refers` is the table whose
+#                                    `id` the cell names, such as cards$stage -> "stages").
 #
-# How the keys are laid out (the contract leaves it open):
+# What is parked sits in `parts$parked[[<fn> or <table>]]` with the columns and arguments that went with it, and is
+# removed once put back (recipe_unparked()).
+#
+# How the keys are laid out:
 #   - A key marks a run of characters, and a line is cut into one span at each change of key, so a span never holds
 #     two keys. The space after a comma, the indentation of a line and a trailing comma have no key: they are spans of
 #     class "op" or part of the neighbouring text with key NA, so a button made of one key never starts with a space.
@@ -79,17 +85,7 @@
 #     lines (key "<call>:<arg>", the same key on every line of that argument), and the closing bracket with no key.
 #   - A table written as a variable (`cards <- data.frame(...)`) keys every line of it to the argument that takes it.
 
-# Notes on round 2:
-#   - recipe_code() keys the chain only; the tables it names are written by recipe_copy_text(), which is what runs.
-#   - recipe_calls()$tables lists the tables a call can take (not only those the recipe has); parked tables sit in
-#     `parts$parked[[<fn>]]` with the columns and arguments that went with them, and are removed once put back.
-#   - recipe_args(parts, fn) for "stage_map" leaves out cards, stages and lanes as before; a layer's rows include its
-#     tables (`links`, `kinds`, ...) as kind "table", so a chip can add `kinds`.
-#   - An argument is "written" when it is in `parts$args` (not NULL): the code writes it even when it equals the
-#     default, which is how a `+ <name>` chip works. The kept arguments (statuses, motion, dismiss, player, panels,
-#     width, height, element_id) are kind "kept" with a reason in recipe_args(parts, "stage_map"); no layer takes them.
-#   - recipe_set_arg() with a table argument sets `parts$tables[[name]]`; NULL (or no rows) takes it out, and for the
-#     table that makes a layer that is recipe_drop_call(). Setting `intro` needs add_steps() in the chain.
+# nolint end
 
 # --- The recipes --------------------------------------------------------------------------------------------------
 # Each recipe's data is made up for this app. The first is the smallest (five cards in a grid). The clinical ones
@@ -1823,7 +1819,7 @@ recipe_arg_names <- function() {
 
 # --- The map ------------------------------------------------------------------------------------------------------
 
-# The map of `parts`: stage_map() and the layers the tables call for, in the order studio_build() uses. An error in
+# The map of `parts`: stage_map() and the layers the tables call for. An error in
 # the data or an argument stops it (a recipe of recipes_all() has none); the app catches it where it shows the map.
 recipe_build <- function(parts) {
   recipe_assert_parts(parts)
@@ -1876,11 +1872,79 @@ recipe_code <- function(parts) {
   list(lines = lines, spans = spans)
 }
 
-# What Copy copies: `library(stagemap)`, every table as a `data.frame()` written in a variable, and the chain.
+# What Copy code copies: `library(stagemap)`, every table as a `data.frame()` written in a variable, and the chain.
 recipe_copy_text <- function(parts) {
   recipe_assert_parts(parts, cards = FALSE)
   laid <- recipe_layout(parts)
   c("library(stagemap)", "", laid$defined$lines, if (length(laid$defined$lines) > 0L) "", laid$chain$lines)
+}
+
+# What Copy Shiny module copies (see the contract above). The tables and the chain are written by the same writer as
+# the code, so values are quoted as they are there and every edit of the parts is in. Each table the chain takes is a
+# `<name>_data` argument of the server function, and the chain reads it under its own name. The names of the two module
+# functions start with `my_`, so they are not taken for the package's.
+recipe_module_text <- function(parts) {
+  recipe_assert_parts(parts)
+  laid <- recipe_layout(parts, indent = 6L)
+  tables <- laid$variables
+  given <- paste0(tables, "_data")
+  c(
+    "# A Shiny app with this map in a module: save it as app.R and run it, or paste it into R.",
+    "library(shiny)",
+    "library(stagemap)",
+    "",
+    "# The tables of the map, as data.",
+    laid$defined$lines,
+    "",
+    "# The module. Its server function takes the tables as reactives and returns the reader's pick as a reactive.",
+    "my_map_module_ui <- function(id) {",
+    "  ns <- NS(id)",
+    "  stage_map_output(ns(\"map\"))",
+    "}",
+    "",
+    recipe_wrap("my_map_module_server <- function(", c("id", given), ") {"),
+    "  moduleServer(id, function(input, output, session) {",
+    "    output$map <- render_stage_map({",
+    sprintf("      %s <- %s()", tables, given),
+    laid$chain$lines,
+    "    })",
+    "    reactive(input$map_pick)",
+    "  })",
+    "}",
+    "",
+    "# A small app that calls the module and prints the pick under the map.",
+    "ui <- fluidPage(",
+    "  my_map_module_ui(\"first\"),",
+    "  verbatimTextOutput(\"picked\")",
+    ")",
+    "",
+    "server <- function(input, output, session) {",
+    recipe_wrap(
+      "picked <- my_map_module_server(",
+      c("\"first\"", sprintf("%s = reactive(%s)", given, tables)),
+      ")",
+      2L
+    ),
+    "  output$picked <- renderPrint(picked())",
+    "}",
+    "",
+    "shinyApp(ui, server)"
+  )
+}
+
+# `open`, the `items` with commas between them and `close`, at `indent`: on one line when it fits in the code's width,
+# else one item on each line.
+recipe_wrap <- function(open, items, close, indent = 0L) {
+  checkmate::assert_string(open)
+  checkmate::assert_character(items, min.len = 1L, any.missing = FALSE)
+  checkmate::assert_string(close)
+  checkmate::assert_count(indent)
+  pad <- strrep(" ", indent)
+  one <- paste0(pad, open, paste(items, collapse = ", "), close)
+  if (nchar(one) <= code_width) {
+    return(one)
+  }
+  c(paste0(pad, open), paste0(pad, "  ", items, c(rep(",", length(items) - 1L), "")), paste0(pad, close))
 }
 
 # One line's tokens (`list(text, class)`) cut wherever the key changes: `keys` has one key for each character of the
@@ -1958,15 +2022,20 @@ recipe_chain_calls <- function(tables, args) {
   calls
 }
 
-# The code of `parts` with a key for every character: `list(defined, chain)`, each `list(lines, keys)`. `defined` is
-# every table the chain takes, written as a variable; `chain` is the calls, laid out as code_map() lays them out, with
+# The code of `parts` with a key for every character: `list(defined, chain, variables)`, the first two each
+# `list(lines, keys)`. `defined` is every table the chain takes, written as a variable, and `variables` their names;
+# `chain` is the calls, started at `indent` and laid out as code_map() lays them out, with
 # code_lines() for each argument, and keeps the key of each piece as it goes. A table of `parts` that no call takes
 # (`stages` taken from the cards, a table of a call that is out) is not written.
-recipe_layout <- function(parts) {
+recipe_layout <- function(parts, indent = 0L) {
   recipe_assert_parts(parts, cards = FALSE)
+  checkmate::assert_count(indent)
   tables <- parts$tables
   tables$cards <- tables$cards %||% data.frame()
-  calls <- recipe_chain_calls(tables, parts$args)
+  calls <- lapply(recipe_chain_calls(tables, parts$args), function(call) {
+    call$indent <- indent + (call$indent %||% 0L)
+    call
+  })
   variables <- intersect(map_table_names, unlist(lapply(calls, code_map_table_args)))
   # The key of each table: the argument that takes it.
   table_keys <- list()
@@ -1989,7 +2058,7 @@ recipe_layout <- function(parts) {
     chain$lines <- c(chain$lines, laid$lines)
     chain$keys <- c(chain$keys, laid$keys)
   }
-  list(defined = defined, chain = chain)
+  list(defined = defined, chain = chain, variables = variables)
 }
 
 # One call of the pipeline laid out as code_lines() does: on one line when it fits, else its name, one argument on
@@ -2052,6 +2121,18 @@ recipe_fns <- c("stage_map", "add_links", "add_zones", "add_steps", "add_variant
 # The tables that are arguments (of stage_map() or of a layer), as they are named in `parts$tables`.
 recipe_table_args <- c("statuses", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
 
+# The tables each call takes.
+recipe_call_tables <- list(
+  stage_map = c("cards", "stages", "lanes", "statuses"),
+  add_links = c("links", "kinds"),
+  add_zones = "zones",
+  add_steps = c("steps", "changes"),
+  add_variants = "variants"
+)
+
+# The tables that need another table first: kinds name what links join, changes happen at steps.
+recipe_needs <- c(kinds = "links", changes = "steps")
+
 # The optional tables that a chip adds and a button takes out: the call that takes each.
 recipe_optional_tables <- c(stages = "stage_map", lanes = "stage_map", kinds = "add_links", changes = "add_steps")
 
@@ -2079,28 +2160,22 @@ recipe_calls <- function(parts) {
     removable = recipe_fns != "stage_map",
     stringsAsFactors = FALSE
   )
-  out$tables <- list(
-    c("cards", "stages", "lanes", "statuses"),
-    c("links", "kinds"),
-    "zones",
-    c("steps", "changes"),
-    "variants"
-  )
+  out$tables <- unname(recipe_call_tables[out$fn])
   out[c("fn", "present", "key", "tables", "about", "removable")]
 }
 
 # What taking a layer out takes with it besides its tables: the card and link columns that name its tables, and the
 # arguments that only it uses. Putting the call back returns them.
 recipe_effects <- list(
-  add_links = list(tables = c("links", "kinds"), columns = list(), args = character()),
-  add_zones = list(tables = "zones", columns = list(c("cards", "zone")), args = character()),
+  add_links = list(tables = recipe_call_tables$add_links, columns = list(), args = character()),
+  add_zones = list(tables = recipe_call_tables$add_zones, columns = list(c("cards", "zone")), args = character()),
   add_steps = list(
-    tables = c("steps", "changes"),
+    tables = recipe_call_tables$add_steps,
     columns = list(c("links", "step")),
     args = "intro"
   ),
   add_variants = list(
-    tables = "variants",
+    tables = recipe_call_tables$add_variants,
     columns = list(c("cards", "variants"), c("links", "variants")),
     args = "variant"
   )
@@ -2274,7 +2349,14 @@ recipe_add_call <- function(parts, fn) {
   }
   record <- parts$parked[[fn]]
   parts <- if (is.null(record)) recipe_starter(parts, fn) else recipe_unpark(parts, record)
-  parts$parked[[fn]] <- NULL
+  recipe_unparked(parts, fn)
+}
+
+# `parts` without what is parked under `name`, a call or a table; no list is left once nothing is.
+recipe_unparked <- function(parts, name) {
+  checkmate::assert_list(parts)
+  checkmate::assert_string(name)
+  parts$parked[[name]] <- NULL
   if (length(parts$parked) == 0L) {
     parts$parked <- NULL
   }
@@ -2410,6 +2492,10 @@ recipe_arg_notes <- function() {
     legend = list(kind = "flag", help = "Whether the legend is shown."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
     bundle_links = list(kind = "flag", help = "Whether links of one kind that leave a card share a trunk."),
+    flow = list(kind = "flag", help = "Whether dots run along the links to show work going on."),
+    lens = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
+    density = list(kind = "choice", help = "How much room the grid takes."),
+    full_screen = list(kind = "flag", help = "Whether the map has a Full screen button."),
     dismiss = kept(
       "Whether a click outside the map lets go of the chosen card.",
       "A click on the app's own buttons must not let go of the chosen card, so this stays as written."
@@ -2441,8 +2527,8 @@ recipe_arg_notes <- function() {
   )
 }
 
-# The choices of the "choice" arguments: the layouts and dismiss values the function accepts, the recipe's cards for
-# the target and its variants for the variant.
+# The choices of the "choice" arguments: the layouts, densities and dismiss values the function accepts, the recipe's
+# cards for the target, their columns for the lens and its variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
@@ -2451,10 +2537,20 @@ recipe_arg_choices <- function(name, parts) {
     name,
     layout = options$layout$values,
     dismiss = options$dismiss$values,
+    density = options$density$values,
+    lens = recipe_lens_choices(parts$tables$cards),
     target = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),
     character()
   )
+}
+
+# The columns of `cards` a lens can pick by: those of text, factors or numbers, but for the id and for a name the engine
+# uses for its own drawing.
+recipe_lens_choices <- function(cards) {
+  checkmate::assert_data_frame(cards, null.ok = TRUE)
+  usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))
+  setdiff(as.character(names(cards)[usable]), c("id", stage_map_lens_reserved))
 }
 
 # The R text of a value, as the code writes it.
@@ -2480,12 +2576,9 @@ recipe_is_default <- function(name, value) {
 # layer but the map and the dots.
 recipe_fn_args <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
-  if (identical(fn, "stage_map")) {
-    # studio_args_table() says which arguments exist, so a new one appears here until it is described.
-    all <- studio_args_table()
-    return(all$name[all$what == "arg"])
-  }
-  setdiff(names(formals(match.fun(fn))), c("map", "..."))
+  # Read from the function itself, so a new argument appears here until it is described.
+  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else "map"
+  setdiff(names(formals(match.fun(fn))), c(tables, "..."))
 }
 
 # One row of recipe_args(): the argument `name` of the call `fn`, described by `note`.
@@ -2573,7 +2666,7 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
   checkmate::assert(checkmate::check_atomic(value), checkmate::check_list(value, null.ok = TRUE), .var.name = "value")
   if (name %in% c("title", "intro")) {
     # The help says an empty text means none: it is the argument without a value.
-    if (is.character(value) && length(value) == 1L && !is.na(value) && !nzchar(value)) {
+    if (checkmate::test_string(value) && !nzchar(value)) {
       value <- NULL
     }
     checkmate::assert_string(value, null.ok = TRUE, .var.name = "value")
@@ -2636,17 +2729,10 @@ recipe_set_table <- function(parts, fn, name, value) {
   if (name %in% names(recipe_optional_tables) && !is.null(parts$parked[[name]])) {
     record <- parts$parked[[name]]
     keep <- if (identical(name, "kinds")) as.character(value$id)
-    parts <- recipe_unpark_columns(parts, record$columns, record$order, keep = keep)
-    parts$parked[[name]] <- NULL
-    if (length(parts$parked) == 0L) {
-      parts$parked <- NULL
-    }
+    parts <- recipe_unparked(recipe_unpark_columns(parts, record$columns, record$order, keep = keep), name)
   }
   if (primary) {
-    parts$parked[[fn]] <- NULL
-    if (length(parts$parked) == 0L) {
-      parts$parked <- NULL
-    }
+    parts <- recipe_unparked(parts, fn)
   }
   parts
 }

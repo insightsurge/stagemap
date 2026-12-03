@@ -155,6 +155,37 @@ stage_map(cards_review, stages, title = "Safety review") |>
   ))
 ```
 
+## Boards, dates and levels
+
+Three experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status. `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `target`.
+
+```{r board}
+board_map(
+  cards,
+  title = "Where the analysis stands",
+  columns = c("waiting", "running", "done")
+)
+```
+
+## Room, flow and picking by a column
+
+Four arguments of `stage_map()` change how a map is read. They are experimental. `lens` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = TRUE` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
+
+```{r lens}
+cards_owned <- cards
+cards_owned$owner <- ifelse(cards_owned$lane == "Safety", "Safety team", "Study team")
+
+stage_map(
+  cards_owned,
+  stages,
+  lens = "owner",
+  flow = TRUE,
+  density = "compact",
+  full_screen = TRUE
+) |>
+  add_links(links, kinds = kinds)
+```
+
 ## Stage maps in Shiny
 
 Put `stage_map_output()` in the UI and `render_stage_map()` in the server. Read the reader's selection from `input$map_selected`, and update the drawn map without redrawing it through `stage_map_proxy()`.
@@ -191,19 +222,15 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps.
+The server can also filter a drawn map with `stage_map_filter()` and fold its stages and lanes with `stage_map_fold()` and `stage_map_unfold()`. `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it.
 
-## Change a map in the studio
+Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
 
-`stage_map_studio()` opens an app where a map is changed through forms. Click a card, a stage, a lane or a link and a form opens beside the map; a journal above the map lists the changes and has **Undo** (on a phone it shows the newest one). The **Ask** room runs `sm_trace()`, `sm_orphans()` and `sm_missing()` and lights the answer on the map, **Check** shows what stops `stage_map()` and offers fixes, and **R code** shows the code that builds the map, with the changed lines marked. **Done** closes the studio and returns the map. Without a map, it opens on a small example with a guide, **Try it**, that lists six steps.
+## Read a map back
 
-```{r studio, eval = FALSE}
-map <- stage_map_studio(map)
-```
+`stage_map_tables()` gives back the tables a map holds, and `stage_map_code()` writes the R code that builds it again.
 
-The code the studio shows is what `stage_map_code()` writes, and the tables are what `stage_map_tables()` gives back, so a map from the studio can be read in R again.
-
-```{r studio-read-back}
+```{r read-back}
 names(stage_map_tables(map))
 
 small <- stage_map(

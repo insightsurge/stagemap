@@ -14,12 +14,12 @@
 #' tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 #' the engine to show the problem inside the widget.
 #'
-#' Column names are the engine's field names. A column the engine has no field for is not sent to it and gives no
-#' warning: it stays in the data the widget keeps in R, so a table that carries more columns than the map needs can be
-#' passed as it is. A name with no field inside an option, such as an entry of `statuses` that is not a built-in status,
-#' is dropped with a warning that names it. An `NA` in an optional column counts as left out. Ids are written as text,
-#' so `7` and `"7"` are the same id; an id is text that is not blank, or a whole number of any size, and an empty or
-#' blank id is an error of class `stagemap_error_data` that names it.
+#' Column names are the engine's field names. A column the engine has no field for is not sent to it (but for the one
+#' `lens` names) and gives no warning: it stays in the data the widget keeps in R, so a table that carries more columns
+#' than the map needs can be passed as it is. A name with no field inside an option, such as an entry of `statuses` that
+#' is not a built-in status, is dropped with a warning that names it. An `NA` in an optional column counts as left out.
+#' Ids are written as text, so `7` and `"7"` are the same id; an id is text that is not blank, or a whole number of any
+#' size, and an empty or blank id is an error of class `stagemap_error_data` that names it.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -38,6 +38,9 @@
 #' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
 #'   chooses), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
 #'   `r sm_default("lanes", "folded")`).
+#'
+#' The column that the `lens` argument of [stage_map()] names is sent too, from `cards` and, when it has it, from
+#' `links` of [add_links()]. It holds text or numbers; `NA` is no value.
 #'
 #' A `cards` row can also have `hidden` (`TRUE` leaves the card out of the picture), `disabled` (`TRUE` dims it and
 #' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
@@ -93,7 +96,9 @@
 #'   map" for screen readers.
 #' @param layout One of the layouts the engine lists: `"grid"` (the default), `"levels"` or `"dates"`. The grid puts
 #'   stages in columns and lanes in rows; `"levels"` draws each lane as a band flowing into `target`; `"dates"` draws a
-#'   table of lanes by stages with one stage per day and no links. `r lifecycle::badge("experimental")` The `"levels"`
+#'   table of lanes by stages with one stage per day and no links. [level_map()] and [date_map()] make those two and ask
+#'   for what each needs, and [board_map()] makes a grid with a column for each status.
+#'   `r lifecycle::badge("experimental")` The `"levels"`
 #'   and `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
@@ -118,6 +123,26 @@
 #'   reach, when three or more of them have the same kind and no label; other links are drawn as usual. `FALSE`, the
 #'   default, draws every link on its own. Only the
 #'   `"grid"` layout uses it, and a box under 500 pixels wide ignores it.
+#' @param flow `r lifecycle::badge("experimental")` `TRUE` runs a short dot along the links, in each link's colour, to
+#'   show a process that is going on, and adds a button that pauses it. On a map with more than 40 links, only the links
+#'   of the card the reader points at or picks, and of the step being played, have a dot. There are no dots in the
+#'   `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with `motion = FALSE`, or when the reader asks
+#'   for reduced motion. `FALSE`, the default, draws none.
+#' @param lens `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
+#'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
+#'   a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
+#'   own row of [add_links()] holds the value or, when it has none, when both its cards do. The column holds text or
+#'   numbers. A name that is not a column of `cards`, a column of another type (in `cards` or in the links), and a name
+#'   the engine uses for its own drawing (`r paste0("\x60", stage_map_lens_reserved, "\x60", collapse = ", ")`; rename
+#'   such a column) are errors of class `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny,
+#'   [stage_map_filter()] picks values from the server.
+#' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
+#'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
+#'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a
+#'   stage's own `width` wins). A box under 500 pixels wide changes only the cards' height and the gaps, and the
+#'   `"levels"` and `"dates"` layouts ignore it. The list of values may grow.
+#' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
+#'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
 #' @param dismiss What a click outside the map does to the reader's pick (a chosen card or stage).
 #'   `"no_outside"` keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a
 #'   bookmark button can save it. `"any"` lets go of the pick on any click outside the map, as the engine does when
@@ -170,6 +195,10 @@ stage_map <- function(
   legend = TRUE,
   cell_columns = 1,
   bundle_links = FALSE,
+  flow = FALSE,
+  lens = NULL,
+  density = "auto",
+  full_screen = FALSE,
   dismiss = "no_outside",
   player = NULL,
   panels = TRUE,
@@ -197,12 +226,17 @@ stage_map <- function(
     .var.name = "cell_columns (a whole number from 1 to 6, or \"auto\")"
   )
   checkmate::assert_flag(bundle_links)
+  checkmate::assert_flag(flow)
+  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values)
+  checkmate::assert_flag(full_screen)
   assert_dismiss(dismiss)
   checkmate::assert_flag(player, null.ok = TRUE)
   checkmate::assert_flag(panels)
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
+  stage_map_check_lens(cards, lens, call)
   statuses <- normalise_statuses(statuses)
   # A table left out is taken from the cards' own columns.
   stages <- stages %||% ids_from_cards(cards, "stage")
@@ -224,6 +258,10 @@ stage_map <- function(
     legend = legend,
     cell_columns = if (is.numeric(cell_columns)) as.integer(cell_columns) else cell_columns,
     bundle_links = bundle_links,
+    flow = flow,
+    lens = lens,
+    density = density,
+    full_screen = full_screen,
     dismiss = dismiss,
     hosted = if (length(hosted) > 0L) hosted
   )
@@ -367,6 +405,91 @@ stage_map_check_blank_labels <- function(data, call) {
         "x" = cli_escape(cli::format_inline("{.arg statuses} has a blank label for {.val {blank}}.")),
         "i" = "Give the status a word, or leave it out of {.arg statuses}."
       ),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+# The names a `lens` column cannot have: the engine writes each of them on its own copy of a card or a link (where it
+# draws it, and what it joins), over a column of that name, so the lens would read the engine's value, keep nothing
+# clear, or stop the drawing. Found in inst/kit/stage-map.js by drawing every property name it uses as a lens column, in
+# each layout, with folds and steps. Look again when the engine is copied.
+stage_map_lens_reserved <- c(
+  "aboveY",
+  "aIn",
+  "aOut",
+  "at",
+  "belowY",
+  "col",
+  "d",
+  "from",
+  "h",
+  "i",
+  "lines",
+  "next",
+  "pill",
+  "right",
+  "row",
+  "slotN",
+  "to",
+  "w",
+  "x",
+  "xIn",
+  "xOut",
+  "y",
+  "yIn",
+  "yOut"
+)
+
+# Refuses a `lens` that cannot work: a name the engine keeps for itself, a name that is not a column of `cards`, and a
+# column that holds neither text nor numbers. Callers: stage_map(), before the converter, so the error names `lens`.
+stage_map_check_lens <- function(cards, lens, call) {
+  checkmate::assert_data_frame(cards)
+  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  if (is.null(lens)) {
+    return(invisible(NULL))
+  }
+  columns <- names(cards)
+  problem <- if (lens %in% stage_map_lens_reserved) {
+    c(
+      "x" = cli::format_inline("The engine uses the name {.val {lens}} for its own drawing."),
+      "i" = "Rename the column and give its new name as {.arg lens}."
+    )
+  } else if (!lens %in% columns) {
+    c(
+      "x" = cli::format_inline("There is no column {.val {lens}}."),
+      "i" = cli::format_inline("The columns are {.val {columns}}.")
+    )
+  }
+  if (!is.null(problem)) {
+    sm_abort(
+      c("{.arg lens} must name a column of {.arg cards}.", stats::setNames(cli_escape(problem), names(problem))),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  stage_map_check_lens_column(cards[[lens]], lens, "cards", call)
+}
+
+# Refuses a lens column of the table `table` that holds neither text, a factor nor numbers (one that is only NA counts
+# as empty), whatever the engine would take for a field of that name. `column` is NULL for a table without the column.
+# Callers: stage_map_check_lens() and add_links().
+stage_map_check_lens_column <- function(column, lens, table, call) {
+  checkmate::assert_string(lens, min.chars = 1L)
+  checkmate::assert_choice(table, c("cards", "links"))
+  checkmate::assert_environment(call)
+  good <- is.null(column) ||
+    is.character(column) ||
+    is.factor(column) ||
+    is.numeric(column) ||
+    (is.logical(column) && all(is.na(column)))
+  if (!good) {
+    found <- cli::format_inline("{.field {paste0(table, '$', lens)}} is {.cls {class(column)}}.")
+    sm_abort(
+      c("{.arg lens} must name a column of text or numbers.", "x" = cli_escape(found)),
       class = "stagemap_error_data",
       call = call
     )

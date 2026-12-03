@@ -4,8 +4,8 @@
 #' name, so nobody needs to know where the package is installed.
 #'
 #' The apps are:
-#' * `recipes`: pick a recipe, see its map and the code that builds it, and change the code by clicking its
-#'   arguments.
+#' * `recipes`: pick a recipe, see its map and the code that builds it, change the code by clicking its arguments, and
+#'   copy it as code or as an app with the map in a 'Shiny' module.
 #' * `shiny-demo`: a small garden shed project, to try the functions for 'Shiny' by hand.
 #'
 #' @param name The name of an example app, as the list shows it, or `NULL` (the default) to list the apps.
@@ -43,7 +43,7 @@ stagemap_example <- function(name = NULL, ...) {
 # The example apps' one-line descriptions, by folder name. An app added under inst/examples/ needs a line here; a test
 # fails until it has one.
 example_about <- c(
-  recipes = "Pick a recipe, see its map and its code, and change the code by clicking its arguments.",
+  recipes = "Pick a recipe, edit the code beside the map and copy it, alone or as a Shiny module.",
   "shiny-demo" = "A garden shed project in a Shiny app, to try the functions for Shiny by hand."
 )
 

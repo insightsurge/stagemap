@@ -8,12 +8,13 @@
 #' and that [sm_trace()], [sm_orphans()] and [sm_missing()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
-#' written first, as a variable named after its argument; the others are written in place. Lines keep to 80
-#' characters, except where a single string or number is longer, as it is never cut. Only arguments that differ from
-#' their defaults are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the
-#' cards. A column that holds only `NA` is not written: the map reads it as left out, so it is the one column
-#' [stage_map_tables()] of the rebuilt map lacks. Text, numbers, `TRUE` and `FALSE`, factors and dates are written as
-#' you would type them; a column of another class is written as its values inside `structure()`, with its attributes.
+#' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
+#' except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
+#' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. A column
+#' that holds only `NA` is not written: the map reads it as left out, so it is the one column [stage_map_tables()] of
+#' the rebuilt map lacks (the `lens` column is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
+#' are written as you would type them; a column of another class is written as its values inside `structure()`, with its
+#' attributes.
 #'
 #' The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 #' bytes as they are and parse the file as UTF-8, as the example does: `writeLines(code, path, useBytes = TRUE)`, then
@@ -77,22 +78,22 @@ code_map <- function(parts) {
   variables <- character()
   for (i in seq_along(calls)) {
     repeat {
-      node <- code_map_node(calls[[i]], tables, variables)
+      node <- code_map_node(calls[[i]], tables, variables, args$lens)
       line <- paste0(strrep(" ", calls[[i]]$indent), code_flat(node), calls[[i]]$suffix)
       inline <- setdiff(code_map_table_args(calls[[i]]), variables)
       if (nchar(line) <= code_width || length(inline) == 0L) {
         break
       }
-      sizes <- vapply(inline, function(name) nchar(code_flat(code_frame(tables[[name]]))), integer(1))
+      sizes <- vapply(inline, function(name) nchar(code_flat(code_map_frame(tables, name, args$lens))), integer(1))
       variables <- c(variables, inline[[which.max(sizes)]])
     }
   }
   variables <- intersect(map_table_names, variables)
   defined <- unlist(lapply(variables, function(name) {
-    code_lines(code_frame(tables[[name]]), prefix = paste0(name, " <- "))
+    code_lines(code_map_frame(tables, name, args$lens), prefix = paste0(name, " <- "))
   }))
   pipeline <- unlist(lapply(calls, function(call) {
-    code_lines(code_map_node(call, tables, variables), call$indent, suffix = call$suffix)
+    code_lines(code_map_node(call, tables, variables, args$lens), call$indent, suffix = call$suffix)
   }))
   c("library(stagemap)", "", if (length(defined) > 0L) c(defined, ""), pipeline)
 }
@@ -193,16 +194,26 @@ code_map_is_table <- function(value) {
   is.list(value) && !is.data.frame(value) && identical(names(value), "table")
 }
 
+# The table `name` as its `data.frame()` node. The cards and links keep their `lens` column even when it holds only NA:
+# the map needs it.
+code_map_frame <- function(tables, name, lens) {
+  checkmate::assert_list(tables)
+  checkmate::assert_string(name, min.chars = 1L)
+  checkmate::assert_string(lens, null.ok = TRUE)
+  code_frame(tables[[name]], keep = if (name %in% c("cards", "links")) lens)
+}
+
 # A call of the pipeline as a node: a table in `variables` is its name, any other table its `data.frame()` call.
-code_map_node <- function(call, tables, variables) {
+code_map_node <- function(call, tables, variables, lens = NULL) {
   checkmate::assert_list(call)
   checkmate::assert_list(tables)
   checkmate::assert_character(variables, any.missing = FALSE)
+  checkmate::assert_string(lens, null.ok = TRUE)
   args <- lapply(call$args, function(value) {
     if (!code_map_is_table(value)) {
       return(code_value(value))
     }
-    if (value$table %in% variables) code_atom(value$table) else code_frame(tables[[value$table]])
+    if (value$table %in% variables) code_atom(value$table) else code_map_frame(tables, value$table, lens)
   })
   code_call(call$fn, args)
 }
