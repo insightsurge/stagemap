@@ -94,6 +94,20 @@ describe("rc_code_html() with the call list", {
     expect_match(html, 'class="rc-key rc-val" data-key="1:title"', fixed = TRUE)
   })
 
+  it("draws a comma or closing bracket after a key inside its button", {
+    html <- html()
+    closing <- function(text) sprintf('<span class="tok-name">%s</span></button>', text)
+    # The comma stays with the table and the space after it stays outside; the bracket stays with the title.
+    expect_match(html, paste0("cards</span>", closing(","), '<span class="tok-name"> </span>'), fixed = TRUE)
+    expect_match(
+      html,
+      paste0('title = "A"</span>', closing(")"), '<span class="tok-name"> |&gt;</span>'),
+      fixed = TRUE
+    )
+    # The bracket that opens a call stays outside its name.
+    expect_match(html, 'stage_map</span></button><span class="tok-name">(</span>', fixed = TRUE)
+  })
+
   it("puts a take out button at the end of the line of a call that can go, and only there", {
     html <- html()
     expect_equal(lengths(regmatches(html, gregexpr("rc-drop", html, fixed = TRUE))), 1L)

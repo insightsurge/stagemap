@@ -13,7 +13,8 @@
 #   #rc-code       uiOutput("code"): <pre class="rc-code">, one <span class="rc-line"> per line (data-indent on an
 #                  indented one, which a wrapped line hangs under); each span of
 #                  recipe_code() is <span class="tok-<class>">; spans that share a key are wrapped together in
-#                  <button type="button" class="rc-key" data-key="<key>">, with aria-pressed="true" on the selected one
+#                  <button type="button" class="rc-key" data-key="<key>">, with aria-pressed="true" on the selected one;
+#                  a comma or closing bracket right after them is inside the button too
 #   #rc-inspector  uiOutput("inspector"): the panel beside the code; its controls are Shiny inputs named
 #                  `arg_<drawing>_<name>` (such as `arg_4_layout`), drawn by the server for the selected argument.
 #                  <drawing> is the number of the drawing: it rises each time the selection or the recipe changes,
@@ -280,12 +281,12 @@ rc_add_chips <- function(calls, args_of, parts) {
 }
 
 # The code as the page's HTML (see the PAGE CONTRACT): a <pre> with one .rc-line per line (an indented line says by how
-# much in data-indent); a run of spans with the same
-# key is one button.rc-key (a key that runs over several lines is one button on each line, all with the same key) with
-# a kind class (rc-fn for a call, rc-tbl for a table of `tables`, rc-val for the rest). The text before a run stays
-# outside its button, and all text is escaped. With the call list `calls`, the line that holds a removable call's name
-# ends with its `x take out` button, and `adds` (rc_add_chips()) puts the `+ <arg>` chips on a line of their own after
-# each call.
+# much in data-indent); a run of spans with the same key is one button.rc-key (a key that runs over several lines is one
+# button on each line, all with the same key) with a kind class (rc-fn for a call, rc-tbl for a table of `tables`,
+# rc-val for the rest). The text before a run stays outside its button. A comma or closing bracket right after a run
+# goes inside the button: a button is one box, so what followed a wrapped one would sit beyond the box. All text is
+# escaped. With the call list `calls`, the line that holds a removable call's name ends with its `x take out` button,
+# and `adds` (rc_add_chips()) puts the `+ <arg>` chips on a line of their own after each call.
 rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tables = character()) {
   checkmate::assert_list(code, names = "unique")
   checkmate::assert_list(code$spans)
@@ -338,6 +339,18 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
         if (length(lead) == 1L) {
           out <- c(out, span_html(lead, first$class))
           inner[[1L]] <- span_html(substring(first$text, nchar(lead) + 1L), first$class)
+        }
+        # The commas and closing brackets that follow the run, taken from the spans after it.
+        while (j < length(spans) && is.na(keys[[j + 1L]]) && grepl("^[,)]", spans[[j + 1L]]$text)) {
+          after <- spans[[j + 1L]]$text
+          closing <- regmatches(after, regexpr("^[,)]+", after))
+          inner <- c(inner, span_html(closing, spans[[j + 1L]]$class))
+          rest <- substring(after, nchar(closing) + 1L)
+          if (nzchar(rest)) {
+            spans[[j + 1L]]$text <- rest
+            break
+          }
+          j <- j + 1L
         }
         pressed <- if (identical(keys[[i]], selected)) "true" else "false"
         out <- c(
