@@ -18,15 +18,15 @@ With a name, the value \code{\link[shiny:runApp]{shiny::runApp()}} returns when 
 of class \code{stagemap_error_example} that lists the apps.
 }
 \description{
-The package ships example 'Shiny' apps in its \code{examples} folder. \code{stagemap_example()} lists them, or runs one by
+The package ships example \code{shiny} apps in its \code{examples} folder. \code{stagemap_example()} lists them, or runs one by
 name, so nobody needs to know where the package is installed.
 }
 \details{
 The apps are:
 \itemize{
 \item \code{recipes}: pick a recipe, see its map and the code that builds it, change the code by clicking its arguments, and
-copy it as code or as an app with the map in a 'Shiny' module.
-\item \code{shiny-demo}: a small garden shed project, to try the functions for 'Shiny' by hand.
+copy it as code or as an app with the map in a \code{shiny} module.
+\item \code{shiny-demo}: a small garden shed project, to try the functions for \code{shiny} by hand.
 }
 }
 \examples{

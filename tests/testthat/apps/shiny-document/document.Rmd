@@ -1,0 +1,20 @@
+---
+title: "A map in a Shiny document"
+output: html_document
+runtime: shiny
+---
+
+```{r setup, include = FALSE}
+library(shiny)
+library(stagemap)
+cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s1", "s2"), lane = "l")
+```
+
+```{r map, echo = FALSE}
+stage_map_output("map")
+actionButton("pick", "Select b")
+verbatimTextOutput("picked")
+output$map <- render_stage_map(stage_map(cards))
+output$picked <- renderText(paste(input$map_selected, collapse = " "))
+observeEvent(input$pick, stage_map_select(stage_map_proxy("map"), "b"))
+```

@@ -1,12 +1,12 @@
 #' List and run the example apps
 #'
-#' The package ships example 'Shiny' apps in its `examples` folder. `stagemap_example()` lists them, or runs one by
+#' The package ships example `shiny` apps in its `examples` folder. `stagemap_example()` lists them, or runs one by
 #' name, so nobody needs to know where the package is installed.
 #'
 #' The apps are:
 #' * `recipes`: pick a recipe, see its map and the code that builds it, change the code by clicking its arguments, and
-#'   copy it as code or as an app with the map in a 'Shiny' module.
-#' * `shiny-demo`: a small garden shed project, to try the functions for 'Shiny' by hand.
+#'   copy it as code or as an app with the map in a `shiny` module.
+#' * `shiny-demo`: a small garden shed project, to try the functions for `shiny` by hand.
 #'
 #' @param name The name of an example app, as the list shows it, or `NULL` (the default) to list the apps.
 #' @param ... Passed to [shiny::runApp()], for example `port` or `launch.browser`. Only with a `name`: given

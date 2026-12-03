@@ -209,7 +209,9 @@ stage_map_output <- function(output_id, width = "100%", height = "auto") {
   if (!identical(height, "auto")) {
     out[[1]] <- htmltools::tagAppendAttributes(out[[1]], style = "overflow: auto;")
   }
-  out
+  # The engine's files go with the output into the page. Left to the first map, jQuery runs their scripts as inline
+  # script, which a Content-Security-Policy such as `script-src 'self'` refuses.
+  htmltools::attachDependencies(out, sm_dependencies(), append = TRUE)
 }
 
 #' @rdname stage_map_output
