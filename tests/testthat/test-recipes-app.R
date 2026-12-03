@@ -1699,23 +1699,26 @@ describe("the server's recipe builder", {
   it("removes only the row of the list the reader saw", {
     shiny::testServer(server_app, {
       start(session)
+      session$setInputs(recipe = "validation", rc_table = "cards")
       invisible(output$rc_remove_ui)
       before <- draft()
+      expect_gt(nrow(before$tables$links), 2L)
       session$setInputs(rc_row_pick = "", rc_remove_row = 1)
       expect_match(refused()$problem, "No row is chosen", fixed = TRUE)
       pick <- sprintf("%d:2", removal$number)
-      # Another table chosen, and the press before its list is drawn.
+      # Another table with rows chosen, and the press before its list is drawn.
       session$setInputs(rc_table = "links", rc_row_pick = pick, rc_remove_row = 2)
       expect_identical(draft(), before)
       session$setInputs(rc_table = "cards")
       invisible(output$rc_remove_ui)
       pick <- sprintf("%d:2", removal$number)
+      cards <- nrow(before$tables$cards)
       session$setInputs(rc_row_pick = pick, rc_remove_row = 3)
-      expect_identical(nrow(draft()$tables$cards), 4L)
+      expect_identical(nrow(draft()$tables$cards), cards - 1L)
       invisible(output$rc_remove_ui)
       # A second press with the same pick, from the list that is gone.
       session$setInputs(rc_remove_row = 4)
-      expect_identical(nrow(draft()$tables$cards), 4L)
+      expect_identical(nrow(draft()$tables$cards), cards - 1L)
       expect_match(refused()$problem, "changed as you pressed", fixed = TRUE)
       expect_match(output$rc_refused_remove$html, "Nothing was removed", fixed = TRUE)
     })

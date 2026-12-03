@@ -191,19 +191,42 @@ describe("the data entry of the recipes app", {
     succeed()
   })
 
-  it("removes nothing when the table is changed and Remove row pressed at once, and one row for two presses", {
+  it("removes nothing when the table is changed and Remove row pressed at once", {
     app <- open_builder()
-    pick_row(app, 2)
-    app$run_js(
-      "(() => { const s = document.querySelector('#rc_table'); s.value = 'stages'; s.dispatchEvent(new Event('change', { bubbles: true })); window.jQuery(s).trigger('change.selectInputBinding'); document.querySelector('#rc_remove_row').click(); })()"
-    )
-    wait_page(app, "document.querySelector('#rc-entry .rc-refused') !== null")
-    expect_identical(cards_drawn(app), 5L)
+    # A recipe whose links table has rows too, so a press on the wrong list would take one.
+    app$set_inputs(recipe = "validation", wait_ = FALSE)
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length > 5")
+    wait_page(app, "document.querySelector('#rc_row_pick')?.options.length > 3")
+    page_settle(app)
+    rows <- "document.querySelector('#rc_row_pick').options.length"
+    cards <- cards_drawn(app)
+    card_rows <- app$get_js(rows)
+    choose(app, "#rc_table", "links")
+    wait_page(app, "document.querySelector('#rc-data table[data-table=links]') !== null")
+    page_settle(app)
+    link_rows <- app$get_js(rows)
+    expect_gt(link_rows, 3)
     choose(app, "#rc_table", "cards")
-    wait_page(app, "document.querySelector('#rc_row_pick')?.options.length === 6")
+    wait_page(app, "document.querySelector('#rc-data table[data-table=cards]') !== null")
     page_settle(app)
     pick_row(app, 2)
-    # Two presses sent one after the other, then one on the new list with nothing chosen.
+    app$run_js(
+      "(() => { const s = document.querySelector('#rc_table'); s.value = 'links'; s.dispatchEvent(new Event('change', { bubbles: true })); window.jQuery(s).trigger('change.selectInputBinding'); document.querySelector('#rc_remove_row').click(); })()"
+    )
+    wait_page(app, "document.querySelector('#rc-data table[data-table=links]') !== null")
+    page_settle(app)
+    expect_identical(app$get_js(rows), link_rows)
+    expect_identical(cards_drawn(app), cards)
+    choose(app, "#rc_table", "cards")
+    wait_page(app, "document.querySelector('#rc-data table[data-table=cards]') !== null")
+    page_settle(app)
+    expect_identical(app$get_js(rows), card_rows)
+  })
+
+  it("removes one row for two presses, and none on the new list with nothing chosen", {
+    app <- open_builder()
+    pick_row(app, 2)
+    # Two presses sent one after the other, then one on the new list.
     app$run_js(
       "(() => { const b = document.querySelector('#rc_remove_row'); b.click(); setTimeout(() => b.click(), 5); })()"
     )
