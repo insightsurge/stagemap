@@ -32,9 +32,10 @@ attributes.
 The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 bytes as they are and parse the file as UTF-8, as the example does: \code{writeLines(code, path, useBytes = TRUE)}, then
 \code{eval(parse(path, encoding = "UTF-8"))}. (\code{\link[=source]{source()}} with \code{encoding = "UTF-8"} cannot read letters beyond ASCII in a
-session whose locale is not UTF-8.) Text in the map that is not marked as UTF-8, such as a string typed in such a
-session, is written as the session holds it. A matrix column comes back as the separate columns \code{\link[=data.frame]{data.frame()}}
-makes of it, and a raw column comes back without its names.
+session whose locale is not UTF-8.) In a C or POSIX locale, text with no declared encoding, such as a string read
+from a file there, is taken to be UTF-8 when its bytes are valid UTF-8; the map's data is written the same way. A
+matrix column comes back as the separate columns \code{\link[=data.frame]{data.frame()}} makes of it, and a raw column comes back without its
+names.
 }
 \examples{
 map <- stage_map(
