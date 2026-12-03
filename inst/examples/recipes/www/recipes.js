@@ -782,7 +782,98 @@
     }
   };
 
+  /* The data entry ---------------------------------------------------------------------------------------------- */
+
+  // The table the reader chose last, counted, so that the server's own choice never undoes a later one.
+  let tableRevision = 0;
+  let filesChosen = 0;
+
+  const applyTable = (message) => {
+    const select = byId('rc_table');
+    if (!select || Number(message?.revision) < tableRevision || select.value === message?.value) {
+      return;
+    }
+    // jQuery's change tells Shiny; it is not the reader's choice, so it is not counted below.
+    window.jQuery(select).val(message.value).trigger('change.selectInputBinding');
+  };
+
+  const watchEntry = (entry) => {
+    // Native events only: the reader's own choice.
+    entry.addEventListener(
+      'change',
+      (event) => {
+        if (event.target?.id === 'rc_table') {
+          tableRevision += 1;
+          send('rc_table_revision', tableRevision, { priority: 'event' });
+        }
+      },
+      true,
+    );
+    // jQuery hears a file chosen in the box and one dropped on it.
+    window.jQuery?.(entry).on('change', '#rc_file', () => {
+      filesChosen += 1;
+      send('rc_file_chosen', filesChosen, { priority: 'event' });
+    });
+    // Focus: to the safe answer when a question appears, back to its button when answered, and to the list of rows
+    // after one is removed (the table's list when it has none left).
+    entry.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest('button') : null;
+      if (!button) {
+        return;
+      }
+      if (button.id === 'rc_empty' || button.id === 'rc_reset') {
+        wantFocus(() => byId('rc_no'), button);
+      } else if (button.id === 'rc_yes' || button.id === 'rc_no') {
+        const asked = button.closest('[data-asked]')?.dataset.asked;
+        stopWanting();
+        byId(`rc_${asked}`)?.focus();
+      } else if (button.id === 'rc_remove_row') {
+        const before = byId('rc_row_pick');
+        wantFocus(() => {
+          const list = byId('rc_row_pick');
+          if (list === before) {
+            return null;
+          }
+          return list ?? (button.isConnected ? null : byId('rc_table'));
+        }, button);
+      }
+    });
+    let shown = null;
+    new MutationObserver(() => {
+      applyFocus();
+      // Why a press did nothing is brought into view beside it.
+      const refused = entry.querySelector('.rc-refused');
+      if (refused && refused !== shown) {
+        refused.scrollIntoView({ block: 'nearest' });
+      }
+      shown = refused;
+    }).observe(entry, { childList: true, subtree: true });
+    const listen = () => window.Shiny.addCustomMessageHandler('rc_table', applyTable);
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
+  };
+
+  // On a narrow page the map is pinned over what scrolls under it, and a browser takes a control behind it as in view:
+  // one that gets focus there is scrolled clear (its scroll margin says by how much).
+  const clearOfMap = (event) => {
+    const map = byId('rc-mapblock');
+    const el = event.target;
+    if (!map || !(el instanceof Element) || map.contains(el) || window.getComputedStyle(map).position !== 'sticky') {
+      return;
+    }
+    if (
+      el.closest('#rc-side, #rc-rail, #rc-bottom') &&
+      el.getBoundingClientRect().top < map.getBoundingClientRect().bottom
+    ) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
   const start = () => {
+    document.addEventListener('focusin', clearOfMap);
     document.addEventListener('click', onActionClick);
     document.addEventListener('click', onRunClick);
     // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
@@ -821,6 +912,9 @@
     // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
     const entry = byId('rc-entry');
+    if (entry) {
+      watchEntry(entry);
+    }
     entry?.addEventListener('focusout', (event) => flushPending(event.target));
     // A press with no pointer or focus change first (a script, assistive technology) still sends what a box holds.
     entry?.addEventListener(

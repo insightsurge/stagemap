@@ -745,7 +745,11 @@ describe("the server", {
   it("lights the cards a hovered cell stands for, and none when the pointer leaves", {
     shiny::testServer(server_app, {
       sent <- list()
-      session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- message[[1L]]
+      session$sendCustomMessage <- function(type, message) {
+        if (!identical(type, "rc_table")) {
+          sent[[length(sent) + 1L]] <<- message[[1L]]
+        }
+      }
       session$setInputs(recipe = ids[[1L]])
       session$setInputs(recipe = "submission")
       card <- all_recipes$submission$parts$tables$cards$id[[3L]]
@@ -945,7 +949,11 @@ describe("the server", {
   it("clears the lit cards when taking a call out or putting it back draws the tables again", {
     shiny::testServer(server_app, {
       sent <- list()
-      session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- message[[1L]]
+      session$sendCustomMessage <- function(type, message) {
+        if (!identical(type, "rc_table")) {
+          sent[[length(sent) + 1L]] <<- message[[1L]]
+        }
+      }
       last_highlight <- function() {
         highlights <- Filter(function(message) identical(message$command, "highlight"), sent)
         as.character(highlights[[length(highlights)]]$data)
@@ -1493,16 +1501,48 @@ describe("the builder's pieces of the page", {
     expect_error(app$rc_section("a", mistakes = "b"), "mistakes")
   })
 
-  it("say beside the entry what was refused, how many mistakes there are and that edits are kept", {
-    html <- as.character(app$rc_notice_ui(mistake, list(mistake, mistake), TRUE))
-    expect_match(html, "Nothing was added.", fixed = TRUE)
+  it("say on top of the entry how many mistakes there are and that edits are kept", {
+    html <- as.character(app$rc_notice_ui(list(mistake, mistake), TRUE))
     expect_match(html, "Your data has 2 mistakes.", fixed = TRUE)
     expect_match(html, "kept while the app runs", fixed = TRUE)
-    expect_match(as.character(app$rc_notice_ui(NULL, list(mistake), FALSE)), "1 mistake.", fixed = TRUE)
-    expect_identical(as.character(app$rc_notice_ui(NULL, list(), FALSE)), "")
-    expect_error(app$rc_notice_ui("a", list(), TRUE), "refused")
-    expect_error(app$rc_notice_ui(NULL, "a", TRUE), "mistakes")
-    expect_error(app$rc_notice_ui(NULL, list(), 1), "kept")
+    expect_match(as.character(app$rc_notice_ui(list(mistake), FALSE)), "1 mistake.", fixed = TRUE)
+    expect_identical(as.character(app$rc_notice_ui(list(), FALSE)), "")
+    expect_error(app$rc_notice_ui("a", TRUE), "mistakes")
+    expect_error(app$rc_notice_ui(list(), 1), "kept")
+  })
+
+  it("say beside the button pressed why nothing happened, and ask before data is dropped", {
+    refused <- c(mistake, list(at = "remove"))
+    expect_match(as.character(app$rc_refused_ui(refused, "remove")), "Nothing was removed.", fixed = TRUE)
+    expect_null(app$rc_refused_ui(refused, "rows"))
+    refused$at <- "row"
+    expect_match(as.character(app$rc_refused_ui(refused, "row")), "Nothing was added.", fixed = TRUE)
+    expect_error(app$rc_refused_ui("a", "row"), "refused")
+    expect_error(app$rc_refused_ui(NULL, "top"), "place")
+    expect_match(as.character(app$rc_confirm_ui("empty")), "Yes, start empty", fixed = TRUE)
+    expect_match(as.character(app$rc_confirm_ui("reset")), "Keep my changes", fixed = TRUE)
+    expect_null(app$rc_confirm_ui(NULL))
+    expect_error(app$rc_confirm_ui("other"), "asked")
+  })
+
+  it("offer no call that cannot start from so few cards, and find a chip by its call in another chain", {
+    empty <- app$recipes$builder_empty()
+    calls <- app$recipes$recipe_calls(empty)
+    html <- as.character(app$rc_addcalls_html(calls, empty))
+    expect_false(grepl("add_links|add_steps", html))
+    expect_match(html, "add_zones", fixed = TRUE)
+    parted <- empty
+    parted$parked <- list(add_links = list())
+    expect_match(as.character(app$rc_addcalls_html(calls, parted)), "add_links", fixed = TRUE)
+    expect_error(app$rc_addcalls_html(calls, "a"), "parts")
+    expect_error(app$recipes$recipe_starter(empty, "add_steps"), class = "stagemap_error")
+    from <- data.frame(fn = c("stage_map", "add_zones"), key = c("1", "2"))
+    to <- data.frame(fn = c("stage_map", "add_links", "add_zones"), key = c("1", "2", "3"))
+    expect_identical(app$rc_token_in("2:note", from, to), "3:note")
+    expect_null(app$rc_token_in("2:note", to, from[1L, ]))
+    expect_null(app$rc_token_in("x", from, to))
+    expect_error(app$rc_token_in("1:a", "a", to), "from")
+    expect_error(app$rc_token_in("1:a", from, "a"), "to")
   })
 
   it("say by the map and by the code that they show the data that last built", {
@@ -1596,7 +1636,9 @@ describe("the server's recipe builder", {
       expect_identical(parts_rv()$args$title, "Edited meanwhile")
       expect_identical(draft()$args$title, "Edited meanwhile")
       # The row taken out, the map takes the draft again.
-      session$setInputs(rc_table = "links", rc_row_pick = "1", rc_remove_row = 1)
+      session$setInputs(rc_table = "links")
+      invisible(output$rc_remove_ui)
+      session$setInputs(rc_row_pick = sprintf("%d:1", removal$number), rc_remove_row = 1)
       expect_length(mistakes(), 0L)
       expect_identical(draft(), parts_rv())
     })
@@ -1651,6 +1693,125 @@ describe("the server's recipe builder", {
       expect_false(grepl("Half typed", output$rc_row_form$html, fixed = TRUE))
       session$setInputs(rc_table = "cards")
       expect_match(output$rc_row_form$html, "Half typed", fixed = TRUE)
+    })
+  })
+
+  it("removes only the row of the list the reader saw", {
+    shiny::testServer(server_app, {
+      start(session)
+      invisible(output$rc_remove_ui)
+      before <- draft()
+      session$setInputs(rc_row_pick = "", rc_remove_row = 1)
+      expect_match(refused()$problem, "No row is chosen", fixed = TRUE)
+      pick <- sprintf("%d:2", removal$number)
+      # Another table chosen, and the press before its list is drawn.
+      session$setInputs(rc_table = "links", rc_row_pick = pick, rc_remove_row = 2)
+      expect_identical(draft(), before)
+      session$setInputs(rc_table = "cards")
+      invisible(output$rc_remove_ui)
+      pick <- sprintf("%d:2", removal$number)
+      session$setInputs(rc_row_pick = pick, rc_remove_row = 3)
+      expect_identical(nrow(draft()$tables$cards), 4L)
+      invisible(output$rc_remove_ui)
+      # A second press with the same pick, from the list that is gone.
+      session$setInputs(rc_remove_row = 4)
+      expect_identical(nrow(draft()$tables$cards), 4L)
+      expect_match(refused()$problem, "changed as you pressed", fixed = TRUE)
+      expect_match(output$rc_refused_remove$html, "Nothing was removed", fixed = TRUE)
+    })
+  })
+
+  it("adds nothing from a file while the chosen one is on its way", {
+    shiny::testServer(server_app, {
+      start(session)
+      path <- withr::local_tempfile(fileext = ".csv")
+      writeLines("id,label,stage,lane\nold,Old file,s,l", path)
+      file <- data.frame(name = "a.csv", size = file.size(path), type = "text/csv", datapath = path)
+      session$setInputs(rc_way = "upload", rc_file_chosen = 1)
+      session$setInputs(rc_file = file)
+      before <- draft()
+      session$setInputs(rc_file_chosen = 2)
+      session$setInputs(rc_replace = 1)
+      expect_identical(draft(), before)
+      expect_match(refused()$problem, "not finished uploading", fixed = TRUE)
+      other <- withr::local_tempfile(fileext = ".csv")
+      writeLines("id,label,stage,lane\nnew,New file,s,l", other)
+      session$setInputs(
+        rc_file = data.frame(name = "b.csv", size = file.size(other), type = "text/csv", datapath = other)
+      )
+      session$setInputs(rc_replace = 2)
+      expect_identical(parts_rv()$tables$cards$id, "new")
+    })
+  })
+
+  it("survives every chip it offers on empty tables and on one card", {
+    shiny::testServer(server_app, {
+      start(session)
+      one <- app$recipes$builder_add(
+        app$recipes$builder_empty(),
+        "cards",
+        app$recipes$builder_read("id,label,stage,lane\na,A,s,l")
+      )
+      for (parts in list(app$recipes$builder_empty(), one)) {
+        calls_now <- app$recipes$recipe_calls(parts)
+        chips <- app$rc_add_chips(calls_now, app$rc_args_of(parts), parts)
+        tokens <- unlist(lapply(names(chips), function(key) paste0(key, ":", chips[[key]])))
+        html <- as.character(app$rc_addcalls_html(calls_now, parts))
+        offered <- regmatches(html, gregexpr("data-addcall=\"[a-z_]+", html))[[1L]]
+        presses <- c(
+          lapply(tokens, function(token) list(rc_add = token)),
+          lapply(sub(".*\"", "", offered), function(fn) list(rc_addcall = fn))
+        )
+        for (press in presses) {
+          commit(parts)
+          before <- draft()
+          do.call(session$setInputs, press)
+          if (!is.null(code_note())) {
+            expect_identical(draft(), before, info = unlist(press))
+          }
+          expect_identical(draft()$tables$cards$id, parts$tables$cards$id, info = unlist(press))
+          session$setInputs(rc_add = "", rc_addcall = "")
+        }
+      }
+      commit(one)
+      session$setInputs(rc_addcall = "add_links")
+      expect_identical(draft(), one)
+      expect_match(output$code_note$html, "needs two cards", fixed = TRUE)
+    })
+  })
+
+  it("makes no edit of the code that the data with a mistake cannot take, and says why", {
+    shiny::testServer(server_app, {
+      start(session)
+      paste_rows(session, "from,to\ndraw,nobody", 1, "links")
+      before <- list(draft(), parts_rv())
+      session$setInputs(rc_addcall = "add_links")
+      expect_identical(list(draft(), parts_rv()), before)
+      expect_match(code_note(), "while your data has a mistake", fixed = TRUE)
+    })
+  })
+
+  it("asks before it drops changed data, and not when there is none", {
+    shiny::testServer(server_app, {
+      start(session)
+      session$setInputs(rc_reset = 1)
+      expect_null(asked())
+      paste_rows(session, "id,label,stage,lane\nnew,Typed card,Collect,Clinic", 1)
+      typed <- draft()
+      session$setInputs(rc_reset = 2)
+      expect_identical(asked(), "reset")
+      expect_identical(draft(), typed)
+      expect_match(output$rc_confirm$html, "will be lost", fixed = TRUE)
+      session$setInputs(rc_no = 1)
+      expect_null(asked())
+      expect_identical(draft(), typed)
+      session$setInputs(rc_empty = 1)
+      expect_identical(asked(), "empty")
+      session$setInputs(rc_yes = 1)
+      expect_identical(draft(), app$recipes$builder_empty())
+      session$setInputs(rc_reset = 3)
+      expect_null(asked())
+      expect_identical(draft(), all_recipes[[ids[[1L]]]]$parts)
     })
   })
 

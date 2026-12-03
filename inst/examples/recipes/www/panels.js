@@ -63,6 +63,11 @@
     button.setAttribute('aria-expanded', String(open));
     button.textContent = open ? 'Collapse' : 'Open';
     button.setAttribute('aria-label', `${button.textContent} the Data panel`);
+    // The entry folds away with the panel, so Add data does not say it is open.
+    if (!open) {
+      byId('rc-entry').hidden = true;
+      byId('rc-entry-open').setAttribute('aria-expanded', 'false');
+    }
     resized();
   };
 

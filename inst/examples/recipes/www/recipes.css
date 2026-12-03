@@ -538,6 +538,18 @@ body {
   font-size: 0.9em;
 }
 
+.rc-confirm {
+  margin-top: 8px;
+}
+
+.rc-confirm p {
+  margin: 0 0 6px;
+}
+
+.rc-refused {
+  margin-top: 8px;
+}
+
 .rc-notice {
   margin: 0 0 8px;
   color: var(--rc-muted);
@@ -1380,7 +1392,7 @@ button.rc-tab[aria-pressed="true"] {
     max-height: 3em;
   }
 
-  :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex]) {
+  :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex], .rc-refused) {
     scroll-margin-top: calc(max(330px, 46vh) + 8px);
   }
 }

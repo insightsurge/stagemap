@@ -40,6 +40,14 @@ choose <- function(app, selector, value) {
   ))
 }
 
+# Chooses row `n` in the list of rows to remove.
+pick_row <- function(app, n) {
+  app$run_js(sprintf(
+    "(() => { const s = document.querySelector('#rc_row_pick'); s.selectedIndex = %d; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
+    n
+  ))
+}
+
 cards_drawn <- function(app) app$get_js("document.querySelectorAll('#map [data-card]').length")
 
 new_card <- "id,label,stage,lane\nextra,Pasted card,Collect,Clinic"
@@ -87,10 +95,12 @@ describe("the data entry of the recipes app", {
       "(() => { const values = { id: 'hand', label: 'By hand', stage: 'Collect', lane: 'Clinic' }; for (const group of document.querySelectorAll('#rc_row_form .form-group')) { const name = group.querySelector('label').textContent.replace(' (needed)', ''); const box = group.querySelector('input'); if (box && values[name]) { box.value = values[name]; box.dispatchEvent(new Event('input', { bubbles: true })); } } document.querySelector('#rc_add_row').click(); })()"
     )
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 6")
-    wait_page(app, "document.querySelector('#rc_row_pick')?.options.length === 6")
-    choose(app, "#rc_row_pick", "6")
+    wait_page(app, "document.querySelector('#rc_row_pick')?.options.length === 7")
+    pick_row(app, 6)
     press_button(app, "#rc_remove_row")
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 5")
+    # Focus goes to the list of the rows that are left, not to the page.
+    wait_page(app, "document.activeElement?.id === 'rc_row_pick' && document.activeElement.options.length === 6")
     succeed()
   })
 
@@ -168,7 +178,88 @@ describe("the data entry of the recipes app", {
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 1")
     expect_match(app$get_js("document.querySelector('#map').textContent"), "Pasted card", fixed = TRUE)
     press_button(app, "#rc_reset")
+    # The changes are asked about, with focus on the answer that keeps them.
+    wait_page(app, "document.activeElement?.id === 'rc_no'")
+    expect_identical(cards_drawn(app), 1L)
+    press_button(app, "#rc_no")
+    wait_page(app, "document.querySelector('#rc_no') === null && document.activeElement?.id === 'rc_reset'")
+    expect_identical(cards_drawn(app), 1L)
+    press_button(app, "#rc_reset")
+    wait_page(app, "document.querySelector('#rc_yes') !== null")
+    press_button(app, "#rc_yes")
     wait_page(app, "document.querySelectorAll('#map [data-card]').length === 5")
+    succeed()
+  })
+
+  it("removes nothing when the table is changed and Remove row pressed at once, and one row for two presses", {
+    app <- open_builder()
+    pick_row(app, 2)
+    app$run_js(
+      "(() => { const s = document.querySelector('#rc_table'); s.value = 'stages'; s.dispatchEvent(new Event('change', { bubbles: true })); window.jQuery(s).trigger('change.selectInputBinding'); document.querySelector('#rc_remove_row').click(); })()"
+    )
+    wait_page(app, "document.querySelector('#rc-entry .rc-refused') !== null")
+    expect_identical(cards_drawn(app), 5L)
+    choose(app, "#rc_table", "cards")
+    wait_page(app, "document.querySelector('#rc_row_pick')?.options.length === 6")
+    page_settle(app)
+    pick_row(app, 2)
+    # Two presses sent one after the other, then one on the new list with nothing chosen.
+    app$run_js(
+      "(() => { const b = document.querySelector('#rc_remove_row'); b.click(); setTimeout(() => b.click(), 5); })()"
+    )
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length === 4")
+    wait_page(app, "document.querySelector('#rc_row_pick')?.options.length === 5")
+    page_settle(app)
+    press_button(app, "#rc_remove_row")
+    wait_page(app, "document.querySelector('#rc-entry .rc-refused')?.textContent.includes('No row is chosen')")
+    expect_identical(cards_drawn(app), 4L)
+  })
+
+  it("adds nothing from the file before while a newly chosen one is uploading", {
+    app <- open_builder()
+    first <- withr::local_tempfile(fileext = ".csv")
+    writeLines("id,label,stage,lane\nfirst,The first file,One,Only", first)
+    press_button(app, "input[name=rc_way][value=upload]")
+    app$upload_file(rc_file = first, wait_ = FALSE)
+    wait_page(app, "document.querySelector('#rc-entry .progress-bar')?.textContent.includes('complete')")
+    page_settle(app)
+    # The next upload never arrives.
+    app$run_js("window.XMLHttpRequest.prototype.send = function () {};")
+    second <- withr::local_tempfile(fileext = ".csv")
+    writeLines("id,label,stage,lane\nsecond,The second file,Two,Only", second)
+    app$upload_file(rc_file = second, wait_ = FALSE)
+    wait_page(app, "document.querySelector('#rc-entry .progress-bar')?.textContent.includes('complete') === false")
+    press_button(app, "#rc_replace")
+    wait_page(app, "document.querySelector('#rc-entry .rc-refused')?.textContent.includes('not finished uploading')")
+    expect_identical(cards_drawn(app), 5L)
+  })
+
+  it("keeps the table chosen right after a tab of the Data view is clicked", {
+    app <- open_builder()
+    choose(app, "#rc_table", "links")
+    wait_page(app, "document.querySelector('#rc-data').textContent.includes('links table has no rows')")
+    page_settle(app)
+    # The click asks the server for the cards; the choice is made before its answer is back.
+    app$run_js(
+      "(() => { document.querySelector('#rc-data button[data-table=cards]').click(); const s = document.querySelector('#rc_table'); s.value = 'zones'; s.dispatchEvent(new Event('change', { bubbles: true })); })()"
+    )
+    wait_page(app, "document.querySelector('#rc-data').textContent.includes('zones table has no rows')")
+    page_settle(app)
+    expect_identical(app$get_js("document.querySelector('#rc_table').value"), "zones")
+  })
+
+  it("shows why Add row added nothing beside it, and opens again after the Data panel is collapsed", {
+    app <- open_builder()
+    press_button(app, "input[name=rc_way][value=row]")
+    app$wait_for_js("document.querySelector('#rc_row_form input') !== null")
+    page_settle(app)
+    press_button(app, "#rc_add_row")
+    inside <- "(() => { const p = document.querySelector('#rc-entry .rc-refused'); if (!p) return false; const r = p.getBoundingClientRect(); const e = document.querySelector('#rc-entry').getBoundingClientRect(); return r.top >= e.top - 1 && r.bottom <= Math.min(e.bottom, window.innerHeight) + 1; })()"
+    wait_page(app, inside)
+    press_button(app, "#rc-bottom-fold")
+    expect_identical(app$get_js("document.querySelector('#rc-entry-open').getAttribute('aria-expanded')"), "false")
+    press_button(app, "#rc-entry-open")
+    wait_page(app, "document.querySelector('#rc-entry').getClientRects().length > 0")
     succeed()
   })
 
@@ -196,6 +287,18 @@ describe("the data entry of the recipes app", {
     expect_length(app$get_js(unnamed), 0L)
     press_button(app, "#rc-entry-open")
     expect_false(app$get_js("document.querySelector('#rc-entry').getClientRects().length > 0"))
+  })
+
+  it("scrolls a box that gets focus behind the pinned map at 390 clear of it", {
+    app <- open_builder(width = 390, height = 844)
+    app$run_js(
+      "(() => { const box = document.querySelector('#rc_paste'); const top = box.getBoundingClientRect().top + window.scrollY; window.scrollTo(0, top - 40); box.focus({ preventScroll: true }); box.blur(); box.focus(); })()"
+    )
+    wait_page(
+      app,
+      "document.querySelector('#rc_paste').getBoundingClientRect().top >= document.querySelector('#rc-mapblock').getBoundingClientRect().bottom - 1"
+    )
+    succeed()
   })
 
   it("stacks at 390 with nothing scrolling sideways", {
