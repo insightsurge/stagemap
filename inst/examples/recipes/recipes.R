@@ -2323,6 +2323,9 @@ recipe_starter <- function(parts, fn) {
     stages <- parts$tables$stages
     stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(cards$stage))
     stage_labels <- if (is.data.frame(stages)) as.character(stages$label) else stage_ids
+    if (length(stage_ids) == 0L) {
+      cli::cli_abort("{.fn add_steps} needs a card in a stage to start from.", class = "stagemap_error")
+    }
     k <- min(length(stage_ids), 6L)
     parts$tables$steps <- data.frame(
       id = paste0("step", seq_len(k)),

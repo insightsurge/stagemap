@@ -5,9 +5,12 @@
 # A problem is list(problem = <what is wrong>, fix = <what to do>); a function that reads or edits gives either its
 # result or list(problem, fix).
 
-# The most rows a table holds, and the most bytes of a pasted text or an uploaded file.
+# The most rows a table holds, the most bytes of a pasted text or an uploaded file, the most bytes of a column name
+# (R does not parse a name much longer), and the most unknown ids of one column that are listed one by one.
 builder_max_rows <- 1000L
 builder_max_bytes <- 1024L * 1024L
+builder_max_name <- 200L
+builder_max_listed <- 20L
 
 builder_problem <- function(problem, fix) {
   checkmate::assert_string(problem, min.chars = 1L)
@@ -81,12 +84,10 @@ builder_read <- function(text) {
   text <- sub("^\ufeff", "", text)
   text <- gsub("\r\n?", "\n", text)
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
-  filled <- which(nzchar(trimws(lines)))
+  # A line that holds only separators, spaces or empty quotes is no line.
+  filled <- grep("^(?:[ \t,]|\"\")*$", lines, perl = TRUE, invert = TRUE, useBytes = TRUE)
   if (length(filled) < 2L) {
-    return(builder_problem(
-      "There are no rows to add.",
-      "Give the column names on the first line and at least one row under it."
-    ))
+    return(builder_no_rows())
   }
   header <- lines[[filled[[1L]]]]
   sep <- if (grepl("\t", header, fixed = TRUE)) "\t" else ","
@@ -96,61 +97,14 @@ builder_read <- function(text) {
       "Copy at least two columns from the spreadsheet, or separate the names with commas, such as id,label."
     ))
   }
-  unclosed <- builder_problem(
-    "A quotation mark is opened and not closed.",
-    "Close it, or double it inside a quoted cell."
-  )
-  # A doubled quote counts two, so an odd number of them leaves one open.
-  if (sum(utf8ToInt(text) == utf8ToInt("\"")) %% 2L == 1L) {
-    return(unclosed)
+  records <- builder_records(paste(lines[filled[[1L]]:length(lines)], collapse = "\n"), sep)
+  if (builder_failed(records)) {
+    return(records)
   }
-  # A doubled quote counts two, so an odd number of them leaves one open.
-  if (sum(utf8ToInt(text) == utf8ToInt("\"")) %% 2L == 1L) {
-    return(builder_problem(
-      "A quotation mark is opened and not closed.",
-      "Close it, or double it inside a quoted cell."
-    ))
+  if (length(records) < 2L) {
+    return(builder_no_rows())
   }
-  count <- builder_count(text, sep)
-  if (builder_failed(count)) {
-    return(count)
-  }
-  rows <- tryCatch(
-    utils::read.table(
-      text = text,
-      sep = sep,
-      header = TRUE,
-      quote = "\"",
-      comment.char = "",
-      check.names = FALSE,
-      na.strings = "",
-      colClasses = "character",
-      strip.white = TRUE,
-      blank.lines.skip = TRUE,
-      encoding = "UTF-8",
-      stringsAsFactors = FALSE
-    ),
-    error = function(error) NULL,
-    warning = function(warning) NULL
-  )
-  if (is.null(rows)) {
-    return(builder_problem("These rows cannot be read.", "Check the quotation marks: each one opened needs closing."))
-  }
-  builder_check_rows(rows)
-}
-
-# NULL when every line of `text` has as many cells as its first, and every quoted cell is closed; else the problem.
-builder_count <- function(text, sep) {
-  checkmate::assert_string(text)
-  checkmate::assert_choice(sep, c("\t", ","))
-  connection <- textConnection(text, encoding = "UTF-8")
-  on.exit(close(connection))
-  cells <- utils::count.fields(connection, sep = sep, quote = "\"", comment.char = "", blank.lines.skip = TRUE)
-  # A line inside a quoted cell counts as NA; the line that closes it counts the whole row.
-  cells <- cells[!is.na(cells)]
-  if (length(cells) == 0L) {
-    return(builder_problem("These rows cannot be read.", "Check the quotation marks: each one opened needs closing."))
-  }
+  cells <- lengths(records)
   odd <- which(cells != cells[[1L]])
   if (length(odd) > 0L) {
     found <- cells[[odd[[1L]]]]
@@ -165,7 +119,69 @@ builder_count <- function(text, sep) {
       "Give every row as many cells as there are columns; put a cell that holds a separator in quotation marks."
     ))
   }
-  NULL
+  values <- matrix(unlist(records[-1L], use.names = FALSE), ncol = cells[[1L]], byrow = TRUE)
+  values[!nzchar(values)] <- NA_character_
+  columns <- lapply(seq_len(ncol(values)), function(k) values[, k])
+  names(columns) <- records[[1L]]
+  builder_check_rows(structure(columns, class = "data.frame", row.names = .set_row_names(nrow(values))))
+}
+
+builder_no_rows <- function() {
+  builder_problem("There are no rows to add.", "Give the column names on the first line and at least one row under it.")
+}
+
+# The records of `text` (lines ending "\n" or not), each the character vector of its cells, those with nothing in them
+# left out. A quotation mark opens a quoted cell only at the start of a cell (spaces may come before it), and the cell
+# is quoted when a mark that is not doubled closes it at its end; anywhere else a mark is text, so 8" stays 8". Cells
+# outside quotes lose the spaces around them. A problem when a mark that opens a cell is never closed.
+builder_records <- function(text, sep) {
+  checkmate::assert_string(text)
+  checkmate::assert_choice(sep, c("\t", ","))
+  mark <- if (identical(sep, "\t")) "\\t" else ","
+  quoted <- " *\"(?>[^\"]++|\"\")*+\" *"
+  # One cell and what ends it: a quoted one, or else everything up to the next separator or line end.
+  cell <- sprintf("(?:%s(?=[%s\\n])|[^%s\\n]*+)[%s\\n]", quoted, mark, mark, mark)
+  text <- paste0(sub("\n+$", "", text, useBytes = TRUE), "\n")
+  # Bytes throughout: the marks, separators and line ends are ASCII, and places counted in characters are slow.
+  Encoding(text) <- "bytes"
+  found <- regmatches(text, gregexpr(cell, text, perl = TRUE, useBytes = TRUE))[[1L]]
+  Encoding(found) <- "bytes"
+  size <- nchar(found, type = "bytes")
+  body <- substr(found, 1L, size - 1L)
+  last <- substr(found, size, size) == "\n"
+  whole <- grepl(sprintf("^%s$", quoted), body, perl = TRUE, useBytes = TRUE)
+  opened <- which(!whole & grepl("^ *\"", body, perl = TRUE, useBytes = TRUE))
+  if (length(opened) > 0L && builder_unclosed(text, cumsum(size)[opened] - size[opened] + 1L)) {
+    return(builder_problem(
+      "A quotation mark is opened and not closed.",
+      "Close it, or double it inside a quoted cell."
+    ))
+  }
+  inner <- sub("^ *\"", "", sub("\" *$", "", body[whole], useBytes = TRUE), useBytes = TRUE)
+  body[whole] <- gsub("\"\"", "\"", inner, fixed = TRUE, useBytes = TRUE)
+  body[!whole] <- gsub("^[ \t]+|[ \t]+$", "", body[!whole], useBytes = TRUE)
+  Encoding(body) <- "UTF-8"
+  record <- cumsum(c(TRUE, last[-length(last)]))
+  held <- unique(record[nzchar(trimws(body))])
+  unname(split(body, record)[held])
+}
+
+# TRUE when a quotation mark that opens a cell, at one of the bytes `from` of `text` or after the spaces there, has no
+# mark after it that closes it: marks after it pair up (doubled ones), so only a run of an odd length closes.
+builder_unclosed <- function(text, from) {
+  checkmate::assert_string(text)
+  checkmate::assert_numeric(from, lower = 1, min.len = 1L)
+  bytes <- charToRaw(text)
+  marks <- which(bytes == charToRaw("\""))
+  starts <- marks[c(TRUE, diff(marks) != 1L)]
+  ends <- marks[c(diff(marks) != 1L, TRUE)]
+  odd <- (ends - starts + 1L) %% 2L == 1L
+  last_odd <- max(0L, starts[odd])
+  # The run each opening mark begins; after it, the rest of that run.
+  run <- findInterval(from + 0.5, starts - 0.5)
+  run <- ifelse(run >= 1L & from <= ends[pmax(run, 1L)], run, run + 1L)
+  rest <- (ends[run] - starts[run]) %% 2L == 1L
+  any(!rest & !(last_odd > ends[run]))
 }
 
 # Rows as read, or the problem with their names or number.
@@ -175,6 +191,12 @@ builder_check_rows <- function(rows) {
   if (any(!nzchar(names(rows)))) {
     return(builder_problem("A column on the first line has no name.", "Name every column, or leave the empty one out."))
   }
+  if (any(nchar(names(rows), type = "bytes") > builder_max_name)) {
+    return(builder_problem(
+      sprintf("A column name on the first line is longer than %d characters.", builder_max_name),
+      "Shorten it, or check that the first line holds the column names."
+    ))
+  }
   twice <- unique(names(rows)[duplicated(names(rows))])
   if (length(twice) > 0L) {
     return(builder_problem(
@@ -183,7 +205,7 @@ builder_check_rows <- function(rows) {
     ))
   }
   if (nrow(rows) == 0L) {
-    return(builder_problem("There are no rows to add.", "Give at least one row under the column names."))
+    return(builder_no_rows())
   }
   if (nrow(rows) > builder_max_rows) {
     return(builder_problem(
@@ -275,7 +297,12 @@ builder_match <- function(old, new) {
     if (all(is.na(day) == is.na(new))) day
   } else if (is.numeric(old) && !is.factor(old)) {
     number <- suppressWarnings(as.numeric(as.character(new)))
-    if (all(is.na(number) == is.na(new))) number
+    # Text becomes a number only when the number is written the same: "020" is an id, not 20.
+    if (
+      all(is.na(number) == is.na(new)) && (is.numeric(new) || all(as_text(number) == as.character(new), na.rm = TRUE))
+    ) {
+      number
+    }
   } else if (is.logical(old) && empty) {
     as.logical(new)
   }
@@ -339,6 +366,8 @@ builder_call_of <- function(name) {
 }
 
 # `parts` with `table` as the table `name`, or a problem.
+# The functions of recipes.R, sourced into the same environment.
+# nolint start: object_usage_linter.
 builder_set <- function(parts, name, table) {
   checkmate::assert_list(parts)
   checkmate::assert_choice(name, map_table_names)
@@ -357,13 +386,68 @@ builder_set <- function(parts, name, table) {
   if (nrow(table) == 0L && !is.data.frame(parts$tables[[name]])) {
     return(parts)
   }
+  fn <- builder_call_of(name)
   tryCatch(
-    # recipe_set_table() is in recipes.R, sourced into the same environment.
-    recipe_set_table(parts, builder_call_of(name), name, table), # nolint: object_usage_linter.
+    {
+      # Rows for the main table of a call that is out, because its last row was removed or it was taken out, bring back
+      # what went with it (its other tables, columns and arguments) before the table is set.
+      if (nrow(table) > 0L && identical(unname(recipe_primary[fn]), name) && !is.null(parts$parked[[fn]])) {
+        parts <- recipe_add_call(parts, fn)
+      }
+      # An optional table that comes back keeps every value that went with it, such as the kind of each link: one it
+      # does not name yet is told as a mistake, not dropped.
+      record <- if (nrow(table) > 0L && name %in% names(recipe_optional_tables)) parts$parked[[name]]
+      if (!is.null(record)) {
+        parts <- recipe_unpark_columns(parts, record$columns, record$order)
+        parts$parked[[name]] <- NULL
+        if (length(parts$parked) == 0L) {
+          parts$parked <- NULL
+        }
+      }
+      recipe_set_table(parts, fn, name, table)
+    },
     error = function(error) {
       builder_problem(cli::ansi_strip(conditionMessage(error)), "Change the rows and try again.")
     }
   )
+}
+
+# nolint end
+
+# `rows` with a column that names a field of the table `name` in other capitals, such as ID, named as the field is.
+builder_headers <- function(rows, name) {
+  checkmate::assert_data_frame(rows)
+  checkmate::assert_choice(name, map_table_names)
+  fields <- names(builder_fields(name))
+  for (i in which(!names(rows) %in% fields)) {
+    field <- fields[tolower(fields) == tolower(names(rows)[[i]])]
+    if (length(field) == 1L && !field %in% names(rows)) {
+      names(rows)[[i]] <- field
+    }
+  }
+  rows
+}
+
+# The columns the engine needs in the table `name`.
+builder_needed <- function(name) {
+  checkmate::assert_choice(name, map_table_names)
+  fields <- builder_fields(name)
+  names(fields)[vapply(fields, function(field) field$required, logical(1))]
+}
+
+# The one of `columns` that is likely the needed column `needed` misspelt, or NULL: a column the table `name` has no
+# field for, a letter or two away.
+builder_misspelt <- function(needed, columns, name) {
+  checkmate::assert_string(needed)
+  checkmate::assert_character(columns)
+  checkmate::assert_choice(name, map_table_names)
+  others <- setdiff(columns, names(builder_fields(name)))
+  others <- others[abs(nchar(others) - nchar(needed)) <= 2L]
+  if (length(others) == 0L) {
+    return(NULL)
+  }
+  far <- utils::adist(tolower(needed), tolower(others))[1L, ]
+  if (min(far) <= max(1L, nchar(needed) %/% 3L)) others[[which.min(far)]]
 }
 
 # `parts` with `rows` added to the table `name`, or in its place when `replace` is TRUE; or a problem.
@@ -372,15 +456,35 @@ builder_add <- function(parts, name, rows, replace = FALSE) {
   checkmate::assert_choice(name, map_table_names)
   checkmate::assert_data_frame(rows, min.rows = 1L)
   checkmate::assert_flag(replace)
-  typed <- builder_type(rows, name)
+  typed <- builder_type(builder_headers(rows, name), name)
   if (builder_failed(typed)) {
     return(typed)
   }
   old <- parts$tables[[name]]
+  # Statuses the recipe only renames in an argument become rows, so that adding one more keeps their names.
+  named <- parts$args$statuses
+  if (identical(name, "statuses") && !is.data.frame(old) && is.character(named)) {
+    old <- data.frame(id = names(named), label = unname(named))
+  }
+  # Rows without a needed column, added under rows that have it, would be blank there: the first line is at fault.
+  if (!replace && is.data.frame(old) && nrow(old) > 0L) {
+    lacking <- setdiff(intersect(builder_needed(name), names(old)), names(typed))
+    if (length(lacking) > 0L) {
+      near <- builder_misspelt(lacking[[1L]], names(typed), name)
+      return(builder_problem(
+        sprintf("The first line names no column %s, which every row needs.", builder_quote(lacking[[1L]])),
+        if (!is.null(near)) {
+          sprintf("Rename %s to %s on the first line.", builder_quote(near), lacking[[1L]])
+        } else {
+          sprintf("Add a column named %s to the first line of the rows.", lacking[[1L]])
+        }
+      ))
+    }
+  }
   table <- if (replace || !is.data.frame(old) || nrow(old) == 0L) typed else builder_bind(old, typed)
   # An empty cards table keeps the columns it has, so a first row without one is still told apart.
   if (identical(name, "cards") && !replace && is.data.frame(old) && nrow(old) == 0L) {
-    missing <- setdiff(names(old), names(table))
+    missing <- setdiff(names(old), c(names(table), builder_needed(name)))
     table[missing] <- rep(list(rep(NA_character_, nrow(table))), length(missing))
     table <- table[c(intersect(names(old), names(table)), setdiff(names(table), names(old)))]
   }
@@ -406,17 +510,20 @@ builder_remove <- function(parts, name, row) {
   builder_set(parts, name, kept)
 }
 
-# One row of the table `name` from the form's `values` (a named list of strings); a blank cell is left empty.
-builder_row <- function(values) {
+# One row of the table `name` from the form's `values` (a named list of strings), without the spaces around them. A
+# blank box is left out, but one of the `needed` columns stays, empty, so the row is told as missing it.
+builder_row <- function(values, needed = character()) {
   checkmate::assert_list(values, names = "unique")
+  checkmate::assert_character(needed, any.missing = FALSE)
   cells <- lapply(values, function(value) {
-    if (is.character(value) && length(value) == 1L && !is.na(value) && nzchar(trimws(value))) value else NA_character_
+    text <- if (is.character(value) && length(value) == 1L) trimws(value) else NA_character_
+    if (!is.na(text) && nzchar(text)) text else NA_character_
   })
   filled <- !vapply(cells, is.na, logical(1))
   if (!any(filled)) {
     return(builder_problem("The row is empty.", "Fill in at least the needed boxes."))
   }
-  structure(cells[filled], class = "data.frame", row.names = 1L)
+  structure(cells[filled | names(cells) %in% needed], class = "data.frame", row.names = 1L)
 }
 
 # What names each row of `table` in the list of rows to remove: its number and its id, or its first cell.
@@ -455,7 +562,10 @@ builder_one <- function(name) {
 builder_nearest <- function(value, candidates) {
   checkmate::assert_string(value)
   checkmate::assert_character(candidates)
+  most <- ceiling(nchar(value) / 3)
+  # An id that differs in length by more cannot be near, and long ones are not compared: that takes seconds.
   candidates <- candidates[!is.na(candidates)]
+  candidates <- candidates[abs(nchar(candidates) - nchar(value)) <= most & nchar(candidates) <= builder_max_name]
   # Two short ids are always near each other: nothing is guessed from them.
   if (length(candidates) == 0L || nchar(value) < 3L) {
     return(NULL)
@@ -463,7 +573,7 @@ builder_nearest <- function(value, candidates) {
   far <- utils::adist(tolower(value), tolower(candidates))[1L, ]
   best <- which.min(far)
   # A third of its letters: two letters swapped in a word of five count as two.
-  if (far[[best]] <= ceiling(nchar(value) / 3)) candidates[[best]]
+  if (far[[best]] <= most) candidates[[best]]
 }
 
 # "Row 3" or "Rows 3 and 7".
@@ -474,6 +584,20 @@ builder_rows_words <- function(rows) {
     shown <- c(shown, "others")
   }
   paste(if (length(rows) == 1L) "Row" else "Rows", builder_list(shown))
+}
+
+# What to do about a table that has no column `needed`.
+builder_column_fix <- function(needed, columns, name) {
+  checkmate::assert_string(needed)
+  near <- builder_misspelt(needed, columns, name)
+  if (!is.null(near)) {
+    return(sprintf(
+      "Rename %s to %s on the first line of the rows, and replace the table.",
+      builder_quote(near),
+      needed
+    ))
+  }
+  sprintf("Add a column named %s to the first line of the rows, and replace the table.", needed)
 }
 
 # Missing columns and empty needed cells.
@@ -489,7 +613,7 @@ builder_missing_problems <- function(tables) {
           out,
           list(builder_problem(
             sprintf("The %s table has no column %s.", name, builder_quote(column)),
-            sprintf("Add a column named %s to the first line of the rows, and replace the table.", column)
+            builder_column_fix(column, names(table), name)
           ))
         )
         next
@@ -551,6 +675,7 @@ builder_join_problems <- function(tables) {
     stage_map_joins,
     list(
       list(table = "changes", column = "card", to = "cards"),
+      list(table = "changes", column = "stage", to = "stages"),
       list(table = "changes", column = "step", to = "steps")
     )
   )
@@ -558,13 +683,22 @@ builder_join_problems <- function(tables) {
   for (join in joins) {
     column <- if (is.data.frame(tables[[join$table]])) tables[[join$table]][[join$column]]
     target <- tables[[join$to]]
-    # A table of stages or lanes that is not there is made from the cards; a table a later call adds may be missing.
-    if (is.null(column) || (!is.data.frame(target) && !join$to %in% c("kinds", "cards"))) {
+    # Without a stages table, the stages are the ones the cards name. A table of lanes that is not there is made from
+    # the cards too, and a table a later call adds may be missing.
+    from_cards <- identical(join$to, "stages") && !is.data.frame(target) && !identical(join$table, "cards")
+    if (is.null(column) || (!is.data.frame(target) && !from_cards && !join$to %in% c("kinds", "cards"))) {
       next
     }
-    known <- if (is.data.frame(target)) as_text(target$id) else character()
+    known <- if (is.data.frame(target)) {
+      as_text(target$id)
+    } else if (from_cards) {
+      column_ids(tables$cards$stage %||% character(), FALSE)
+    } else {
+      character()
+    }
     split <- isTRUE(join$split)
-    for (value in setdiff(column_ids(column, split), known)) {
+    unknown <- setdiff(column_ids(column, split), known)
+    for (value in utils::head(unknown, builder_max_listed)) {
       cells <- as_text(column)
       rows <- which(
         if (split) vapply(cells, function(x) value %in% column_ids(x, TRUE), logical(1)) else cells == value
@@ -585,37 +719,60 @@ builder_join_problems <- function(tables) {
           ),
           if (!is.null(near)) {
             sprintf("Did you mean %s? Or add a %s with the id %s.", builder_quote(near), one, builder_quote(value))
+          } else if (from_cards && length(known) > 0L) {
+            sprintf("Use a stage the cards name, such as %s, or add a card in that stage.", builder_quote(known[[1L]]))
           } else {
             sprintf("Add a %s with the id %s to the %s table, or change the row.", one, builder_quote(value), join$to)
           }
         ))
       )
     }
-  }
-  status <- tables$cards$status
-  if (!is.null(status)) {
-    known <- stage_map_status_ids(list(statuses = tables$statuses))
-    cells <- as_text(status)
-    for (value in setdiff(unique(cells[!is.na(cells)]), known)) {
-      near <- builder_nearest(value, known)
+    if (length(unknown) > builder_max_listed) {
       out <- c(
         out,
         list(builder_problem(
           sprintf(
-            "%s of cards has the status %s, which is not a status of the map.",
-            builder_rows_words(which(cells == value)),
-            builder_quote(value)
+            "The column %s of %s has %d more unknown ids.",
+            join$column,
+            join$table,
+            length(unknown) - builder_max_listed
           ),
-          if (!is.null(near)) {
-            sprintf("Did you mean %s? Or add %s to the statuses table.", builder_quote(near), builder_quote(value))
-          } else {
-            sprintf("Use %s, or add %s to the statuses table.", builder_list(known), builder_quote(value))
-          }
+          "Fix the ones listed; the others are listed after them."
         ))
       )
     }
   }
-  out
+  c(out, builder_status_problems(tables, "cards"), builder_status_problems(tables, "changes"))
+}
+
+# Statuses of the table `name` (cards or changes) that the map does not know.
+builder_status_problems <- function(tables, name) {
+  checkmate::assert_list(tables)
+  checkmate::assert_choice(name, c("cards", "changes"))
+  status <- if (is.data.frame(tables[[name]])) tables[[name]]$status
+  if (is.null(status)) {
+    return(list())
+  }
+  known <- stage_map_status_ids(list(statuses = tables$statuses))
+  cells <- as_text(status)
+  lapply(utils::head(setdiff(unique(cells[!is.na(cells)]), known), builder_max_listed), function(value) {
+    near <- builder_nearest(value, known)
+    rows <- which(cells == value)
+    builder_problem(
+      sprintf(
+        "%s of %s %s the status %s, which is not a status of the map.",
+        builder_rows_words(rows),
+        name,
+        if (length(rows) == 1L) "has" else "have",
+        builder_quote(value)
+      ),
+      if (!is.null(near)) {
+        sprintf("Did you mean %s? Or add %s to the statuses table.", builder_quote(near), builder_quote(value))
+      } else {
+        sprintf("Use %s, or add %s to the statuses table.", builder_list(known), builder_quote(value))
+      }
+    )
+  })
 }
 
 # What is wrong with the data of `parts`, as a list of problems; an empty list when the map builds. The map is the

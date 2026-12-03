@@ -145,10 +145,10 @@ describe("builder_add(), builder_remove() and builder_set()", {
     expect_identical(swapped$tables$cards$id, "only")
   })
 
-  it("keep the empty table's columns for a first row that lacks one, so it is told apart", {
+  it("tells a first paste that lacks a needed column as that column's", {
     parts <- add(empty, "cards", "id,label\na,A")
-    expect_identical(names(parts$tables$cards), c("id", "label", "stage", "lane"))
-    expect_match(problems(parts)[[1]], "Row 1 of cards has no stage", fixed = TRUE)
+    expect_identical(names(parts$tables$cards), c("id", "label"))
+    expect_match(problems(parts)[[1]], "The cards table has no column \"stage\"", fixed = TRUE)
   })
 
   it("remove a row by its number, and the call goes with its last row", {
@@ -167,7 +167,7 @@ describe("builder_add(), builder_remove() and builder_set()", {
     expect_identical(recipes$builder_set(two, "links", data.frame()), two)
     full <- two
     full$tables$cards <- two$tables$cards[rep(1L, recipes$builder_max_rows), ]
-    expect_match(add(full, "cards", "id,label\nz,Z")$problem, "a table holds 1000", fixed = TRUE)
+    expect_match(add(full, "cards", "id,label,stage,lane\nz,Z,s,l")$problem, "a table holds 1000", fixed = TRUE)
     expect_match(add(two, "stages", "id,label,folded\nwrite,W,perhaps")$problem, "TRUE or FALSE", fixed = TRUE)
   })
 
@@ -200,7 +200,123 @@ describe("builder_row(), builder_row_names() and builder_columns()", {
     expect_identical(recipes$builder_columns("cards")[1:4], c("id", "label", "stage", "lane"))
     expect_true("extra" %in% recipes$builder_columns("cards", data.frame(extra = 1)))
     expect_error(recipes$builder_row("a"), "values")
+    expect_error(recipes$builder_row(list(id = "a"), 1), "needed")
     expect_error(recipes$builder_row_names("a"), "table")
+  })
+})
+
+describe("builder_read() with quotation marks and blank lines", {
+  it("keeps a mark in the middle of a cell as text, one or several, between tabs or commas", {
+    for (sep in c("\t", ",")) {
+      text <- function(...) paste(vapply(list(...), paste, "", collapse = sep), collapse = "\n")
+      one <- rows_of(text(c("id", "label"), c("a", "12\" pipe"), c("b", "Valve")))
+      expect_identical(one$label, c("12\" pipe", "Valve"))
+      two <- rows_of(text(c("id", "label"), c("a", "12\" pipe"), c("b", "Valve"), c("c", "8\" pipe"), c("d", "Pump")))
+      expect_identical(two$id, c("a", "b", "c", "d"))
+      expect_identical(two$label, c("12\" pipe", "Valve", "8\" pipe", "Pump"))
+    }
+    path <- withr::local_tempfile(fileext = ".csv")
+    writeLines("id,label\na,12\" pipe\nb,8\" pipe", path)
+    expect_identical(recipes$builder_read_file(path, file.size(path))$label, c("12\" pipe", "8\" pipe"))
+  })
+
+  it("reads a cell that starts with a mark as quoted only when a mark closes it at its end", {
+    rows <- rows_of("id,label\n\"Quoted\" word,\"x \"\"y\"\"\"\n\"a,8\" pipe\n\"\"\"z\", \" kept \" ")
+    expect_identical(rows$id, c("\"Quoted\" word", "\"a", "\"z"))
+    expect_identical(rows$label, c("x \"y\"", "8\" pipe", " kept "))
+    for (text in c("id,label\n\"a,b", "id,label\n\"\"\"a,b", "id,label\na,\"b\"\"")) {
+      expect_match(rows_of(text)$problem, "not closed", fixed = TRUE, info = text)
+    }
+  })
+
+  it("leaves out lines that hold only separators, spaces or empty quotes, wherever they are", {
+    rows <- rows_of(",\n \n\nid,label\na,A\n,\n   \n\"\",\"\"\nb,B\n,,,\n")
+    expect_identical(rows$id, c("a", "b"))
+    expect_identical(rows_of("id\tlabel\n\t\t\na\tA\n\t\n")$id, "a")
+    expect_match(rows_of("id,label\n,\n")$problem, "no rows", fixed = TRUE)
+  })
+
+  it("reads a long paste and a very long cell quickly, and the code of that cell parses", {
+    long <- add(empty, "cards", paste0("id,label,stage,lane\na,", strrep("y", 30000), ",s,l"))
+    expect_length(parse(text = recipes$recipe_copy_text(long), keep.source = FALSE) |> as.list() |> utils::tail(1), 1L)
+    many <- paste0("id,label\n", strrep("\"a,\"b\n", 100000))
+    expect_lt(system.time(rows_of(many))[["elapsed"]], 10)
+  })
+
+  it("refuses a column name too long for R to read in code", {
+    found <- rows_of(paste0("id,", strrep("c", 12000), "\na,b"))
+    expect_match(found$problem, "longer than 200 characters", fixed = TRUE)
+  })
+})
+
+describe("the builder keeps what goes with a table", {
+  it("brings back the other tables, columns and arguments when a last row is removed and added again", {
+    all <- recipes$recipes_all()
+    for (name in c("links", "zones", "steps", "variants", "changes", "stages", "lanes")) {
+      for (id in names(all)) {
+        parts <- all[[id]]$parts
+        table <- parts$tables[[name]]
+        if (NROW(table) == 0L) {
+          next
+        }
+        parts$tables[[name]] <- table[1L, , drop = FALSE]
+        again <- recipes$builder_add(recipes$builder_remove(parts, name, 1), name, table[1L, , drop = FALSE])
+        expect_equal(again, parts, info = paste(name, id))
+        break
+      }
+    }
+  })
+
+  it("keeps the kind of every link when the kinds come back one at a time", {
+    linked <- two |>
+      add("links", "from,to,kind\ndraft,review,x\nreview,draft,y") |>
+      add("kinds", "id,label\nx,X")
+    again <- add(recipes$builder_remove(linked, "kinds", 1), "kinds", "id,label\ny,Y")
+    expect_identical(again$tables$links$kind, c("x", "y"))
+    expect_match(problems(again), "names \"x\" in the column kind", fixed = TRUE)
+  })
+
+  it("keeps the names a recipe gives statuses in an argument when a status is added", {
+    named <- two
+    named$args$statuses <- c(done = "Finished")
+    more <- add(named, "statuses", "id,label\nblocked,Blocked")
+    expect_identical(more$tables$statuses$id, c("done", "blocked"))
+    expect_identical(more$tables$statuses$label, c("Finished", "Blocked"))
+  })
+
+  it("keeps an id such as 020 as text when added to ids that are numbers", {
+    numbered <- two
+    numbered$tables$cards$id <- c(1, 2)
+    expect_identical(
+      add(numbered, "cards", "id,label,stage,lane\n020,Z,write,docs")$tables$cards$id,
+      c("1", "2", "020")
+    )
+    expect_identical(add(numbered, "cards", "id,label,stage,lane\n30,Z,write,docs")$tables$cards$id, c(1, 2, 30))
+  })
+})
+
+describe("builder_add() and a first line that names the columns badly", {
+  it("takes a field name in other capitals for the field", {
+    shouted <- add(empty, "cards", "ID,Label,STAGE,lane\na,A,s,l")
+    expect_identical(names(shouted$tables$cards), c("id", "label", "stage", "lane"))
+    expect_length(problems(shouted), 0L)
+  })
+
+  it("names a misspelt column and the fix, not the rows", {
+    first <- add(empty, "cards", "idd,label,stage,lane\na,A,s,l")
+    expect_identical(problems(first), "The cards table has no column \"id\".")
+    expect_match(fixes(first), "Rename \"idd\" to id", fixed = TRUE)
+    more <- add(two, "cards", "id,labl,stage,lane\na,A,write,docs")
+    expect_match(more$problem, "names no column \"label\"", fixed = TRUE)
+    expect_match(more$fix, "Rename \"labl\" to label", fixed = TRUE)
+    bare <- add(two, "cards", "id,stage,lane\na,write,docs")
+    expect_match(bare$fix, "Add a column named label", fixed = TRUE)
+  })
+
+  it("trims the boxes of one row, and tells a needed blank one as that row's", {
+    row <- recipes$builder_row(list(id = " a ", label = "", stage = "s", lane = "l"), c("id", "label"))
+    expect_identical(row$id, "a")
+    expect_identical(problems(recipes$builder_add(empty, "cards", row)), "Row 1 of cards has no label.")
   })
 })
 
@@ -257,6 +373,24 @@ describe("builder_problems()", {
     expect_match(problems(many), "Rows 1, 2, 3, 4, 5 and others of links name", fixed = TRUE)
   })
 
+  it("checks a step's stage against the cards when there is no stages table, and a change's status", {
+    stepped <- add(two, "steps", "id,label,stage\none,Start,wrte")
+    expect_match(problems(stepped), "of steps names \"wrte\" in the column stage", fixed = TRUE)
+    expect_match(fixes(stepped), "Did you mean \"write\"?", fixed = TRUE)
+    changed <- two |>
+      add("steps", "id,label,stage\none,Start,write") |>
+      add("changes", "step,card,status\none,draft,dne")
+    expect_match(problems(changed), "of changes has the status \"dne\"", fixed = TRUE)
+    expect_match(fixes(changed), "Did you mean \"done\"?", fixed = TRUE)
+  })
+
+  it("lists so many unknown ids and counts the rest", {
+    rows <- sprintf("draft,ghost%02d", 1:30)
+    found <- problems(add(two, "links", paste(c("from,to", rows), collapse = "\n")))
+    expect_length(found, 21L)
+    expect_match(found[[21L]], "10 more unknown ids", fixed = TRUE)
+  })
+
   it("passes on the package's own message for a mistake it has no words for", {
     blank <- add(two, "statuses", "id,label\nx,\" \"")
     expect_match(problems(blank), "label", ignore.case = TRUE)
@@ -278,7 +412,16 @@ describe("builder_problems()", {
     expect_error(recipes$builder_list(character()), "x")
     expect_identical(recipes$builder_list(c("a", "b", "c")), "a, b and c")
     expect_error(recipes$builder_check_rows("a"), "rows")
-    expect_error(recipes$builder_count("a", ";"), "sep")
+    expect_error(recipes$builder_records("a", ";"), "sep")
+    expect_error(recipes$builder_records(1, ","), "text")
+    expect_error(recipes$builder_unclosed("a", 0), "from")
+    expect_error(recipes$builder_headers("a", "cards"), "rows")
+    expect_error(recipes$builder_needed("other"), "name")
+    expect_error(recipes$builder_misspelt(1, "a", "cards"), "needed")
+    expect_error(recipes$builder_misspelt("id", 1, "cards"), "columns")
+    expect_error(recipes$builder_column_fix(1, "a", "cards"), "needed")
+    expect_error(recipes$builder_status_problems("a", "cards"), "tables")
+    expect_error(recipes$builder_status_problems(list(), "links"), "name")
     expect_error(recipes$builder_match(list(), 1), "old")
   })
 })
