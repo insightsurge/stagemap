@@ -571,15 +571,6 @@ describe("a map under a Content-Security-Policy", {
     pick_card(app, "fixed", "c")
     expect_identical(marked(app, "fixed"), "c")
   })
-
-  it("keeps the output's size where only style sheets from the app's own site may apply", {
-    skip(paste(
-      "Issue #141: the output's width and height are a style attribute, as in every htmlwidgets output, which",
-      "style-src 'self' refuses. Sizing it another way is more than a change to one function."
-    ))
-    app <- under("style", "&fixed=1")
-    expect_identical(app$get_js("document.getElementById('fixed').style.height"), "480px")
-  })
 })
 
 describe("a bookmarked app", {

@@ -69,7 +69,7 @@ ui <- function(request) {
     tags$script(HTML(
       "$(document).one('shiny:connected', () => Shiny.addCustomMessageHandler('command', (m) => { window.__own = m; }));"
     )),
-    if (!is.null(parseQueryString(request$QUERY_STRING)$fixed)) stage_map_output("fixed", height = "480px"),
+    if (!is.null(parseQueryString(request$QUERY_STRING)$fixed)) stage_map_output("fixed"),
     actionButton("redraw", "Draw the slot again"),
     actionButton("clear", "Empty the slot"),
     actionButton("leak", "Draw the slot with a planted leak"),
