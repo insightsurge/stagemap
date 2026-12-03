@@ -71,7 +71,8 @@ builder_columns <- function(name, table = NULL) {
 # --- Reading rows ----------------------------------------------------------------------------------------------------
 
 # The rows of a pasted text or a file's text: a header line of column names, then one line a row, cells separated by
-# tabs (as a spreadsheet copies them) or commas. Every cell stays text; an empty one is NA. A data frame, or a problem.
+# tabs (as a spreadsheet copies them), commas or semicolons. Every cell stays text; an empty one is NA. A data frame,
+# or a problem.
 builder_read <- function(text) {
   checkmate::assert_string(text, na.ok = FALSE)
   if (!validUTF8(text)) {
@@ -85,15 +86,16 @@ builder_read <- function(text) {
   text <- gsub("\r\n?", "\n", text)
   lines <- strsplit(text, "\n", fixed = TRUE)[[1]]
   # A line that holds only separators, spaces or empty quotes is no line.
-  filled <- grep("^(?:[ \t,]|\"\")*$", lines, perl = TRUE, invert = TRUE, useBytes = TRUE)
+  filled <- grep("^(?:[ \t,;]|\"\")*$", lines, perl = TRUE, invert = TRUE, useBytes = TRUE)
   if (length(filled) < 2L) {
     return(builder_no_rows())
   }
   header <- lines[[filled[[1L]]]]
-  sep <- if (grepl("\t", header, fixed = TRUE)) "\t" else ","
-  if (!grepl(sep, header, fixed = TRUE)) {
+  # Tabs as a spreadsheet copies them, else commas, else semicolons, as spreadsheets in many countries save a CSV.
+  sep <- Find(function(mark) grepl(mark, header, fixed = TRUE), c("\t", ",", ";"))
+  if (is.null(sep)) {
     return(builder_problem(
-      "The first line has no tab or comma, so it is read as a single column.",
+      "The first line has no tab, comma or semicolon, so it is read as a single column.",
       "Copy at least two columns from the spreadsheet, or separate the names with commas, such as id,label."
     ))
   }
@@ -136,8 +138,8 @@ builder_no_rows <- function() {
 # outside quotes lose the spaces around them. A problem when a mark that opens a cell is never closed.
 builder_records <- function(text, sep) {
   checkmate::assert_string(text)
-  checkmate::assert_choice(sep, c("\t", ","))
-  mark <- if (identical(sep, "\t")) "\\t" else ","
+  checkmate::assert_choice(sep, c("\t", ",", ";"))
+  mark <- if (identical(sep, "\t")) "\\t" else sep
   quoted <- " *\"(?>[^\"]++|\"\")*+\" *"
   # One cell and what ends it: a quoted one, or else everything up to the next separator or line end.
   cell <- sprintf("(?:%s(?=[%s\\n])|[^%s\\n]*+)[%s\\n]", quoted, mark, mark, mark)
@@ -619,7 +621,7 @@ builder_missing_problems <- function(tables) {
         next
       }
       cells <- table[[column]]
-      blank <- is.na(cells) | (fields[[column]]$type == "id" & !nzchar(trimws(as.character(cells))))
+      blank <- is.na(cells) | !nzchar(trimws(as.character(cells)))
       if (any(blank)) {
         rows <- which(blank)
         out <- c(
@@ -641,11 +643,178 @@ builder_missing_problems <- function(tables) {
   out
 }
 
+# Words to choose one of: "a", "a or b", "a, b or c".
+builder_either <- function(x) {
+  checkmate::assert_character(x, min.len = 1L)
+  if (length(x) == 1L) {
+    return(x)
+  }
+  paste(paste(x[-length(x)], collapse = ", "), "or", x[length(x)])
+}
+
+# What is wrong with a value of a field of the kind `spec` (its type and values), as list(is, fix).
+builder_value_words <- function(spec, value) {
+  checkmate::assert_list(spec)
+  checkmate::assert_string(value)
+  if (identical(spec$type, "enum")) {
+    near <- builder_nearest(value, spec$values)
+    return(list(
+      is = sprintf("which is not one of %s", builder_either(spec$values)),
+      fix = if (!is.null(near)) {
+        sprintf("Did you mean %s? Or leave the cell empty.", builder_quote(near))
+      } else {
+        sprintf("Use %s, or leave the cell empty.", builder_either(spec$values))
+      }
+    ))
+  }
+  if (identical(spec$type, "date")) {
+    return(list(
+      is = "which is not a date written year-month-day",
+      fix = "Write it like 2026-03-02, or leave the cell empty."
+    ))
+  }
+  if (identical(spec$type, "number")) {
+    return(list(is = "which is not a number the map can use", fix = "Write a number, or leave the cell empty."))
+  }
+  list(is = "which the map cannot read", fix = "Change the value, or leave the cell empty.")
+}
+
+# Cells that hold what their column cannot, such as a tone or a line that is not one, or a date written another way:
+# judged by the engine's own rules for each type of field (type_rules, in the package).
+builder_value_problems <- function(tables) {
+  checkmate::assert_list(tables)
+  out <- list()
+  # A status label of only spaces is refused by the package, though the engine's rules take it.
+  label <- if (is.data.frame(tables$statuses)) as_text(tables$statuses[["label"]])
+  blank <- which(!is.na(label) & !nzchar(trimws(label)))
+  if (length(blank) > 0L) {
+    out <- list(builder_problem(
+      sprintf(
+        "%s of statuses %s a blank label.",
+        builder_rows_words(blank),
+        if (length(blank) == 1L) "has" else "have"
+      ),
+      "Give the status a word, or leave the cell empty."
+    ))
+  }
+  for (name in intersect(names(tables), map_table_names)) {
+    table <- tables[[name]]
+    fields <- builder_fields(name)
+    for (column in intersect(names(table), names(fields))) {
+      spec <- fields[[column]]
+      values <- table[[column]]
+      rule <- type_rules[[spec$type]]
+      # Ids and needed cells have their own words.
+      if (is.null(rule) || spec$type %in% c("id", "ids") || is.list(values) || !rule$ok(values, spec)) {
+        next
+      }
+      cells <- as_text(values)
+      bad <- !is.na(values) & rule$bad(values, spec)
+      for (value in utils::head(unique(cells[bad]), builder_max_listed)) {
+        rows <- which(bad & cells == value)
+        words <- builder_value_words(spec, value)
+        out <- c(
+          out,
+          list(builder_problem(
+            sprintf(
+              "%s of %s %s %s in the column %s, %s.",
+              builder_rows_words(rows),
+              name,
+              if (length(rows) == 1L) "has" else "have",
+              builder_quote(value),
+              column,
+              words$is
+            ),
+            words$fix
+          ))
+        )
+      }
+    }
+  }
+  out
+}
+
+# Rows of changes that change the same card at the same step.
+builder_twice_problems <- function(tables) {
+  checkmate::assert_list(tables)
+  changes <- tables$changes
+  if (!is.data.frame(changes) || !all(c("step", "card") %in% names(changes))) {
+    return(list())
+  }
+  step <- as_text(changes$step)
+  card <- as_text(changes$card)
+  key <- ifelse(is.na(step) | is.na(card), NA_character_, paste(step, card, sep = "\r"))
+  lapply(utils::head(unique(key[!is.na(key) & duplicated(key)]), builder_max_listed), function(one) {
+    rows <- which(key == one)
+    builder_problem(
+      sprintf(
+        "%s of changes change the card %s twice at the step %s.",
+        builder_rows_words(rows),
+        builder_quote(card[[rows[[1L]]]]),
+        builder_quote(step[[rows[[1L]]]])
+      ),
+      "Keep one row for each card at each step, with all its changes on it."
+    )
+  })
+}
+
+# Arguments of the code that the data no longer fits: the column the lens lists, and the card or the variant an
+# argument names.
+builder_argument_problems <- function(parts) {
+  checkmate::assert_list(parts)
+  tables <- parts$tables
+  args <- parts$args
+  found <- new.env(parent = emptyenv())
+  found$out <- list()
+  say <- function(problem, fix) found$out <- c(found$out, list(builder_problem(problem, fix)))
+  cards <- tables$cards
+  lens <- args$lens
+  if (is.character(lens) && length(lens) == 1L && !lens %in% names(cards)) {
+    say(
+      sprintf("The code's lens lists the column %s, which the cards table does not have.", builder_quote(lens)),
+      sprintf("Add a column named %s to the cards, or change lens in the code.", lens)
+    )
+  }
+  named <- function(arg, name) {
+    value <- as_text(args[[arg]])
+    known <- tables[[name]]
+    if (length(value) == 1L && is.data.frame(known) && !value %in% as_text(known$id)) {
+      say(
+        sprintf("The code's %s is %s, which is no %s.", arg, builder_quote(value), builder_one(name)),
+        sprintf("Add a %s with that id, or change %s in the code.", builder_one(name), arg)
+      )
+    }
+  }
+  named("target", "cards")
+  named("variant", "variants")
+  lit <- setdiff(as_text(args$highlight$ids), as_text(cards$id))
+  if (length(lit) > 0L) {
+    say(
+      sprintf("The code lights the card %s, which is no card.", builder_quote(lit[[1L]])),
+      "Add a card with that id, or take the highlight out of the code."
+    )
+  }
+  found$out
+}
+
+# The package's message `text` for a mistake the words above do not fit, without the marks of the console and with a
+# table's field said as its row and column.
+builder_plain <- function(text) {
+  checkmate::assert_string(text)
+  text <- cli::ansi_strip(text)
+  text <- gsub("\u2716|\u2139|\u2022|`", "", text)
+  text <- gsub("The data cannot be turned into what the stage-map engine reads\\.", "", text)
+  text <- gsub("([a-z]+)\\$([A-Za-z_]+)\\[([0-9]+)\\]", "row \\3 of \\1, column \\2,", text)
+  text <- gsub("([a-z]+)\\$([A-Za-z_]+)", "the column \\2 of \\1", text)
+  text <- trimws(gsub("[[:space:]]+", " ", text))
+  paste0(toupper(substring(text, 1L, 1L)), substring(text, 2L))
+}
+
 # Ids given to more than one row of a table.
 builder_duplicate_problems <- function(tables) {
   checkmate::assert_list(tables)
   out <- list()
-  for (name in intersect(names(stage_map_table_words), names(tables))) {
+  for (name in intersect(c(names(stage_map_table_words), "statuses"), names(tables))) {
     ids <- as_text(tables[[name]]$id)
     for (twice in unique(ids[!is.na(ids) & duplicated(ids)])) {
       out <- c(
@@ -796,11 +965,21 @@ builder_problems <- function(parts) {
     return(list())
   }
   found <- tryCatch(
-    c(builder_missing_problems(tables), builder_duplicate_problems(tables), builder_join_problems(tables)),
+    c(
+      builder_missing_problems(tables),
+      builder_duplicate_problems(tables),
+      builder_value_problems(tables),
+      builder_join_problems(tables),
+      builder_twice_problems(tables),
+      builder_argument_problems(parts)
+    ),
     error = function(error) list()
   )
   if (length(found) > 0L) {
     return(found)
   }
-  list(builder_problem(cli::ansi_strip(conditionMessage(failure)), "Change the rows the message names."))
+  list(builder_problem(
+    builder_plain(conditionMessage(failure)),
+    "Change the row it names: remove it and add it again, or replace the table."
+  ))
 }

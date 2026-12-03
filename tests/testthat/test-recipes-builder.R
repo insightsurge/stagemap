@@ -30,7 +30,7 @@ describe("builder_read()", {
     cases <- list(
       "no rows" = "id,label",
       "no rows" = "  \n ",
-      "no tab or comma" = "id\ndraft",
+      "no tab, comma or semicolon" = "id\ndraft",
       "not closed" = "id,label\n\"a,b",
       "Row 2 has 1 cell, and the first line names 2" = "id,label\na,b\nc",
       "has no name" = "id,\na,b",
@@ -249,6 +249,69 @@ describe("builder_read() with quotation marks and blank lines", {
   })
 })
 
+describe("builder_read() with semicolons", {
+  it("reads rows separated by semicolons when the first line has no tab or comma", {
+    rows <- rows_of("id;label\na;\"A; once\"\nb;B, twice\n;\n")
+    expect_identical(rows$label, c("A; once", "B, twice"))
+    expect_identical(rows_of("id,label;x\na,b")$`label;x`, "b")
+    expect_match(rows_of("id\na")$problem, "no tab, comma or semicolon", fixed = TRUE)
+  })
+})
+
+describe("builder_problems() for a value a column cannot hold", {
+  cards <- add(empty, "cards", "id,label,stage,lane\na,A,s,l\nb,B,t,l")
+  raw <- "\u2716|\u2139|`|\\$|stage-map engine"
+
+  it("names the table, the row, the value and a fix, in plain words", {
+    found <- list(
+      add(cards, "statuses", "id,tone\nx,purpel"),
+      add(add(cards, "links", "from,to,kind\na,b,k"), "kinds", "id,label,line\nk,K,wavy"),
+      add(cards, "stages", "id,label,date\ns,S,tomorrow\nt,T,2026-01-02"),
+      add(cards, "lanes", "id,label,height\nl,L,Inf"),
+      add(cards, "statuses", "id,label\nx,\" \""),
+      add(cards, "statuses", "id,label\nx,X\nx,Y")
+    )
+    expected <- c(
+      "Row 1 of statuses has \"purpel\" in the column tone, which is not one of teal",
+      "Row 1 of kinds has \"wavy\" in the column line, which is not one of solid, dashed, dotted or dashdot.",
+      "Row 1 of stages has \"tomorrow\" in the column date, which is not a date",
+      "Row 1 of lanes has \"Inf\" in the column height, which is not a number",
+      "Row 1 of statuses has a blank label.",
+      "Rows 1 and 2 of statuses have the same id, \"x\"."
+    )
+    for (i in seq_along(found)) {
+      expect_match(problems(found[[i]]), expected[[i]], fixed = TRUE, info = expected[[i]])
+      expect_false(any(grepl(raw, c(problems(found[[i]]), fixes(found[[i]])))), info = expected[[i]])
+    }
+    expect_match(fixes(add(cards, "statuses", "id,tone\nx,tealish")), "Did you mean \"teal\"?", fixed = TRUE)
+  })
+
+  it("names a card changed twice at a step", {
+    twice <- cards |>
+      add("steps", "id,label\none,One") |>
+      add("changes", "step,card\none,a\none,a")
+    expect_match(problems(twice), "Rows 1 and 2 of changes change the card \"a\" twice", fixed = TRUE)
+  })
+
+  it("names an argument of the code that the data no longer fits", {
+    stale <- cards
+    stale$args$lens <- "owner"
+    stale$args$target <- "zz"
+    stale$args$highlight <- list(ids = "yy")
+    found <- problems(stale)
+    expect_true(any(grepl("lens lists the column \"owner\"", found, fixed = TRUE)))
+    expect_true(any(grepl("target is \"zz\", which is no card", found, fixed = TRUE)))
+    expect_true(any(grepl("lights the card \"yy\"", found, fixed = TRUE)))
+  })
+
+  it("says a message of the package without the marks of the console", {
+    said <- recipes$builder_plain(
+      "The data cannot be turned into what the stage-map engine reads.\n\u2716 `kinds$line[2]` must be `a$b`."
+    )
+    expect_identical(said, "Row 2 of kinds, column line, must be the column b of a.")
+  })
+})
+
 describe("the builder keeps what goes with a table", {
   it("brings back the other tables, columns and arguments when a last row is removed and added again", {
     all <- recipes$recipes_all()
@@ -392,9 +455,10 @@ describe("builder_problems()", {
   })
 
   it("passes on the package's own message for a mistake it has no words for", {
-    blank <- add(two, "statuses", "id,label\nx,\" \"")
-    expect_match(problems(blank), "label", ignore.case = TRUE)
-    expect_false(any(grepl("\033", problems(blank), fixed = TRUE)))
+    odd <- two
+    odd$args$layout <- "heap"
+    expect_match(problems(odd), "layout", fixed = TRUE)
+    expect_false(any(grepl("\033", problems(odd), fixed = TRUE)))
   })
 
   it("has helpers that check their arguments", {
@@ -412,7 +476,14 @@ describe("builder_problems()", {
     expect_error(recipes$builder_list(character()), "x")
     expect_identical(recipes$builder_list(c("a", "b", "c")), "a, b and c")
     expect_error(recipes$builder_check_rows("a"), "rows")
-    expect_error(recipes$builder_records("a", ";"), "sep")
+    expect_error(recipes$builder_records("a", "|"), "sep")
+    expect_error(recipes$builder_either(character()), "x")
+    expect_error(recipes$builder_value_words("a", "b"), "spec")
+    expect_error(recipes$builder_value_words(list(), 1), "value")
+    expect_error(recipes$builder_value_problems("a"), "tables")
+    expect_error(recipes$builder_twice_problems("a"), "tables")
+    expect_error(recipes$builder_argument_problems("a"), "parts")
+    expect_error(recipes$builder_plain(1), "text")
     expect_error(recipes$builder_records(1, ","), "text")
     expect_error(recipes$builder_unclosed("a", 0), "from")
     expect_error(recipes$builder_headers("a", "cards"), "rows")

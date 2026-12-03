@@ -37,8 +37,9 @@
 #                  #rc-data-actions holds #rc-entry-open, which shows the data entry #rc-entry beside the tables
 #                  (#rc-databody holds both)
 #   #rc-entry      the recipe builder: inputs rc_table, rc_way, rc_paste, rc_file, rc_add_rows, rc_replace,
-#                  rc_cell_<drawing>_<i> and rc_add_row (the one-row form), rc_row_pick (its values are
-#                  "<drawing>:<row>") and rc_remove_row, rc_empty, rc_reset and, while one of those two waits to be
+#                  rc_cell_<drawing>_<i> and rc_add_row (the one-row form; Enter in a box adds too), rc_row_pick
+#                  (its values are "<drawing>:<row>"), or for a long table rc_row_find_<drawing>, and rc_remove_row,
+#                  rc_empty, rc_reset and, while one of those two waits to be
 #                  confirmed (uiOutput("rc_confirm"), [data-asked="empty"|"reset"]), rc_yes and rc_no.
 #                  Why a press did nothing is said beside it (uiOutput("rc_refused_rows"|"rc_refused_row"|
 #                  "rc_refused_remove"), .rc-refused); #rc-show-checks in the notice on top opens the Checks tab
@@ -63,8 +64,11 @@
 #   rc_check  a number that rises with each click on Check, sent after any Inspector input still waiting; the server
 #             stamps the results with it (.rc-results[data-answered])
 #   rc_light  the card id of the button.rc-result[data-light] clicked; rc_clear, a click on Clear highlight
-#   rc_file_chosen  a number sent when a file is chosen in rc_file, {priority: "event"}: until rc_file brings it, the
-#             server adds nothing from a file
+#   rc_file_chosen  {n, size} sent when a file is chosen in rc_file, {priority: "event"}: until rc_file brings it, the
+#             server adds nothing from a file. Message rc_file_clear empties the box once its file is used or the table
+#             or recipe changes
+#   The paste box belongs to the recipe: the page keeps each one's text. Message rc_unsaved (TRUE or FALSE) says
+#             whether the server holds changed data, which a reload would drop; the page then warns before leaving
 #   rc_table_revision  a number that rises with each table the reader chooses in rc_table; the server's own choice of
 #             table (message rc_table, {value, revision}) carries it, and the page ignores an older one
 #   input$map_pick and input$map_state are the map's own: the server writes them into the Events tab, and a card the
@@ -1037,7 +1041,12 @@ rc_notice_ui <- function(mistakes, kept) {
         tags$button(type = "button", id = "rc-show-checks", class = "rc-btn", "Show in Checks")
       )
     },
-    if (kept) tags$p(class = "rc-notice", "Your changes to this recipe are kept while the app runs.")
+    if (kept) {
+      tags$p(
+        class = "rc-notice",
+        "Your changes are kept while you look at other recipes. Reloading or closing the page drops them."
+      )
+    }
   )
 }
 
@@ -1229,8 +1238,9 @@ rc_card_ui <- function(id, parts, drawing) {
     tags$p(class = "rc-inspector-line", sprintf("A card of the map: %s.", as.character(card$label))),
     tags$dl(class = "rc-facts", lapply(names(facts), function(name) tagList(tags$dt(name), tags$dd(facts[[name]])))),
     tags$p(class = "rc-inspector-line", "Follow the links back to where this card starts, or on from it."),
-    actionButton(paste0("rc_up_", drawing), "Trace upstream"),
-    actionButton(paste0("rc_down_", drawing), "Trace downstream")
+    actionButton(paste0("rc_up_", drawing), "Trace upstream", `data-of` = id),
+    actionButton(paste0("rc_down_", drawing), "Trace downstream", `data-of` = id),
+    tags$p(class = "rc-inspector-line", "On the map, T on a card comes here; Escape goes back to the card.")
   )
 }
 
@@ -1355,6 +1365,57 @@ rc_stale_ui <- function(mistakes, built, what) {
     return(NULL)
   }
   tags$p(class = "rc-stale rc-note", sprintf("The %s shows the last data that built, not your latest edit.", what))
+}
+
+# The most rows a list to choose from holds: a longer table is asked for a row's id or number instead.
+rc_remove_listed <- 100L
+
+# The row of `table` that `text` names, by its id or else by its number; or a problem.
+rc_find_row <- function(table, text) {
+  checkmate::assert_data_frame(table, min.rows = 1L)
+  checkmate::assert_string(text)
+  text <- trimws(text)
+  if (!nzchar(text)) {
+    return(recipes$builder_problem("No row is chosen.", "Type the id or the number of the row first."))
+  }
+  found <- if ("id" %in% names(table)) which(as.character(table$id) == text) else integer()
+  if (length(found) > 1L) {
+    return(recipes$builder_problem("More than one row has that id.", "Type the number of the row instead."))
+  }
+  if (length(found) == 1L) {
+    return(found)
+  }
+  number <- if (grepl("^[0-9]+$", text)) as.numeric(text) else NA_real_
+  if (is.na(number) || number < 1 || number > nrow(table)) {
+    return(recipes$builder_problem("No row has that id or number.", "Type one the table shows."))
+  }
+  as.integer(number)
+}
+
+# The controls that choose a row of the table `name` to remove; `rows` names its rows (builder_row_names()), `drawing`
+# numbers this list.
+rc_remove_controls <- function(name, rows, drawing) {
+  checkmate::assert_choice(name, rc_tables)
+  checkmate::assert_character(rows, any.missing = FALSE)
+  checkmate::assert_count(drawing, positive = TRUE)
+  if (length(rows) == 0L) {
+    return(tags$p(class = "rc-notice", sprintf("The %s table has no rows to remove.", name)))
+  }
+  choose <- if (length(rows) > rc_remove_listed) {
+    textInput(
+      paste0("rc_row_find_", drawing),
+      sprintf("A row of %s to remove: its id, or its number from 1 to %d", name, length(rows))
+    )
+  } else {
+    values <- sprintf("%d:%d", drawing, seq_along(rows))
+    selectInput(
+      "rc_row_pick",
+      sprintf("A row of %s", name),
+      c("Choose a row" = "", stats::setNames(values, rows)),
+      selectize = FALSE
+    )
+  }
+  tagList(choose, actionButton("rc_remove_row", "Remove row"))
 }
 
 # The form of one row of the table `name`: a box for each of `columns`, a list for a column with set values, the needed
@@ -1535,8 +1596,13 @@ server <- function(input, output, session) {
   checked <- reactiveVal(NULL)
   events <- reactiveVal(list())
   seen_state <- reactiveVal(NULL)
+  # Only cards of the map on the page can light: the Data view may show typed rows that are not on it yet.
   highlight <- function(ids) {
-    stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), ids)
+    drawn_ids <- isolate(as.character(parts_rv()$tables$cards$id))
+    if (length(drawn_ids) == 0L) {
+      return(invisible())
+    }
+    stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), intersect(ids, drawn_ids))
   }
   light <- function(ids) {
     lit(ids)
@@ -1575,6 +1641,11 @@ server <- function(input, output, session) {
   code_note <- reactiveVal(NULL)
   asked <- reactiveVal(NULL)
   uploading <- reactiveVal(FALSE)
+  # The size of the file chosen last, whether the box still holds a file to add, and a count that moves when what is
+  # kept of the row forms does.
+  chosen_size <- reactiveVal(NA_real_)
+  file_ready <- reactiveVal(FALSE)
+  forms_kept <- reactiveVal(0L)
   removal <- new.env(parent = emptyenv())
   removal$number <- 0L
   # Whether the data of this recipe was changed here, and the changed ones of the recipes left, so that choosing
@@ -1601,6 +1672,7 @@ server <- function(input, output, session) {
       }
     }
     typed_cells[[drawn$key]] <- cells
+    forms_kept(isolate(forms_kept()) + 1L)
   }
 
   # Takes `new` parts in: the draft and its tables, and the map's parts only when it builds.
@@ -1683,6 +1755,7 @@ server <- function(input, output, session) {
       show_recipe(input$recipe)
       open("cards")
       start_afresh()
+      clear_file()
       events(list())
       # The map keeps the reader's filter and folds when it is drawn again. They are let go on the map being left, at
       # once, and that is taken as seen: the page says nothing of a state that stays as it was, so the next change must
@@ -2023,12 +2096,15 @@ server <- function(input, output, session) {
     name <- entry_table()
     rows <- if (identical(input$rc_way, "upload")) {
       file <- input$rc_file
-      if (uploading()) {
+      if (isTRUE(chosen_size() > recipes$builder_max_bytes)) {
+        # A file over Shiny's own limit never arrives, so its size is judged as it was chosen.
+        recipes$builder_problem("The file is larger than 1 MB.", "Upload a smaller file, or paste the rows in parts.")
+      } else if (uploading()) {
         recipes$builder_problem(
           "The chosen file has not finished uploading.",
           "Wait for it and press again, or choose the file again."
         )
-      } else if (is.null(file)) {
+      } else if (!file_ready() || is.null(file)) {
         recipes$builder_problem("No file is chosen.", "Choose a CSV file first.")
       } else {
         recipes$builder_read_file(file$datapath[[1L]], file$size[[1L]])
@@ -2039,13 +2115,41 @@ server <- function(input, output, session) {
     }
     result <- if (recipes$builder_failed(rows)) rows else recipes$builder_add(draft(), name, rows, replace)
     # What was typed stays in its box until it is in a table.
-    if (take_rows(result, name, "rows") && !identical(input$rc_way, "upload")) {
-      updateTextAreaInput(session, "rc_paste", value = "")
+    if (take_rows(result, name, "rows")) {
+      if (identical(input$rc_way, "upload")) {
+        clear_file()
+      } else {
+        updateTextAreaInput(session, "rc_paste", value = "")
+      }
     }
   }
   # Above the buttons, so a press in the same flush as a chosen or an uploaded file sees it.
-  observeEvent(input$rc_file_chosen, uploading(TRUE), priority = 20)
-  observeEvent(input$rc_file, uploading(FALSE), priority = 15)
+  observeEvent(
+    input$rc_file_chosen,
+    {
+      uploading(TRUE)
+      chosen <- input$rc_file_chosen
+      size <- if (is.list(chosen)) suppressWarnings(as.numeric(chosen$size)) else NA_real_
+      chosen_size(if (length(size) == 1L) size else NA_real_)
+    },
+    priority = 20
+  )
+  observeEvent(
+    input$rc_file,
+    {
+      uploading(FALSE)
+      file_ready(TRUE)
+    },
+    priority = 15
+  )
+  # A file that was added, or chosen for another table or recipe, is let go.
+  clear_file <- function() {
+    uploading(FALSE)
+    file_ready(FALSE)
+    chosen_size(NA_real_)
+    session$sendCustomMessage("rc_file_clear", TRUE)
+  }
+  observeEvent(open(), clear_file(), ignoreInit = TRUE)
   observeEvent(input$rc_add_rows, add_rows(FALSE))
   observeEvent(input$rc_replace, add_rows(TRUE))
 
@@ -2079,40 +2183,34 @@ server <- function(input, output, session) {
     removal$number <- removal$number + 1L
     removal$table <- name
     removal$rows <- rows
-    if (length(rows) == 0L) {
-      return(tags$p(class = "rc-notice", sprintf("The %s table has no rows to remove.", name)))
-    }
-    values <- sprintf("%d:%d", removal$number, seq_along(rows))
-    tagList(
-      selectInput(
-        "rc_row_pick",
-        sprintf("A row of %s", name),
-        c("Choose a row" = "", stats::setNames(values, rows)),
-        selectize = FALSE
-      ),
-      actionButton("rc_remove_row", "Remove row")
-    )
+    rc_remove_controls(name, rows, removal$number)
   })
   observeEvent(input$rc_remove_row, {
     name <- entry_table()
-    pick <- input$rc_row_pick
-    if (!is.character(pick) || length(pick) != 1L || !nzchar(pick)) {
-      refused(c(recipes$builder_problem("No row is chosen.", "Choose a row first."), list(at = "remove")))
-      return()
-    }
+    refuse <- function(problem) refused(c(problem, list(at = "remove")))
+    changed_list <- recipes$builder_problem("The list of rows changed as you pressed.", "Choose the row again.")
     # The press counts for the list the reader saw: one drawn since, or for another table, removes nothing.
-    drawing <- sub(":.*$", "", pick)
-    seen <- identical(drawing, as.character(removal$number)) &&
-      identical(name, removal$table) &&
+    seen <- identical(name, removal$table) &&
       identical(recipes$builder_row_names(draft()$tables[[name]]), removal$rows)
-    if (!seen) {
-      refused(c(
-        recipes$builder_problem("The list of rows changed as you pressed.", "Choose the row again."),
-        list(at = "remove")
-      ))
+    long <- length(removal$rows) > rc_remove_listed
+    pick <- if (long) input[[paste0("rc_row_find_", removal$number)]] else input$rc_row_pick
+    if (!is.character(pick) || length(pick) != 1L || !nzchar(pick)) {
+      refuse(recipes$builder_problem("No row is chosen.", "Choose a row first."))
       return()
     }
-    row <- suppressWarnings(as.numeric(sub("^[^:]*:", "", pick)))
+    if (!seen || (!long && !identical(sub(":.*$", "", pick), as.character(removal$number)))) {
+      refuse(changed_list)
+      return()
+    }
+    row <- if (long) {
+      rc_find_row(draft()$tables[[name]], pick)
+    } else {
+      suppressWarnings(as.numeric(sub("^[^:]*:", "", pick)))
+    }
+    if (recipes$builder_failed(row)) {
+      refuse(row)
+      return()
+    }
     take(recipes$builder_remove(draft(), name, row), name, "remove")
   })
 
@@ -2126,18 +2224,49 @@ server <- function(input, output, session) {
         rm(list = current(), envir = changed)
       }
       show_recipe(current())
+      # What is typed and not yet added belongs to the recipe too.
+      updateTextAreaInput(session, "rc_paste", value = "")
+      rm(list = form_keys(), envir = typed_cells)
+      drawn$key <- NULL
     }
     start_afresh()
+    clear_file()
     open("cards")
   }
+  # The kept row forms of the recipe shown.
+  form_keys <- function() {
+    keys <- ls(typed_cells)
+    keys[startsWith(keys, paste0(current(), " "))]
+  }
+  # Whether the row forms named by `keys` hold anything typed.
+  forms_typed <- function(keys) {
+    any(vapply(keys, function(key) any(nzchar(trimws(unlist(typed_cells[[key]])))), logical(1)))
+  }
+  # Whether the parts `typed` hold changes of their own against the recipe `own`.
+  changes <- function(typed, own) {
+    !identical(typed, own) && !identical(typed, recipes$builder_empty())
+  }
   ask_or_discard <- function(what) {
-    own <- all[[current()]]$parts
-    if (identical(draft(), own) || identical(draft(), recipes$builder_empty())) {
-      discard(what)
-    } else {
+    lost <- changes(draft(), all[[current()]]$parts)
+    if (identical(what, "reset") && !lost) {
+      keep_form()
+      text <- input$rc_paste
+      lost <- (is.character(text) && any(nzchar(trimws(text)))) || forms_typed(form_keys())
+    }
+    if (lost) {
       asked(what)
+    } else {
+      discard(what)
     }
   }
+  # Changed data that only the running page holds: the page warns before it is left.
+  observe({
+    here <- changes(draft(), all[[current()]]$parts)
+    others <- setdiff(ls(changed), current())
+    away <- any(vapply(others, function(id) changes(changed[[id]]$draft, all[[id]]$parts), logical(1)))
+    forms_kept()
+    session$sendCustomMessage("rc_unsaved", here || away || forms_typed(ls(typed_cells)))
+  })
   observeEvent(input$rc_empty, ask_or_discard("empty"))
   observeEvent(input$rc_reset, ask_or_discard("reset"))
   observeEvent(input$rc_yes, {

@@ -462,8 +462,11 @@ body {
   margin-inline-start: 0;
 }
 
+/* Each of the three ways is a target at least 24 pixels high. */
 #rc-entry .radio-inline {
+  min-height: 24px;
   margin: 0 12px 4px 0;
+  line-height: 24px;
 }
 
 /* The data entry beside the tables. ------------------------------------------------------------------------------ */
@@ -1390,6 +1393,13 @@ button.rc-tab[aria-pressed="true"] {
 
   #rc-about {
     max-height: 3em;
+  }
+
+  /* The engine's box about a card sticks to the foot of the pinned map, over the card a result lit: here it takes its
+     own place under the cards instead. */
+  #rc-map .v-sm .v-sm-stacked .sm-detail:has(.sm-d-head),
+  #rc-map .v-sm .v-sm-stacked.v-sm-reading .v-sm-panel {
+    position: static;
   }
 
   :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex], .rc-refused) {

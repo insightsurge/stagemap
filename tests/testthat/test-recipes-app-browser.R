@@ -598,7 +598,34 @@ describe("the narrow page after a press", {
     expect_gte(box(app, "#rc-sidebar")$top, box(app, "#rc-mapblock")$bottom - 1)
     tap(app, "#rc-checks button.rc-result[data-light=req_in]")
     wait_page(app, "document.activeElement.dataset.card === 'req_in'")
-    expect_true(in_view(app, "#map [data-card=\\\"req_in\\\"]"))
+  })
+})
+
+describe("the first view of a map on a phone", {
+  it("shows a card of a map with a player and a long legend", {
+    app <- open_recipes("logistics", width = 390, height = 844)
+    wait_page(
+      app,
+      "(() => { const c = document.querySelector('#map [data-card]'); if (!c) return false; const r = c.getBoundingClientRect(); const m = document.querySelector('#rc-mapblock').getBoundingClientRect(); return r.top >= m.top && r.bottom <= m.bottom + 1; })()"
+    )
+    succeed()
+  })
+})
+
+describe("a result tapped on a phone", {
+  it("has nothing over its card: the engine's box about it takes its own place", {
+    app <- open_recipes("logistics", width = 390, height = 844)
+    page_settle(app)
+    tap(app, "#rc-check")
+    wait_page(app, "document.activeElement.id === 'rc-checks'")
+    tap(app, "#rc-checks button.rc-result[data-light=c_clear]")
+    wait_page(app, "document.activeElement.dataset.card === 'c_clear'")
+    wait_page(app, "document.querySelector('#map .sm-detail .sm-d-head') !== null")
+    wait_page(
+      app,
+      "(() => { const c = document.querySelector('#map [data-card=c_clear]'); const r = c.getBoundingClientRect(); return c.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })()"
+    )
+    succeed()
   })
 })
 
@@ -804,11 +831,17 @@ describe("the keyboard", {
     succeed()
   })
 
-  it("is taken to the trace buttons of a card picked with Enter", {
+  it("keeps focus on a card picked with Enter, goes to its trace buttons on T and back on Escape", {
     app <- open_validation()
     app$run_js("document.querySelector('#map [data-card=\"code_fn\"]').focus()")
     press_key(app, "Enter")
+    wait_page(app, "document.querySelector('#rc-inspector button[data-of=code_fn]') !== null")
+    page_settle(app)
+    expect_identical(app$get_js("document.activeElement.dataset.card"), "code_fn")
+    press_key(app, "t")
     wait_page(app, "document.activeElement.id.startsWith('rc_up_')")
+    press_key(app, "Escape")
+    wait_page(app, "document.activeElement.dataset.card === 'code_fn'")
     succeed()
   })
 

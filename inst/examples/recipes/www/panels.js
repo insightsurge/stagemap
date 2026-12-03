@@ -302,8 +302,68 @@
     resized();
   };
 
+  // On a phone a map with a player and a long legend starts with no card in the pinned box: after a recipe is first
+  // drawn, the box scrolls just far enough to show one.
+  let showCards = true;
+
+  const toFirstCard = (card) => {
+    const area = byId('rc-mapblock');
+    for (let box = card.parentElement; box && box !== area; box = box.parentElement) {
+      const frame = box.getBoundingClientRect();
+      const at = card.getBoundingClientRect();
+      const below = at.bottom - Math.min(frame.top + box.clientHeight, area.getBoundingClientRect().bottom);
+      const scrolls = box.scrollHeight > box.clientHeight && /auto|scroll/.test(window.getComputedStyle(box).overflowY);
+      if (below > 0 && scrolls) {
+        box.scrollTop += Math.min(below + 8, at.top - frame.top);
+      }
+    }
+  };
+
+  // The engine draws after the map's value arrives, over some frames: the box moves once a first card has a place that
+  // holds from one frame to the next. A map with no card within FIRST_CARD_FRAMES is left as it is.
+  const FIRST_CARD_FRAMES = 600;
+
+  const awaitFirstCard = (map, frames, before) => {
+    const card = map.querySelector('[data-card]');
+    const at = card?.getBoundingClientRect();
+    const place = at?.height ? `${Math.round(at.top)} ${Math.round(at.height)}` : '';
+    if (place !== '' && place === before) {
+      toFirstCard(card);
+    } else if (frames > 0) {
+      window.requestAnimationFrame(() => awaitFirstCard(map, frames - 1, place));
+    }
+  };
+
+  const watchFirstDraw = () => {
+    let drawn = null;
+    window.jQuery?.(document).on('change', '#recipe', () => {
+      showCards = true;
+      // The card of the map being left is not the one to wait for.
+      drawn = byId('rc-map')?.querySelector('[data-card]') ?? null;
+    });
+    window.jQuery?.(document).on('shiny:value', (event) => {
+      const map = byId('rc-map');
+      if (event.name !== 'map' || !showCards || !map) {
+        return;
+      }
+      showCards = false;
+      if (stacked()) {
+        const leaving = drawn;
+        const start = () => {
+          if (leaving?.isConnected) {
+            window.requestAnimationFrame(start);
+          } else {
+            awaitFirstCard(map, FIRST_CARD_FRAMES, '');
+          }
+        };
+        window.requestAnimationFrame(start);
+      }
+    });
+  };
+
   const start = () => {
     document.addEventListener('click', onClick);
+    watchFirstDraw();
     for (const [id, spec] of Object.entries(GRIPS)) {
       watchGrip(byId(id), spec);
     }

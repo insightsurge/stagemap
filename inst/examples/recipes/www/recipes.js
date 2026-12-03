@@ -810,10 +810,23 @@
       true,
     );
     // jQuery hears a file chosen in the box and one dropped on it.
-    window.jQuery?.(entry).on('change', '#rc_file', () => {
-      filesChosen += 1;
-      send('rc_file_chosen', filesChosen, { priority: 'event' });
+    window.jQuery?.(entry).on('change', '#rc_file', (event) => {
+      const size = event.target.files?.[0]?.size;
+      if (size !== undefined) {
+        filesChosen += 1;
+        send('rc_file_chosen', { n: filesChosen, size }, { priority: 'event' });
+      }
     });
+    // Enter in a box of the one-row form adds the row.
+    entry.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing && event.target.matches?.('#rc_row_form input')) {
+        event.preventDefault();
+        flushPending(event.target);
+        byId('rc_add_row').click();
+      }
+    });
+    keepPastes();
+    warnBeforeLeaving();
     // Focus: to the safe answer when a question appears, back to its button when answered, and to the list of rows
     // after one is removed (the table's list when it has none left).
     entry.addEventListener('click', (event) => {
@@ -828,13 +841,16 @@
         stopWanting();
         byId(`rc_${asked}`)?.focus();
       } else if (button.id === 'rc_remove_row') {
-        const before = byId('rc_row_pick');
+        // Not every browser focuses a button it clicks: without that, focus would sit on the control about to go.
+        button.focus({ preventScroll: true });
+        const choose = () => entry.querySelector('#rc_remove_ui :is(select, input)');
+        const before = choose();
         wantFocus(() => {
-          const list = byId('rc_row_pick');
-          if (list === before) {
+          const now = choose();
+          if (now === before) {
             return null;
           }
-          return list ?? (button.isConnected ? null : byId('rc_table'));
+          return now ?? (button.isConnected ? null : byId('rc_table'));
         }, button);
       }
     });
@@ -848,12 +864,71 @@
       }
       shown = refused;
     }).observe(entry, { childList: true, subtree: true });
-    const listen = () => window.Shiny.addCustomMessageHandler('rc_table', applyTable);
+    hear('rc_table', applyTable);
+    hear('rc_file_clear', clearFile);
+  };
+
+  const hear = (type, handler) => {
+    // Shiny takes only a function of one argument.
+    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
     if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
       listen();
     } else if (typeof window.jQuery === 'function') {
       window.jQuery(document).one('shiny:connected', listen);
     }
+  };
+
+  // Empties the file box, so a file is never added twice or to a table it was not chosen for.
+  const clearFile = () => {
+    const input = byId('rc_file');
+    if (!input?.value) {
+      return;
+    }
+    input.value = '';
+    const group = input.closest('.form-group');
+    const name = group?.querySelector('input[type="text"]');
+    if (name) {
+      name.value = '';
+    }
+    const progress = byId('rc_file_progress');
+    if (progress) {
+      progress.style.visibility = 'hidden';
+    }
+  };
+
+  // The text of the paste box belongs to its recipe: the page keeps each one's, and swaps them as the recipe changes.
+  const pastes = new Map();
+
+  const keepPastes = () => {
+    let shown = byId('recipe')?.value;
+    window.jQuery?.(document).on('change', '#recipe', (event) => {
+      const box = byId('rc_paste');
+      const next = event.target.value;
+      if (!box || !next || next === shown) {
+        return;
+      }
+      pastes.set(shown, box.value);
+      shown = next;
+      const text = pastes.get(next) ?? '';
+      window.jQuery(box).val(text).trigger('change.textInputBinding');
+      send('rc_paste', text);
+    });
+  };
+
+  // Typed data lives only as long as the page: leaving or reloading it asks first while there is any.
+  const warnBeforeLeaving = () => {
+    let held = false;
+    hear('rc_unsaved', (message) => {
+      held = message === true;
+    });
+    const typed = (text) => typeof text === 'string' && text.trim() !== '';
+    window.addEventListener('beforeunload', (event) => {
+      const boxes = Array.from(document.querySelectorAll('#rc_paste, #rc_row_form input, #rc_row_form select'));
+      if (held || boxes.some((box) => typed(box.value)) || Array.from(pastes.values()).some(typed)) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
   };
 
   // On a narrow page the map is pinned over what scrolls under it, and a browser takes a control behind it as in view:
@@ -870,6 +945,34 @@
     ) {
       el.scrollIntoView({ block: 'nearest' });
     }
+  };
+
+  // A card picked with Enter keeps focus, as one picked with the mouse does. T on a card goes to the trace buttons of
+  // the card the Inspector shows (they may still be on their way), and Escape on one of them goes back to that card.
+  const watchTraceKeys = (inspector) => {
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (!(event.target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const card = event.target.closest('#rc-map [data-card]');
+        if (card && (event.key === 't' || event.key === 'T')) {
+          event.preventDefault();
+          const trace = () => inspector.querySelector(`button[data-of="${CSS.escape(card.dataset.card)}"]`);
+          wantFocus(trace, card);
+          applyFocus();
+          return;
+        }
+        const button = event.target.closest('#rc-inspector button[data-of]');
+        if (button && event.key === 'Escape') {
+          const back = byId('rc-map')?.querySelector(`[data-card="${CSS.escape(button.dataset.of)}"]`);
+          back?.focus({ preventScroll: true });
+          back?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      },
+      true,
+    );
   };
 
   const start = () => {
@@ -897,17 +1000,7 @@
     label(inspector, 'Inspector');
     if (inspector) {
       new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
-      // A card picked with the keyboard opens in the Inspector: focus follows to its trace buttons.
-      document.addEventListener(
-        'keydown',
-        (event) => {
-          const card = event.target instanceof Element ? event.target.closest('#rc-map [data-card]') : null;
-          if (card && (event.key === 'Enter' || event.key === ' ')) {
-            wantFocus(() => inspector.querySelector('button[id^="rc_up_"]'), card);
-          }
-        },
-        true,
-      );
+      watchTraceKeys(inspector);
     }
     // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));

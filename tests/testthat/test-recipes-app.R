@@ -746,7 +746,7 @@ describe("the server", {
     shiny::testServer(server_app, {
       sent <- list()
       session$sendCustomMessage <- function(type, message) {
-        if (!identical(type, "rc_table")) {
+        if (!startsWith(type, "rc_")) {
           sent[[length(sent) + 1L]] <<- message[[1L]]
         }
       }
@@ -950,7 +950,7 @@ describe("the server", {
     shiny::testServer(server_app, {
       sent <- list()
       session$sendCustomMessage <- function(type, message) {
-        if (!identical(type, "rc_table")) {
+        if (!startsWith(type, "rc_")) {
           sent[[length(sent) + 1L]] <<- message[[1L]]
         }
       }
@@ -1504,7 +1504,7 @@ describe("the builder's pieces of the page", {
   it("say on top of the entry how many mistakes there are and that edits are kept", {
     html <- as.character(app$rc_notice_ui(list(mistake, mistake), TRUE))
     expect_match(html, "Your data has 2 mistakes.", fixed = TRUE)
-    expect_match(html, "kept while the app runs", fixed = TRUE)
+    expect_match(html, "Reloading or closing the page drops them", fixed = TRUE)
     expect_match(as.character(app$rc_notice_ui(list(mistake), FALSE)), "1 mistake.", fixed = TRUE)
     expect_identical(as.character(app$rc_notice_ui(list(), FALSE)), "")
     expect_error(app$rc_notice_ui("a", TRUE), "mistakes")
@@ -1594,6 +1594,33 @@ describe("a pasted column name chosen as the lens", {
     expect_match(app$rc_no_map(TRUE), "mistake", fixed = TRUE)
     expect_match(app$rc_no_map(FALSE), "Add a card", fixed = TRUE)
     expect_error(app$rc_no_map(NA), "typed")
+  })
+})
+
+describe("the list of rows to remove", {
+  it("is a list for a short table and a box for a long one", {
+    short <- as.character(app$rc_remove_controls("cards", c("1: a", "2: b"), 3))
+    expect_match(short, "value=\"3:2\"", fixed = TRUE)
+    long <- as.character(app$rc_remove_controls("cards", sprintf("%d: c", 1:101), 4))
+    expect_match(long, "rc_row_find_4", fixed = TRUE)
+    expect_match(long, "from 1 to 101", fixed = TRUE)
+    expect_match(as.character(app$rc_remove_controls("links", character(), 1)), "no rows to remove", fixed = TRUE)
+    expect_error(app$rc_remove_controls("other", "a", 1), "name")
+    expect_error(app$rc_remove_controls("cards", 1, 1), "rows")
+    expect_error(app$rc_remove_controls("cards", "a", 0), "drawing")
+  })
+
+  it("finds a row by its id, else by its number", {
+    table <- data.frame(id = c("b", "1", "d", "d"))
+    expect_identical(app$rc_find_row(table, " b "), 1L)
+    expect_identical(app$rc_find_row(table, "1"), 2L)
+    expect_identical(app$rc_find_row(table, "3"), 3L)
+    expect_match(app$rc_find_row(table, "d")$problem, "More than one row", fixed = TRUE)
+    expect_match(app$rc_find_row(table, "9")$problem, "No row has", fixed = TRUE)
+    expect_match(app$rc_find_row(table, " ")$problem, "No row is chosen", fixed = TRUE)
+    expect_identical(app$rc_find_row(data.frame(from = c("a", "b")), "2"), 2L)
+    expect_error(app$rc_find_row(data.frame(), "1"), "table")
+    expect_error(app$rc_find_row(table, 1), "text")
   })
 })
 
@@ -1747,6 +1774,99 @@ describe("the server's recipe builder", {
     })
   })
 
+  it("removes a row of a long table by its id", {
+    shiny::testServer(server_app, {
+      start(session)
+      rows <- paste(c("id,label,stage,lane", sprintf("c%d,Card,s,l", 1:150)), collapse = "\n")
+      paste_rows(session, rows, 1, button = "rc_replace")
+      invisible(output$rc_remove_ui)
+      do.call(session$setInputs, stats::setNames(list("c7"), paste0("rc_row_find_", removal$number)))
+      session$setInputs(rc_remove_row = 1)
+      expect_identical(nrow(draft()$tables$cards), 149L)
+      expect_false("c7" %in% draft()$tables$cards$id)
+      invisible(output$rc_remove_ui)
+      # The next press, with nothing typed in the new box.
+      session$setInputs(rc_remove_row = 2)
+      expect_identical(nrow(draft()$tables$cards), 149L)
+      do.call(session$setInputs, stats::setNames(list("999"), paste0("rc_row_find_", removal$number)))
+      session$setInputs(rc_remove_row = 3)
+      expect_match(refused()$problem, "No row has that id or number", fixed = TRUE)
+    })
+  })
+
+  it("lets a used file go, and one chosen for another table, and refuses a file too large as it is chosen", {
+    shiny::testServer(server_app, {
+      start(session)
+      path <- withr::local_tempfile(fileext = ".csv")
+      writeLines("id,label,stage,lane\nonce,Once,s,l", path)
+      file <- data.frame(name = "a.csv", size = file.size(path), type = "text/csv", datapath = path)
+      session$setInputs(rc_way = "upload", rc_file = file, rc_add_rows = 1)
+      cards <- nrow(draft()$tables$cards)
+      session$setInputs(rc_add_rows = 2)
+      expect_identical(nrow(draft()$tables$cards), cards)
+      expect_match(refused()$problem, "No file is chosen", fixed = TRUE)
+      session$setInputs(rc_file = transform(file, name = "b.csv"))
+      session$setInputs(rc_table = "links")
+      session$setInputs(rc_add_rows = 3)
+      expect_null(draft()$tables$links)
+      # Nor does a file go along to another recipe.
+      session$setInputs(rc_table = "cards", rc_file = transform(file, name = "c.csv"))
+      session$setInputs(recipe = ids[[2L]])
+      other <- draft()
+      session$setInputs(rc_add_rows = 31)
+      expect_identical(draft(), other)
+      expect_match(refused()$problem, "No file is chosen", fixed = TRUE)
+      session$setInputs(rc_file_chosen = list(n = 4, size = 6e6))
+      session$setInputs(rc_add_rows = 4)
+      expect_match(refused()$problem, "larger than 1 MB", fixed = TRUE)
+    })
+  })
+
+  it("asks before Reset drops a typed paste or half a row, and clears them", {
+    shiny::testServer(server_app, {
+      start(session)
+      session$setInputs(rc_paste = "id,label")
+      session$setInputs(rc_reset = 1)
+      expect_identical(asked(), "reset")
+      session$setInputs(rc_no = 1, rc_paste = "", rc_way = "row")
+      invisible(output$rc_row_form)
+      cell <- sprintf("rc_cell_%d_%d", drawn$number, 1L)
+      do.call(session$setInputs, stats::setNames(list("half"), cell))
+      session$setInputs(rc_reset = 2)
+      expect_identical(asked(), "reset")
+      session$setInputs(rc_yes = 1)
+      expect_false(grepl("half", output$rc_row_form$html, fixed = TRUE))
+      session$setInputs(rc_reset = 3)
+      expect_null(asked())
+    })
+  })
+
+  it("tells the page while it holds changed data, and lights only cards the map has", {
+    shiny::testServer(server_app, {
+      sent <- list()
+      session$sendCustomMessage <- function(type, message) sent[[length(sent) + 1L]] <<- list(type, message)
+      unsaved <- function() {
+        found <- Filter(function(one) identical(one[[1L]], "rc_unsaved"), sent)
+        found[[length(found)]][[2L]]
+      }
+      start(session)
+      expect_false(unsaved())
+      paste_rows(session, "id,label,stage,lane\nnew,Typed,Collect,Clinic", 1)
+      expect_true(unsaved())
+      session$setInputs(recipe = ids[[2L]])
+      expect_true(unsaved())
+      session$setInputs(recipe = ids[[1L]])
+      session$setInputs(rc_reset = 1)
+      session$setInputs(rc_yes = 1)
+      expect_false(unsaved())
+      paste_rows(session, "id,label,stage,lane\ndraw,Again,Collect,Clinic", 2)
+      before <- length(sent)
+      session$setInputs(rc_hover = "cards:nowhere")
+      lit_now <- Filter(function(one) !startsWith(one[[1L]], "rc_"), sent[-seq_len(before)])
+      expect_false(any(grepl("nowhere", unlist(lit_now), fixed = TRUE)))
+    })
+  })
+
   it("survives every chip it offers on empty tables and on one card", {
     shiny::testServer(server_app, {
       start(session)
@@ -1812,6 +1932,8 @@ describe("the server's recipe builder", {
       expect_identical(asked(), "empty")
       session$setInputs(rc_yes = 1)
       expect_identical(draft(), app$recipes$builder_empty())
+      # The page empties the paste box once its rows are added.
+      session$setInputs(rc_paste = "")
       session$setInputs(rc_reset = 3)
       expect_null(asked())
       expect_identical(draft(), all_recipes[[ids[[1L]]]]$parts)

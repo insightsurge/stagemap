@@ -61,7 +61,10 @@ describe("the data entry of the recipes app", {
     wait_page(app, "document.querySelector('#rc-data').textContent.includes('Pasted card')")
     wait_page(app, "document.querySelector('#rc-copy-text').textContent.includes('Pasted card')")
     wait_page(app, "document.querySelector('#rc_paste').value === ''")
-    expect_match(app$get_js("document.querySelector('#rc_notice, #rc-entry').textContent"), "kept while the app runs")
+    expect_match(
+      app$get_js("document.querySelector('#rc_notice, #rc-entry').textContent"),
+      "Reloading or closing the page"
+    )
   })
 
   it("copies a pasted row when Add rows and Copy are pressed at once", {
@@ -322,6 +325,105 @@ describe("the data entry of the recipes app", {
       "document.querySelector('#rc_paste').getBoundingClientRect().top >= document.querySelector('#rc-mapblock').getBoundingClientRect().bottom - 1"
     )
     succeed()
+  })
+
+  it("warns before the page is left only while it holds typed data", {
+    app <- open_builder()
+    leaving <- "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"
+    expect_false(app$get_js(leaving))
+    app$run_js("document.querySelector('#rc_paste').value = 'id'")
+    expect_true(app$get_js(leaving))
+    app$run_js("document.querySelector('#rc_paste').value = ''")
+    paste_text(app, new_card)
+    press_button(app, "#rc_add_rows")
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length === 6")
+    wait_page(app, "document.querySelector('#rc_paste').value === ''")
+    wait_page(app, leaving)
+    succeed()
+  })
+
+  it("keeps the paste box with its recipe, and Reset clears it", {
+    app <- open_builder()
+    paste_text(app, "id,label")
+    app$run_js("document.querySelector('#recipe').selectize.setValue('lineage')")
+    wait_page(app, "document.querySelector('#rc_paste').value === ''")
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length > 5")
+    page_settle(app)
+    app$run_js("document.querySelector('#recipe').selectize.setValue('sample')")
+    wait_page(app, "document.querySelector('#rc_paste').value === 'id,label'")
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length === 5")
+    page_settle(app)
+    press_button(app, "#rc_reset")
+    wait_page(app, "document.querySelector('#rc_yes') !== null")
+    press_button(app, "#rc_yes")
+    wait_page(app, "document.querySelector('#rc_paste').value === ''")
+    succeed()
+  })
+
+  it("empties the file box once its file is added", {
+    app <- open_builder()
+    path <- withr::local_tempfile(fileext = ".csv")
+    writeLines("id,label,stage,lane\nfile,From a file,Collect,Clinic", path)
+    press_button(app, "input[name=rc_way][value=upload]")
+    app$upload_file(rc_file = path, wait_ = FALSE)
+    wait_page(app, "document.querySelector('#rc-entry .progress-bar')?.textContent.includes('complete')")
+    page_settle(app)
+    press_button(app, "#rc_add_rows")
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length === 6")
+    wait_page(app, "document.querySelector('#rc_file').value === ''")
+    press_button(app, "#rc_add_rows")
+    wait_page(app, "document.querySelector('#rc-entry .rc-refused')?.textContent.includes('No file is chosen')")
+    expect_identical(cards_drawn(app), 6L)
+  })
+
+  it("says why a file over the upload limit is not added", {
+    app <- open_builder()
+    path <- withr::local_tempfile(fileext = ".csv")
+    writeLines(c("id,label", rep(paste0("a,", strrep("x", 1000)), 6000)), path)
+    press_button(app, "input[name=rc_way][value=upload]")
+    app$upload_file(rc_file = path, wait_ = FALSE)
+    page_settle(app)
+    press_button(app, "#rc_add_rows")
+    wait_page(app, "document.querySelector('#rc-entry .rc-refused')?.textContent.includes('larger than 1 MB')")
+    expect_identical(cards_drawn(app), 5L)
+  })
+
+  it("adds the one-row form on Enter in a box", {
+    app <- open_builder()
+    press_button(app, "input[name=rc_way][value=row]")
+    app$wait_for_js("document.querySelector('#rc_row_form input') !== null")
+    page_settle(app)
+    app$run_js(
+      "(() => { const values = { id: 'hand', label: 'By hand', stage: 'Collect', lane: 'Clinic' }; let last; for (const group of document.querySelectorAll('#rc_row_form .form-group')) { const name = group.querySelector('label').textContent.replace(' (needed)', ''); const box = group.querySelector('input'); if (box && values[name]) { box.focus(); box.value = values[name]; box.dispatchEvent(new Event('input', { bubbles: true })); last = box; } } last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()"
+    )
+    wait_page(app, "document.querySelectorAll('#map [data-card]').length === 6")
+    succeed()
+  })
+
+  it("asks for the id of a row of a long table, with no list of a thousand", {
+    app <- open_builder()
+    paste_text(app, paste(c("id,label,stage,lane", sprintf("c%d,Card,s,l", 1:1000)), collapse = "\n"))
+    press_button(app, "#rc_replace")
+    box <- "document.querySelector('#rc_remove_ui input')"
+    wait_page(app, paste(box, "!== null"))
+    page_settle(app)
+    expect_true(app$get_js("document.querySelector('#rc_row_pick') === null"))
+    app$run_js(sprintf(
+      "(() => { const b = %s; b.focus(); b.value = 'c500'; b.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#rc_remove_row').click(); })()",
+      box
+    ))
+    wait_page(app, "document.querySelector('#rc-data').textContent.includes('999 rows')")
+    wait_page(app, "document.activeElement?.id.startsWith('rc_row_find_')")
+    succeed()
+  })
+
+  it("gives each way of adding rows a target at least 24 pixels high at 390", {
+    app <- open_builder(width = 390, height = 844)
+    heights <- unlist(app$get_js(
+      "[...document.querySelectorAll('#rc-entry .radio-inline')].map((l) => l.getBoundingClientRect().height)"
+    ))
+    expect_length(heights, 3L)
+    expect_gte(min(heights), 24)
   })
 
   it("stacks at 390 with nothing scrolling sideways", {
