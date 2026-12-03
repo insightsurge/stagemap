@@ -48,9 +48,9 @@ check_map_dots <- function(dots, why, call) {
 #' builds the same map.
 #'
 #' @inheritParams stage_map
-#' @param ... Named arguments of [stage_map()], passed on to it, such as `title` or `variant`. `layout` is set by this
-#'   function. A value with no name, a name [stage_map()] does not take, a name given twice and `layout` are errors of
-#'   class `stagemap_error_dots`.
+#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `variant` or `theme`. `layout` is
+#'   set by this function. A value with no name, a name [stage_map()] does not take, a name given twice and `layout`
+#'   are errors of class `stagemap_error_dots`.
 #' @param target The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 #'   has no default and must be named.
 #' @returns The widget [stage_map()] returns. A call without `target` is an error of class `stagemap_error_data`.
@@ -98,8 +98,8 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
 #'   `date` column, which is needed here: `Date` values, or text like `"2026-03-02"`; a factor is refused. Every row
 #'   needs a real day, each day once, with the rows in date order. A day with no row is not drawn: the table has the
 #'   days given, not every day between them. It has no default.
-#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`. `layout` and `target` cannot be
-#'   given: this function sets the layout, and the dates layout has no target. A value with no name, a name
+#' @param ... Named arguments of [stage_map()], passed on to it, such as `title` or `theme`. `layout` and `target`
+#'   cannot be given: this function sets the layout, and the dates layout has no target. A value with no name, a name
 #'   [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
 #' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column (or with one
 #'   that holds only `NA`), a `date` column that is neither `Date` nor text, a row with no day or with a day the
@@ -227,9 +227,9 @@ date_map_day_problems <- function(date) {
 #'
 #' @param cards A data frame with one row per card, with the columns of "Columns" in [stage_map()]. Every card needs a
 #'   `status`; `stage` is not needed, and a `stage` column is replaced by the status. It has no default.
-#' @param ... Named arguments of [stage_map()], passed on to it, such as `title` or `statuses`. `stages`, `layout` and
-#'   `target` cannot be given: this function makes the stages and draws a grid. A value with no name, a name
-#'   [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
+#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `statuses` or `theme`. `stages`,
+#'   `layout` and `target` cannot be given: this function makes the stages and draws a grid. A value with no name, a
+#'   name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
 #' @param lanes A data frame with one row per lane, or `NULL` to take the lanes from the `lane` column of `cards`, as
 #'   in [stage_map()]. It must be named.
 #' @param columns The status ids to draw as columns, in order, as text that is not blank or whole numbers, each once. It
