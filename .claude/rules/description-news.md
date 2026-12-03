@@ -12,7 +12,7 @@ Labels as in `r-code.md` (CRAN / house). Reasons and sources: `docs/standards.md
 ## DESCRIPTION
 - **CRAN:** Title in Title Case, no final full stop, not "A package for" or "in R"; Description of two or more
   sentences that doesn't start with the package name or "This package"; software, package and API names in single
-  quotes ('Shiny', 'Quarto', 'JavaScript'); functions as `fn()`; URLs in `<...>`.
+  quotes, each written as it is named ('shiny', 'Quarto', 'JavaScript'); functions as `fn()`; URLs in `<...>`.
 - **CRAN:** `Authors@R` gives every author a role and names every copyright holder: Harsh Verma (`aut`, `cre`, `cph`),
   plus contributors (`ctb`). For third-party records, follow [the bundled-file copyright rule](bundled-files.md).
 - **house:** `Language: en-GB` (British spelling in the docs); keep `Imports` minimal; only the package creator

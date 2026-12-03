@@ -2,7 +2,8 @@
 # command). convert_json() writes the JSON the engine reads, and it is the only place that does: rows for data frames,
 # ids as text, NA as null, scalars unboxed because the spec says they are scalars (never because they have length
 # one), objects and lists inside rows shaped the same way at any depth, an object that is already `json` embedded as
-# it is, and every "<" escaped. Call it after convert_problems() found nothing.
+# it is, and every "<" escaped. The text is UTF-8, in a C locale too (see utf8_marked()). Call it after
+# convert_problems() found nothing.
 
 # The helpers below run once per column, row or value and are reached only from convert_prepare(), which asserts its
 # own inputs, so they do not repeat the assertions.
@@ -131,10 +132,37 @@ convert_prepare <- function(value, fields = NULL, path = "", call = rlang::calle
   prepared
 }
 
+# In a C or POSIX locale R knows no letter beyond ASCII: text read or typed there has no declared encoding, and
+# converting it writes each such byte as "<c3>". There, returns `x` (a value or a tree of them) with every string that
+# is valid UTF-8 marked as such, names and factor levels included; the bytes do not change. In any other locale,
+# returns `x` as it is. Callers: write_json() and stage_map_code().
+utf8_marked <- function(x) {
+  if (Sys.getlocale("LC_CTYPE") %in% c("C", "POSIX")) mark_utf8(x) else x
+}
+
+# One step of utf8_marked(), which takes any value, so there is nothing to assert. A list is walked without its class,
+# so no method of the class changes what is inside it.
+mark_utf8 <- function(x) {
+  if (is.list(x)) {
+    out <- unclass(x)
+    out[] <- lapply(out, mark_utf8)
+    oldClass(out) <- oldClass(x)
+    x <- out
+  } else if (is.character(x)) {
+    Encoding(x)[Encoding(x) == "unknown" & validUTF8(x)] <- "UTF-8"
+  } else if (is.factor(x)) {
+    attr(x, "levels") <- mark_utf8(levels(x))
+  }
+  if (!is.null(attr(x, "names"))) {
+    attr(x, "names") <- mark_utf8(attr(x, "names"))
+  }
+  x
+}
+
 # Prepared data as JSON text (class "json").
 write_json <- function(prepared) {
   json <- jsonlite::toJSON(
-    prepared,
+    utf8_marked(prepared),
     dataframe = "rows",
     auto_unbox = FALSE,
     na = "null",

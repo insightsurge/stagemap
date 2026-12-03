@@ -57,6 +57,7 @@ For labels you cannot apply, list the suggested labels in Notes so the package c
 - [ ] Behaviour and argument checks meet the [test rules][tests] and
       [R code rules][r-code].
 - [ ] Public API changes meet the [breaking-change rule][api-changes].
+- [ ] A changed export or app follows [example apps and test apps][examples].
 - [ ] JS/CSS changes keep meaning off colour alone and honour reduced motion; the changed visual behaviour has been tried with reduced motion on and off.
 - [ ] New shipped files meet the [acceptance checklist][bundled-files].
 - [ ] Docs, exports and examples meet the [website checks][website].
@@ -67,6 +68,7 @@ Follow https://github.com/insightsurge/stagemap/blob/main/AGENTS.md#public-text.
 
 [bundled-files]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/bundled-files.md
 [ci]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/ci.md
+[examples]: https://github.com/insightsurge/stagemap/blob/main/docs/examples.md
 [api-changes]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/description-news.md#breaking-changes
 [newsmd]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/description-news.md#newsmd
 [r-code]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/r-code.md

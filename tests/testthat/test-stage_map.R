@@ -724,3 +724,21 @@ describe("stage_map() lens", {
     expect_error(stage_map(cards, lens = 1), "lens")
   })
 })
+
+describe("stage_map() in a C locale", {
+  it("writes a label beyond ASCII into the data as UTF-8, however its encoding is declared", {
+    # Given "cafe" with an acute e, as UTF-8 bytes with no declared encoding (as a script or a file read in a C locale
+    # gives it) and as a string marked UTF-8
+    bare <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xc3, 0xa9)))
+    marked <- bare
+    Encoding(marked) <- "UTF-8"
+    withr::local_locale(c(LC_CTYPE = "C"))
+    for (label in list(bare, marked)) {
+      # When the map is built
+      map <- stage_map(data.frame(id = "a", label = label, stage = "s", lane = "l"))
+      # Then the data holds the letter itself
+      expect_identical(Encoding(map$x$data), "UTF-8")
+      expect_length(grepRaw(charToRaw(paste0("\"label\":\"", bare, "\"")), charToRaw(map$x$data), fixed = TRUE), 1L)
+    }
+  })
+})

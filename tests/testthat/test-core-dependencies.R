@@ -33,6 +33,16 @@ describe("sm_dependencies()", {
     expect_false(any(grepl("font", c(dependency()$script, dependency()$stylesheet), ignore.case = TRUE)))
   })
 
+  it("is served by a Shiny app under relative addresses, so a sub-path or a proxy keeps them", {
+    skip_if_not_installed("shiny")
+    served <- lapply(sm_dependencies(), shiny::createWebDependency)
+    html <- as.character(htmltools::renderDependencies(served, srcType = "href"))
+    addresses <- regmatches(html, gregexpr('(src|href)="[^"]*"', html))[[1]]
+    addresses <- sub('^(src|href)="(.*)"$', "\\2", addresses)
+    expect_length(addresses, 3L)
+    expect_false(any(grepl("^(/|[a-z]+:)", addresses)))
+  })
+
   it("comes with the widget", {
     widget <- sm_widget(map_data())
     expect_identical(vapply(widget$dependencies, function(d) d$name, ""), "stagemap")

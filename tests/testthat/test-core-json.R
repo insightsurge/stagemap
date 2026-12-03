@@ -187,3 +187,64 @@ describe("convert_json() for lists given as records", {
     expect_identical(warning$dropped, list(rows = "mine"))
   })
 })
+
+describe("convert_json() and text beyond ASCII", {
+  # "cafe" with an acute e, from its bytes, so that the locale that reads this file does not decide its encoding.
+  bare <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xc3, 0xa9)))
+  marked <- bare
+  Encoding(marked) <- "UTF-8"
+  written <- function(text) charToRaw(unclass(convert_json(list(rows = data.frame(id = text)), made_up)))
+  expected <- charToRaw(paste0("{\"rows\":[{\"id\":\"", bare, "\"}]}"))
+
+  it("writes it as UTF-8 in the session's own locale", {
+    expect_identical(written(marked), expected)
+  })
+
+  it("writes it as UTF-8 in a C locale, with or without a declared encoding", {
+    withr::local_locale(c(LC_CTYPE = "C"))
+    expect_identical(written(marked), expected)
+    expect_identical(written(bare), expected)
+    expect_identical(written(factor(bare)), expected)
+  })
+
+  it("writes names, and values with no spec, as UTF-8 in a C locale", {
+    # Given a command's data: a named list, a factor column, an id column and text that is already JSON
+    withr::local_locale(c(LC_CTYPE = "C"))
+    data <- list(
+      stats::setNames(list(bare), bare),
+      data.frame(kind = factor(bare), n = NA_character_),
+      structure(paste0("\"", bare, "\""), class = "json")
+    )
+    # When it is written
+    json <- charToRaw(unclass(convert_json(data)))
+    # Then every string has its own bytes
+    object <- paste0("{\"", bare, "\":\"", bare, "\"}")
+    frame <- paste0("[{\"kind\":\"", bare, "\",\"n\":null}]")
+    expect_identical(json, charToRaw(paste0("[", object, ",", frame, ",\"", bare, "\"]")))
+  })
+
+  it("leaves bytes that are not valid UTF-8 unmarked", {
+    withr::local_locale(c(LC_CTYPE = "C"))
+    latin <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xe9)))
+    expect_identical(Encoding(utf8_marked(latin)), "unknown")
+  })
+})
+
+describe("utf8_marked()", {
+  it("changes nothing outside a C or POSIX locale", {
+    skip_if(Sys.getlocale("LC_CTYPE") %in% c("C", "POSIX"), "the session runs in a C locale")
+    bare <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xc3, 0xa9)))
+    expect_identical(Encoding(utf8_marked(list(bare))[[1]]), "unknown")
+  })
+
+  it("keeps the classes and attributes of what it walks", {
+    withr::local_locale(c(LC_CTYPE = "C"))
+    value <- list(
+      frame = data.frame(a = I(list("x", NULL))),
+      version = package_version("1.2.3"),
+      one = jsonlite::unbox("x"),
+      day = as.Date("2026-03-02")
+    )
+    expect_identical(utf8_marked(value), value)
+  })
+})

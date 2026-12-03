@@ -1,0 +1,83 @@
+# Example apps and test apps
+
+For contributors: which app shows what, which test covers it, and what to update with it. The rules for Shiny apps are
+in the [R code rules](../.claude/rules/r-code.md#shiny-apps-the-widget-in-shiny-and-any-app-the-package-ships), the
+[JS and CSS rules](../.claude/rules/js-css.md) and the [test rules](../.claude/rules/tests.md); how the tests are
+organised and run is in [`tests/testthat/README.md`](../tests/testthat/README.md).
+
+## The apps
+
+Example apps ship with the package, in `inst/examples/`; `stagemap_example()` lists them and runs one by name. Test
+apps live in `tests/testthat/apps/` and exist for the browser tests.
+
+| App | Folder | What it shows | Needs | Covered by |
+|---|---|---|---|---|
+| `recipes` | `inst/examples/recipes/` | pick a recipe, see its map and code, change the arguments, copy the code or a Shiny module; the inputs a map sends and the results of the checks | `shiny` | `tests/testthat/test-recipes.R`, `tests/testthat/test-recipes-app.R`, `tests/testthat/test-recipes-app-browser.R`, `tests/testthat/test-example.R` |
+| `shiny-demo` | `inst/examples/shiny-demo/` | a made-up garden shed: the three layouts, the select, highlight, show, hide, enable and disable verbs, the three checks and the inputs, by hand | `shiny` | "the demo app" in `tests/testthat/test-stage_map-shiny-browser.R`; `tests/testthat/test-example.R` |
+| `stage-map-verbs` | `tests/testthat/apps/stage-map-verbs/` | one map, a button for each of those six verbs, and every input written as JSON | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
+| `stage-map-engine` | `tests/testthat/apps/stage-map-engine/` | filter, fold, lens, flow, density and full screen | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
+| `stage-map-dynamic` | `tests/testthat/apps/stage-map-dynamic/` | maps drawn late: `renderUI()`, `insertUI()`, hidden tabs, a modal and two copies of a module | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
+
+The browser tests also need `shinytest2`, `chromote`, `withr` and Chrome or Chromium, and skip without them.
+
+To run an app from a source checkout, load the package first:
+
+```r
+devtools::load_all()
+stagemap_example("recipes")
+shiny::runApp("tests/testthat/apps/stage-map-verbs")
+```
+
+## Add an app
+
+An example app:
+
+1. `inst/examples/<name>/app.R`, using made-up data and nothing from the network.
+2. In `R/example.R`: a line in `example_about` and a bullet in the help of `stagemap_example()`; then
+   `devtools::document()`.
+3. In `tests/testthat/test-example.R`, the app names written out in the tests.
+4. Tests of what a user sees, with `app_driver()`, and one "do X, then Y at once" test for each action
+   ([test rules](../.claude/rules/tests.md)).
+5. `inst/COPYRIGHTS` and the
+   [acceptance checklist](../.claude/rules/bundled-files.md#acceptance-checklist-for-every-new-shipped-file).
+6. `README.md`, `vignettes/stagemap.Rmd` where they name the apps, `NEWS.md`, and a row in the table above.
+
+A test app:
+
+1. `tests/testthat/apps/<name>/app.R`, with a header comment that says what it is for, writing what the server saw to a
+   text output.
+2. Tests in a `-browser.R` file that open it (`open_app()` in `tests/testthat/test-stage_map-shiny-browser.R`).
+3. A row in the table above.
+
+## Change an exported function
+
+Go through these in order; skip a step the change does not touch.
+
+1. The function in `R/`, its argument checks and roxygen; then `devtools::document()`. Never edit `man/` or
+   `NAMESPACE` by hand.
+2. Its tests: `tests/testthat/test-<name>.R`, with the `-browser.R`, `-snap.R` or `-extended.R` file where it fits.
+3. A new argument of `stage_map()` or an `add_*()` function: `R/stage_map-tables.R` and `R/stage_map-code.R`, so a map
+   reads back and its code is written again.
+4. A new use of an engine command, event or file: `kit_relied_on` in `tests/testthat/helper-kit.R`.
+5. The recipes app: a new argument of `stage_map()` or an `add_*()` function gets a note in `recipe_arg_notes()`
+   (`inst/examples/recipes/recipes.R`).
+6. The other apps that call it: `inst/examples/shiny-demo/app.R` and the test apps, with their tests.
+7. `_pkgdown.yml` (a new help topic), the table of exports and the other text in `README.md`,
+   `vignettes/stagemap.Rmd`, `docs/scope.md`, `NEWS.md`.
+
+## Which test catches what
+
+| Miss | What fails |
+|---|---|
+| `man/` or `NAMESPACE` not regenerated; an export without `@returns` | the gate's `fast` mode (`tools/README.md`) |
+| a new help topic left out of `_pkgdown.yml` | the pkgdown index check in the gate's `fast` mode |
+| an added line in `R/` that no test runs | `new_lines` in the gate's `tests` mode |
+| a new argument of `stage_map()` that does not read back | "map_parts()" in `tests/testthat/test-stage_map-tables.R` |
+| a new argument of `stage_map()` or `add_links()` with no note in the recipes app | "recipe_args()" in `tests/testthat/test-recipes.R` |
+| a changed list of `stage_map()` arguments, seen in its error message | the snapshot in `tests/testthat/test-stage_map-snap.R` |
+| the bundled engine no longer has a name listed in `kit_relied_on` | `tests/testthat/test-kit.R` |
+| an example app with no line in `example_about`, or whose app object cannot be built | `tests/testthat/test-example.R` |
+| a recipe that no longer builds, or whose copied code does not run | `tests/testthat/test-recipes.R` |
+
+Nothing fails when a new function or verb is missing from an app, from the table of exports in `README.md`, from
+`NEWS.md` or from this page, or when a path named on this page no longer exists. Check those by hand.

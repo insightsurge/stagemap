@@ -288,3 +288,21 @@ describe("code_map()", {
     expect_error(code_map_node(list(), list(), 1), "variables")
   })
 })
+
+describe("stage_map_code() in a C locale", {
+  it("writes text with no declared encoding as UTF-8, column names included", {
+    # Given a table as a file read in a C locale gives it: UTF-8 bytes with no declared encoding
+    bare <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xc3, 0xa9)))
+    withr::local_locale(c(LC_CTYPE = "C"))
+    cards <- data.frame(id = "a", label = bare, stage = "s", lane = "l", extra = bare)
+    names(cards)[5] <- bare
+    map <- stage_map(cards)
+    # When the code is written
+    code <- stage_map_code(map)
+    # Then it holds the letters themselves, and builds a map with the same data
+    bytes <- charToRaw(paste(unclass(code), collapse = "\n"))
+    expect_length(grepRaw(charToRaw(paste0("\"", bare, "\"")), bytes, fixed = TRUE, all = TRUE), 2L)
+    expect_length(grepRaw(charToRaw(paste0("`", bare, "`")), bytes, fixed = TRUE), 1L)
+    expect_identical(charToRaw(run_code(code)$x$data), charToRaw(map$x$data))
+  })
+})

@@ -47,6 +47,11 @@ describe("stage_map_output()", {
     expect_true("stage_map-binding" %in% vapply(deps, function(dep) dep$name, ""))
   })
 
+  it("brings the engine's files with the output, not only with the first map (a Content-Security-Policy)", {
+    deps <- htmltools::findDependencies(stage_map_output("map", height = "300px"))
+    expect_true("stagemap" %in% vapply(deps, function(dep) dep$name, ""))
+  })
+
   it("checks its arguments", {
     expect_error(stage_map_output(1, "100%", "auto"), "output_id")
     expect_error(stage_map_output(""), "output_id")
