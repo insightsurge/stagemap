@@ -20,6 +20,18 @@
 
   const shinyReady = () => typeof window.Shiny === 'object' && window.Shiny !== null;
 
+  // Registers `handler` for the server's message `type` once Shiny is there; panels.js uses it too.
+  const hear = (type, handler) => {
+    // Shiny takes only a function of one argument.
+    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
+    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
+      listen();
+    } else if (typeof window.jQuery === 'function') {
+      window.jQuery(document).one('shiny:connected', listen);
+    }
+  };
+  window.rcHear = hear;
+
   const send = (name, value, options) => {
     if (shinyReady() && typeof window.Shiny.setInputValue === 'function') {
       window.Shiny.setInputValue(name, value, options);
@@ -32,7 +44,7 @@
   // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
   // may still hold an older one.
   const flushPending = (el) => {
-    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id || el.id.endsWith('-selectized')) {
+    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id) {
       return false;
     }
     const textual =
@@ -483,24 +495,17 @@
   class EmptyError extends Error {}
 
   const hearReady = (pre) => {
-    const listen = () => {
-      window.Shiny.addCustomMessageHandler('rc_copy_ready', (message) => {
-        const answered = Number(message?.n);
-        pre.dataset.answered = String(answered);
-        pre.dataset.earlier = String(message?.earlier === true);
-        pre.dataset.waiting = String(message?.waiting === true);
-        for (const [n, done] of waiters) {
-          if (n <= answered) {
-            done();
-          }
+    hear('rc_copy_ready', (message) => {
+      const answered = Number(message?.n);
+      pre.dataset.answered = String(answered);
+      pre.dataset.earlier = String(message?.earlier === true);
+      pre.dataset.waiting = String(message?.waiting === true);
+      for (const [n, done] of waiters) {
+        if (n <= answered) {
+          done();
         }
-      });
-    };
-    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
-      listen();
-    } else if (typeof window.jQuery === 'function') {
-      window.jQuery(document).one('shiny:connected', listen);
-    }
+      }
+    });
   };
 
   // The text of #rc-copy-text once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
@@ -795,6 +800,7 @@
     }
     // jQuery's change tells Shiny; it is not the reader's choice, so it is not counted below.
     window.jQuery(select).val(message.value).trigger('change.selectInputBinding');
+    swapPaste();
   };
 
   const watchEntry = (entry) => {
@@ -805,6 +811,7 @@
         if (event.target?.id === 'rc_table') {
           tableRevision += 1;
           send('rc_table_revision', tableRevision, { priority: 'event' });
+          swapPaste();
         }
       },
       true,
@@ -817,12 +824,19 @@
         send('rc_file_chosen', { n: filesChosen, size }, { priority: 'event' });
       }
     });
-    // Enter in a box of the one-row form adds the row.
+    // Enter in a box of the one-row form adds the row, and focus goes to the first box of the form drawn after it.
+    // Escape on the question before data is dropped answers it with keeping the data.
     entry.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.isComposing && event.target.matches?.('#rc_row_form input')) {
         event.preventDefault();
         flushPending(event.target);
+        const firstBox = () => entry.querySelector('#rc_row_form :is(input, select)');
+        const before = firstBox();
         byId('rc_add_row').click();
+        wantFocus(() => (firstBox() === before ? null : firstBox()), event.target);
+      } else if (event.key === 'Escape' && byId('rc_no')) {
+        event.preventDefault();
+        byId('rc_no').click();
       }
     });
     keepPastes();
@@ -868,16 +882,6 @@
     hear('rc_file_clear', clearFile);
   };
 
-  const hear = (type, handler) => {
-    // Shiny takes only a function of one argument.
-    const listen = () => window.Shiny.addCustomMessageHandler(type, (message) => handler(message));
-    if (shinyReady() && typeof window.Shiny.addCustomMessageHandler === 'function') {
-      listen();
-    } else if (typeof window.jQuery === 'function') {
-      window.jQuery(document).one('shiny:connected', listen);
-    }
-  };
-
   // Empties the file box, so a file is never added twice or to a table it was not chosen for.
   const clearFile = () => {
     const input = byId('rc_file');
@@ -896,23 +900,56 @@
     }
   };
 
-  // The text of the paste box belongs to its recipe: the page keeps each one's, and swaps them as the recipe changes.
+  // The text of the paste box belongs to its recipe and table: the page keeps each one's, and swaps them as either
+  // changes. The box holds the text of `pasteKey`; the others wait in `pastes`.
   const pastes = new Map();
+  let pasteKey = '';
+
+  const keyNow = () => `${byId('recipe')?.value} ${byId('rc_table')?.value}`;
+
+  const putPaste = (text) => {
+    window.jQuery(byId('rc_paste')).val(text).trigger('change.textInputBinding');
+    send('rc_paste', text);
+  };
+
+  // Whether text waits for another table of the recipe shown: Reset asks before it drops that too.
+  const sendKept = () => {
+    const recipe = `${byId('recipe')?.value} `;
+    send(
+      'rc_paste_kept',
+      Array.from(pastes).some(([key, text]) => key.startsWith(recipe) && text.trim() !== ''),
+    );
+  };
+
+  const swapPaste = () => {
+    const box = byId('rc_paste');
+    const next = keyNow();
+    if (!box || next === pasteKey) {
+      return;
+    }
+    pastes.set(pasteKey, box.value);
+    pasteKey = next;
+    const text = pastes.get(next) ?? '';
+    pastes.delete(next);
+    putPaste(text);
+    sendKept();
+  };
+
+  // Reset drops what waits for every table of the recipe, and what the box holds.
+  const clearPastes = (recipe) => {
+    for (const key of Array.from(pastes.keys())) {
+      if (key.startsWith(`${recipe} `)) {
+        pastes.delete(key);
+      }
+    }
+    putPaste('');
+    sendKept();
+  };
 
   const keepPastes = () => {
-    let shown = byId('recipe')?.value;
-    window.jQuery?.(document).on('change', '#recipe', (event) => {
-      const box = byId('rc_paste');
-      const next = event.target.value;
-      if (!box || !next || next === shown) {
-        return;
-      }
-      pastes.set(shown, box.value);
-      shown = next;
-      const text = pastes.get(next) ?? '';
-      window.jQuery(box).val(text).trigger('change.textInputBinding');
-      send('rc_paste', text);
-    });
+    pasteKey = keyNow();
+    window.jQuery?.(document).on('change', '#recipe', swapPaste);
+    hear('rc_paste_clear', clearPastes);
   };
 
   // Typed data lives only as long as the page: leaving or reloading it asks first while there is any.
@@ -948,8 +985,27 @@
   };
 
   // A card picked with Enter keeps focus, as one picked with the mouse does. T on a card goes to the trace buttons of
-  // the card the Inspector shows (they may still be on their way), and Escape on one of them goes back to that card.
+  // the card the Inspector shows (they may still be on their way), opening the panel if it is closed. Escape on one of
+  // them, or in the Checks tab after a trace, goes back to that card.
   const watchTraceKeys = (inspector) => {
+    let traced = null;
+    const backTo = (id) => {
+      const card = byId('rc-map')?.querySelector(`[data-card="${CSS.escape(id)}"]`);
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    document.addEventListener(
+      'click',
+      (event) => {
+        const button = event.target instanceof Element ? event.target.closest('button') : null;
+        if (button?.matches('#rc-inspector button[data-of]')) {
+          traced = button.dataset.of;
+        } else if (button?.id === 'rc-check') {
+          traced = null;
+        }
+      },
+      true,
+    );
     document.addEventListener(
       'keydown',
       (event) => {
@@ -960,15 +1016,21 @@
         if (card && (event.key === 't' || event.key === 'T')) {
           event.preventDefault();
           const trace = () => inspector.querySelector(`button[data-of="${CSS.escape(card.dataset.card)}"]`);
+          if (trace()) {
+            window.rcOpenInspector();
+          }
           wantFocus(trace, card);
           applyFocus();
           return;
         }
+        if (event.key !== 'Escape') {
+          return;
+        }
         const button = event.target.closest('#rc-inspector button[data-of]');
-        if (button && event.key === 'Escape') {
-          const back = byId('rc-map')?.querySelector(`[data-card="${CSS.escape(button.dataset.of)}"]`);
-          back?.focus({ preventScroll: true });
-          back?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (button) {
+          backTo(button.dataset.of);
+        } else if (traced && event.target.closest('#rc-checks')) {
+          backTo(traced);
         }
       },
       true,

@@ -361,6 +361,16 @@
     });
   };
 
+  // For recipes.js: T on a map card opens the Inspector when it is closed.
+  window.rcOpenInspector = () => {
+    if (byId('rc-shell').classList.contains('rc-side-off')) {
+      setSide(true);
+    }
+    if (byId('rc-sec-inspector').classList.contains('rc-off')) {
+      setSection('inspector', true);
+    }
+  };
+
   const start = () => {
     document.addEventListener('click', onClick);
     watchFirstDraw();
@@ -372,12 +382,8 @@
     if (narrow.matches) {
       place(true);
     }
-    const listen = () => window.Shiny.addCustomMessageHandler('rc_side', fromServer);
-    if (typeof window.Shiny?.addCustomMessageHandler === 'function') {
-      listen();
-    } else {
-      window.jQuery?.(document).one('shiny:connected', listen);
-    }
+    // From recipes.js, which the page loads first.
+    window.rcHear('rc_side', fromServer);
   };
 
   if (document.readyState === 'loading') {

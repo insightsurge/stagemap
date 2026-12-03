@@ -7,6 +7,13 @@ skip_without_chrome()
 
 app_dir <- system.file("examples", "recipes", package = "stagemap")
 
+# The title of the recipe `id`, as its code writes it.
+parts_title <- function(id) {
+  recipes <- new.env(parent = asNamespace("stagemap"))
+  sys.source(file.path(app_dir, "recipes.R"), envir = recipes)
+  recipes$recipes_all()[[id]]$parts$args$title
+}
+
 # The app on the recipe `recipe`, once its code is drawn. The app's own file names the package by asNamespace(), which
 # the test driver's local-package loading does not cover, so a small app of its own attaches the package first and then
 # runs the example's folder.
@@ -266,7 +273,7 @@ describe("the areas of the recipes app", {
     expect_false(shown_now(app, "#rc-data"))
     expect_gt(box(app, "#rc-map")$height, tall + 100)
     app$set_inputs(recipe = "sample", wait_ = FALSE)
-    app$wait_for_js("document.querySelector('#rc-about').textContent.includes('sample')")
+    app$wait_for_js("document.querySelector('#rc-about').textContent.includes('five cards')")
     tap(app, "#rc-bottom-fold")
     wait_page(app, "document.querySelectorAll('#rc-data table.rc-table tbody tr').length === 5")
     expect_true(shown_now(app, "#rc-data table"))
@@ -629,6 +636,40 @@ describe("a result tapped on a phone", {
   })
 })
 
+# Chooses the recipe `id` in the picker, and waits until its title is in the code.
+choose_recipe <- function(app, id, title) {
+  app$run_js(sprintf("document.querySelector('#recipe').selectize.setValue('%s')", id))
+  wait_page(app, sprintf("document.querySelector('#rc-code').textContent.includes('%s')", title))
+  page_settle(app)
+}
+
+describe("an edit of the code, with another recipe chosen and the first chosen again", {
+  it("keeps an argument added with a chip, under the recipe's own lesson", {
+    app <- open_recipes("lineage")
+    page_settle(app)
+    lesson <- app$get_js("document.querySelector('#rc-about').textContent.trim()")
+    tap(app, "#rc-code button.rc-add[data-add=\"1:legend\"]")
+    written <- "document.querySelector('#rc-code button.rc-key[data-key=\"1:legend\"]') !== null"
+    wait_page(app, written)
+    choose_recipe(app, "sample", "A lab sample")
+    choose_recipe(app, "lineage", parts_title("lineage"))
+    wait_page(app, written)
+    expect_identical(app$get_js("document.querySelector('#rc-about').textContent.trim()"), lesson)
+  })
+
+  it("keeps a call taken out", {
+    app <- open_recipes("lineage")
+    page_settle(app)
+    tap(app, "#rc-code button.rc-drop[data-drop=add_links]")
+    gone <- "document.querySelector('#rc-code button.rc-addcall[data-addcall=add_links]') !== null"
+    wait_page(app, gone)
+    choose_recipe(app, "sample", "A lab sample")
+    choose_recipe(app, "lineage", parts_title("lineage"))
+    wait_page(app, gone)
+    succeed()
+  })
+})
+
 describe("the sidebar's tab", {
   it("stays on Checks when a card is picked after a check", {
     app <- open_validation()
@@ -842,6 +883,23 @@ describe("the keyboard", {
     wait_page(app, "document.activeElement.id.startsWith('rc_up_')")
     press_key(app, "Escape")
     wait_page(app, "document.activeElement.dataset.card === 'code_fn'")
+    # From the results of a trace, Escape comes back too.
+    press_key(app, "t")
+    wait_page(app, "document.activeElement.id.startsWith('rc_up_')")
+    app$run_js("document.activeElement.click()")
+    wait_page(app, "document.activeElement.id === 'rc-checks'")
+    press_key(app, "Escape")
+    wait_page(app, "document.activeElement.dataset.card === 'code_fn'")
+    # With the panel hidden and the Inspector folded, T opens them.
+    app$run_js(
+      "document.querySelector('#rc-sec-inspector .rc-sechead').click(); document.querySelector('#rc-side-fold').click()"
+    )
+    app$run_js("document.querySelector('#map [data-card=\"code_fn\"]').focus()")
+    press_key(app, "t")
+    wait_page(
+      app,
+      "document.activeElement.id.startsWith('rc_up_') && document.activeElement.getClientRects().length > 0"
+    )
     succeed()
   })
 

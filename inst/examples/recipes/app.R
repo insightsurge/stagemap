@@ -65,28 +65,32 @@
 #             stamps the results with it (.rc-results[data-answered])
 #   rc_light  the card id of the button.rc-result[data-light] clicked; rc_clear, a click on Clear highlight
 #   rc_file_chosen  {n, size} sent when a file is chosen in rc_file, {priority: "event"}: until rc_file brings it, the
-#             server adds nothing from a file. Message rc_file_clear empties the box once its file is used or the table
-#             or recipe changes
-#   The paste box belongs to the recipe: the page keeps each one's text. Message rc_unsaved (TRUE or FALSE) says
-#             whether the server holds changed data, which a reload would drop; the page then warns before leaving
-#   rc_table_revision  a number that rises with each table the reader chooses in rc_table; the server's own choice of
-#             table (message rc_table, {value, revision}) carries it, and the page ignores an older one
+#             server adds nothing from a file
+#   rc_table_revision  a number that rises with each table the reader chooses in rc_table
 #   input$map_pick and input$map_state are the map's own: the server writes them into the Events tab, and a card the
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
+#   The paste box belongs to the recipe and the table: the page keeps each one's text.
+#   rc_paste_kept   TRUE while text waits for another table of the recipe shown
 #
-# Custom messages the server sends
+# Custom messages the server sends. The page registers each with window.rcHear(type, handler), from recipes.js
 #   rc_side        list(tab = "events"|"checks", auto, quiet): opens the sidebar on that tab, sent after the flush;
 #                  `quiet` (the first mistake in added rows) leaves focus where it is; `auto` (the
 #                  first event) does nothing to a sidebar that is open or that the reader has opened, closed or chosen a
 #                  tab of, and nothing on a stacked page. Not `auto` on a stacked page also brings the tab into view
-#   rc_copy_ready  (its `earlier` is TRUE while the data has a mistake, so the copy is of the last that built, and its
-#                  `waiting` while typed cards have built no map yet)
-#   rc_copy_ready  list(n = <the ping's number>), written once the flush that holds everything sent up to that ping
-#             is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it (data-answered) and
-#             reads the text only after its own number has come back; it gives up after 5 s and does not copy.
+#   rc_copy_ready  list(n, earlier, waiting): n is the ping's number, sent once the flush that holds everything sent up
+#                  to that ping is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it
+#                  (data-answered, data-earlier, data-waiting) and reads the text only after its own number has come
+#                  back; it gives up after 5 s and does not copy. `earlier` is TRUE while the data has a mistake, so the
+#                  copy is of the last that built; `waiting` while typed cards have built no map yet
+#   rc_table       list(value, revision): the server's own choice of table for rc_table; it carries the revision of the
+#                  reader's choice it answers, and the page ignores an older one
+#   rc_file_clear  empties the file box once its file is used, or the table or recipe changes
+#   rc_paste_clear the id of a recipe being reset: the page drops its paste texts and empties the box
+#   rc_unsaved     TRUE or FALSE: whether the server holds changes, which a reload would drop; the page then warns
+#                  before it is left
 #
 # nolint start: commented_code_linter.
-# PAGE CONTRACT, round 2 (builder H draws it, builder I styles and wires it)
+# PAGE CONTRACT, the code and the Data view
 #   In #rc-code, besides the .rc-key buttons (which also get a kind class: rc-fn for a call name, rc-val for a value,
 #   rc-tbl for a table, so the page can underline values dashed and tables dotted):
 #     <button type="button" class="rc-add" data-add="<call>:<arg>">+ <arg></button>   an argument not written yet,
@@ -124,6 +128,7 @@
 # nolint end
 #
 # What the page does on its own
+#   window.rcOpenInspector(), from panels.js, opens the left panel and its Inspector
 #   hover or focus on td[data-id] adds class rc-lit to every td with the same data-id; the server lights the card on
 #   the map with stage_map_proxy("map") |> stage_map_highlight(<card ids>).
 
@@ -172,20 +177,10 @@ rc_effects <- c(
   intro = "Sets the caption shown before the first step."
 )
 
-# What each call of the pipe chain does, by function name.
-rc_call_about <- c(
-  stage_map = "Starts the chain: it builds the map from the cards table, and takes the options that shape it.",
-  add_links = "Joins cards: each row of the links table is a line from one card to another.",
-  add_zones = "Marks groups of cards that need the same attention, with a note for each.",
-  add_steps = "Adds a step player: a story told in order, each step changing the status of some cards.",
-  add_variants = "Adds variants: other ways the same map can be read, which the levels layout can switch between.",
-  stage_map_highlight = "Lights some cards and the links between them when the map first draws."
-)
-
 # An R value as the recipe writes it as text (`"grid"`, `1`, `TRUE`, `NULL`), as a value; NULL when it does not parse.
 # `text` is untrusted (the code of a recipe argument): anything that is not one string gives NULL, so none is asserted.
 rc_parse_value <- function(text) {
-  if (!is.character(text) || length(text) != 1L || is.na(text)) {
+  if (!checkmate::test_string(text)) {
     return(NULL)
   }
   tryCatch(eval(parse(text = text, keep.source = FALSE)[[1L]], baseenv()), error = function(error) NULL)
@@ -214,7 +209,7 @@ rc_resolve_key <- function(key, parts, calls, args_of) {
   checkmate::assert_data_frame(calls)
   checkmate::assert_function(args_of)
   # `key` is what the page sent: anything that is not one non-empty string means no selection.
-  if (!is.character(key) || length(key) != 1L || is.na(key) || !nzchar(key)) {
+  if (!checkmate::test_string(key, min.chars = 1L)) {
     return(list(type = "none"))
   }
   if (startsWith(key, "card:")) {
@@ -268,7 +263,7 @@ rc_table_chips <- function(parts, calls) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
   optional <- recipes$recipe_optional_tables
-  needs <- c(kinds = "links", changes = "steps")
+  needs <- recipes$recipe_needs
   has <- function(name) is.data.frame(parts$tables[[name]]) && nrow(parts$tables[[name]]) > 0L
   chips <- lapply(seq_len(nrow(calls)), function(i) {
     names <- names(optional)[optional == calls$fn[[i]]]
@@ -538,7 +533,7 @@ rc_table_html <- function(table, name, id_columns) {
 rc_hover_cards <- function(token, tables) {
   checkmate::assert_list(tables)
   # `token` is what the page sent: anything but one "<table>:<id>" string lights nothing.
-  if (!is.character(token) || length(token) != 1L || is.na(token) || !grepl(":", token, fixed = TRUE)) {
+  if (!checkmate::test_string(token) || !grepl(":", token, fixed = TRUE)) {
     return(character())
   }
   cards <- tables$cards
@@ -569,7 +564,7 @@ rc_control <- function(row, value, drawing) {
   id <- paste0("arg_", drawing, "_", row$name)
   switch(
     row$kind,
-    text = textInput(id, row$name, value = if (is.character(value) && length(value) == 1L) value else ""),
+    text = textInput(id, row$name, value = if (checkmate::test_string(value, na.ok = TRUE)) value else ""),
     choice = {
       # An argument that can be left out gets a "none" entry, so the control draws what the code says: nothing.
       choices <- row$choices[[1L]]
@@ -580,7 +575,7 @@ rc_control <- function(row, value, drawing) {
         id,
         row$name,
         choices = choices,
-        selected = if (is.character(value) && length(value) == 1L && value %in% choices) value else "",
+        selected = if (checkmate::test_string(value, na.ok = TRUE) && value %in% choices) value else "",
         selectize = FALSE
       )
     },
@@ -605,14 +600,14 @@ rc_value_from_input <- function(row, answer) {
   bad <- list(ok = FALSE, value = NULL)
   switch(
     row$kind,
-    text = if (is.character(answer) && length(answer) == 1L && !is.na(answer)) {
+    text = if (checkmate::test_string(answer)) {
       list(ok = TRUE, value = if (nzchar(trimws(answer))) answer else NULL)
     } else {
       bad
     },
     choice = if (identical(answer, "") && rc_nullable(row$name)) {
       list(ok = TRUE, value = NULL)
-    } else if (is.character(answer) && length(answer) == 1L && answer %in% row$choices[[1L]]) {
+    } else if (checkmate::test_string(answer) && answer %in% row$choices[[1L]]) {
       list(ok = TRUE, value = answer)
     } else {
       bad
@@ -682,7 +677,7 @@ rc_add_arg <- function(parts, calls, token, args_of) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
   checkmate::assert_function(args_of)
-  if (!is.character(token) || length(token) != 1L || is.na(token) || !grepl(":", token, fixed = TRUE)) {
+  if (!checkmate::test_string(token) || !grepl(":", token, fixed = TRUE)) {
     return(NULL)
   }
   split <- rc_split_key(token)
@@ -711,7 +706,7 @@ rc_add_arg <- function(parts, calls, token, args_of) {
 rc_token_in <- function(token, from, to) {
   checkmate::assert_data_frame(from)
   checkmate::assert_data_frame(to)
-  if (!is.character(token) || length(token) != 1L || is.na(token) || !grepl(":", token, fixed = TRUE)) {
+  if (!checkmate::test_string(token) || !grepl(":", token, fixed = TRUE)) {
     return(NULL)
   }
   split <- rc_split_key(token)
@@ -725,7 +720,7 @@ rc_token_in <- function(token, from, to) {
 rc_remove_table <- function(parts, name) {
   checkmate::assert_list(parts, names = "unique")
   optional <- recipes$recipe_optional_tables
-  if (!is.character(name) || length(name) != 1L || is.na(name) || !name %in% names(optional)) {
+  if (!checkmate::test_string(name) || !name %in% names(optional)) {
     return(NULL)
   }
   if (!is.data.frame(parts$tables[[name]])) {
@@ -740,7 +735,7 @@ rc_change_call <- function(parts, calls, fn, action = c("drop", "add")) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
   action <- match.arg(action)
-  if (!is.character(fn) || length(fn) != 1L || is.na(fn)) {
+  if (!checkmate::test_string(fn)) {
     return(NULL)
   }
   i <- match(fn, calls$fn)
@@ -775,10 +770,9 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
     return(rc_card_ui(view$id, parts, drawing))
   }
   if (identical(view$type, "call")) {
-    about <- if (!is.na(view$about) && nzchar(view$about)) view$about else unname(rc_call_about[view$fn])
     return(tagList(
       heading(paste0(view$fn, "()")),
-      line(if (is.na(about)) "A call of the chain." else about),
+      line(view$about),
       line("Click one of its arguments to change it, or a + chip to add one."),
       if (isTRUE(view$removable)) {
         tagList(
@@ -878,7 +872,7 @@ rc_event <- function(input, value, drive = NULL) {
 rc_pick_event <- function(pick, cards) {
   checkmate::assert_data_frame(cards)
   # `pick` is what the page sent.
-  if (!is.list(pick) || !is.character(pick$kind) || length(pick$kind) != 1L) {
+  if (!is.list(pick) || !checkmate::test_string(pick$kind, na.ok = TRUE)) {
     return(NULL)
   }
   ids <- as.character(unlist(pick$ids))
@@ -1426,10 +1420,11 @@ rc_row_form_ui <- function(name, columns, drawing, typed = NULL) {
   checkmate::assert_count(drawing, positive = TRUE)
   checkmate::assert_list(typed, names = "unique", null.ok = TRUE)
   fields <- recipes$builder_fields(name)
+  needed <- recipes$builder_needed(name)
   boxes <- lapply(seq_along(columns), function(i) {
     field <- fields[[columns[[i]]]]
     id <- sprintf("rc_cell_%d_%d", drawing, i)
-    label <- paste0(columns[[i]], if (isTRUE(field$required)) " (needed)" else "")
+    label <- paste0(columns[[i]], if (columns[[i]] %in% needed) " (needed)" else "")
     values <- if (identical(field$type, "boolean")) c("TRUE", "FALSE") else field$values
     if (length(values) > 0L) {
       selectInput(id, label, c("(none)" = "", values), selected = typed[[columns[[i]]]], selectize = FALSE)
@@ -1574,9 +1569,9 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   all <- recipes$recipes_all()
   parts_rv <- reactiveVal(all[[1L]]$parts)
-  # The tables are held apart from the parts so that the Data view and the hover are drawn again only when a recipe is
-  # chosen or a call is taken out or put back, never by an edit of an argument: a reactive passes an invalidation on
-  # even when its value is the same. Whatever replaces `parts_rv` with other tables must replace this too.
+  # The tables of the typed data, held apart from it so that the Data view and the hover are drawn again only when the
+  # tables change, never by an edit of an argument: a reactive passes an invalidation on even when its value is the
+  # same, a reactiveVal set to the value it has does not. Only set_draft() writes it, with the typed data.
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
   sel <- reactiveVal(NULL)
   open <- reactiveVal("cards")
@@ -1589,6 +1584,28 @@ server <- function(input, output, session) {
   next_drawing <- function() {
     drawing(drawing() + 1L)
     count_note(NULL)
+  }
+  # The input of the Inspector's current drawing whose id is `prefix`, the drawing number and `suffix`.
+  drawn_input <- function(prefix, suffix = "") {
+    checkmate::assert_string(prefix, min.chars = 1L)
+    checkmate::assert_string(suffix)
+    input[[paste0(prefix, "_", drawing(), suffix)]]
+  }
+  # Runs `act(click)` at each click on the button `prefix` of the current drawing; a button that is drawn counts from 0.
+  on_drawn_click <- function(prefix, act, priority = 0) {
+    checkmate::assert_string(prefix, min.chars = 1L)
+    checkmate::assert_function(act)
+    checkmate::assert_int(priority)
+    observeEvent(
+      drawn_input(prefix),
+      {
+        click <- drawn_input(prefix)
+        if (isTRUE(click > 0)) {
+          act(click)
+        }
+      },
+      priority = priority
+    )
   }
   # The cards a check or a trace result keeps lit; a pointer on the Data view lights others for as long as it stays.
   lit <- reactiveVal(character())
@@ -1648,10 +1665,14 @@ server <- function(input, output, session) {
   forms_kept <- reactiveVal(0L)
   removal <- new.env(parent = emptyenv())
   removal$number <- 0L
-  # Whether the data of this recipe was changed here, and the changed ones of the recipes left, so that choosing
-  # another recipe never drops what was typed.
+  # Whether the data of this recipe was changed here (what the lesson and the entry's notice go by), and the recipes
+  # left with changes of any kind, to their data or their code, so that choosing another recipe never drops one.
   dirty <- reactiveVal(FALSE)
   changed <- new.env(parent = emptyenv())
+  # Whether the parts `typed` hold changes of their own against the recipe `own`.
+  changes <- function(typed, own) {
+    !identical(typed, own) && !identical(typed, recipes$builder_empty())
+  }
   current <- reactiveVal(names(all)[[1L]])
   # The one-row form: `form_redraw` asks for a new drawing; `drawn` is the one on the page (its recipe and table, its
   # columns and the number in its inputs' ids); `typed_cells` holds what was typed in each form, so that a redraw, such
@@ -1675,10 +1696,14 @@ server <- function(input, output, session) {
     forms_kept(isolate(forms_kept()) + 1L)
   }
 
-  # Takes `new` parts in: the draft and its tables, and the map's parts only when it builds.
+  # Sets the typed data, and with it the tables the Data view shows.
+  set_draft <- function(typed) {
+    draft(typed)
+    tables_rv(typed$tables)
+  }
+  # Takes `new` parts in as the typed data, and as the map's parts only when it builds.
   commit <- function(new) {
-    draft(new)
-    tables_rv(new$tables)
+    set_draft(new)
     found <- recipes$builder_problems(new)
     mistakes(found)
     if (length(found) == 0L) {
@@ -1712,9 +1737,8 @@ server <- function(input, output, session) {
       code_note("Not changed: this cannot be done while your data has a mistake. Fix it first, see Checks.")
       return(NULL)
     }
-    draft(typed)
+    set_draft(typed)
     parts_rv(new)
-    tables_rv(typed$tables)
     if (waiting) {
       commit(typed)
     }
@@ -1731,15 +1755,14 @@ server <- function(input, output, session) {
     light(character())
     checked(NULL)
   }
-  # Shows the recipe `id`: as it was left when its data was changed, else as written.
+  # Shows the recipe `id`: as it was left when it was changed, else as written.
   show_recipe <- function(id) {
     saved <- changed[[id]]
     own <- all[[id]]$parts
-    dirty(!is.null(saved))
+    dirty(isTRUE(saved$dirty))
     current(id)
-    draft(saved$draft %||% own)
+    set_draft(saved$draft %||% own)
     parts_rv(saved$parts %||% own)
-    tables_rv(draft()$tables)
     mistakes(recipes$builder_problems(draft()))
   }
 
@@ -1749,8 +1772,11 @@ server <- function(input, output, session) {
     {
       req(input$recipe)
       req(all[[input$recipe]])
-      if (dirty()) {
-        changed[[current()]] <- list(draft = draft(), parts = parts_rv())
+      if (dirty() || changes(draft(), all[[current()]]$parts)) {
+        changed[[current()]] <- list(draft = draft(), parts = parts_rv(), dirty = dirty())
+      } else if (exists(current(), envir = changed, inherits = FALSE)) {
+        # Edited back to the recipe as written: nothing is left to keep.
+        rm(list = current(), envir = changed)
       }
       show_recipe(input$recipe)
       open("cards")
@@ -1782,7 +1808,7 @@ server <- function(input, output, session) {
         sprintf("Your own data, started from \"%s\"; Reset this recipe brings it back.", recipe$title)
       ))
     }
-    tagList(tags$p(class = "rc-about-title", tags$strong(recipe$title)), tags$p(class = "rc-about", recipe$about))
+    tags$p(class = "rc-about", recipe$about)
   })
 
   output$map <- stagemap::render_stage_map({
@@ -1873,7 +1899,7 @@ server <- function(input, output, session) {
   control_value <- function() {
     key <- sel()
     arg <- if (is.null(key)) NA_character_ else rc_split_key(key)$arg
-    if (is.na(arg)) NULL else input[[paste0("arg_", drawing(), "_", arg)]]
+    if (is.na(arg)) NULL else drawn_input("arg", paste0("_", arg))
   }
   observeEvent(
     control_value(),
@@ -1899,26 +1925,22 @@ server <- function(input, output, session) {
     }
   })
 
-  # The Inspector's `Take out` button: its id carries the drawing number, and it counts clicks from 0.
-  observeEvent(input[[paste0("rc_dropbtn_", drawing())]], {
+  # The Inspector's `Take out` buttons, of a call and of an optional table.
+  on_drawn_click("rc_dropbtn", function(click) {
     view <- view_now()
-    if (
-      identical(view$type, "call") && isTRUE(view$removable) && isTRUE(input[[paste0("rc_dropbtn_", drawing())]] > 0)
-    ) {
+    if (identical(view$type, "call") && isTRUE(view$removable)) {
       change_call(view$fn, "drop")
     }
   })
-
-  # The Inspector's `Take out` button of an optional table, the same way.
-  observeEvent(input[[paste0("rc_droptable_", drawing())]], {
+  on_drawn_click("rc_droptable", function(click) {
     view <- view_now()
-    if (identical(view$type, "table") && isTRUE(input[[paste0("rc_droptable_", drawing())]] > 0)) {
+    if (identical(view$type, "table")) {
       replace_parts(function(parts) rc_remove_table(parts, view$name))
     }
   })
 
   observeEvent(input$rc_tab, {
-    if (is.character(input$rc_tab) && length(input$rc_tab) == 1L && input$rc_tab %in% names(tables_rv())) {
+    if (checkmate::test_string(input$rc_tab) && input$rc_tab %in% names(tables_rv())) {
       open(input$rc_tab)
     }
   })
@@ -1943,9 +1965,22 @@ server <- function(input, output, session) {
     ignoreInit = TRUE
   )
 
-  # A table that is drawn again takes its pointer with it, so only what a result lit stays lit; other tables take that
-  # with them too.
-  observeEvent(open(), highlight(lit()), ignoreInit = TRUE)
+  # Another table open: it takes its pointer with it, so only what a result lit stays lit; the entry's table follows;
+  # and a file chosen for the one before is let go.
+  observeEvent(
+    open(),
+    {
+      highlight(lit())
+      if (!identical(input$rc_table, open())) {
+        # Carries the revision of the reader's own choice, so it never undoes a later one.
+        revision <- input$rc_table_revision %||% 0
+        session$sendCustomMessage("rc_table", list(value = open(), revision = revision))
+      }
+      clear_file()
+    },
+    ignoreInit = TRUE
+  )
+  # Other tables take what a result lit with them too.
   observeEvent(tables_rv(), light(character()), ignoreInit = TRUE)
 
   # A map that changed makes the results old ones. Above the check's priority, so a check sent with an edit answers for
@@ -1976,7 +2011,7 @@ server <- function(input, output, session) {
 
   observeEvent(input$rc_light, {
     id <- input$rc_light
-    if (is.character(id) && length(id) == 1L && id %in% as.character(parts_rv()$tables$cards$id)) {
+    if (checkmate::test_string(id) && id %in% as.character(parts_rv()$tables$cards$id)) {
       light(id)
     }
   })
@@ -1994,17 +2029,18 @@ server <- function(input, output, session) {
     checked(list(sections = result$sections, stamp = paste0("trace-", drawing(), "-", direction, "-", click)))
     open_sidebar("checks")
   }
-  observeEvent(
-    input[[paste0("rc_up_", drawing())]],
-    if (isTRUE(input[[paste0("rc_up_", drawing())]] > 0)) trace("upstream", input[[paste0("rc_up_", drawing())]]),
-    priority = -5
-  )
-  observeEvent(
-    input[[paste0("rc_down_", drawing())]],
-    if (isTRUE(input[[paste0("rc_down_", drawing())]] > 0)) trace("downstream", input[[paste0("rc_down_", drawing())]]),
-    priority = -5
-  )
+  on_drawn_click("rc_up", function(click) trace("upstream", click), priority = -5)
+  on_drawn_click("rc_down", function(click) trace("downstream", click), priority = -5)
 
+  # Opens the card `id` in the Inspector.
+  select_card <- function(id) {
+    key <- paste0("card:", id)
+    view <- rc_resolve_key(key, parts_rv(), calls(), rc_args_of(parts_rv()))
+    if (identical(view$type, "card")) {
+      sel(key)
+      next_drawing()
+    }
+  }
   # What an app would receive from the map. A card the reader picks also opens in the Inspector.
   observeEvent(input$map_pick, {
     pick <- input$map_pick
@@ -2029,14 +2065,6 @@ server <- function(input, output, session) {
       next_drawing()
     }
   })
-  select_card <- function(id) {
-    key <- paste0("card:", id)
-    view <- rc_resolve_key(key, parts_rv(), calls(), rc_args_of(parts_rv()))
-    if (identical(view$type, "card")) {
-      sel(key)
-      next_drawing()
-    }
-  }
   observeEvent(input$map_state, {
     now <- rc_followed_state(input$map_state)
     before <- seen_state()
@@ -2058,13 +2086,6 @@ server <- function(input, output, session) {
   observeEvent(input$rc_table, {
     if (isTRUE(input$rc_table %in% rc_tables) && !identical(input$rc_table, open())) {
       open(input$rc_table)
-    }
-  })
-  observeEvent(open(), {
-    if (!identical(isolate(input$rc_table), open())) {
-      # Carries the revision of the reader's own choice, so it never undoes a later one.
-      revision <- isolate(input$rc_table_revision) %||% 0
-      session$sendCustomMessage("rc_table", list(value = open(), revision = revision))
     }
   })
   entry_table <- function() {
@@ -2111,7 +2132,7 @@ server <- function(input, output, session) {
       }
     } else {
       text <- input$rc_paste
-      recipes$builder_read(if (is.character(text) && length(text) == 1L) text else "")
+      recipes$builder_read(if (checkmate::test_string(text)) text else "")
     }
     result <- if (recipes$builder_failed(rows)) rows else recipes$builder_add(draft(), name, rows, replace)
     # What was typed stays in its box until it is in a table.
@@ -2149,7 +2170,6 @@ server <- function(input, output, session) {
     chosen_size(NA_real_)
     session$sendCustomMessage("rc_file_clear", TRUE)
   }
-  observeEvent(open(), clear_file(), ignoreInit = TRUE)
   observeEvent(input$rc_add_rows, add_rows(FALSE))
   observeEvent(input$rc_replace, add_rows(TRUE))
 
@@ -2194,7 +2214,7 @@ server <- function(input, output, session) {
       identical(recipes$builder_row_names(draft()$tables[[name]]), removal$rows)
     long <- length(removal$rows) > rc_remove_listed
     pick <- if (long) input[[paste0("rc_row_find_", removal$number)]] else input$rc_row_pick
-    if (!is.character(pick) || length(pick) != 1L || !nzchar(pick)) {
+    if (!checkmate::test_string(pick, min.chars = 1L)) {
       refuse(recipes$builder_problem("No row is chosen.", "Choose a row first."))
       return()
     }
@@ -2225,7 +2245,7 @@ server <- function(input, output, session) {
       }
       show_recipe(current())
       # What is typed and not yet added belongs to the recipe too.
-      updateTextAreaInput(session, "rc_paste", value = "")
+      session$sendCustomMessage("rc_paste_clear", current())
       rm(list = form_keys(), envir = typed_cells)
       drawn$key <- NULL
     }
@@ -2242,16 +2262,14 @@ server <- function(input, output, session) {
   forms_typed <- function(keys) {
     any(vapply(keys, function(key) any(nzchar(trimws(unlist(typed_cells[[key]])))), logical(1)))
   }
-  # Whether the parts `typed` hold changes of their own against the recipe `own`.
-  changes <- function(typed, own) {
-    !identical(typed, own) && !identical(typed, recipes$builder_empty())
-  }
   ask_or_discard <- function(what) {
     lost <- changes(draft(), all[[current()]]$parts)
     if (identical(what, "reset") && !lost) {
       keep_form()
       text <- input$rc_paste
-      lost <- (is.character(text) && any(nzchar(trimws(text)))) || forms_typed(form_keys())
+      lost <- (checkmate::test_string(text) && nzchar(trimws(text))) ||
+        isTRUE(input$rc_paste_kept) ||
+        forms_typed(form_keys())
     }
     if (lost) {
       asked(what)
