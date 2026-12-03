@@ -2096,6 +2096,17 @@
       if (!placeOwners.has(place)) placeOwners.set(place, root);
   }
 
+  function roomIn(root) {
+    if (!root.clientWidth) return 0;
+    const style = getComputedStyle(root);
+    return Math.max(
+      1,
+      Math.round(
+        root.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0),
+      ),
+    );
+  }
+
   function createView(root, visual, given, look, part) {
     const id = ++serial;
     let unlook;
@@ -2262,7 +2273,7 @@
           hidOwn = false;
         }
       }
-      const w = Math.round(root.clientWidth);
+      const w = roomIn(root);
       const h = Math.round(root.clientHeight);
       if (widthFree) {
         if (!stale) return;
@@ -6725,13 +6736,13 @@
         const active = kinds.size + statuses.size + values.size > 0;
         const real = m.real ?? m;
         const joined = new Set((real.every || real.links).filter((l) => kinds.has(l.kind.id)).flatMap((l) => [l.from, l.to]));
-        const lit = (row) => wordsIn(row, f.field).some((w) => values.has(w));
+        const lit = (mark) => wordsIn(mark[ROW], f.field).some((w) => values.has(w));
         const card = (n) => (!kinds.size || joined.has(n)) && (!statuses.size || statuses.has(n.status)) && (!values.size || lit(n));
         const link = (l) => {
           if (kinds.size && !kinds.has(l.kind.id)) return false;
           if (statuses.size && !(statuses.has(l.from.status) && statuses.has(l.to.status))) return false;
           if (!values.size) return true;
-          return wordsIn(l, f.field).length ? lit(l) : lit(l.from) && lit(l.to);
+          return wordsIn(l[ROW], f.field).length ? lit(l) : lit(l.from) && lit(l.to);
         };
         return { active, card: (n) => (n.pill ? n.cards.some(card) : card(n)), link: (l) => (l.of ? l.of.some(link) : link(l)) };
       }
@@ -7098,6 +7109,8 @@
         (text(m.o.title) && [text(m.o.title), hidden && stagemap.markdown.plain(text(m.o.sub))].filter(Boolean).join('. ')) ||
         'Stage map';
 
+      const ROW = Symbol('row');
+
       function model(d) {
         const o = d.options ?? {};
         const byId = (rows) => new Map(rows.map((r, i) => [r.id, Object.assign(r, { i })]));
@@ -7106,7 +7119,7 @@
         const kinds = byId((d.kinds || []).map((k) => ({ ...k, line: k.line ?? 'solid', end: k.end ?? 'arrow', quiet: k.quiet === true, colour_from: k.colour_from ?? null })));
         const zones = byId((d.zones || []).map((z) => ({ ...z })));
         const nodes = byId(
-          d.nodes.map((n) => ({ ...n, stage: stages.get(n.stage), lane: lanes.get(n.lane), zone: zones.get(n.zone) })),
+          d.nodes.map((n) => ({ ...n, stage: stages.get(n.stage), lane: lanes.get(n.lane), zone: zones.get(n.zone), pill: undefined, wide: undefined, next: undefined, [ROW]: n })),
         );
         const links = (d.links || []).map((l, i) => ({
           ...l,
@@ -7114,6 +7127,8 @@
           from: nodes.get(l.from),
           to: nodes.get(l.to),
           kind: kinds.get(l.kind) || DEFAULT_KIND,
+          of: undefined,
+          [ROW]: l,
         }));
         const statusMap = new Map();
         const baseStatuses = stagemap.statuses.map((id) => ({
@@ -7658,7 +7673,7 @@
         };
       }
 
-      const GR = { margin: 6, stub: 8, track: 5, radius: 8, bend: 14, cross: 24, reuse: 0.7, tree: 0.1, wrongSide: 40, endOn: 400, approach: 16, slotBias: 3, interior: 1.2, back: 5, slots: 7, share: 60, pill: 2, window: 160, hw: 2 };
+      const GR = { margin: 6, stub: 8, track: 5, radius: 8, bend: 14, cross: 24, reuse: 0.7, tree: 0.1, wrongSide: 40, endOn: 400, approach: 16, slotBias: 3, interior: 1.2, back: 5, slots: 7, share: 60, head: 8, pill: 2, window: 160, hw: 2 };
       const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
       const GUTTER_MAX = 72;
       const lerpPt = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
@@ -7721,7 +7736,8 @@
         const deg = new Map();
         for (const l of m.links) if (l.from !== l.to) for (const n of [l.from, l.to]) deg.set(n, (deg.get(n) ?? 0) + 1);
         for (const n of m.nodes) {
-          n.slotN = Math.min(GR.slots, Math.max(3, deg.get(n) ?? 0));
+          const fits = Math.max(2, Math.floor(n.h / GR.head) - 1);
+          n.slotN = Math.min(n.pill ? fits : Math.min(GR.slots, fits), Math.max(3, deg.get(n) ?? 0));
           for (let k = 1; k <= n.slotN; k++) {
             xsRaw.push(n.x + (n.w * k) / (n.slotN + 1));
             ysRaw.push(n.y + (n.h * k) / (n.slotN + 1));
@@ -7826,8 +7842,8 @@
           const at = (e) => (sideways ? [e.other.y, e.other.x] : [e.other.x, e.other.y]);
           list.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
           list.forEach((e, k) => {
-            if (e.stacked) return slots.set(e.id, e.down ? e.n.slotN - 1 : 0);
-            slots.set(e.id, Math.min(e.n.slotN - 1, Math.max(0, Math.round(((k + 1) * (e.n.slotN + 1)) / (list.length + 1)) - 1)));
+            const spread = Math.min(e.n.slotN - 1, Math.max(0, Math.round(((k + 1) * (e.n.slotN + 1)) / (list.length + 1)) - 1));
+            slots.set(e.id, e.stacked ? (e.down ? e.n.slotN - 1 : 0) : spread);
           });
         }
         return slots;
@@ -7864,6 +7880,13 @@
         const passH = new Uint16Array(NX * NY);
         const passV = new Uint16Array(NX * NY);
         const portUse = new Map();
+        const taken = (key, at, role, kind) =>
+          d3.sum(portUse.get(key) ?? [], (u) => {
+            const gap = Math.abs(u.at - at);
+            if (gap < 0.5) return u.kind === kind ? 1 : 1.6;
+            return gap < GR.head - 0.1 && (u.end || role === 'i') ? 0.4 : 0;
+          });
+        const take = (port, end, kind) => portUse.set(port.key, [...(portUse.get(port.key) ?? []), { at: port.at, end, kind }]);
         const wanted = slotsFor(links);
         const paths = new Array(links.length);
         const trees = new Map();
@@ -7883,7 +7906,7 @@
           const fwd = b.stage.i > a.stage.i;
           const tree = l.bundle ? (trees.get(l.bundle) ?? trees.set(l.bundle, { H: new Set(), V: new Set(), start: null, members: [] }).get(l.bundle)) : null;
           const { outSides, inSides } = sidesFor(a, b);
-          const ports = (n, sides, other, role) => {
+          const ports = (n, sides, other, role, slack = 2.5) => {
             const clear = role === 'i' ? GR.approach : 3.5;
             const want = wanted.get(`${i}:${role}`);
             const out = [];
@@ -7894,7 +7917,7 @@
                 let edge;
                 if (side === 0 || side === 2) {
                   J = nearest(ys, p.at);
-                  if (Math.abs(ys[J] - p.at) > 2.5) continue;
+                  if (Math.abs(ys[J] - p.at) > slack) continue;
                   if (side === 0) {
                     I = near(xs, n.x + n.w + clear);
                     if (xs[I] < n.x + n.w + clear) continue;
@@ -7906,7 +7929,7 @@
                   }
                 } else {
                   I = nearest(xs, p.at);
-                  if (Math.abs(xs[I] - p.at) > 2.5) continue;
+                  if (Math.abs(xs[I] - p.at) > slack) continue;
                   if (side === 1) {
                     J = near(ys, n.y + n.h + 3.5);
                     if (ys[J] < n.y + n.h + 3.5) continue;
@@ -7920,12 +7943,15 @@
                 if (I < 0 || J < 0 || I >= NX || J >= NY || G.blockedNode[idx(I, J)]) continue;
                 const stubLen = Math.abs(xs[I] - edge[0]) + Math.abs(ys[J] - edge[1]);
                 if (stubLen > 40) continue;
-                const key = `${n.id}:${side}:${p.slot}`;
+                const key = `${n.id}:${side}`;
+                const at = side === 0 || side === 2 ? edge[1] : edge[0];
+                const used = taken(key, at, role, l.kind);
                 const place = pen ? p.bias * GR.slotBias : Math.abs(p.slot - want) * GR.slotBias;
-                out.push({ I, J, dir: side, edge, cost: pen + stubLen + place + (portUse.get(key) ?? 0) * GR.share, key, used: pen ? Infinity : (portUse.get(key) ?? 0) });
+                out.push({ I, J, dir: side, edge, cost: pen + stubLen + place + used * GR.share, key, at, used: pen ? Infinity : used });
               }
             }
             const fewest = Math.min(...out.map((p) => p.used));
+            if (fewest > 0 && fewest < Infinity && slack < GR.track) return ports(n, sides, other, role, GR.track);
             return out.filter((p) => p.used === Infinity || p.used <= fewest);
           };
           const S = tree?.start ? [tree.start] : ports(a, outSides, b, 'o');
@@ -8063,8 +8089,8 @@
           const nodes = chain.map((s) => [xs[(s >> 2) % NX], ys[((s >> 2) / NX) | 0]]);
           const first = startOf.get(chain[0]);
           if (tree && !tree.start) tree.start = { ...first, cost: 0 };
-          if (!tree || !tree.members.length) portUse.set(first.key, (portUse.get(first.key) ?? 0) + 1);
-          portUse.set(goalPort.key, (portUse.get(goalPort.key) ?? 0) + 1);
+          if (!tree || !tree.members.length) take(first, false, l.kind);
+          take(goalPort, true, l.kind);
           for (let k = 1; k < chain.length; k++) {
             const node = chain[k] >> 2;
             const d = chain[k] & 3;
@@ -8203,8 +8229,30 @@
 
       const along = (seg) => [0.5, 0.35, 0.65, 0.2, 0.8].map((t) => bezier(seg, t));
 
+      const LABEL_STEP = 4;
+      const MARK_WEIGHT = 8;
+      function labelSpots(path) {
+        const on = [];
+        const pl = path.poly ?? [];
+        for (let k = 1; k < pl.length; k++) {
+          const [p, q] = [pl[k - 1], pl[k]];
+          const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          for (let d = LABEL_STEP; d < len; d += LABEL_STEP) on.push(lerpPt(p, q, d / len));
+        }
+        return on.map((at, i) => [Math.abs(i - (on.length - 1) / 2), at]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      }
       function placeLabels(m, paths) {
         const boxes = m.nodes.map((n) => [n.x - 2, n.y - 2, n.x + n.w + 2, n.y + n.h + 2]);
+        const marks = [];
+        for (const [i, l] of m.links.entries()) {
+          if (l.kind.end === 'none') continue;
+          const segs = paths[i].segs;
+          const [x, y] = segs[segs.length - 1][3];
+          const turn = (endAngle(segs) * Math.PI) / 180;
+          const back = l.kind.end === 'arrow' ? 4 : 0;
+          const [cx, cy] = [x - Math.cos(turn) * back, y - Math.sin(turn) * back];
+          marks.push([cx - 4.5, cy - 4.5, cx + 4.5, cy + 4.5]);
+        }
         const points = paths.map((path) => path.segs.flatMap((seg) => d3.range(17).map((k) => bezier(seg, k / 16))));
         m.links.forEach((l, i) => {
           if (!l.label) return;
@@ -8213,14 +8261,17 @@
           const w = Math.max(...lines.map((s) => s.length)) * 6.3 + 12;
           const h = lines.length * 12 + 6;
           const box = ([x, y]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-          const cover = (b) =>
-            d3.sum(boxes, (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])));
+          const over = (b, list) => d3.sum(list, (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])));
+          const cover = (b) => over(b, boxes) + MARK_WEIGHT * over(b, marks);
           const crossed = (b) => d3.sum(points, (list, j) => (j !== i && list.some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 1 : 0));
           const hits = (b) => cover(b) > 0 || crossed(b) > 0;
-          const spot =
-            path.spots.find((s) => !hits(box(s))) ||
-            d3.least(path.spots, (s) => cover(box(s)) * 1000 + crossed(box(s))) ||
-            path.spots[0];
+          let spot = path.spots.find((s) => !hits(box(s)));
+          if (!spot && path.spots.length) {
+            const all = [...path.spots, ...labelSpots(path)];
+            const clear = all.filter((s) => cover(box(s)) === 0);
+            spot = clear.find((s) => crossed(box(s)) === 0) ?? clear[0] ?? d3.least(all, (s) => cover(box(s)) * 1000 + crossed(box(s)));
+          }
+          spot ??= path.spots[0] ?? path.mark;
           Object.assign(path, { mark: spot, lines, w, h });
           boxes.push(box(spot));
         });
@@ -9893,7 +9944,8 @@
           button?.remove();
           if (full.disclosure.value) {
             full.disclosure.close({ by: 'data', via: null, reason: 'host' });
-            ctx.width = Math.round(ctx.root.clientWidth);
+            const pad = getComputedStyle(ctx.root);
+            ctx.width = Math.round(ctx.root.clientWidth - (Number.parseFloat(pad.paddingLeft) || 0) - (Number.parseFloat(pad.paddingRight) || 0));
           }
         }
         return {
@@ -10029,6 +10081,8 @@
         filtering(m);
         const focused = ctx.root.ownerDocument.activeElement?.closest?.('[data-fk]');
         const refocus = focused && ctx.root.contains(focused) ? focused.dataset.fk : null;
+        const onFold = focused ? null : ctx.root.ownerDocument.activeElement?.closest?.('[data-fold]');
+        const heldFold = onFold && ctx.root.contains(onFold) ? onFold.dataset.fold : null;
         variantSwitch(ctx, m);
         legend(ctx, m);
         filterBar(ctx, m);
@@ -10317,7 +10371,7 @@
         const head = q('.sm-head');
         head.hidden = [...head.children].every((el) => el.hidden || !el.childElementCount);
         keepInView(ctx, m, stacked);
-        const back = ctx.state.foldFocus;
+        const back = ctx.state.foldFocus ?? (heldFold ? { button: heldFold } : null);
         ctx.state.foldFocus = undefined;
         ctx.state.foldActor = undefined;
         if (back) ctx.root.querySelector(back.card === undefined ? `[data-fold="${CSS.escape(back.button)}"]` : `[data-card="${CSS.escape(back.card)}"]`)?.focus({ preventScroll: true });
