@@ -48,9 +48,18 @@
     resized();
   };
 
+  // The button of an area's head that folds it. It says what a press does; on a stacked page a folded area keeps its
+  // head, so the same button opens it again, in the same place.
+  const sayFold = (id, open, area) => {
+    const button = byId(id);
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Collapse' : 'Open';
+    button.setAttribute('aria-label', `${button.textContent} ${area}`);
+  };
+
   const setSide = (open) => {
     byId('rc-shell').classList.toggle('rc-side-off', !open);
-    byId('rc-side-fold').setAttribute('aria-expanded', String(open));
+    sayFold('rc-side-fold', open, 'the code panel');
     for (const button of byId('rc-rail').querySelectorAll('button')) {
       button.setAttribute('aria-expanded', String(open));
     }
@@ -59,33 +68,7 @@
 
   const setBottom = (open) => {
     byId('rc-bottom').classList.toggle('rc-off', !open);
-    const button = byId('rc-bottom-fold');
-    button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Collapse' : 'Open';
-    button.setAttribute('aria-label', `${button.textContent} the Data panel`);
-    // The entry folds away with the panel, so Add data does not say it is open.
-    if (!open) {
-      byId('rc-entry').hidden = true;
-      byId('rc-entry-open').setAttribute('aria-expanded', 'false');
-    }
-    resized();
-  };
-
-  // The data entry beside the tables. Opened, the panel is given room for it, within what the map keeps.
-  const ENTRY_ROOM = 380;
-  const setEntry = (open) => {
-    byId('rc-entry').hidden = !open;
-    byId('rc-entry-open').setAttribute('aria-expanded', String(open));
-    if (open) {
-      setBottom(true);
-      const spec = GRIPS['rc-hgrip'];
-      if (!stacked() && spec.size(byId(spec.area).getBoundingClientRect()) < ENTRY_ROOM) {
-        resizeTo(byId('rc-hgrip'), spec, ENTRY_ROOM);
-      }
-      // Shiny draws the outputs of what has come into view.
-      window.jQuery?.(byId('rc-entry')).trigger('shown');
-      byId('rc_table').focus({ preventScroll: !stacked() });
-    }
+    sayFold('rc-bottom-fold', open, 'the Data panel');
     resized();
   };
 
@@ -96,7 +79,7 @@
     byId('rc-sidebar').classList.toggle('rc-off', !open);
     byId('rc-shell').classList.toggle('rc-sidebar-on', open);
     byId('rc-sidebar-open').setAttribute('aria-expanded', String(open));
-    byId('rc-sidebar-fold').setAttribute('aria-expanded', String(open));
+    sayFold('rc-sidebar-fold', open, 'the sidebar');
     resized();
   };
 
@@ -121,9 +104,6 @@
     }
     showTab(tab);
     setSidebar(true);
-    if (message?.quiet) {
-      return;
-    }
     // Focus goes to what was asked for, so the keyboard is next to it; on a stacked page it is brought into view too.
     byId(`rc-${tab}`).focus({ preventScroll: true });
     if (stacked()) {
@@ -170,14 +150,7 @@
     if (!button) {
       return;
     }
-    if (button.id === 'rc-entry-open') {
-      setEntry(button.getAttribute('aria-expanded') !== 'true');
-    } else if (button.id === 'rc-show-checks') {
-      readerChose = true;
-      showTab('checks');
-      setSidebar(true);
-      byId('rc-checks').focus({ preventScroll: !stacked() });
-    } else if (button.matches('#rc-code button.rc-tbl')) {
+    if (button.matches('#rc-code button.rc-tbl')) {
       setBottom(true);
     } else if (button.dataset.light) {
       showCard(button.dataset.light);
@@ -191,8 +164,12 @@
       readerChose = true;
       showTab(button.dataset.side);
     } else if (button.id === 'rc-side-fold') {
-      setSide(false);
-      keepFocus(byId('rc-side'), byId('rc-rail').querySelector('button'));
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      setSide(open);
+      // Beside the map a folded panel leaves its rail; stacked, its head and this button stay.
+      if (!open && !stacked()) {
+        keepFocus(byId('rc-side'), byId('rc-rail').querySelector('button'));
+      }
     } else if (button.id === 'rc-bottom-fold') {
       setBottom(button.getAttribute('aria-expanded') !== 'true');
     } else if (button.id === 'rc-sidebar-open') {
@@ -201,8 +178,11 @@
       byId('rc-sidebar-fold').focus();
     } else if (button.id === 'rc-sidebar-fold') {
       readerChose = true;
-      setSidebar(false);
-      byId('rc-sidebar-open').focus();
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      setSidebar(open);
+      if (!open && !stacked()) {
+        byId('rc-sidebar-open').focus();
+      }
     }
   };
 

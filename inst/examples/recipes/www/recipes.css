@@ -1,7 +1,7 @@
 /* The recipes app look: see the contract at the top of ../app.R.
  *
  * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below).
- * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and Copy; the
+ * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and the copy buttons; the
  * code and the Inspector in a panel on the left, at full height; the map top right with the Data panel under it; and
  * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
  * they stack; a narrow page taller than that pins the map to the top.
@@ -32,8 +32,8 @@
   --rc-shadow: rgba(31, 35, 40, 0.12);
 }
 
-/* Dark values, as the page's host asks for them: [data-bs-theme="dark"], or Quarto's quarto-dark body class when the
-   page sets no [data-bs-theme] of its own. With no signal the page is light, whatever the system's setting is. The map
+/* Dark values, as the page asks for them: [data-bs-theme="dark"], which the bar's theme buttons set (recipes.js), or
+   Quarto's quarto-dark body class on a page that sets no [data-bs-theme]. With no signal the page is light. The map
    reads the page's background colour, so page and map agree. */
 :root[data-bs-theme="dark"],
 :root:not([data-bs-theme]):has(body.quarto-dark) {
@@ -75,7 +75,10 @@ body {
   overflow: hidden;
 }
 
+/* The bar is a layer above the map, so the picker's list opens over it: the engine stacks its sticky headers and the
+   phone's pinned map up to 4, and a map in full screen takes 1050, above the bar. */
 .rc-top {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -84,44 +87,120 @@ body {
   border-bottom: 1px solid var(--rc-line-strong);
   background: var(--rc-panel);
   box-shadow: 0 2px 6px var(--rc-shadow);
-  z-index: 3;
+  z-index: 1000;
 }
 
 .rc-brand {
   font-size: 1.15em;
 }
 
+/* The picker grows into the room the bar has, up to a width of its own. Its row is counted from the narrower width, so
+   it gives way before anything else moves to another row. */
 #rc-picker {
-  min-width: 0;
+  flex: 1 1 14em;
+  min-width: min(100%, 14em);
+  max-width: 30em;
 }
 
 #rc-picker .form-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   margin: 0;
 }
 
+#rc-picker .form-group > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 #rc-picker label {
+  flex: none;
   margin: 0;
 }
 
 #rc-picker .selectize-control,
 #rc-picker select {
-  width: min(24em, 62vw);
+  width: 100%;
   margin: 0;
 }
 
+/* The copy buttons take the rest of the row, at its end. What the last copy said sits before them and wraps in the
+   room that is left, so it never pushes the theme off the row. */
 .rc-actions {
   display: flex;
+  flex: 1 1 0;
   align-items: center;
   justify-content: flex-end;
-  min-width: 0;
-  margin-inline-start: auto;
+  gap: 6px;
+}
+
+.rc-top .rc-copy {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rc-top .rc-copy {
+  min-height: 34px;
+  background: var(--rc-panel);
+}
+
+.rc-top .rc-copy:hover {
+  background: var(--rc-accent-soft);
+}
+
+.rc-theme {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.rc-top .rc-theme button.rc-tab {
+  margin: 0;
 }
 
 .rc-status:not(:empty) {
-  margin-inline-end: 0.75em;
+  flex: 1 1 0;
+  min-width: 7em;
+  margin-inline-end: 6px;
+  text-align: end;
+}
+
+/* A bar too narrow for one row: the name and the theme, then the picker, then the two copy buttons, side by side. */
+@media (max-width: 760px) {
+  .rc-top {
+    column-gap: 10px;
+  }
+
+  .rc-brand {
+    order: 1;
+  }
+
+  .rc-theme {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  #rc-picker {
+    flex: 1 0 100%;
+    max-width: none;
+    order: 3;
+  }
+
+  .rc-actions {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    order: 4;
+  }
+
+  .rc-top .rc-copy {
+    flex: 1 1 0;
+  }
+
+  .rc-status:not(:empty) {
+    flex: 1 0 100%;
+  }
 }
 
 .rc-status {
@@ -301,8 +380,8 @@ body {
 }
 
 #rc-code {
-  /* The code (the <pre>) scrolls, in both directions, in the space the add-call row and the hint leave, so they stay in
-     view and never scroll sideways. */
+  /* The code (the <pre>) scrolls up and down in the space the add-call row and the hint leave, so they stay in view.
+     Its long lines wrap, so nothing scrolls sideways. */
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -415,8 +494,9 @@ body {
 }
 
 /* In Shiny the map takes the page's colours, and the engine then pads the map's root but still draws to the root's
-   whole width, so its right side is cut by the padding. Without side padding it draws what fits. */
-#rc-map [data-stagemap-visual][data-stagemap-mode] {
+   whole width, so its right side is cut by the padding. Without side padding it draws what fits. Not in full screen:
+   there the map covers the app and needs the engine's own ground and edges. */
+#rc-map [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full) {
   padding-inline: 0;
   /* Without the padding a panel of its own would meet the words at its edge: the map sits on the page. */
   background: transparent;
@@ -437,14 +517,8 @@ body {
   height: auto;
 }
 
-#rc-bottom.rc-off > :is(#rc-databody, #rc-hgrip) {
+#rc-bottom.rc-off > :is(#rc-data, #rc-hgrip) {
   display: none;
-}
-
-#rc-databody {
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
 }
 
 #rc-data {
@@ -454,129 +528,27 @@ body {
   overflow: hidden;
 }
 
-#rc-data-actions {
-  margin-inline-start: auto;
-}
-
-#rc-bottom .rc-panelhead > #rc-bottom-fold {
-  margin-inline-start: 0;
-}
-
-/* Each of the three ways is a target at least 24 pixels high. */
-#rc-entry .radio-inline {
-  min-height: 24px;
-  margin: 0 12px 4px 0;
-  line-height: 24px;
-}
-
-/* The data entry beside the tables. ------------------------------------------------------------------------------ */
-
-#rc-entry {
-  flex: 0 0 clamp(240px, 36%, 360px);
-  min-height: 0;
-  overflow: auto;
-  padding: 8px 12px;
-  border-right: 1px solid var(--rc-line-strong);
-  background: var(--rc-panel);
-}
-
-#rc-entry[hidden] {
-  display: none;
-}
-
-#rc-entry .form-group,
-#rc-entry .shiny-input-container {
-  width: 100%;
-  margin-bottom: 8px;
-}
-
-#rc-entry label {
-  color: var(--rc-ink);
-}
-
-#rc-entry .form-control {
-  border-color: var(--rc-line-strong);
-  background: var(--rc-page);
-  color: var(--rc-ink);
-  box-shadow: none;
-}
-
-#rc-entry textarea {
-  font-family: var(--rc-mono);
-  white-space: pre;
-}
-
-#rc-entry .btn {
-  border: 1px solid var(--rc-line-strong);
-  background: var(--rc-page);
-  color: var(--rc-ink);
-  text-shadow: none;
-  box-shadow: none;
-}
-
-#rc-entry .btn:hover {
-  background: var(--rc-accent-soft);
-}
-
-#rc-entry :is(input, select, textarea, button):focus-visible,
-#rc-entry .input-group:focus-within {
-  outline: 2px solid var(--rc-focus);
-  outline-offset: 1px;
-}
-
-#rc-entry hr {
-  margin: 10px 0;
-  border-color: var(--rc-line);
-}
-
-.rc-entry-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rc-stale {
+/* Why an edit of the code was not made, and the question before a recipe's edits are dropped. */
+.rc-code-note {
   flex: none;
   margin: 6px 10px 0;
   font-size: 0.9em;
 }
 
 .rc-confirm {
-  margin-top: 8px;
+  flex: none;
+  margin: 8px 10px 0;
+  font-size: 0.9em;
 }
 
 .rc-confirm p {
   margin: 0 0 6px;
 }
 
-.rc-refused {
-  margin-top: 8px;
-}
-
-.rc-notice {
-  margin: 0 0 8px;
-  color: var(--rc-muted);
-  font-size: 0.9em;
-}
-
-.rc-notice.rc-note {
-  color: var(--rc-ink);
-}
-
-.rc-mistakes {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rc-mistakes li {
-  padding: 8px 12px;
-  border-top: 1px solid var(--rc-line);
-  font-size: 0.9em;
-}
-
-.rc-mistakes p {
-  margin: 0 0 4px;
+.rc-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 #rc-data > .shiny-html-output {
@@ -614,6 +586,10 @@ body {
 .rc-sidetabs {
   display: flex;
   gap: 4px;
+}
+
+.rc-sidetitle {
+  display: none;
 }
 
 #rc-events,
@@ -778,8 +754,8 @@ button.rc-result[aria-pressed="true"] {
   }
 }
 
-/* The hidden copy source stays out of the page; Copy shows it for an instant when it has to select it. */
-#rc-copy-text.rc-selectable {
+/* The hidden copy sources stay out of the page; a copy button shows one for an instant when it has to select it. */
+.rc-copytext.rc-selectable {
   position: fixed;
   left: -9999px;
   top: 0;
@@ -794,7 +770,7 @@ button.rc-result[aria-pressed="true"] {
 pre.rc-code {
   margin: 0;
   /* The top is short by the 0.7em each code line brings (see .rc-line), so the first line sits where it always did. */
-  padding: 0.05em 1em 0.75em;
+  padding: 0.3em 1.1em 0.75em;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -814,10 +790,53 @@ pre.rc-code {
   scroll-padding: 1em;
 }
 
+/* A line wraps instead of running out of sight, and what wraps hangs two characters under the line's own indent. The
+   breaks are the page's only: the text, and so what is copied, has none of them. */
 .rc-line {
   display: block;
-  white-space: pre;
   min-height: 1.5em;
+  padding-inline-start: 2ch;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rc-line[data-indent="2"] {
+  padding-inline-start: 4ch;
+  text-indent: -4ch;
+}
+
+.rc-line[data-indent="4"] {
+  padding-inline-start: 6ch;
+  text-indent: -6ch;
+}
+
+.rc-line[data-indent="6"] {
+  padding-inline-start: 8ch;
+  text-indent: -8ch;
+}
+
+.rc-line[data-indent="8"] {
+  padding-inline-start: 10ch;
+  text-indent: -10ch;
+}
+
+/* A key or chip is a box of its own and would inherit the line's hanging indent. A key too long for one row wraps
+   inside its box, so it hangs there the same way; a chip and a take out button never wrap. */
+.rc-line button {
+  text-indent: 0;
+}
+
+.rc-line button.rc-key {
+  padding-inline-start: 2ch;
+  text-indent: -2ch;
+}
+
+/* A line with a take out button keeps room for it at its end, so the code wraps before it and the button needs no row
+   of its own. */
+.rc-line:has(> button.rc-drop) {
+  position: relative;
+  padding-inline-end: 10.5ch;
 }
 
 /* Room above a line of code, so the outline of the chosen argument (a 1px edge, or the 3px focus ring) keeps 0.4em or
@@ -991,12 +1010,19 @@ button.rc-addcall:focus-visible {
 button.rc-drop {
   display: inline-block;
   vertical-align: 1px;
-  margin-inline-start: 1.2em;
+  margin: 0;
   padding: 0 0.3em;
   border: 0;
   border-radius: 3px;
   opacity: 0;
   pointer-events: none;
+}
+
+/* At the end of the first row of its line. */
+.rc-line > button.rc-drop {
+  position: absolute;
+  top: 1.1em;
+  inset-inline-end: 0;
 }
 
 .rc-line:hover button.rc-drop,
@@ -1226,25 +1252,13 @@ button.rc-tab[aria-pressed="true"] {
   color: var(--rc-ink);
 }
 
-#rc-copy {
-  background: var(--rc-panel);
-  color: var(--rc-ink);
-  border: 1px solid var(--rc-line-strong);
-  text-shadow: none;
-  box-shadow: none;
-}
-
-#rc-copy:hover {
-  background: var(--rc-accent-soft);
-}
-
-#rc-copy:focus-visible,
+.rc-copy:focus-visible,
 #rc-inspector :is(input, select, textarea, button):focus-visible {
   outline: 2px solid var(--rc-focus);
   outline-offset: 2px;
 }
 
-#rc-copy[aria-disabled="true"] {
+.rc-copy[aria-disabled="true"] {
   opacity: 0.7;
   cursor: progress;
 }
@@ -1253,25 +1267,33 @@ button.rc-tab[aria-pressed="true"] {
    Data panel), which scrolls as a whole; nothing scrolls sideways. ------------------------------------------------- */
 
 @media (max-width: 700px), (max-height: 560px) {
+  /* The page is at least as tall as the window, and what is left of it after the bar and the areas goes to the map, so
+     folded heads rest at the foot of the window. With more than fits, the map keeps its own height and the page
+     scrolls. */
   .container-fluid:has(> #rc-shell) {
-    display: block;
     height: auto;
+    min-height: 100dvh;
     overflow: visible;
-  }
-
-  #rc-shell {
-    flex: none;
   }
 
   #rc-shell,
   #rc-shell.rc-sidebar-on,
   #rc-shell.rc-side-off,
   #rc-shell.rc-side-off.rc-sidebar-on {
-    display: block;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
   }
 
   #rc-right {
-    display: block;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  #rc-right > :not(#rc-mapblock),
+  #rc-sidebar {
+    flex: none;
   }
 
   #rc-vgrip,
@@ -1281,19 +1303,52 @@ button.rc-tab[aria-pressed="true"] {
   }
 
   #rc-mapblock {
-    height: max(360px, 70vh);
+    flex: 1 0 max(360px, 70vh);
   }
 
-  #rc-rail {
-    flex-direction: row;
-    border-right: 0;
-    border-block: 1px solid var(--rc-line-strong);
+  /* With all three folded there is nothing to scroll to, so a short window takes the map's height down with it. */
+  #rc-shell.rc-side-off:has(#rc-bottom.rc-off):has(#rc-sidebar.rc-off) #rc-mapblock {
+    flex-basis: 240px;
   }
 
-  #rc-rail button,
-  #rc-sidebar-open {
-    padding: 6px 14px;
-    writing-mode: horizontal-tb;
+  /* A folded area is its head alone, the same for all three: the name, then the button that opens it, at the end. The
+     rail and the sidebar's own button belong to the page beside the map. */
+  #rc-shell #rc-rail,
+  #rc-sidebar > #rc-sidebar-open {
+    display: none;
+  }
+
+  #rc-shell.rc-side-off #rc-side {
+    display: flex;
+  }
+
+  #rc-shell.rc-side-off #rc-side > :not(.rc-panelhead),
+  #rc-shell.rc-side-off #rc_reset,
+  #rc-sidebar.rc-off .rc-sidetabs,
+  #rc-sidebar.rc-off #rc-sidebar-body > :not(.rc-panelhead) {
+    display: none;
+  }
+
+  #rc-shell.rc-side-off #rc-side-fold {
+    margin-inline-start: auto;
+  }
+
+  #rc-sidebar.rc-off {
+    padding: 0;
+  }
+
+  #rc-sidebar.rc-off > #rc-sidebar-body {
+    display: flex;
+  }
+
+  /* The sidebar keeps its name when it is open too; its tabs take the next row of the head. */
+  .rc-sidetitle {
+    display: inline;
+  }
+
+  #rc-sidebar:not(.rc-off) .rc-sidetabs {
+    flex: 1 0 100%;
+    order: 1;
   }
 
   #rc-side {
@@ -1318,25 +1373,11 @@ button.rc-tab[aria-pressed="true"] {
   #rc-bottom {
     height: 320px;
     max-height: none;
+    box-shadow: none;
   }
 
-  /* The entry is above the tables, and the panel is as tall as the two. */
-  #rc-bottom:has(#rc-entry:not([hidden])) {
+  #rc-bottom.rc-off {
     height: auto;
-  }
-
-  #rc-databody {
-    flex-direction: column;
-  }
-
-  #rc-entry {
-    flex: none;
-    border-right: 0;
-    border-bottom: 1px solid var(--rc-line-strong);
-  }
-
-  #rc-data {
-    min-height: 280px;
   }
 
   #rc-sidebar {
@@ -1353,6 +1394,7 @@ button.rc-tab[aria-pressed="true"] {
 /* The chips of a call are not code: they wrap, so every one is in view. */
 #rc-code .rc-line.rc-adds {
   padding-inline-start: 2ch;
+  text-indent: 0;
   white-space: normal;
 }
 
@@ -1374,7 +1416,7 @@ button.rc-tab[aria-pressed="true"] {
     position: sticky;
     top: 0;
     z-index: 4;
-    height: max(330px, 46vh);
+    flex-basis: max(330px, 46vh);
     background: var(--rc-page);
     border-bottom: 1px solid var(--rc-line-strong);
   }
@@ -1390,7 +1432,7 @@ button.rc-tab[aria-pressed="true"] {
     position: static;
   }
 
-  :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex], .rc-refused) {
+  :is(#rc-side, #rc-rail, #rc-bottom) :is(button, input, select, textarea, td, [tabindex]) {
     scroll-margin-top: calc(max(330px, 46vh) + 8px);
   }
 }
@@ -1422,7 +1464,7 @@ button.rc-tab[aria-pressed="true"] {
     scroll-behavior: auto;
   }
 
-  #rc-copy,
+  .rc-copy,
   button.rc-key,
   button.rc-add,
   button.rc-addcall,
@@ -1516,8 +1558,8 @@ button.rc-drop,
   user-select: none;
 }
 
-/* The copy text, shown only when Copy could not put it on the clipboard: selected, for Ctrl+C or Cmd+C. */
-#rc-copy-text.rc-manual {
+/* A copy text, shown only when its button could not put it on the clipboard: selected, for Ctrl+C or Cmd+C. */
+.rc-copytext.rc-manual {
   max-height: 16em;
   margin: 0;
   padding: 0.75em 1em;

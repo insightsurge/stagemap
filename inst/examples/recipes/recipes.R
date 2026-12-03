@@ -3,8 +3,6 @@
 # under the package's namespace, so internal helpers (code_map(), code_tokens()) are in
 # reach without `:::`.
 #
-# builder.R, beside this file, reads typed rows into the tables of a recipe's parts and says what is wrong with them.
-#
 # A recipe is `list(id, title, about, parts)`, where `parts` is `list(tables, args)`: the shape map_parts() returns and
 # code_map() takes. The app keeps the chain as these parts; the map is built from them and the code is printed from
 # them, never parsed back.
@@ -27,8 +25,12 @@
 #                                      NA              anything else (`|>`, blank lines).
 #                                    Keys come from the call list (code_map_calls()), never from parsing the text.
 #                                    paste0() of a line's span texts gives the line back.
-# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy
+# recipe_copy_text(parts)            character: `library(stagemap)`, every data frame, then the chain (what Copy code
 #                                    copies, and what runs).
+# recipe_module_text(parts)          character: a whole Shiny app that runs as pasted (what Copy Shiny module
+#                                    copies): the libraries, every data frame, my_map_module_ui() and
+#                                    my_map_module_server(), which takes each table as a reactive and returns the
+#                                    reader's pick as one, and a small app that calls them.
 # recipe_calls(parts)                data.frame, one row per call the app knows, in chain order: fn ("stage_map",
 #                                    "add_links", "add_zones", "add_steps", "add_variants"), present (logical), key
 #                                    (its "<call>" key when present, NA otherwise), tables (list column: the tables it
@@ -1870,11 +1872,79 @@ recipe_code <- function(parts) {
   list(lines = lines, spans = spans)
 }
 
-# What Copy copies: `library(stagemap)`, every table as a `data.frame()` written in a variable, and the chain.
+# What Copy code copies: `library(stagemap)`, every table as a `data.frame()` written in a variable, and the chain.
 recipe_copy_text <- function(parts) {
   recipe_assert_parts(parts, cards = FALSE)
   laid <- recipe_layout(parts)
   c("library(stagemap)", "", laid$defined$lines, if (length(laid$defined$lines) > 0L) "", laid$chain$lines)
+}
+
+# What Copy Shiny module copies (see the contract above). The tables and the chain are written by the same writer as
+# the code, so values are quoted as they are there and every edit of the parts is in. Each table the chain takes is a
+# `<name>_data` argument of the server function, and the chain reads it under its own name. The names of the two module
+# functions start with `my_`, so they are not taken for the package's.
+recipe_module_text <- function(parts) {
+  recipe_assert_parts(parts)
+  laid <- recipe_layout(parts, indent = 6L)
+  tables <- laid$variables
+  given <- paste0(tables, "_data")
+  c(
+    "# A Shiny app with this map in a module: save it as app.R and run it, or paste it into R.",
+    "library(shiny)",
+    "library(stagemap)",
+    "",
+    "# The tables of the map, as data.",
+    laid$defined$lines,
+    "",
+    "# The module. Its server function takes the tables as reactives and returns the reader's pick as a reactive.",
+    "my_map_module_ui <- function(id) {",
+    "  ns <- NS(id)",
+    "  stage_map_output(ns(\"map\"))",
+    "}",
+    "",
+    recipe_wrap("my_map_module_server <- function(", c("id", given), ") {"),
+    "  moduleServer(id, function(input, output, session) {",
+    "    output$map <- render_stage_map({",
+    sprintf("      %s <- %s()", tables, given),
+    laid$chain$lines,
+    "    })",
+    "    reactive(input$map_pick)",
+    "  })",
+    "}",
+    "",
+    "# A small app that calls the module and prints the pick under the map.",
+    "ui <- fluidPage(",
+    "  my_map_module_ui(\"first\"),",
+    "  verbatimTextOutput(\"picked\")",
+    ")",
+    "",
+    "server <- function(input, output, session) {",
+    recipe_wrap(
+      "picked <- my_map_module_server(",
+      c("\"first\"", sprintf("%s = reactive(%s)", given, tables)),
+      ")",
+      2L
+    ),
+    "  output$picked <- renderPrint(picked())",
+    "}",
+    "",
+    "shinyApp(ui, server)"
+  )
+}
+
+# `open`, the `items` with commas between them and `close`, at `indent`: on one line when it fits in the code's width,
+# else one item on each line.
+recipe_wrap <- function(open, items, close, indent = 0L) {
+  checkmate::assert_string(open)
+  checkmate::assert_character(items, min.len = 1L, any.missing = FALSE)
+  checkmate::assert_string(close)
+  checkmate::assert_count(indent)
+  pad <- strrep(" ", indent)
+  one <- paste0(pad, open, paste(items, collapse = ", "), close)
+  if (nchar(one) <= code_width) {
+    return(one)
+  }
+  c(paste0(pad, open), paste0(pad, "  ", items, c(rep(",", length(items) - 1L), "")), paste0(pad, close))
 }
 
 # One line's tokens (`list(text, class)`) cut wherever the key changes: `keys` has one key for each character of the
@@ -1952,15 +2022,20 @@ recipe_chain_calls <- function(tables, args) {
   calls
 }
 
-# The code of `parts` with a key for every character: `list(defined, chain)`, each `list(lines, keys)`. `defined` is
-# every table the chain takes, written as a variable; `chain` is the calls, laid out as code_map() lays them out, with
+# The code of `parts` with a key for every character: `list(defined, chain, variables)`, the first two each
+# `list(lines, keys)`. `defined` is every table the chain takes, written as a variable, and `variables` their names;
+# `chain` is the calls, started at `indent` and laid out as code_map() lays them out, with
 # code_lines() for each argument, and keeps the key of each piece as it goes. A table of `parts` that no call takes
 # (`stages` taken from the cards, a table of a call that is out) is not written.
-recipe_layout <- function(parts) {
+recipe_layout <- function(parts, indent = 0L) {
   recipe_assert_parts(parts, cards = FALSE)
+  checkmate::assert_count(indent)
   tables <- parts$tables
   tables$cards <- tables$cards %||% data.frame()
-  calls <- recipe_chain_calls(tables, parts$args)
+  calls <- lapply(recipe_chain_calls(tables, parts$args), function(call) {
+    call$indent <- indent + (call$indent %||% 0L)
+    call
+  })
   variables <- intersect(map_table_names, unlist(lapply(calls, code_map_table_args)))
   # The key of each table: the argument that takes it.
   table_keys <- list()
@@ -1983,7 +2058,7 @@ recipe_layout <- function(parts) {
     chain$lines <- c(chain$lines, laid$lines)
     chain$keys <- c(chain$keys, laid$keys)
   }
-  list(defined = defined, chain = chain)
+  list(defined = defined, chain = chain, variables = variables)
 }
 
 # One call of the pipeline laid out as code_lines() does: on one line when it fits, else its name, one argument on
@@ -2328,9 +2403,6 @@ recipe_starter <- function(parts, fn) {
     stages <- parts$tables$stages
     stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(cards$stage))
     stage_labels <- if (is.data.frame(stages)) as.character(stages$label) else stage_ids
-    if (length(stage_ids) == 0L) {
-      cli::cli_abort("{.fn add_steps} needs a card in a stage to start from.", class = "stagemap_error")
-    }
     k <- min(length(stage_ids), 6L)
     parts$tables$steps <- data.frame(
       id = paste0("step", seq_len(k)),
