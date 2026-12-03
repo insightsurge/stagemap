@@ -25,7 +25,7 @@ Labels as in `r-code.md` (CRAN / house). Reasons and sources: `docs/standards.md
   `@inheritParams`; group related exports with `@family`; link with `[fn()]`.
 - **house:** the package-level page lives in `R/stagemap-package.R`, with the only `@importFrom` lines.
 - **CRAN:** titles in sentence case without a final full stop; software names in single quotes in DESCRIPTION
-  ('Shiny', 'Quarto'), and in backticks or links in Rd.
+  and written as each is named ('shiny', 'Quarto'), and in backticks or links in Rd.
 
 ## Wording
 - **house:** use plain British English in docs; no hype, unmeasured numbers, or claims that the package is

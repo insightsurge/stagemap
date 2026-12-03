@@ -1,33 +1,48 @@
 # stagemap: scope
 
 stagemap draws **relation maps**: things placed by stage (columns) and, where it helps, by lane (rows), joined by
-**typed links** (each kind of link has its own style and a legend entry). The package is an `htmlwidgets` widget: it draws the
-map in the browser with a bundled JavaScript (D3) engine, and R functions trace and check the map. This page says
-what the package is for and what it is not. It is a plan: the data model and the R API are not decided yet.
+**typed links** (each kind of link has its own style and a legend entry). The package is an `htmlwidgets` widget: it
+draws the map in the browser with a bundled JavaScript (D3) engine, and R functions trace and check the map. This page
+says what the package does, what is planned but not built, and what it leaves to other tools.
 
 ## Views
 
-| View | What it shows | Examples |
+| View | How | Examples |
 |---|---|---|
-| Column map | Things in fixed columns, joined by typed links | Who built each piece of work and who reviewed it; teams, the services they own and who uses them |
-| Traceability map | A chain across stages, with status and gaps flagged | Requirements to functions to tests to results; endpoints to analyses to datasets to outputs; the impact of one changed function |
-| Swimlanes | Steps across, lanes down for who does them; links may go backwards | A study's programming flow across teams; question rounds with a health authority; a pull request's path |
-| Tree / org chart | Levels as columns, one parent per node | A study's deliverables; adverse events by class and term; a team structure |
-
-Later, from the same data: the map as a matrix (the traceability grid, also the accessible and printable view), a
-diff of two versions, a timeline with links between tasks, and a small map inside a table cell.
+| Column map and swimlanes | `stage_map()`: stages across, lanes down; links may go backwards | Who built each piece of work and who reviewed it; a study's programming flow across teams; a pull request's path |
+| Traceability map | `stage_map()` with a status on each card; `sm_missing()` lists the gaps | Requirements to specifications, programs, tests and results; endpoints to analyses, datasets and outputs |
+| Board (experimental) | `board_map()`: one column for each status | Where each piece of work stands |
+| Levels (experimental) | `level_map()`: each lane a band flowing into one card | Workstreams that feed one release |
+| Dates (experimental) | `date_map()`: lanes by days, without links | A study's start-up over a few weeks |
 
 ## Questions answered in code
 
-Trace a node (everything upstream and downstream), find things with no link, coverage (for example, the share of
-requirements whose tests passed), the impact of a change, the difference between two versions, cycles. Each returns
-a data frame, so it can go into a report or a test.
+| Question | Function |
+|---|---|
+| What is upstream or downstream of a card, and so what a change to it can affect? | `sm_trace()` |
+| Which cards have no link? | `sm_orphans()` |
+| Which cards of a stage have no direct link to another stage? | `sm_missing()` |
+
+Each returns a data frame, so it can go into a report or a test.
 
 ## Where maps show
 
-Shiny apps (with events and updates from the server), Quarto documents, slides and dashboards, R Markdown, pkgdown
-sites, and a static image for PowerPoint, Word and PDF. The package works offline: the drawing engine and everything
-else it draws with ship inside it.
+The R console viewer, Quarto and R Markdown documents, Shiny apps (with inputs the map sends and functions that change
+it from the server) and pkgdown articles. The package works offline: the drawing engine and everything else it draws
+with ship inside it.
+
+## Planned, not built
+
+None of these is in the package:
+
+- a tree or org chart view (levels as columns, one parent for each card);
+- the map as a matrix (the traceability grid, also a printable view);
+- coverage figures, such as the share of requirements whose tests passed;
+- the difference between two versions of a map;
+- finding cycles;
+- a timeline with links between tasks;
+- a small map inside a table cell;
+- writing a static image for slides and documents.
 
 ## Not in scope
 

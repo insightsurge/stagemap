@@ -4,9 +4,9 @@
 \name{stagemap-package}
 \alias{stagemap}
 \alias{stagemap-package}
-\title{stagemap: Relation Maps for 'Shiny' and 'Quarto'}
+\title{stagemap: Relation Maps for 'shiny' and 'Quarto'}
 \description{
-Draws maps of cards placed by stage and lane and joined by typed links, as an interactive widget, in 'Shiny' apps and in 'Quarto' documents. Checks card identifiers, link endpoints and column values, and lays the map out the same way on every run. Functions trace links from a card and list cards with no link, or with no link to a given stage.
+Draws maps of cards placed by stage and lane and joined by typed links, as an interactive widget, in 'shiny' apps and in 'Quarto' documents. Checks card identifiers, link endpoints and column values, and lays the map out the same way on every run. Functions trace links from a card and list cards with no link, or with no link to a given stage.
 }
 \seealso{
 Useful links:

@@ -4,7 +4,7 @@ Rules for everyone working in this repository, person or AI. Edit each rule in i
 
 An R package for **relation maps**: things placed by stage (columns) and, where it helps, by lane (rows), joined by
 links whose kind means something, with R functions that trace and check the map. Maps show in Shiny apps, Quarto
-documents and pkgdown sites, and as a static image. Scope: `docs/scope.md`. Status: early development (`stagemap` is
+documents and pkgdown sites. Scope: `docs/scope.md`. Status: early development (`stagemap` is
 the working name); not on CRAN. The author, maintainer and copyright holder (the **package creator**) is Harsh Verma;
 `Authors@R` in `DESCRIPTION` is the source for names and roles.
 
@@ -20,6 +20,9 @@ Labels and exceptions are explained in [R code](.claude/rules/r-code.md).
 - [Bundled files](.claude/rules/bundled-files.md): licences and the acceptance checklist.
 - [DESCRIPTION and NEWS](.claude/rules/description-news.md): metadata, change notes, breaking changes and releases.
 - [CI](.claude/rules/ci.md): workflows and gate maintenance.
+
+Before changing an exported function or an app, read [example apps and test apps](docs/examples.md): which app shows
+what, what to update and which test catches a miss.
 
 ## Rules that always apply
 - **CRAN:** 0 errors, warnings and notes; no network; write only to `tempdir()` or a user path; restore changed state;
