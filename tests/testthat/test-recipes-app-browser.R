@@ -613,12 +613,27 @@ describe("the narrow page after a press", {
 })
 
 describe("the first view of a map on a phone", {
+  card_in_view <- paste0(
+    "(() => { const c = document.querySelector('#map [data-card]'); if (!c) return false; ",
+    "const r = c.getBoundingClientRect(); const m = document.querySelector('#rc-mapblock').getBoundingClientRect(); ",
+    "return r.top >= m.top && r.bottom <= m.bottom + 1; })()"
+  )
+
   it("shows a card of a map with a player and a long legend", {
     app <- open_recipes("logistics", width = 390, height = 844)
-    wait_page(
-      app,
-      "(() => { const c = document.querySelector('#map [data-card]'); if (!c) return false; const r = c.getBoundingClientRect(); const m = document.querySelector('#rc-mapblock').getBoundingClientRect(); return r.top >= m.top && r.bottom <= m.bottom + 1; })()"
-    )
+    wait_page(app, card_in_view)
+    succeed()
+  })
+
+  it("shows a card when a recipe is chosen while the one before is still on its way", {
+    app <- open_recipes("overnight", width = 390, height = 844)
+    page_settle(app)
+    app$run_js(paste0(
+      "(() => { const s = document.querySelector('#recipe').selectize; s.setValue('sample'); ",
+      "setTimeout(() => s.setValue('logistics'), 20); })()"
+    ))
+    wait_page(app, sprintf("document.querySelector('#rc-code').textContent.includes('%s')", parts_title("logistics")))
+    wait_page(app, card_in_view)
     succeed()
   })
 })

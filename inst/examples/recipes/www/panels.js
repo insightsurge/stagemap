@@ -299,45 +299,49 @@
     }
   };
 
-  // The engine draws after the map's value arrives, over some frames: the box moves once a first card has a place that
-  // holds from one frame to the next. A map with no card within FIRST_CARD_FRAMES is left as it is.
+  // The engine draws after the map's value arrives, over some frames, and a value on the way may still be of the recipe
+  // being left. So after a map arrives, a first card is watched for FIRST_CARD_FRAMES and the box moves whenever it has
+  // held one place from a frame to the next and is out of view. The next map starts the watch again, and the reader's
+  // first touch, click, key or wheel ends it, until another recipe is chosen.
   const FIRST_CARD_FRAMES = 600;
+  let watching = 0;
 
-  const awaitFirstCard = (map, frames, before) => {
+  const keepFirstCard = (map, run, frames, before) => {
+    if (run !== watching || !showCards) {
+      return;
+    }
     const card = map.querySelector('[data-card]');
     const at = card?.getBoundingClientRect();
     const place = at?.height ? `${Math.round(at.top)} ${Math.round(at.height)}` : '';
     if (place !== '' && place === before) {
       toFirstCard(card);
-    } else if (frames > 0) {
-      window.requestAnimationFrame(() => awaitFirstCard(map, frames - 1, place));
+    }
+    if (frames > 0) {
+      window.requestAnimationFrame(() => keepFirstCard(map, run, frames - 1, place));
     }
   };
 
   const watchFirstDraw = () => {
-    let drawn = null;
+    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) {
+      document.addEventListener(
+        type,
+        () => {
+          showCards = false;
+        },
+        { capture: true, passive: true },
+      );
+    }
     window.jQuery?.(document).on('change', '#recipe', () => {
       showCards = true;
-      // The card of the map being left is not the one to wait for.
-      drawn = byId('rc-map')?.querySelector('[data-card]') ?? null;
     });
     window.jQuery?.(document).on('shiny:value', (event) => {
       const map = byId('rc-map');
-      if (event.name !== 'map' || !showCards || !map) {
+      if (event.name !== 'map' || !showCards || !map || !stacked()) {
         return;
       }
-      showCards = false;
-      if (stacked()) {
-        const leaving = drawn;
-        const start = () => {
-          if (leaving?.isConnected) {
-            window.requestAnimationFrame(start);
-          } else {
-            awaitFirstCard(map, FIRST_CARD_FRAMES, '');
-          }
-        };
-        window.requestAnimationFrame(start);
-      }
+      watching += 1;
+      const run = watching;
+      window.requestAnimationFrame(() => keepFirstCard(map, run, FIRST_CARD_FRAMES, ''));
     });
   };
 
