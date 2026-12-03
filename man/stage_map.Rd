@@ -25,6 +25,7 @@ stage_map(
   dismiss = "no_outside",
   player = NULL,
   panels = TRUE,
+  theme = getOption("stagemap.theme"),
   width = NULL,
   height = NULL,
   element_id = NULL
@@ -125,6 +126,10 @@ on empty space in the map. One of the values the engine lists.}
 \item{panels}{\code{TRUE}, the default, shows what the map holds below and beside the picture: the details of the card
 under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. \code{FALSE} hides all
 three, for a page that shows them itself or none at all.}
+
+\item{theme}{The map's colours and font, from \code{\link[=map_theme]{map_theme()}}. The default takes the option \code{stagemap.theme}, so a
+theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no option set, and with
+\code{NULL}, the map follows the colours and font of the page.}
 
 \item{width, height}{A CSS size as text (such as \code{"100\%"} or \code{"480px"}), a number of pixels, or \code{NULL}. The default
 width is \code{"100\%"}, and the default height follows the picture's content.}
@@ -254,6 +259,7 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_theme]{map_theme()}},
 \code{\link[=stage_map_code]{stage_map_code()}},
 \code{\link[=stage_map_tables]{stage_map_tables()}}
 }

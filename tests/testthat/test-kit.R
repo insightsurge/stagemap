@@ -91,6 +91,18 @@ describe("the bundled stage-map engine", {
     }
   })
 
+  it("takes in a look the colour roles map_theme() checks names against", {
+    # The engine's list of the roles a look sets in each mode, as written in the bundled script: a copy of the engine
+    # that adds, renames or drops a role fails here until theme_engine_roles in R/map_theme.R follows it.
+    script <- paste(readLines(kit_path("stage-map.js"), warn = FALSE), collapse = "\n")
+    block <- regmatches(script, regexpr("const MODE_ROLES = \\[[^]]*\\]", script))
+    expect_length(block, 1L)
+    roles <- regmatches(block, gregexpr("'[a-z0-9-]+'", block))[[1]]
+    roles <- gsub("'", "", roles, fixed = TRUE)
+    colours <- roles[roles != "backdrop" & !grepl("^shadow-[0-9]$", roles)]
+    expect_identical(colours, theme_engine_roles)
+  })
+
   it("still describes the state fields that hold ids as lists of ids", {
     about <- kit_contract()$command_data$state$about
     for (field in kit_relied_on$state_id_lists) {

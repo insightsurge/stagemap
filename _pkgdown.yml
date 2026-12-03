@@ -62,6 +62,7 @@ reference:
       - add_zones
       - add_steps
       - add_variants
+      - map_theme
       - stage_map_tables
       - stage_map_code
   - title: Ask a map

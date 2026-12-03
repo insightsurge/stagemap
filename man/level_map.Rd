@@ -21,9 +21,9 @@ differs from the id, or to check the spelling. Links read best when they
 run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
 not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title} or \code{variant}. \code{layout} is set by this
-function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and \code{layout} are errors of
-class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant} or \code{theme}. \code{layout} is
+set by this function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and \code{layout}
+are errors of class \code{stagemap_error_dots}.}
 
 \item{target}{The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 has no default and must be named.}
@@ -59,6 +59,7 @@ Other stage map:
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
+\code{\link[=map_theme]{map_theme()}},
 \code{\link[=stage_map]{stage_map()}},
 \code{\link[=stage_map_code]{stage_map_code()}},
 \code{\link[=stage_map_tables]{stage_map_tables()}}

@@ -29,7 +29,8 @@ Each returns a data frame, so it can go into a report or a test.
 
 The R console viewer, Quarto and R Markdown documents, Shiny apps (with inputs the map sends and functions that change
 it from the server) and pkgdown articles. The package works offline: the drawing engine and everything else it draws
-with ship inside it.
+with ship inside it. A map follows the page's colours and font, or takes its own from `map_theme()`; built-in styles
+are planned as presets of that function.
 
 ## Planned, not built
 

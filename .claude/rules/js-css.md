@@ -54,6 +54,8 @@ Labels as in `r-code.md` (CRAN / house). Reasons and sources: `docs/standards.md
   `--_stagemap-*`. Follow the page for dark mode
   (`[data-bs-theme]`, then Quarto's
   `quarto-dark`/`quarto-light` body classes); with no signal, light. bslib stays in Suggests.
+- **house:** every map, layout and part of a map draws in the theme's colour roles and font, so `map_theme()` reaches
+  it in light and dark (the R rule and its tests: `r-code.md`, "Behaviour").
 - **house (WCAG 2.2):** meaning never rests on colour alone (a link kind also has its dash or mark, a status also has
   its text or icon); nodes people can act on are keyboard-focusable with a name; `prefers-reduced-motion` is honoured
   in CSS and JS and R can switch animation off; no automatic animation longer than 5 s unless it can be paused;

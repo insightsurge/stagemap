@@ -17,10 +17,12 @@ Depends:
 Imports: 
     checkmate,
     cli,
+    grDevices,
     htmltools,
     htmlwidgets,
     jsonlite,
-    rlang
+    rlang,
+    utils
 Suggests: 
     chromote,
     covr,

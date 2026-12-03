@@ -1,0 +1,141 @@
+skip_without_chrome()
+
+themed_cards <- data.frame(
+  id = c("a", "b", "c"),
+  label = c("Draft", "Review", "Publish"),
+  stage = c("s", "s", "t"),
+  lane = "docs",
+  status = c("done", "running", "failed")
+)
+themed_days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
+
+# Every kind of map, made with a theme. A new map function joins this list (the rule in .claude/rules/r-code.md).
+themed_maps <- list(
+  stage_map = function(theme) stage_map(themed_cards, theme = theme, element_id = "map"),
+  board_map = function(theme) board_map(themed_cards, theme = theme, element_id = "map"),
+  level_map = function(theme) level_map(themed_cards, target = "c", theme = theme, element_id = "map"),
+  date_map = function(theme) date_map(themed_cards, themed_days, theme = theme, element_id = "map")
+)
+
+# What the map shows in the page, against what the engine works out for the theme's seeds in that mode: the roles whose
+# shown colour differs from the worked-out one, each status on its soft fill as a contrast ratio, and the font of a
+# card's words. The engine's own derive() is the expectation, read where the map's look is read.
+theme_report_js <- "(() => {
+  const root = document.querySelector('#map > div');
+  const mode = root.getAttribute('data-stagemap-mode');
+  const seeds = %s;
+  const want = stagemap.derive({ seeds }, root.parentElement)[mode];
+  const shown = (role) => {
+    const probe = root.appendChild(document.createElement('span'));
+    probe.style.color = `var(--stagemap-${role})`;
+    const got = getComputedStyle(probe).color;
+    probe.remove();
+    return got;
+  };
+  const asRgb = (colour) => {
+    const probe = document.body.appendChild(document.createElement('span'));
+    probe.style.color = colour;
+    const got = getComputedStyle(probe).color;
+    probe.remove();
+    return got;
+  };
+  const lum = (c) => {
+    const v = c.match(/[\\d.]+/g).slice(0, 3).map((n) => Number(n) / 255);
+    const l = v.map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const roles = Object.keys(want).filter((r) => r !== 'backdrop' && !/^shadow-\\d$/.test(r));
+  const label = root.querySelector('[data-card] text, [data-card]');
+  return JSON.stringify({
+    mode,
+    accent: shown('accent') === asRgb(want.accent),
+    wrong: roles.filter((r) => shown(r) !== asRgb(want[r])),
+    tones: Object.fromEntries(['good', 'warn', 'bad'].map((t) => [t, ratio(shown(t), shown(`${t}-soft`))])),
+    font: getComputedStyle(label).fontFamily
+  });
+})()"
+
+describe("map_theme() in a browser", {
+  theme <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
+  seeds <- jsonlite::toJSON(theme_look(theme)$seeds, auto_unbox = TRUE)
+
+  for (fn in names(themed_maps)) {
+    for (mode in c("light", "dark")) {
+      it(sprintf("reaches %s() in %s mode: every colour the seeds give, readable statuses and the font", fn, mode), {
+        # Given a map of this kind with a theme of three colours and a font, drawn in this mode
+        widget <- themed_maps[[fn]](theme)
+        widget$x$look$mode <- mode
+        page <- open_widget(widget)
+        wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+        # When the page is read
+        seen <- jsonlite::fromJSON(page_js(page, sprintf(theme_report_js, seeds)))
+        # Then the map shows the colours the engine works out for that mode, the statuses read on their soft fills
+        # (4.5:1, the text floor) and the words use the theme's font
+        expect_identical(seen$mode, mode)
+        expect_true(seen$accent)
+        expect_identical(
+          unlist(seen$wrong),
+          NULL,
+          info = "the roles shown with another colour than the engine works out"
+        )
+        for (tone in names(seen$tones)) {
+          expect_gte(seen$tones[[tone]], 4.5, label = sprintf("%s on %s-soft", tone, tone))
+        }
+        expect_match(seen$font, "Inter", fixed = TRUE)
+        expect_identical(page$messages$seen, character())
+      })
+    }
+  }
+
+  it("draws a colour set by role as written, the map's own roles too, and warns once in the console when it reads badly", {
+    # Given a map whose words are pinned to a light grey in light mode (about 1.9:1 on a light page) and whose cards'
+    # edge is pinned to a colour of its own
+    theme <- map_theme(roles = list(ink = c(light = "#bbbbbb", dark = "#f0f0f0"), card_line = "#7a2e8f"))
+    widget <- stage_map(themed_cards, theme = theme, element_id = "map")
+    widget$x$look$mode <- "light"
+    page <- open_widget(widget)
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    shown <- function(token) {
+      page_js(
+        page,
+        sprintf(
+          "(() => { const p = document.querySelector('#map > div').appendChild(document.createElement('span'));
+            p.style.color = 'var(%s)'; const c = getComputedStyle(p).color; p.remove(); return c; })()",
+          token
+        )
+      )
+    }
+    # Then both colours are drawn as written
+    expect_identical(shown("--stagemap-ink"), "rgb(187, 187, 187)")
+    expect_identical(shown("--stagemap-stage-map-card-line"), "rgb(122, 46, 143)")
+    # And the console has one warning, about the words, naming the mode, the ratio and the colours
+    warned <- page$messages$seen
+    expect_length(warned, 1L)
+    expect_match(warned, "ink #bbbbbb has [0-9.]+:1 contrast in light mode against the page #[0-9a-f]{6}")
+    # When the map is drawn again with the same data and theme, as Shiny does on a new render, and at another width
+    page_js(
+      page,
+      "(() => { const x = JSON.parse(document.querySelector('script[data-for=\\'map\\']').textContent).x;
+        HTMLWidgets.find('#map').renderValue(x); })()"
+    )
+    page_js(page, "document.getElementById('map').style.width = '480px'")
+    wait_for_page(page, "document.querySelector('#map > div').getBoundingClientRect().width <= 480")
+    # The map draws again on a later frame after its size changes: let three frames pass
+    page_js(
+      page,
+      "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))"
+    )
+    # Then the warning is not repeated
+    expect_identical(page$messages$seen, warned)
+  })
+
+  it("leaves a map with no theme on the page's own colours", {
+    page <- open_widget(stage_map(themed_cards, element_id = "map"))
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    expect_false(page_js(page, "document.querySelector('style[data-stagemap-look-css]') !== null"))
+  })
+})
