@@ -4,19 +4,46 @@
  *   - a click on button.rc-key (Enter and Space are native for a button) sends the key to Shiny as rc_key;
  *   - hover or focus on td[data-id] lights every td with the same id (class rc-lit) and sends rc_hover, once per
  *     frame with the settled value;
- *   - an action of the data entry sends what its boxes still hold before itself;
- *   - Copy starts the clipboard write inside the click, with the text as a promise; the promise resolves with the
- *     text of #rc-copy-text once the server has answered the click's own rc_copy_ping (see the contract).
+ *   - "Reset this recipe" asks through the server; focus goes to the safe answer and back, Escape keeps the edits, and
+ *     the browser warns before a reload drops edits;
+ *   - "Copy code" and "Copy Shiny module" start the clipboard write inside the click, with the text as a promise; the
+ *     promise resolves with the text of the button's own <pre> once the server has answered the click's own
+ *     rc_copy_ping (see the contract);
+ *   - button[data-scheme] in the bar picks light, dark or the system's setting, as [data-bs-theme] on <html>.
  * The server draws #rc-code, #rc-inspector and #rc-data again after each change, so everything here is delegated
  * from the document or re-applied after a draw.
  */
 (() => {
   const LIT = 'rc-lit';
-  // How long Copy waits for the server's answer at most.
+  // How long a copy button waits for the server's answer at most.
   const ANSWER_LIMIT_MS = 5000;
   const STATUS_MS = 2500;
 
   const byId = (id) => document.getElementById(id);
+
+  /* Light or dark ------------------------------------------------------------------------------------------------ */
+
+  // The choice in the bar becomes Bootstrap's [data-bs-theme] on <html>, which the page's styles and the map follow.
+  // System takes the system's setting and keeps following it. This runs from the <head>, before the page is drawn, and
+  // the choice lasts until the page is left.
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  let scheme = 'system';
+  const showScheme = () => {
+    const dark = scheme === 'dark' || (scheme === 'system' && systemDark.matches);
+    document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+    for (const button of document.querySelectorAll('button[data-scheme]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.scheme === scheme));
+    }
+  };
+  systemDark.addEventListener('change', showScheme);
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button[data-scheme]') : null;
+    if (button) {
+      scheme = button.dataset.scheme;
+      showScheme();
+    }
+  });
+  showScheme();
 
   const shinyReady = () => typeof window.Shiny === 'object' && window.Shiny !== null;
 
@@ -40,16 +67,14 @@
 
   // An input in the Inspector that is still waiting to send (a text box being typed in) is sent now, before the
   // action that follows it; an immediate setInputValue() for the action would otherwise cancel its debounce. It is
-  // called when focus leaves the Inspector and when a pointer presses Copy or a key, so it sees the control that had
+  // called when focus leaves the Inspector and when a pointer presses a copy button or a key, so it sees the control that had
   // focus; a value that is the one the browser last reported fires no change event of its own, and Shiny's debounce
   // may still hold an older one.
   const flushPending = (el) => {
-    if (!el?.closest?.('#rc-inspector, #rc-entry') || !el.id) {
+    if (!el?.closest?.('#rc-inspector') || !el.id) {
       return false;
     }
-    const textual =
-      el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search'));
-    if (textual) {
+    if (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search')) {
       send(el.id, el.value);
       return true;
     }
@@ -263,13 +288,11 @@
   const watchCode = (code) => {
     watchKeys(code);
     let top = 0;
-    let left = 0;
     code.addEventListener(
       'scroll',
       (event) => {
         if (event.target instanceof Element && event.target.matches('pre.rc-code')) {
           top = event.target.scrollTop;
-          left = event.target.scrollLeft;
         }
       },
       true,
@@ -282,12 +305,8 @@
       if (chosen !== recipe) {
         recipe = chosen;
         top = 0;
-        left = 0;
       }
-      if (pre) {
-        pre.scrollTop = top;
-        pre.scrollLeft = left;
-      }
+      if (pre) pre.scrollTop = top;
       applyFocus();
     }).observe(code, { childList: true, subtree: true });
   };
@@ -464,29 +483,10 @@
 
   /* Copy -------------------------------------------------------------------------------------------------------- */
 
-  const makeStatus = (button) => {
-    let actions = button.closest('.rc-actions');
-    if (!actions) {
-      actions = document.createElement('div');
-      actions.className = 'rc-actions';
-      button.parentNode.insertBefore(actions, button);
-      actions.appendChild(button);
-    }
-    let status = actions.querySelector('.rc-status');
-    if (!status) {
-      status = document.createElement('span');
-      status.className = 'rc-status';
-      status.setAttribute('role', 'status');
-      status.setAttribute('aria-live', 'polite');
-      actions.insertBefore(status, button);
-    }
-    return status;
-  };
-
-  // Copy asks the server a question of its own: rc_copy_ping with a number, sent after any input still waiting. The
-  // server answers with the custom message rc_copy_ready carrying that number, sent once the flush that holds the
-  // copy text for everything before the ping has been written. The page stamps #rc-copy-text with it
-  // (data-answered), so the text is read only after its own answer, never after a busy or idle signal that may belong
+  // A copy button asks the server a question of its own: rc_copy_ping with a number, sent after any input still
+  // waiting. The server answers with the custom message rc_copy_ready carrying that number, sent once the flush that
+  // holds the copy texts for everything before the ping has been written. The page stamps them with it
+  // (data-answered), so a text is read only after its own answer, never after a busy or idle signal that may belong
   // to something else.
   const waiters = new Map();
   let pings = 0;
@@ -494,12 +494,10 @@
   class LateError extends Error {}
   class EmptyError extends Error {}
 
-  const hearReady = (pre) => {
+  const hearReady = (sources) => {
     hear('rc_copy_ready', (message) => {
       const answered = Number(message?.n);
-      pre.dataset.answered = String(answered);
-      pre.dataset.earlier = String(message?.earlier === true);
-      pre.dataset.waiting = String(message?.waiting === true);
+      for (const pre of sources) pre.dataset.answered = String(answered);
       for (const [n, done] of waiters) {
         if (n <= answered) {
           done();
@@ -508,7 +506,7 @@
     });
   };
 
-  // The text of #rc-copy-text once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
+  // The text of the element `pre` once the answer to ping n has come; rejects with LateError after ANSWER_LIMIT_MS.
   const textAfterAnswer = (pre, n) =>
     new Promise((resolve, reject) => {
       const read = () => {
@@ -638,34 +636,32 @@
     selection: 'Copied',
     manual: 'Copy failed. The text to copy is shown below and selected: press Ctrl+C or Cmd+C.',
     late: 'The page is still waiting for the server. Try again.',
-    empty: 'Nothing to copy yet: add a card first.',
-    earlier: 'Copied the last data that built, not your latest edit.',
-    waiting: 'Nothing to copy yet: your cards have a mistake, see Checks.',
+    empty: 'Nothing to copy yet.',
   };
 
-  const watchCopy = (button, pre) => {
-    const status = makeStatus(button);
-    let clearTimer = 0;
-    // A message about a failure stays until the next Copy click; "Copied" goes after STATUS_MS.
-    const say = (message, keep) => {
-      window.clearTimeout(clearTimer);
-      status.textContent = message;
-      if (!keep) {
-        clearTimer = window.setTimeout(() => {
-          status.textContent = '';
-        }, STATUS_MS);
-      }
-    };
-    hearReady(pre);
+  // One line beside the buttons says how the last copy went. A message about a failure stays until the next click;
+  // "Copied" goes after STATUS_MS.
+  let statusTimer = 0;
+  const say = (message, keep) => {
+    const status = document.querySelector('.rc-status');
+    window.clearTimeout(statusTimer);
+    status.textContent = message;
+    if (!keep) {
+      statusTimer = window.setTimeout(() => {
+        status.textContent = '';
+      }, STATUS_MS);
+    }
+  };
+
+  const watchCopy = (button, pre, sources) => {
     button.addEventListener('click', () => {
       if (button.getAttribute('aria-busy') === 'true') {
         return;
       }
       button.setAttribute('aria-busy', 'true');
       button.setAttribute('aria-disabled', 'true');
-      window.clearTimeout(clearTimer);
-      status.textContent = '';
-      hideForHand(pre);
+      say('', true);
+      for (const source of sources) hideForHand(source);
       // A click with no pointerdown or focusout first (a script, assistive technology) still sends a waiting input.
       flushPending(document.activeElement);
       pings += 1;
@@ -677,20 +673,6 @@
         .then((how) => {
           if (how === 'manual') {
             showForHand(pre);
-          }
-          // While the data has a mistake, what was copied is the version before it.
-          const earlier = pre.dataset.earlier === 'true';
-          if (earlier && (how === 'item' || how === 'text' || how === 'selection')) {
-            say(MESSAGES.earlier, true);
-            return;
-          }
-          if (earlier && how === 'manual') {
-            say(`${MESSAGES.manual} It is the last data that built, not your latest edit.`, true);
-            return;
-          }
-          if (how === 'empty' && pre.dataset.waiting === 'true') {
-            say(MESSAGES.waiting, true);
-            return;
           }
           say(MESSAGES[how], how === 'manual' || how === 'late' || how === 'empty');
         })
@@ -716,7 +698,7 @@
   };
 
   // Check and Trace are busy until the Checks tab shows their own answer: Check's click number as the stamp, any new
-  // draw for a trace. They give up with the wait of Copy.
+  // draw for a trace. They give up with the wait of a copy button.
   const busy = (button, answered) => {
     const checksTab = byId('rc-checks');
     if (!button || !checksTab) {
@@ -787,181 +769,43 @@
     }
   };
 
-  /* The data entry ---------------------------------------------------------------------------------------------- */
+  /* Reset ------------------------------------------------------------------------------------------------------- */
 
-  // The table the reader chose last, counted, so that the server's own choice never undoes a later one.
-  let tableRevision = 0;
-  let filesChosen = 0;
-
-  const applyTable = (message) => {
-    const select = byId('rc_table');
-    if (!select || Number(message?.revision) < tableRevision || select.value === message?.value) {
-      return;
-    }
-    // jQuery's change tells Shiny; it is not the reader's choice, so it is not counted below.
-    window.jQuery(select).val(message.value).trigger('change.selectInputBinding');
-    swapPaste();
-  };
-
-  const watchEntry = (entry) => {
-    // Native events only: the reader's own choice.
-    entry.addEventListener(
-      'change',
+  // "Reset this recipe" and the question before edits are dropped: focus goes to the safe answer when the question
+  // appears and back to the button when it is answered, and Escape on either keeps the edits. A press with no pointer
+  // or focus change first (a script, assistive technology) still sends what the Inspector holds before itself.
+  const watchReset = (side) => {
+    side.addEventListener(
+      'click',
       (event) => {
-        if (event.target?.id === 'rc_table') {
-          tableRevision += 1;
-          send('rc_table_revision', tableRevision, { priority: 'event' });
-          swapPaste();
+        const button = event.target instanceof Element ? event.target.closest('button') : null;
+        if (button?.id === 'rc_reset') {
+          flushPending(document.activeElement);
+          wantFocus(() => byId('rc_no'), button);
+        } else if (button?.id === 'rc_yes' || button?.id === 'rc_no') {
+          stopWanting();
+          byId('rc_reset').focus();
         }
       },
       true,
     );
-    // jQuery hears a file chosen in the box and one dropped on it.
-    window.jQuery?.(entry).on('change', '#rc_file', (event) => {
-      const size = event.target.files?.[0]?.size;
-      if (size !== undefined) {
-        filesChosen += 1;
-        send('rc_file_chosen', { n: filesChosen, size }, { priority: 'event' });
-      }
-    });
-    // Enter in a box of the one-row form adds the row, and focus goes to the first box of the form drawn after it.
-    // Escape on the question before data is dropped answers it with keeping the data.
-    entry.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.isComposing && event.target.matches?.('#rc_row_form input')) {
-        event.preventDefault();
-        flushPending(event.target);
-        const firstBox = () => entry.querySelector('#rc_row_form :is(input, select)');
-        const before = firstBox();
-        byId('rc_add_row').click();
-        wantFocus(() => (firstBox() === before ? null : firstBox()), event.target);
-      } else if (event.key === 'Escape' && byId('rc_no')) {
+    side.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && event.target.closest?.('#rc_reset, [data-asked]') && byId('rc_no')) {
         event.preventDefault();
         byId('rc_no').click();
       }
     });
-    keepPastes();
-    warnBeforeLeaving();
-    // Focus: to the safe answer when a question appears, back to its button when answered, and to the list of rows
-    // after one is removed (the table's list when it has none left).
-    entry.addEventListener('click', (event) => {
-      const button = event.target instanceof Element ? event.target.closest('button') : null;
-      if (!button) {
-        return;
-      }
-      if (button.id === 'rc_empty' || button.id === 'rc_reset') {
-        wantFocus(() => byId('rc_no'), button);
-      } else if (button.id === 'rc_yes' || button.id === 'rc_no') {
-        const asked = button.closest('[data-asked]')?.dataset.asked;
-        stopWanting();
-        byId(`rc_${asked}`)?.focus();
-      } else if (button.id === 'rc_remove_row') {
-        // Not every browser focuses a button it clicks: without that, focus would sit on the control about to go.
-        button.focus({ preventScroll: true });
-        const choose = () => entry.querySelector('#rc_remove_ui :is(select, input)');
-        const before = choose();
-        wantFocus(() => {
-          const now = choose();
-          if (now === before) {
-            return null;
-          }
-          return now ?? (button.isConnected ? null : byId('rc_table'));
-        }, button);
-      }
-    });
-    let shown = null;
-    new MutationObserver(() => {
-      applyFocus();
-      // Why a press did nothing is brought into view beside it.
-      const refused = entry.querySelector('.rc-refused');
-      if (refused && refused !== shown) {
-        refused.scrollIntoView({ block: 'nearest' });
-      }
-      shown = refused;
-    }).observe(entry, { childList: true, subtree: true });
-    hear('rc_table', applyTable);
-    hear('rc_file_clear', clearFile);
+    new MutationObserver(applyFocus).observe(side, { childList: true, subtree: true });
   };
 
-  // Empties the file box, so a file is never added twice or to a table it was not chosen for.
-  const clearFile = () => {
-    const input = byId('rc_file');
-    if (!input?.value) {
-      return;
-    }
-    input.value = '';
-    const group = input.closest('.form-group');
-    const name = group?.querySelector('input[type="text"]');
-    if (name) {
-      name.value = '';
-    }
-    const progress = byId('rc_file_progress');
-    if (progress) {
-      progress.style.visibility = 'hidden';
-    }
-  };
-
-  // The text of the paste box belongs to its recipe and table: the page keeps each one's, and swaps them as either
-  // changes. The box holds the text of `pasteKey`; the others wait in `pastes`.
-  const pastes = new Map();
-  let pasteKey = '';
-
-  const keyNow = () => `${byId('recipe')?.value} ${byId('rc_table')?.value}`;
-
-  const putPaste = (text) => {
-    window.jQuery(byId('rc_paste')).val(text).trigger('change.textInputBinding');
-    send('rc_paste', text);
-  };
-
-  // Whether text waits for another table of the recipe shown: Reset asks before it drops that too.
-  const sendKept = () => {
-    const recipe = `${byId('recipe')?.value} `;
-    send(
-      'rc_paste_kept',
-      Array.from(pastes).some(([key, text]) => key.startsWith(recipe) && text.trim() !== ''),
-    );
-  };
-
-  const swapPaste = () => {
-    const box = byId('rc_paste');
-    const next = keyNow();
-    if (!box || next === pasteKey) {
-      return;
-    }
-    pastes.set(pasteKey, box.value);
-    pasteKey = next;
-    const text = pastes.get(next) ?? '';
-    pastes.delete(next);
-    putPaste(text);
-    sendKept();
-  };
-
-  // Reset drops what waits for every table of the recipe, and what the box holds.
-  const clearPastes = (recipe) => {
-    for (const key of Array.from(pastes.keys())) {
-      if (key.startsWith(`${recipe} `)) {
-        pastes.delete(key);
-      }
-    }
-    putPaste('');
-    sendKept();
-  };
-
-  const keepPastes = () => {
-    pasteKey = keyNow();
-    window.jQuery?.(document).on('change', '#recipe', swapPaste);
-    hear('rc_paste_clear', clearPastes);
-  };
-
-  // Typed data lives only as long as the page: leaving or reloading it asks first while there is any.
+  // Edits live only as long as the page: leaving or reloading it asks first while there is any.
   const warnBeforeLeaving = () => {
     let held = false;
     hear('rc_unsaved', (message) => {
       held = message === true;
     });
-    const typed = (text) => typeof text === 'string' && text.trim() !== '';
     window.addEventListener('beforeunload', (event) => {
-      const boxes = Array.from(document.querySelectorAll('#rc_paste, #rc_row_form input, #rc_row_form select'));
-      if (held || boxes.some((box) => typed(box.value)) || Array.from(pastes.values()).some(typed)) {
+      if (held) {
         event.preventDefault();
         event.returnValue = '';
       }
@@ -1041,11 +885,11 @@
     document.addEventListener('focusin', clearOfMap);
     document.addEventListener('click', onActionClick);
     document.addEventListener('click', onRunClick);
-    // Before focus moves to a key, a chip, a tab or Copy, send what the focused Inspector control still holds.
+    // Before focus moves to a key, a chip, a tab or a copy button, send what the focused Inspector control still holds.
     document.addEventListener(
       'pointerdown',
       (event) => {
-        const actions = `${ACTION_BUTTONS}, #rc-copy, #rc-check, #rc-entry button`;
+        const actions = `${ACTION_BUTTONS}, button[data-copy], #rc-check, #rc_reset`;
         if (event.target instanceof Element && event.target.closest(actions)) {
           flushPending(document.activeElement);
         }
@@ -1064,35 +908,24 @@
       new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
       watchTraceKeys(inspector);
     }
-    // Focus leaving a control (Tab to Copy or to a key) sends what that control holds.
+    // Focus leaving a control (Tab to a copy button or to a key) sends what that control holds.
     inspector?.addEventListener('focusout', (event) => flushPending(event.target));
-    const entry = byId('rc-entry');
-    if (entry) {
-      watchEntry(entry);
+    const side = byId('rc-side');
+    if (side) {
+      watchReset(side);
     }
-    entry?.addEventListener('focusout', (event) => flushPending(event.target));
-    // A press with no pointer or focus change first (a script, assistive technology) still sends what a box holds.
-    entry?.addEventListener(
-      'click',
-      (event) => {
-        if (event.target instanceof Element && event.target.closest('button')) {
-          for (const box of entry.querySelectorAll('textarea, input[type="text"][id]')) {
-            flushPending(box);
-          }
-        }
-      },
-      true,
-    );
+    warnBeforeLeaving();
     const data = byId('rc-data');
     if (data) {
       // No label here: each table's own wrapper is the region (and the scroll box) the server draws.
       watchData(data);
     }
-    const button = byId('rc-copy');
-    const pre = byId('rc-copy-text');
-    if (button && pre) {
-      watchCopy(button, pre);
-    }
+    const copies = Array.from(document.querySelectorAll('button[data-copy]'));
+    const sources = copies.map((button) => byId(button.dataset.copy));
+    hearReady(sources);
+    copies.forEach((button, i) => {
+      watchCopy(button, sources[i], sources);
+    });
   };
 
   if (document.readyState === 'loading') {

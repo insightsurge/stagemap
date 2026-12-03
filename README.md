@@ -147,7 +147,7 @@ A week before a review, a programmer is asked which study requirements have no t
 | Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental), `stage_map_filter()` (experimental), `stage_map_fold()` (experimental), `stage_map_unfold()` (experimental) |
 | Examples | `stagemap_example()`: list the example apps, or run one by name |
 
-Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps, such as `"recipes"`, where you change a map's code beside the map, add your own rows from a spreadsheet or a CSV file, and see the inputs a Shiny app receives and what the map's checks find.
+Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, steps and Shiny, or run the demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps, such as `"recipes"`, where you change a map's code beside the map, copy it with "Copy code" or as a whole app with the map in a Shiny module with "Copy Shiny module", and see the inputs a Shiny app receives and what the map's checks find.
 
 ## Status
 

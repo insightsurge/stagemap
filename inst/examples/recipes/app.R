@@ -1,6 +1,5 @@
 # The recipes app: pick a recipe, see its map, its pipe chain as clickable code, an Inspector for the argument you
-# click, its tables, what the app would receive from the map, and what the map's checks find; add your own rows to any
-# table, from a paste, a CSV file or a form, or start from empty tables (builder.R). Run it with
+# click, its tables, what the app would receive from the map, and what the map's checks find. Run it with
 # stagemap_example("recipes"); from a source checkout, load the package first with devtools::load_all().
 #
 # PAGE CONTRACT. The server (this file) and the page (www/recipes.js, www/panels.js, www/recipes.css) meet here;
@@ -11,7 +10,8 @@
 #   #rc-picker     the recipe picker, a selectInput with input id `recipe`, its recipes in groups (optgroups, from
 #                  recipe_groups()); the first recipe of the first group is the one the app opens with
 #   #rc-map        the map, stage_map_output("map")
-#   #rc-code       uiOutput("code"): <pre class="rc-code">, one <span class="rc-line"> per line; each span of
+#   #rc-code       uiOutput("code"): <pre class="rc-code">, one <span class="rc-line"> per line (data-indent on an
+#                  indented one, which a wrapped line hangs under); each span of
 #                  recipe_code() is <span class="tok-<class>">; spans that share a key are wrapped together in
 #                  <button type="button" class="rc-key" data-key="<key>">, with aria-pressed="true" on the selected one
 #   #rc-inspector  uiOutput("inspector"): the panel beside the code; its controls are Shiny inputs named
@@ -20,74 +20,57 @@
 #                  and the server drops an answer from a control of an older drawing
 #   #rc-data       uiOutput("data"): read-only tables, each <table class="rc-table" data-table="<name>">; a cell that
 #                  holds an id (recipe_id_columns()) is <td data-id="<refers>:<id>">
-#   #rc-copy       the Copy button; it copies the text of #rc-copy-text, a hidden <pre> the server fills with the data
-#                  frames and the chain as shown
+#   #rc-copy       the "Copy code" button; it copies the text of #rc-copy-text, a hidden <pre> the server fills with the
+#                  data frames and the chain as shown
+#   #rc-copy-module  the "Copy Shiny module" button, the same way with #rc-module-text, which holds a whole app that
+#                  draws the map in a module (recipe_module_text()). Both buttons name their <pre> in data-copy
 # nolint end
 #
 # nolint start: commented_code_linter.
 # The areas (static elements of the ui; www/panels.js folds and resizes them, and nothing of that is in the server)
-#   .rc-top        the bar: the recipe picker and Copy
+#   .rc-top        the bar: the recipe picker, the two copy buttons and .rc-theme, the
+#                  button[data-scheme="system"|"light"|"dark"] that recipes.js turns into [data-bs-theme] on <html>;
+#                  nothing of that is in the server
 #   #rc-shell      holds the areas; classes rc-side-off (the left panel folded) and rc-sidebar-on; the variables
 #                  --rc-left and --rc-bottom are the sizes the handles #rc-vgrip and #rc-hgrip set
 #   #rc-rail       what is left of the folded left panel: button[data-open="code"|"inspector"]
-#   #rc-side       the left panel: #rc-side-fold, and the sections #rc-sec-code and #rc-sec-inspector, each with a
-#                  button.rc-sechead[data-sec] that folds it (class rc-off)
+#   #rc-side       the left panel: #rc_reset ("Reset this recipe"), #rc-side-fold, while a reset waits to be confirmed
+#                  (uiOutput("rc_confirm"), [data-asked]) the buttons #rc_yes and #rc_no, and the sections #rc-sec-code
+#                  and #rc-sec-inspector, each with a button.rc-sechead[data-sec] that folds it (class rc-off)
 #   #rc-mapblock   top right: the buttons #rc-clear and #rc-check, #rc-about (the recipe's lesson) and #rc-map
-#   #rc-bottom     under the map: the Data panel, folded by #rc-bottom-fold (class rc-off); in its head,
-#                  #rc-data-actions holds #rc-entry-open, which shows the data entry #rc-entry beside the tables
-#                  (#rc-databody holds both)
-#   #rc-entry      the recipe builder: inputs rc_table, rc_way, rc_paste, rc_file, rc_add_rows, rc_replace,
-#                  rc_cell_<drawing>_<i> and rc_add_row (the one-row form; Enter in a box adds too), rc_row_pick
-#                  (its values are "<drawing>:<row>"), or for a long table rc_row_find_<drawing>, and rc_remove_row,
-#                  rc_empty, rc_reset and, while one of those two waits to be
-#                  confirmed (uiOutput("rc_confirm"), [data-asked="empty"|"reset"]), rc_yes and rc_no.
-#                  Why a press did nothing is said beside it (uiOutput("rc_refused_rows"|"rc_refused_row"|
-#                  "rc_refused_remove"), .rc-refused); #rc-show-checks in the notice on top opens the Checks tab
+#   #rc-bottom     under the map: the Data panel, #rc-data, folded by #rc-bottom-fold (class rc-off)
 #   #rc-sidebar    closed (class rc-off) to begin with: #rc-sidebar-open, #rc-sidebar-fold, the tabs
 #                  button[data-side="events"|"checks"], #rc-events (uiOutput("events")) and #rc-checks
 #                  (uiOutput("checks"); each section is rc_section(), so a new kind of result is one more section)
 #   Below 700px of width, or 560px of height, the areas stack, and panels.js moves #rc-rail and #rc-side between the
-#   map and the Data panel. A narrow page taller than 560px pins #rc-mapblock to the top while #rc-right is read.
+#   map and the Data panel. Stacked, a folded area (the left panel, the Data panel, the sidebar) is its head alone,
+#   with the button that folded it now saying Open; the rail and #rc-sidebar-open are for the page beside the map. A
+#   narrow page taller than 560px pins #rc-mapblock to the top while #rc-right is read.
 #   textOutput("tip") in the map's head says what can be clicked (rc_map_tip()).
 # nolint end
-#
-# The data as typed and the map's data: the server keeps the typed tables (`draft`) apart from the parts the map,
-# the code and Copy use (`parts_rv`), which move on only when the typed ones build. The Data view shows the typed ones.
 #
 # Inputs the page sends (Shiny.setInputValue)
 #   rc_key    the data-key of the clicked .rc-key button, {priority: "event"}
 #   rc_hover  "<refers>:<id>" while the pointer or focus is on a td[data-id], NULL when it leaves; both with
 #             {priority: "event"}, so the same id sent again still reaches the server (the server clears the lit
 #             cards itself when a table or recipe is drawn again)
-#   rc_copy_ping  a number that rises with each click on Copy, {priority: "event"}, sent after any Inspector input
-#             still waiting; the server answers it (see below)
+#   rc_copy_ping  a number that rises with each click on a copy button, {priority: "event"}, sent after
+#             any Inspector input still waiting; the server answers it (see below)
 #   rc_check  a number that rises with each click on Check, sent after any Inspector input still waiting; the server
 #             stamps the results with it (.rc-results[data-answered])
 #   rc_light  the card id of the button.rc-result[data-light] clicked; rc_clear, a click on Clear highlight
-#   rc_file_chosen  {n, size} sent when a file is chosen in rc_file, {priority: "event"}: until rc_file brings it, the
-#             server adds nothing from a file
-#   rc_table_revision  a number that rises with each table the reader chooses in rc_table
 #   input$map_pick and input$map_state are the map's own: the server writes them into the Events tab, and a card the
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
-#   The paste box belongs to the recipe and the table: the page keeps each one's text.
-#   rc_paste_kept   TRUE while text waits for another table of the recipe shown
 #
 # Custom messages the server sends. The page registers each with window.rcHear(type, handler), from recipes.js
-#   rc_side        list(tab = "events"|"checks", auto, quiet): opens the sidebar on that tab, sent after the flush;
-#                  `quiet` (the first mistake in added rows) leaves focus where it is; `auto` (the
+#   rc_side        list(tab = "events"|"checks", auto): opens the sidebar on that tab, sent after the flush; `auto` (the
 #                  first event) does nothing to a sidebar that is open or that the reader has opened, closed or chosen a
 #                  tab of, and nothing on a stacked page. Not `auto` on a stacked page also brings the tab into view
-#   rc_copy_ready  list(n, earlier, waiting): n is the ping's number, sent once the flush that holds everything sent up
-#                  to that ping is out, so the copy text is drawn by then. The page stamps #rc-copy-text with it
-#                  (data-answered, data-earlier, data-waiting) and reads the text only after its own number has come
-#                  back; it gives up after 5 s and does not copy. `earlier` is TRUE while the data has a mistake, so the
-#                  copy is of the last that built; `waiting` while typed cards have built no map yet
-#   rc_table       list(value, revision): the server's own choice of table for rc_table; it carries the revision of the
-#                  reader's choice it answers, and the page ignores an older one
-#   rc_file_clear  empties the file box once its file is used, or the table or recipe changes
-#   rc_paste_clear the id of a recipe being reset: the page drops its paste texts and empties the box
-#   rc_unsaved     TRUE or FALSE: whether the server holds changes, which a reload would drop; the page then warns
-#                  before it is left
+#   rc_copy_ready  list(n): n is the ping's number, sent once the flush that holds everything sent up to that ping is
+#                  out, so both copy texts are drawn by then. The page stamps them with it (data-answered) and reads a
+#                  text only after its own number has come back; it gives up after 5 s and does not copy
+#   rc_unsaved     TRUE or FALSE: whether the server holds edits to any recipe, which a reload would drop; the page then
+#                  warns before it is left
 #
 # nolint start: commented_code_linter.
 # PAGE CONTRACT, the code and the Data view
@@ -121,8 +104,8 @@
 #     the code is drawn again. The Inspector's "Take out <name>" for a table (data-droptable="<name>") does the same
 #     for the table's `+ <name>` chip.
 #   The page keeps hand selection and tab order tidy: chips, take-out buttons, the add-call row and the hint are not
-#     selectable (so a hand selection of the code parses), Copy comes before the map in the page, and the Data view
-#     is one tab stop per table with the arrow keys moving between its id cells.
+#     selectable (so a hand selection of the code parses), the copy buttons come before the map in the page, and the
+#     Data view is one tab stop per table with the arrow keys moving between its id cells.
 #   Inputs the page sends, each {priority: "event"}: rc_add "<call>:<arg>", rc_drop "<fn>", rc_addcall "<fn>",
 #     rc_tab "<name>".
 # nolint end
@@ -136,7 +119,6 @@ library(shiny) # nolint: undesirable_function_linter.
 
 recipes <- new.env(parent = asNamespace("stagemap"))
 sys.source("recipes.R", envir = recipes)
-sys.source("builder.R", envir = recipes)
 
 # --- Server logic as plain functions ---------------------------------------------------------------------------------
 # Nothing in this section needs a session, so a test can evaluate app.R in an environment and call these directly.
@@ -144,13 +126,10 @@ sys.source("builder.R", envir = recipes)
 # The package namespace has `%||%` (base R 4.1 does not), and the recipes environment sits under it.
 `%||%` <- get("%||%", envir = recipes)
 
-# The tables a map can hold, in their order.
-rc_tables <- get("map_table_names", envir = recipes)
-
 # The most columns of cards a cell holds: stage_map() takes cell_columns from 1 to 6.
 rc_count_max <- 6L
 
-# Rows of a table the Data view draws; a longer table is cut, and the caption says so. Copy keeps every row.
+# Rows of a table the Data view draws; a longer table is cut, and the caption says so. What is copied keeps every row.
 rc_max_rows <- 200L
 
 # The choices of the recipe picker: one named vector (title = id) for each group of recipe_groups(), so the picker shows
@@ -300,7 +279,8 @@ rc_add_chips <- function(calls, args_of, parts) {
   chips[lengths(chips) > 0L]
 }
 
-# The code as the page's HTML (see the PAGE CONTRACT): a <pre> with one .rc-line per line; a run of spans with the same
+# The code as the page's HTML (see the PAGE CONTRACT): a <pre> with one .rc-line per line (an indented line says by how
+# much in data-indent); a run of spans with the same
 # key is one button.rc-key (a key that runs over several lines is one button on each line, all with the same key) with
 # a kind class (rc-fn for a call, rc-tbl for a table of `tables`, rc-val for the rest). The text before a run stays
 # outside its button, and all text is escaped. With the call list `calls`, the line that holds a removable call's name
@@ -376,7 +356,11 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
       }
       i <- j + 1L
     }
-    sprintf('<span class="rc-line">%s</span>', paste(c(out, drops), collapse = ""))
+    text <- paste(vapply(spans, function(span) span$text, character(1)), collapse = "")
+    indent <- nchar(text) - nchar(sub("^ +", "", text))
+    # The stylesheet hangs a wrapped line under its own indent; it knows the even indents up to 8.
+    hang <- if (indent > 0L) sprintf(' data-indent="%d"', min(8L, indent + indent %% 2L)) else ""
+    sprintf('<span class="rc-line"%s>%s</span>', hang, paste(c(out, drops), collapse = ""))
   }
   lines <- vapply(code$spans, line_html, character(1))
   # The line after which each call's chips go: the line before the next call starts, or the last line with text.
@@ -429,16 +413,9 @@ rc_code_html <- function(code, selected = NULL, calls = NULL, adds = list(), tab
 }
 
 # The row under the chain with a `+ <fn>()` button for each call that is not in it; empty when every call is.
-rc_addcalls_html <- function(calls, parts = NULL) {
+rc_addcalls_html <- function(calls) {
   checkmate::assert_data_frame(calls)
-  checkmate::assert_list(parts, names = "unique", null.ok = TRUE)
   absent <- calls$fn[!calls$present]
-  # A call that was never there starts from the cards: links need two of them, steps one.
-  if (!is.null(parts)) {
-    few <- c(add_links = 2L, add_steps = 1L)
-    short <- names(few)[NROW(parts$tables$cards) < few]
-    absent <- setdiff(absent, setdiff(short, names(parts$parked)))
-  }
   if (length(absent) == 0L) {
     return(HTML(""))
   }
@@ -996,89 +973,28 @@ rc_result_cards <- function(cards, ids) {
 }
 
 # One section of the Checks tab: a title, the R call that gave it and its cards. A later check adds a section.
-rc_section <- function(title, call = NULL, cards = NULL, note = NULL, mistakes = NULL) {
+rc_section <- function(title, call = NULL, cards = NULL, note = NULL) {
   checkmate::assert_string(title, min.chars = 1L)
   checkmate::assert_string(call, null.ok = TRUE)
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   checkmate::assert_string(note, null.ok = TRUE)
-  checkmate::assert_list(mistakes, null.ok = TRUE)
-  list(title = title, call = call, cards = cards, note = note, mistakes = mistakes)
+  list(title = title, call = call, cards = cards, note = note)
 }
 
-# What the Checks tab shows: the mistakes in the data first, when there are any, then the results asked for. `result` is
-# what the last check or trace gave (see rc_checks_html()), or NULL.
-rc_with_mistakes <- function(result, mistakes) {
-  checkmate::assert_list(result, null.ok = TRUE)
-  checkmate::assert_list(mistakes)
-  if (length(mistakes) == 0L) {
-    return(result)
-  }
-  section <- rc_section(
-    "Mistakes in your data",
-    note = "The map and the code show the last data that built.",
-    mistakes = mistakes
-  )
-  list(sections = c(list(section), result$sections), stamp = result$stamp %||% "data")
-}
-
-# What the top of the data entry says: that the data has mistakes (`mistakes`), and that changed data is kept (`kept`).
-rc_notice_ui <- function(mistakes, kept) {
-  checkmate::assert_list(mistakes)
-  checkmate::assert_flag(kept)
-  count <- length(mistakes)
-  tagList(
-    if (count > 0L) {
-      tags$p(
-        class = "rc-notice rc-note",
-        tags$strong(sprintf("Your data has %d mistake%s. ", count, if (count == 1L) "" else "s")),
-        "The map and the code show the last data that built. ",
-        tags$button(type = "button", id = "rc-show-checks", class = "rc-btn", "Show in Checks")
-      )
-    },
-    if (kept) {
-      tags$p(
-        class = "rc-notice",
-        "Your changes are kept while you look at other recipes. Reloading or closing the page drops them."
-      )
-    }
-  )
-}
-
-# Why the press at `place` of the data entry did nothing, said beside it: `refused` is a problem with `at`, the place of
-# the press ("rows", "row" or "remove"), or NULL. NULL for another place.
-rc_refused_ui <- function(refused, place) {
-  checkmate::assert_list(refused, null.ok = TRUE)
-  checkmate::assert_choice(place, c("rows", "row", "remove"))
-  if (is.null(refused) || !identical(refused$at, place)) {
-    return(NULL)
-  }
-  tags$p(
-    class = "rc-notice rc-note rc-refused",
-    tags$strong(if (place == "remove") "Nothing was removed. " else "Nothing was added. "),
-    refused$problem,
-    " ",
-    refused$fix
-  )
-}
-
-# The question before typed data is dropped, for the button pressed (`asked`: "empty" or "reset"); NULL for none.
+# The question before the edits of a recipe are dropped, when `asked`; else NULL.
 rc_confirm_ui <- function(asked) {
-  checkmate::assert_choice(asked, c("empty", "reset"), null.ok = TRUE)
-  if (is.null(asked)) {
+  checkmate::assert_flag(asked)
+  if (!asked) {
     return(NULL)
   }
-  question <- if (asked == "empty") "Start from empty tables?" else "Reset this recipe?"
+  question <- "Reset this recipe?"
   div(
     class = "rc-confirm rc-note",
     role = "group",
     `aria-label` = question,
-    `data-asked` = asked,
+    `data-asked` = "reset",
     tags$p(tags$strong(question), " Your changes to this recipe will be lost."),
-    div(
-      class = "rc-entry-buttons",
-      actionButton("rc_yes", if (asked == "empty") "Yes, start empty" else "Yes, reset"),
-      actionButton("rc_no", "Keep my changes")
-    )
+    div(class = "rc-confirm-buttons", rc_action("rc_yes", "Yes, reset"), rc_action("rc_no", "Keep my changes"))
   )
 }
 
@@ -1176,14 +1092,6 @@ rc_checks_html <- function(result) {
         } else if (found == 0L && !is.null(section$cards)) {
           tags$p(class = "rc-empty", "None.")
         },
-        if (length(section$mistakes) > 0L) {
-          tags$ul(
-            class = "rc-mistakes",
-            lapply(section$mistakes, function(mistake) {
-              tags$li(tags$p(mistake$problem), tags$p(class = "rc-fix", tags$strong("Fix: "), mistake$fix))
-            })
-          )
-        },
         if (found > 0L) {
           tags$ul(lapply(seq_len(nrow(shown)), function(i) {
             tags$li(tags$button(
@@ -1263,6 +1171,27 @@ rc_button <- function(id, label, ...) {
   tags$button(id = id, type = "button", class = "rc-btn", ..., label)
 }
 
+# A small button the server hears, as it hears a Shiny action button, drawn like the panels' other buttons.
+rc_action <- function(id, label) {
+  checkmate::assert_string(id, min.chars = 1L)
+  checkmate::assert_string(label, min.chars = 1L)
+  tags$button(id = id, type = "button", class = "rc-btn action-button", label)
+}
+
+# A copy button of the bar; recipes.js copies the text of the element `source` names when it is pressed.
+rc_copy_button <- function(id, label, source) {
+  checkmate::assert_string(id, min.chars = 1L)
+  checkmate::assert_string(label, min.chars = 1L)
+  checkmate::assert_string(source, min.chars = 1L)
+  tags$button(id = id, type = "button", class = "rc-btn rc-copy", `data-copy` = source, label)
+}
+
+# The hidden element a copy button reads: the server writes the text into it.
+rc_copy_source <- function(id) {
+  checkmate::assert_string(id, min.chars = 1L)
+  textOutput(id, container = function(...) tags$pre(hidden = NA, class = "rc-copytext", ...))
+}
+
 # A handle between two areas that resizes one of them, by dragging or with the arrow keys, Home and End.
 rc_grip <- function(id, orientation, controls, label) {
   checkmate::assert_string(id, min.chars = 1L)
@@ -1280,161 +1209,6 @@ rc_grip <- function(id, orientation, controls, label) {
   )
 }
 
-# The data entry beside the tables: where rows come in, from a paste, a file or a form, and where a row or the changes
-# are taken out. Its controls are plain Shiny ones; the form of one row is drawn by the server for the chosen table.
-rc_entry_ui <- function(tables) {
-  checkmate::assert_character(tables, min.len = 1L, any.missing = FALSE)
-  div(
-    id = "rc-entry",
-    role = "region",
-    `aria-label` = "Add data",
-    hidden = NA,
-    uiOutput("rc_notice", role = "status", `aria-live` = "polite"),
-    selectInput("rc_table", "Table", tables, selected = "cards", selectize = FALSE),
-    radioButtons(
-      "rc_way",
-      "How to add rows",
-      c("Paste" = "paste", "Upload a CSV" = "upload", "One row" = "row"),
-      inline = TRUE
-    ),
-    conditionalPanel(
-      "input.rc_way === 'paste'",
-      textAreaInput(
-        "rc_paste",
-        "Rows from a spreadsheet, the column names on the first line",
-        rows = 5,
-        placeholder = "id,label,stage,lane\ndraft,Draft,write,docs"
-      )
-    ),
-    conditionalPanel(
-      "input.rc_way === 'upload'",
-      fileInput("rc_file", "A CSV file, up to 1 MB and 1000 rows", accept = c(".csv", ".tsv", ".txt"))
-    ),
-    conditionalPanel(
-      "input.rc_way !== 'row'",
-      div(
-        class = "rc-entry-buttons",
-        actionButton("rc_add_rows", "Add rows"),
-        actionButton("rc_replace", "Replace table")
-      ),
-      uiOutput("rc_refused_rows", role = "status")
-    ),
-    conditionalPanel(
-      "input.rc_way === 'row'",
-      uiOutput("rc_row_form"),
-      actionButton("rc_add_row", "Add row"),
-      uiOutput("rc_refused_row", role = "status")
-    ),
-    tags$hr(),
-    uiOutput("rc_remove_ui"),
-    uiOutput("rc_refused_remove", role = "status"),
-    tags$hr(),
-    div(
-      class = "rc-entry-buttons",
-      actionButton("rc_empty", "Start from empty tables"),
-      actionButton("rc_reset", "Reset this recipe")
-    ),
-    uiOutput("rc_confirm", role = "status")
-  )
-}
-
-# What the map's place says while there is no map: what to add first, or, when cards are typed (`typed`) and have a
-# mistake, that.
-rc_no_map <- function(typed) {
-  checkmate::assert_flag(typed)
-  if (typed) {
-    "Your cards have a mistake, so there is no map yet: see Checks."
-  } else {
-    "Add a card to see the map: paste rows, upload a CSV or add one row, with Add data under the map."
-  }
-}
-
-# The line beside the map and the code while the typed data has a mistake: they show the data that last built. NULL
-# while the data is right, and while there is no map to show (`built` is FALSE).
-rc_stale_ui <- function(mistakes, built, what) {
-  checkmate::assert_list(mistakes)
-  checkmate::assert_flag(built)
-  checkmate::assert_choice(what, c("map", "code"))
-  if (length(mistakes) == 0L || !built) {
-    return(NULL)
-  }
-  tags$p(class = "rc-stale rc-note", sprintf("The %s shows the last data that built, not your latest edit.", what))
-}
-
-# The most rows a list to choose from holds: a longer table is asked for a row's id or number instead.
-rc_remove_listed <- 100L
-
-# The row of `table` that `text` names, by its id or else by its number; or a problem.
-rc_find_row <- function(table, text) {
-  checkmate::assert_data_frame(table, min.rows = 1L)
-  checkmate::assert_string(text)
-  text <- trimws(text)
-  if (!nzchar(text)) {
-    return(recipes$builder_problem("No row is chosen.", "Type the id or the number of the row first."))
-  }
-  found <- if ("id" %in% names(table)) which(as.character(table$id) == text) else integer()
-  if (length(found) > 1L) {
-    return(recipes$builder_problem("More than one row has that id.", "Type the number of the row instead."))
-  }
-  if (length(found) == 1L) {
-    return(found)
-  }
-  number <- if (grepl("^[0-9]+$", text)) as.numeric(text) else NA_real_
-  if (is.na(number) || number < 1 || number > nrow(table)) {
-    return(recipes$builder_problem("No row has that id or number.", "Type one the table shows."))
-  }
-  as.integer(number)
-}
-
-# The controls that choose a row of the table `name` to remove; `rows` names its rows (builder_row_names()), `drawing`
-# numbers this list.
-rc_remove_controls <- function(name, rows, drawing) {
-  checkmate::assert_choice(name, rc_tables)
-  checkmate::assert_character(rows, any.missing = FALSE)
-  checkmate::assert_count(drawing, positive = TRUE)
-  if (length(rows) == 0L) {
-    return(tags$p(class = "rc-notice", sprintf("The %s table has no rows to remove.", name)))
-  }
-  choose <- if (length(rows) > rc_remove_listed) {
-    textInput(
-      paste0("rc_row_find_", drawing),
-      sprintf("A row of %s to remove: its id, or its number from 1 to %d", name, length(rows))
-    )
-  } else {
-    values <- sprintf("%d:%d", drawing, seq_along(rows))
-    selectInput(
-      "rc_row_pick",
-      sprintf("A row of %s", name),
-      c("Choose a row" = "", stats::setNames(values, rows)),
-      selectize = FALSE
-    )
-  }
-  tagList(choose, actionButton("rc_remove_row", "Remove row"))
-}
-
-# The form of one row of the table `name`: a box for each of `columns`, a list for a column with set values, the needed
-# ones marked. `drawing` numbers the inputs, one number to a drawing; `typed` fills the boxes again, by column.
-rc_row_form_ui <- function(name, columns, drawing, typed = NULL) {
-  checkmate::assert_choice(name, rc_tables)
-  checkmate::assert_character(columns, any.missing = FALSE)
-  checkmate::assert_count(drawing, positive = TRUE)
-  checkmate::assert_list(typed, names = "unique", null.ok = TRUE)
-  fields <- recipes$builder_fields(name)
-  needed <- recipes$builder_needed(name)
-  boxes <- lapply(seq_along(columns), function(i) {
-    field <- fields[[columns[[i]]]]
-    id <- sprintf("rc_cell_%d_%d", drawing, i)
-    label <- paste0(columns[[i]], if (columns[[i]] %in% needed) " (needed)" else "")
-    values <- if (identical(field$type, "boolean")) c("TRUE", "FALSE") else field$values
-    if (length(values) > 0L) {
-      selectInput(id, label, c("(none)" = "", values), selected = typed[[columns[[i]]]], selectize = FALSE)
-    } else {
-      textInput(id, label, value = typed[[columns[[i]]]] %||% "")
-    }
-  })
-  tagList(boxes)
-}
-
 ui <- fluidPage(
   tags$head(
     tags$link(rel = "stylesheet", href = "recipes.css"),
@@ -1445,7 +1219,20 @@ ui <- fluidPage(
     class = "rc-top",
     tags$strong(class = "rc-brand", "Recipes"),
     div(id = "rc-picker", selectInput("recipe", "Recipe", rc_recipe_choices())),
-    tags$button(id = "rc-copy", type = "button", class = "btn btn-default", "Copy")
+    div(
+      class = "rc-actions",
+      tags$span(class = "rc-status", role = "status", `aria-live` = "polite"),
+      rc_copy_button("rc-copy", "Copy code", "rc-copy-text"),
+      rc_copy_button("rc-copy-module", "Copy Shiny module", "rc-module-text")
+    ),
+    div(
+      class = "rc-theme",
+      role = "group",
+      `aria-label` = "Colour theme",
+      tags$button(type = "button", class = "rc-tab", `data-scheme` = "system", `aria-pressed` = "true", "System"),
+      tags$button(type = "button", class = "rc-tab", `data-scheme` = "light", `aria-pressed` = "false", "Light"),
+      tags$button(type = "button", class = "rc-tab", `data-scheme` = "dark", `aria-pressed` = "false", "Dark")
+    )
   ),
   div(
     id = "rc-shell",
@@ -1460,13 +1247,20 @@ ui <- fluidPage(
       div(
         class = "rc-panelhead",
         tags$strong("Edit"),
-        rc_button("rc-side-fold", "Hide panel", `aria-expanded` = "true", `aria-controls` = "rc-side")
+        rc_action("rc_reset", "Reset this recipe"),
+        rc_button(
+          "rc-side-fold",
+          "Collapse",
+          `aria-label` = "Collapse the code panel",
+          `aria-expanded` = "true",
+          `aria-controls` = "rc-side"
+        )
       ),
+      uiOutput("rc_confirm", role = "status"),
       tags$section(
         id = "rc-sec-code",
         class = "rc-sec",
         rc_section_head("code", "Code", "rc-code"),
-        uiOutput("stale_code"),
         uiOutput("code_note", role = "status"),
         div(id = "rc-code", uiOutput("code"))
       ),
@@ -1492,7 +1286,6 @@ ui <- fluidPage(
           rc_button("rc-check", "Check")
         ),
         div(id = "rc-about", uiOutput("about")),
-        uiOutput("stale_map", role = "status"),
         div(id = "rc-map", stagemap::stage_map_output("map", height = "100%"))
       ),
       tags$section(
@@ -1503,10 +1296,6 @@ ui <- fluidPage(
           class = "rc-panelhead",
           tags$strong("Data"),
           tags$span(class = "rc-tip", "Point at an id to light its card on the map."),
-          div(
-            id = "rc-data-actions",
-            rc_button("rc-entry-open", "Add data", `aria-expanded` = "false", `aria-controls` = "rc-entry")
-          ),
           rc_button(
             "rc-bottom-fold",
             "Collapse",
@@ -1515,7 +1304,7 @@ ui <- fluidPage(
             `aria-controls` = "rc-data"
           )
         ),
-        div(id = "rc-databody", rc_entry_ui(rc_tables), div(id = "rc-data", uiOutput("data")))
+        div(id = "rc-data", uiOutput("data"))
       )
     ),
     tags$aside(
@@ -1533,6 +1322,7 @@ ui <- fluidPage(
         id = "rc-sidebar-body",
         div(
           class = "rc-panelhead",
+          tags$strong(class = "rc-sidetitle", "Events and Checks"),
           div(
             class = "rc-sidetabs",
             role = "group",
@@ -1542,9 +1332,9 @@ ui <- fluidPage(
           ),
           rc_button(
             "rc-sidebar-fold",
-            "Collapse",
-            `aria-label` = "Collapse the sidebar",
-            `aria-expanded` = "true",
+            "Open",
+            `aria-label` = "Open the sidebar",
+            `aria-expanded` = "false",
             `aria-controls` = "rc-sidebar-body"
           )
         ),
@@ -1553,14 +1343,15 @@ ui <- fluidPage(
       )
     )
   ),
-  textOutput("rc-copy-text", container = function(...) tags$pre(hidden = NA, ...))
+  rc_copy_source("rc-copy-text"),
+  rc_copy_source("rc-module-text")
 )
 
 # --- The server -------------------------------------------------------------------------------------------------------
 # The server holds the truth: the recipe's parts (`parts_rv`), the selected key (`sel`) and the table the Data view
-# shows (`open`). Every output is drawn from them, and Copy copies the text made from them. The Inspector is drawn when
-# the selection changes and never because of an edit, so a control is not redrawn under the hand that used it. A
-# control's answer counts only while its argument is the selected one and when it changes what the parts hold: an
+# shows (`open`). Every output is drawn from them, and the copy buttons copy texts made from them. The Inspector is
+# drawn when the selection changes and never because of an edit, so a control is not redrawn under the hand that used
+# it. A control's answer counts only while its argument is the selected one and when it changes what the parts hold: an
 # answer that arrives after the selection moved on (a text still waiting to be sent, say), or that only repeats what
 # was drawn, is dropped, so a late answer cannot undo a newer choice. Text and number controls wait 250 ms after the
 # last keystroke before they send, and send at once when they lose focus. The `Take out` button of the Inspector is a
@@ -1569,9 +1360,9 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   all <- recipes$recipes_all()
   parts_rv <- reactiveVal(all[[1L]]$parts)
-  # The tables of the typed data, held apart from it so that the Data view and the hover are drawn again only when the
+  # The tables of the parts, held apart from them so that the Data view and the hover are drawn again only when the
   # tables change, never by an edit of an argument: a reactive passes an invalidation on even when its value is the
-  # same, a reactiveVal set to the value it has does not. Only set_draft() writes it, with the typed data.
+  # same, a reactiveVal set to the value it has does not. Only set_parts() writes it, with the parts.
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
   sel <- reactiveVal(NULL)
   open <- reactiveVal("cards")
@@ -1613,13 +1404,8 @@ server <- function(input, output, session) {
   checked <- reactiveVal(NULL)
   events <- reactiveVal(list())
   seen_state <- reactiveVal(NULL)
-  # Only cards of the map on the page can light: the Data view may show typed rows that are not on it yet.
   highlight <- function(ids) {
-    drawn_ids <- isolate(as.character(parts_rv()$tables$cards$id))
-    if (length(drawn_ids) == 0L) {
-      return(invisible())
-    }
-    stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), intersect(ids, drawn_ids))
+    stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), ids)
   }
   light <- function(ids) {
     lit(ids)
@@ -1627,9 +1413,9 @@ server <- function(input, output, session) {
   }
   # Opens the sidebar on a tab. `auto` marks an opening the reader did not ask for: the page leaves a sidebar the
   # reader has opened or closed as it is.
-  open_sidebar <- function(tab, auto = FALSE, quiet = FALSE) {
+  open_sidebar <- function(tab, auto = FALSE) {
     # After the flush, so what the tab shows is on the page when the page looks at it.
-    message <- list(tab = tab, auto = auto, quiet = quiet)
+    message <- list(tab = tab, auto = auto)
     session$onFlushed(function() session$sendCustomMessage("rc_side", message), once = TRUE)
   }
   add_events <- function(entries) {
@@ -1648,123 +1434,47 @@ server <- function(input, output, session) {
     rc_resolve_key(sel(), parts, calls(), rc_args_of(parts))
   }
 
-  # The data as typed. It is `parts_rv` while the map builds from it; with a mistake in it, `parts_rv` stays the last
-  # that built, so the map, the code and Copy keep to that, and the Data view shows the tables as typed.
-  draft <- reactiveVal(all[[1L]]$parts)
-  mistakes <- reactiveVal(list())
-  refused <- reactiveVal(NULL)
-  # Why an edit of the code panel was not made; the button waiting to be confirmed; whether a chosen file is still on
-  # its way; and the list of rows to remove as it was drawn.
+  # Why an edit of the code panel was not made, and whether a reset waits to be confirmed.
   code_note <- reactiveVal(NULL)
-  asked <- reactiveVal(NULL)
-  uploading <- reactiveVal(FALSE)
-  # The size of the file chosen last, whether the box still holds a file to add, and a count that moves when what is
-  # kept of the row forms does.
-  chosen_size <- reactiveVal(NA_real_)
-  file_ready <- reactiveVal(FALSE)
-  forms_kept <- reactiveVal(0L)
-  removal <- new.env(parent = emptyenv())
-  removal$number <- 0L
-  # Whether the data of this recipe was changed here (what the lesson and the entry's notice go by), and the recipes
-  # left with changes of any kind, to their data or their code, so that choosing another recipe never drops one.
-  dirty <- reactiveVal(FALSE)
+  asked <- reactiveVal(FALSE)
+  # The edited parts of the recipes left, so that choosing another recipe never drops an edit; and the recipe shown.
   changed <- new.env(parent = emptyenv())
-  # Whether the parts `typed` hold changes of their own against the recipe `own`.
-  changes <- function(typed, own) {
-    !identical(typed, own) && !identical(typed, recipes$builder_empty())
-  }
   current <- reactiveVal(names(all)[[1L]])
-  # The one-row form: `form_redraw` asks for a new drawing; `drawn` is the one on the page (its recipe and table, its
-  # columns and the number in its inputs' ids); `typed_cells` holds what was typed in each form, so that a redraw, such
-  # as for another table or recipe, never drops it.
-  form_redraw <- reactiveVal(1L)
-  drawn <- new.env(parent = emptyenv())
-  drawn$number <- 0L
-  typed_cells <- new.env(parent = emptyenv())
-  keep_form <- function() {
-    if (is.null(drawn$key)) {
-      return(invisible())
-    }
-    cells <- typed_cells[[drawn$key]] %||% list()
-    for (i in seq_along(drawn$columns)) {
-      value <- input[[sprintf("rc_cell_%d_%d", drawn$number, i)]]
-      if (!is.null(value)) {
-        cells[[drawn$columns[[i]]]] <- value
-      }
-    }
-    typed_cells[[drawn$key]] <- cells
-    forms_kept(isolate(forms_kept()) + 1L)
-  }
 
-  # Sets the typed data, and with it the tables the Data view shows.
-  set_draft <- function(typed) {
-    draft(typed)
-    tables_rv(typed$tables)
+  # Sets the parts, and with them the tables the Data view shows.
+  set_parts <- function(parts) {
+    tables_rv(parts$tables)
+    parts_rv(parts)
   }
-  # Takes `new` parts in as the typed data, and as the map's parts only when it builds.
-  commit <- function(new) {
-    set_draft(new)
-    found <- recipes$builder_problems(new)
-    mistakes(found)
-    if (length(found) == 0L) {
-      parts_rv(new)
-    }
-  }
-  # An edit of the chain, such as an argument or a call taken out: made to the map's parts, and to the draft beside
-  # them while the two differ. `change` gives the new parts, or NULL for no change. An edit that fails, or that cannot
-  # be made to the draft too, changes neither and says why, so nothing typed is lost.
-  edit_both <- function(change) {
+  # An edit of the chain, such as an argument or a call taken out. `change` gives the new parts, or NULL for no change.
+  # An edit that fails changes nothing and says why.
+  edit_parts <- function(change) {
     code_note(NULL)
-    asked(NULL)
-    attempt <- function(parts) {
-      tryCatch(
-        list(parts = change(parts)),
-        error = function(error) list(why = cli::ansi_strip(conditionMessage(error)))
-      )
-    }
-    made <- attempt(parts_rv())
+    asked(FALSE)
+    made <- tryCatch(
+      list(parts = change(parts_rv())),
+      error = function(error) list(why = cli::ansi_strip(conditionMessage(error)))
+    )
     if (!is.null(made$why)) {
       code_note(paste("Not changed.", made$why))
       return(NULL)
     }
-    new <- made$parts
-    if (is.null(new)) {
-      return(NULL)
+    if (!is.null(made$parts)) {
+      set_parts(made$parts)
     }
-    waiting <- !identical(draft(), parts_rv())
-    typed <- if (waiting) attempt(draft())$parts else new
-    if (is.null(typed)) {
-      code_note("Not changed: this cannot be done while your data has a mistake. Fix it first, see Checks.")
-      return(NULL)
-    }
-    set_draft(typed)
-    parts_rv(new)
-    if (waiting) {
-      commit(typed)
-    }
-    new
+    made$parts
   }
-  # Nothing selected, nothing lit, nothing refused and the row form redrawn: after the tables are not what they were.
+  # Nothing selected, nothing lit and nothing asked: after the parts are not what they were.
   start_afresh <- function() {
     sel(NULL)
     next_drawing()
-    refused(NULL)
     code_note(NULL)
-    asked(NULL)
-    form_redraw(form_redraw() + 1L)
+    asked(FALSE)
     light(character())
     checked(NULL)
   }
-  # Shows the recipe `id`: as it was left when it was changed, else as written.
-  show_recipe <- function(id) {
-    saved <- changed[[id]]
-    own <- all[[id]]$parts
-    dirty(isTRUE(saved$dirty))
-    current(id)
-    set_draft(saved$draft %||% own)
-    parts_rv(saved$parts %||% own)
-    mistakes(recipes$builder_problems(draft()))
-  }
+  # Whether the recipe shown has been edited.
+  edited <- function() !identical(parts_rv(), all[[current()]]$parts)
 
   # Switching recipes starts again: the recipe's parts, nothing selected, the cards table open, no card lit.
   observeEvent(
@@ -1772,16 +1482,17 @@ server <- function(input, output, session) {
     {
       req(input$recipe)
       req(all[[input$recipe]])
-      if (dirty() || changes(draft(), all[[current()]]$parts)) {
-        changed[[current()]] <- list(draft = draft(), parts = parts_rv(), dirty = dirty())
+      if (edited()) {
+        changed[[current()]] <- parts_rv()
       } else if (exists(current(), envir = changed, inherits = FALSE)) {
         # Edited back to the recipe as written: nothing is left to keep.
         rm(list = current(), envir = changed)
       }
-      show_recipe(input$recipe)
+      # The recipe as it was left when it was edited, else as written.
+      current(input$recipe)
+      set_parts(changed[[input$recipe]] %||% all[[input$recipe]]$parts)
       open("cards")
       start_afresh()
-      clear_file()
       events(list())
       # The map keeps the reader's filter and folds when it is drawn again. They are let go on the map being left, at
       # once, and that is taken as seen: the page says nothing of a state that stays as it was, so the next change must
@@ -1801,22 +1512,11 @@ server <- function(input, output, session) {
     req(input$recipe)
     recipe <- all[[input$recipe]]
     req(recipe)
-    # Changed data is no longer what the recipe's lesson describes.
-    if (dirty()) {
-      return(tags$p(
-        class = "rc-about",
-        sprintf("Your own data, started from \"%s\"; Reset this recipe brings it back.", recipe$title)
-      ))
-    }
     tags$p(class = "rc-about", recipe$about)
   })
 
   output$map <- stagemap::render_stage_map({
     parts <- parts_rv()
-    if (NROW(parts$tables$cards) == 0L) {
-      # The typed cards are read only here, so a map that is drawn is not drawn again for each edit of the draft.
-      validate(need(FALSE, rc_no_map(NROW(draft()$tables$cards) > 0L)))
-    }
     tryCatch(
       recipes$recipe_build(parts),
       error = function(error) validate(need(FALSE, cli::ansi_strip(conditionMessage(error))))
@@ -1828,7 +1528,7 @@ server <- function(input, output, session) {
     calls <- calls()
     tagList(
       rc_code_html(code(), sel(), calls, rc_add_chips(calls, rc_args_of(parts), parts), names(parts$tables)),
-      rc_addcalls_html(calls, parts),
+      rc_addcalls_html(calls),
       rc_hint_html()
     )
   })
@@ -1858,9 +1558,9 @@ server <- function(input, output, session) {
       token <- rc_token_in(input$rc_add, shown, here)
       rc_add_arg(parts, here, token, rc_args_of(parts))
     }
-    # The chip's key in the map's parts is the chip's own; it opens when the edit was made.
+    # The chip's key in the parts is the chip's own; it opens when the edit was made.
     key <- input$rc_add
-    new <- edit_both(function(parts) add(parts)$parts)
+    new <- edit_parts(function(parts) add(parts)$parts)
     if (!is.null(new)) {
       select_key(key, rc_resolve_key(key, new, calls(), rc_args_of(new)))
     }
@@ -1869,7 +1569,7 @@ server <- function(input, output, session) {
   # Taking a call or a table out, or putting a call back, changes the numbers of the calls and the tables, so the
   # selection starts again.
   replace_parts <- function(change) {
-    new <- edit_both(change)
+    new <- edit_parts(change)
     if (is.null(new)) {
       return()
     }
@@ -1909,7 +1609,7 @@ server <- function(input, output, session) {
         return()
       }
       answer <- control_value()
-      edit_both(function(parts) rc_edit(parts, view$name, answer, view$fn))
+      edit_parts(function(parts) rc_edit(parts, view$name, answer, view$fn))
       # A count the map cannot take leaves the code and the map as they were: say so under the control, until a valid
       # value comes.
       args <- rc_args_of(parts_rv())(view$fn)
@@ -1950,7 +1650,7 @@ server <- function(input, output, session) {
     name <- open()
     tabs <- rc_tabs_html(names(tables), name)
     if (!name %in% names(tables)) {
-      return(tagList(tabs, tags$p(class = "rc-data-empty", sprintf("The %s table has no rows yet.", name))))
+      return(tagList(tabs, tags$p(class = "rc-data-empty", "Click a table in the code to see it here.")))
     }
     tagList(tabs, rc_table_html(tables[[name]], name, id_columns))
   })
@@ -1965,21 +1665,8 @@ server <- function(input, output, session) {
     ignoreInit = TRUE
   )
 
-  # Another table open: it takes its pointer with it, so only what a result lit stays lit; the entry's table follows;
-  # and a file chosen for the one before is let go.
-  observeEvent(
-    open(),
-    {
-      highlight(lit())
-      if (!identical(input$rc_table, open())) {
-        # Carries the revision of the reader's own choice, so it never undoes a later one.
-        revision <- input$rc_table_revision %||% 0
-        session$sendCustomMessage("rc_table", list(value = open(), revision = revision))
-      }
-      clear_file()
-    },
-    ignoreInit = TRUE
-  )
+  # Another table open takes its pointer with it, so only what a result lit stays lit.
+  observeEvent(open(), highlight(lit()), ignoreInit = TRUE)
   # Other tables take what a result lit with them too.
   observeEvent(tables_rv(), light(character()), ignoreInit = TRUE)
 
@@ -2080,263 +1767,54 @@ server <- function(input, output, session) {
   })
 
   output$tip <- renderText(rc_map_tip(parts_rv()))
-  # --- The recipe builder -------------------------------------------------------------------------------------------
 
-  # The table the entry works on is the one the Data view shows, whichever of the two was chosen.
-  observeEvent(input$rc_table, {
-    if (isTRUE(input$rc_table %in% rc_tables) && !identical(input$rc_table, open())) {
-      open(input$rc_table)
+  # Reset this recipe asks first when there are edits to lose.
+  reset <- function() {
+    if (exists(current(), envir = changed, inherits = FALSE)) {
+      rm(list = current(), envir = changed)
     }
-  })
-  entry_table <- function() {
-    name <- input$rc_table
-    if (isTRUE(name %in% rc_tables)) name else open()
-  }
-  # Takes in what an edit of the tables gave: new parts, or why not.
-  take <- function(result, name, at) {
-    if (recipes$builder_failed(result)) {
-      refused(c(result, list(at = at)))
-      return(FALSE)
-    }
-    dirty(TRUE)
-    commit(result)
+    set_parts(all[[current()]]$parts)
     start_afresh()
-    open(name)
-    TRUE
-  }
-  # Rows added: the first mistake they bring opens the Checks tab, without taking focus from the entry.
-  take_rows <- function(result, name, at) {
-    right <- length(mistakes()) == 0L
-    taken <- take(result, name, at)
-    if (taken && right && length(mistakes()) > 0L) {
-      open_sidebar("checks", quiet = TRUE)
-    }
-    taken
-  }
-  add_rows <- function(replace) {
-    name <- entry_table()
-    rows <- if (identical(input$rc_way, "upload")) {
-      file <- input$rc_file
-      if (isTRUE(chosen_size() > recipes$builder_max_bytes)) {
-        # A file over Shiny's own limit never arrives, so its size is judged as it was chosen.
-        recipes$builder_problem("The file is larger than 1 MB.", "Upload a smaller file, or paste the rows in parts.")
-      } else if (uploading()) {
-        recipes$builder_problem(
-          "The chosen file has not finished uploading.",
-          "Wait for it and press again, or choose the file again."
-        )
-      } else if (!file_ready() || is.null(file)) {
-        recipes$builder_problem("No file is chosen.", "Choose a CSV file first.")
-      } else {
-        recipes$builder_read_file(file$datapath[[1L]], file$size[[1L]])
-      }
-    } else {
-      text <- input$rc_paste
-      recipes$builder_read(if (checkmate::test_string(text)) text else "")
-    }
-    result <- if (recipes$builder_failed(rows)) rows else recipes$builder_add(draft(), name, rows, replace)
-    # What was typed stays in its box until it is in a table.
-    if (take_rows(result, name, "rows")) {
-      if (identical(input$rc_way, "upload")) {
-        clear_file()
-      } else {
-        updateTextAreaInput(session, "rc_paste", value = "")
-      }
-    }
-  }
-  # Above the buttons, so a press in the same flush as a chosen or an uploaded file sees it.
-  observeEvent(
-    input$rc_file_chosen,
-    {
-      uploading(TRUE)
-      chosen <- input$rc_file_chosen
-      size <- if (is.list(chosen)) suppressWarnings(as.numeric(chosen$size)) else NA_real_
-      chosen_size(if (length(size) == 1L) size else NA_real_)
-    },
-    priority = 20
-  )
-  observeEvent(
-    input$rc_file,
-    {
-      uploading(FALSE)
-      file_ready(TRUE)
-    },
-    priority = 15
-  )
-  # A file that was added, or chosen for another table or recipe, is let go.
-  clear_file <- function() {
-    uploading(FALSE)
-    file_ready(FALSE)
-    chosen_size(NA_real_)
-    session$sendCustomMessage("rc_file_clear", TRUE)
-  }
-  observeEvent(input$rc_add_rows, add_rows(FALSE))
-  observeEvent(input$rc_replace, add_rows(TRUE))
-
-  output$rc_row_form <- renderUI({
-    name <- entry_table()
-    form_redraw()
-    isolate({
-      keep_form()
-      drawn$number <- drawn$number + 1L
-      drawn$key <- paste(current(), name)
-      drawn$columns <- recipes$builder_columns(name, draft()$tables[[name]])
-    })
-    rc_row_form_ui(name, drawn$columns, drawn$number, typed_cells[[drawn$key]])
-  })
-  observeEvent(input$rc_add_row, {
-    name <- entry_table()
-    columns <- drawn$columns
-    values <- lapply(seq_along(columns), function(i) input[[sprintf("rc_cell_%d_%d", drawn$number, i)]])
-    row <- recipes$builder_row(stats::setNames(values, columns), recipes$builder_needed(name))
-    result <- if (recipes$builder_failed(row)) row else recipes$builder_add(draft(), name, row)
-    # A row that went into a table leaves an empty form.
-    if (take_rows(result, name, "row")) {
-      rm(list = intersect(drawn$key, ls(typed_cells)), envir = typed_cells)
-      drawn$key <- NULL
-    }
-  })
-
-  output$rc_remove_ui <- renderUI({
-    name <- entry_table()
-    rows <- recipes$builder_row_names(tables_rv()[[name]])
-    removal$number <- removal$number + 1L
-    removal$table <- name
-    removal$rows <- rows
-    rc_remove_controls(name, rows, removal$number)
-  })
-  observeEvent(input$rc_remove_row, {
-    name <- entry_table()
-    refuse <- function(problem) refused(c(problem, list(at = "remove")))
-    changed_list <- recipes$builder_problem("The list of rows changed as you pressed.", "Choose the row again.")
-    # The press counts for the list the reader saw: one drawn since, or for another table, removes nothing.
-    seen <- identical(name, removal$table) &&
-      identical(recipes$builder_row_names(draft()$tables[[name]]), removal$rows)
-    long <- length(removal$rows) > rc_remove_listed
-    pick <- if (long) input[[paste0("rc_row_find_", removal$number)]] else input$rc_row_pick
-    if (!checkmate::test_string(pick, min.chars = 1L)) {
-      refuse(recipes$builder_problem("No row is chosen.", "Choose a row first."))
-      return()
-    }
-    if (!seen || (!long && !identical(sub(":.*$", "", pick), as.character(removal$number)))) {
-      refuse(changed_list)
-      return()
-    }
-    row <- if (long) {
-      rc_find_row(draft()$tables[[name]], pick)
-    } else {
-      suppressWarnings(as.numeric(sub("^[^:]*:", "", pick)))
-    }
-    if (recipes$builder_failed(row)) {
-      refuse(row)
-      return()
-    }
-    take(recipes$builder_remove(draft(), name, row), name, "remove")
-  })
-
-  # Start from empty tables and Reset this recipe ask first when the typed data has changes that would be lost.
-  discard <- function(what) {
-    if (identical(what, "empty")) {
-      dirty(TRUE)
-      commit(recipes$builder_empty())
-    } else {
-      if (exists(current(), envir = changed, inherits = FALSE)) {
-        rm(list = current(), envir = changed)
-      }
-      show_recipe(current())
-      # What is typed and not yet added belongs to the recipe too.
-      session$sendCustomMessage("rc_paste_clear", current())
-      rm(list = form_keys(), envir = typed_cells)
-      drawn$key <- NULL
-    }
-    start_afresh()
-    clear_file()
     open("cards")
   }
-  # The kept row forms of the recipe shown.
-  form_keys <- function() {
-    keys <- ls(typed_cells)
-    keys[startsWith(keys, paste0(current(), " "))]
-  }
-  # Whether the row forms named by `keys` hold anything typed.
-  forms_typed <- function(keys) {
-    any(vapply(keys, function(key) any(nzchar(trimws(unlist(typed_cells[[key]])))), logical(1)))
-  }
-  ask_or_discard <- function(what) {
-    lost <- changes(draft(), all[[current()]]$parts)
-    if (identical(what, "reset") && !lost) {
-      keep_form()
-      text <- input$rc_paste
-      lost <- (checkmate::test_string(text) && nzchar(trimws(text))) ||
-        isTRUE(input$rc_paste_kept) ||
-        forms_typed(form_keys())
-    }
-    if (lost) {
-      asked(what)
-    } else {
-      discard(what)
-    }
-  }
-  # Changed data that only the running page holds: the page warns before it is left.
-  observe({
-    here <- changes(draft(), all[[current()]]$parts)
-    others <- setdiff(ls(changed), current())
-    away <- any(vapply(others, function(id) changes(changed[[id]]$draft, all[[id]]$parts), logical(1)))
-    forms_kept()
-    session$sendCustomMessage("rc_unsaved", here || away || forms_typed(ls(typed_cells)))
-  })
-  observeEvent(input$rc_empty, ask_or_discard("empty"))
-  observeEvent(input$rc_reset, ask_or_discard("reset"))
+  observeEvent(input$rc_reset, if (edited()) asked(TRUE) else reset())
   observeEvent(input$rc_yes, {
-    what <- asked()
-    req(what)
-    discard(what)
+    req(asked())
+    reset()
   })
-  observeEvent(input$rc_no, asked(NULL))
+  observeEvent(input$rc_no, asked(FALSE))
+  # Edits that only the running page holds: the page warns before it is left.
+  observe({
+    session$sendCustomMessage("rc_unsaved", edited() || length(setdiff(ls(changed), current())) > 0L)
+  })
 
-  built <- reactive(NROW(parts_rv()$tables$cards) > 0L)
-  output$stale_map <- renderUI(rc_stale_ui(mistakes(), built(), "map"))
-  output$stale_code <- renderUI(rc_stale_ui(mistakes(), built(), "code"))
-  output$rc_notice <- renderUI(rc_notice_ui(mistakes(), dirty()))
-  output$rc_refused_rows <- renderUI(rc_refused_ui(refused(), "rows"))
-  output$rc_refused_row <- renderUI(rc_refused_ui(refused(), "row"))
-  output$rc_refused_remove <- renderUI(rc_refused_ui(refused(), "remove"))
   output$rc_confirm <- renderUI(rc_confirm_ui(asked()))
   output$code_note <- renderUI({
     if (!is.null(code_note())) {
-      tags$p(class = "rc-stale rc-note", code_note())
+      tags$p(class = "rc-code-note rc-note", code_note())
     }
   })
   output$events <- renderUI(rc_events_html(events()))
-  output$checks <- renderUI(rc_checks_html(rc_with_mistakes(checked(), mistakes())))
+  output$checks <- renderUI(rc_checks_html(checked()))
 
-  # The answer to a click on Copy: sent after the flush that carries the copy text for every input before the ping.
+  # The answer to a click on a copy button: sent after the flush that carries the copy texts for every input before the
+  # ping.
   observeEvent(
     input$rc_copy_ping,
     {
-      n <- input$rc_copy_ping
-      # `earlier`: the copy text is of the data that last built, not of the latest edit.
-      earlier <- length(mistakes()) > 0L
-      # `waiting`: cards are typed, but no map has built from them yet.
-      waiting <- NROW(parts_rv()$tables$cards) == 0L && NROW(draft()$tables$cards) > 0L
-      answer <- list(n = n, earlier = earlier, waiting = waiting)
+      answer <- list(n = input$rc_copy_ping)
       session$onFlushed(function() session$sendCustomMessage("rc_copy_ready", answer), once = TRUE)
     },
     priority = -10
   )
 
-  # Empty tables give no map yet, so there is nothing to copy.
-  output[["rc-copy-text"]] <- renderText({
-    parts <- parts_rv()
-    if (NROW(parts$tables$cards) == 0L) {
-      return("")
-    }
-    paste0(paste(recipes$recipe_copy_text(parts), collapse = "\n"), "\n")
-  })
+  output[["rc-copy-text"]] <- renderText(paste0(paste(recipes$recipe_copy_text(parts_rv()), collapse = "\n"), "\n"))
+  output[["rc-module-text"]] <- renderText(
+    paste0(paste(recipes$recipe_module_text(parts_rv()), collapse = "\n"), "\n")
+  )
   # A folded panel is hidden, and its output must be up to date when it opens again.
-  hidden <- c("rc-copy-text", "code", "inspector", "data", "events", "checks", "about", "tip")
-  said <- c("rc_notice", "rc_refused_rows", "rc_refused_row", "rc_refused_remove", "rc_confirm", "code_note")
-  for (name in c(hidden, said, "rc_row_form", "rc_remove_ui", "stale_map", "stale_code")) {
+  hidden <- c("rc-copy-text", "rc-module-text", "code", "inspector", "data", "events", "checks", "about", "tip")
+  for (name in c(hidden, "rc_confirm", "code_note")) {
     outputOptions(output, name, suspendWhenHidden = FALSE)
   }
 }

@@ -19,8 +19,8 @@ The widget binding, inst/htmlwidgets/stage_map.js:
 The demo app, inst/examples/shiny-demo/app.R:
   Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. A made-up project, written for this package.
 
-The recipes app, inst/examples/recipes/app.R, recipes.R and builder.R, and its page, www/recipes.js, www/panels.js
-and www/recipes.css:
+The recipes app, inst/examples/recipes/app.R and recipes.R, and its page, www/recipes.js, www/panels.js and
+www/recipes.css:
   Copyright (c) 2026 Harsh Verma. MIT licence: see LICENSE. Plain, unminified source and made-up recipes, written for this
   package.
 
