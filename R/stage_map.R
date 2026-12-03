@@ -154,6 +154,9 @@
 #' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
 #'   under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. `FALSE` hides all
 #'   three, for a page that shows them itself or none at all.
+#' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
+#'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
+#'   `NULL`, the map follows the colours and font of the page.
 #' @param width,height A CSS size as text (such as `"100%"` or `"480px"`), a number of pixels, or `NULL`. The default
 #'   width is `"100%"`, and the default height follows the picture's content.
 #' @param element_id A fixed HTML id for the widget, or `NULL` to let the widget system choose one. Give one when the
@@ -202,6 +205,7 @@ stage_map <- function(
   dismiss = "no_outside",
   player = NULL,
   panels = TRUE,
+  theme = getOption("stagemap.theme"),
   width = NULL,
   height = NULL,
   element_id = NULL
@@ -233,6 +237,7 @@ stage_map <- function(
   assert_dismiss(dismiss)
   checkmate::assert_flag(player, null.ok = TRUE)
   checkmate::assert_flag(panels)
+  checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
@@ -278,7 +283,7 @@ stage_map <- function(
     height,
     element_id,
     call = call,
-    keep = list(player = player)
+    keep = list(player = player, theme = theme)
   )
   # After the converter, so a missing column or a bad tone is reported first, with the rest of the data's problems.
   stage_map_check_statuses(drop_nulls(data), call)

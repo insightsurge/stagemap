@@ -48,7 +48,7 @@ sm_lens_fields <- function(fields, lens) {
 
 # Builds the htmlwidget from the R data (a named list shaped as the spec says). `call` is the function the user called.
 # `keep` holds the caller's own choices that are not the engine's data (a named list), carried over when a layer
-# function builds the widget again.
+# function builds the widget again; `keep$theme`, a map_theme() list or NULL, is sent as the engine's look.
 sm_widget <- function(
   data,
   width = NULL,
@@ -68,7 +68,7 @@ sm_widget <- function(
     v = 1L,
     engine = list(global = spec$global, prefix = spec$prefix, visual = spec$name),
     data = convert_json(data, fields, call = call),
-    look = NULL
+    look = theme_look(keep$theme)
   )
   widget <- htmlwidgets::createWidget(
     "stage_map",
@@ -97,7 +97,8 @@ sm_widget <- function(
 # Passes NULL on (the output then shows nothing, as for any htmlwidget) and refuses anything but this package's
 # widget. A promise (a render that runs in the background) is checked when it resolves. In a Shiny session it stamps
 # the render with its number, which the page writes as data-stagemap-stamp so that tests can wait for their own render,
-# and it asks the engine to follow the colours of the page (look mode "host"), unless the widget has a look of its own.
+# and it asks the engine to follow the light or dark mode of the page (look mode "host"), with the widget's theme, if
+# it has one, inside that mode.
 sm_checked_widget <- function(widget) {
   if (is.null(widget)) {
     return(NULL)
@@ -120,7 +121,9 @@ sm_checked_widget <- function(widget) {
     store <- session$userData
     store$stagemap_stamp <- (if (is.null(store$stagemap_stamp)) 0L else store$stagemap_stamp) + 1L
     widget$x$stamp <- store$stagemap_stamp
-    widget$x$look <- widget$x$look %||% list(mode = "host")
+    look <- widget$x$look %||% list()
+    look$mode <- look$mode %||% "host"
+    widget$x$look <- look
   }
   widget
 }

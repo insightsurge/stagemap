@@ -109,6 +109,16 @@ map <- stage_map(cards, stages, title = "Analysis traceability") |>
 map
 ```
 
+## Your own colours
+
+A map follows the colours of the page it is on. To give it your own, pass `map_theme()` to any map: three colours and a font are enough, and the other colours, for light and dark, are worked out from them.
+
+```r
+stage_map(cards, stages, theme = map_theme(accent = "#b03a2e", font = "Inter"))
+```
+
+Set `options(stagemap.theme = map_theme(...))` once to theme every map in a document or app.
+
 ## One step more
 
 Ask the same `map` object which requirement has no specification, which program has no test, or what one requirement reaches downstream.
@@ -142,6 +152,7 @@ A week before a review, a programmer is asked which study requirements have no t
 | Job | Functions |
 | --- | --- |
 | Draw | `stage_map()`, `level_map()` (experimental), `date_map()` (experimental), `board_map()` (experimental), `add_links()`, `add_zones()`, `add_steps()`, `add_variants()` (experimental) |
+| Theme | `map_theme()`: a map's colours and font, as `theme =` on any map, or once with `options(stagemap.theme = )` |
 | Ask | `sm_trace()`, `sm_orphans()`, `sm_missing()` |
 | Read back | `stage_map_tables()` (the tables a map holds), `stage_map_code()` (the R code that builds it) |
 | Shiny | `stage_map_output()`, `render_stage_map()`, `stage_map_proxy()`, `stage_map_select()`, `stage_map_highlight()`, `stage_map_show()` (experimental), `stage_map_hide()` (experimental), `stage_map_enable()` (experimental), `stage_map_disable()` (experimental), `stage_map_filter()` (experimental), `stage_map_fold()` (experimental), `stage_map_unfold()` (experimental) |

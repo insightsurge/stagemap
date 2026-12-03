@@ -123,7 +123,14 @@ code_map_calls <- function(tables, args) {
   if (has("statuses")) {
     options$statuses <- table("statuses")
   }
+  # The theme is written whenever the map has one, and as NULL when it has none but the option would give one, so the
+  # code builds the same map whatever the option holds where it runs.
+  theme <- options$theme
+  options$theme <- NULL
   map_args <- c(map_args, code_map_given(options, stage_map))
+  if (!is.null(theme) || !is.null(getOption("stagemap.theme"))) {
+    map_args <- c(map_args, list(theme = theme))
+  }
   calls <- list(list(fn = "stage_map", args = map_args))
   if (has("links")) {
     links_args <- list(table("links"), kinds = if (has("kinds")) table("kinds"))
@@ -212,10 +219,20 @@ code_map_node <- function(call, tables, variables, lens = NULL) {
   checkmate::assert_character(variables, any.missing = FALSE)
   checkmate::assert_string(lens, null.ok = TRUE)
   args <- lapply(call$args, function(value) {
+    if (inherits(value, "stagemap_theme")) {
+      return(code_map_theme(value))
+    }
     if (!code_map_is_table(value)) {
       return(code_value(value))
     }
     if (value$table %in% variables) code_atom(value$table) else code_map_frame(tables, value$table, lens)
   })
   code_call(call$fn, args)
+}
+
+# The theme `theme` (a map_theme() list) as the `map_theme()` call that makes it, with the arguments it sets.
+code_map_theme <- function(theme) {
+  checkmate::assert_class(theme, "stagemap_theme")
+  given <- unclass(theme)[intersect(c("accent", "bg", "text", "font", "roles"), names(theme))]
+  code_call("map_theme", lapply(given, code_value))
 }

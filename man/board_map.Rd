@@ -60,6 +60,7 @@ Other stage map:
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_theme]{map_theme()}},
 \code{\link[=stage_map]{stage_map()}},
 \code{\link[=stage_map_code]{stage_map_code()}},
 \code{\link[=stage_map_tables]{stage_map_tables()}}

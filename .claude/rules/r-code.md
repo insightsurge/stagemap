@@ -55,6 +55,10 @@ Labels: **CRAN** = CRAN policy, Writing R Extensions or R CMD check (no exceptio
   Do not call `set.seed()` inside functions (take a `seed` argument), `options(warn = -1)` or `installed.packages()`.
 - **CRAN:** send no data about the user's session anywhere.
 - **CRAN:** R code is ASCII only: write other characters as `"\uXXXX"`.
+- **house:** every map is themeable with `map_theme()`: a new map function, layout or change to a map takes `theme`
+  (its own argument, or through `...` to `stage_map()`) and draws in the theme's colours and font in light and dark.
+  The test "the rule that every kind of map is themeable" in `tests/testthat/test-map_theme.R` fails for a map
+  function without it; add the new map to the browser test in `tests/testthat/test-map_theme-browser.R`.
 - **house:** names: snake case, no camelCase aliases; `use_*()` is only for project setup. Check each new exported
   name against base R, shiny, bslib and ggplot2 first. (The naming scheme for stagemap's functions is a Design
   decision.)

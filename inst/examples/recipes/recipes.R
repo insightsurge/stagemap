@@ -2509,6 +2509,10 @@ recipe_arg_notes <- function() {
       "Whether the card details, stage panel and zone notes are shown.",
       "The app draws the map with its panels, so this stays as the recipe writes it."
     ),
+    theme = kept(
+      "The map's colours and font, from map_theme().",
+      "The app's map follows the app's own light and dark theme, so a theme is written as the recipe gives it."
+    ),
     width = kept("The width of the map.", "The app sizes the map to the page, so no width is written."),
     height = kept("The height of the map.", "The app sizes the map to the page, so no height is written."),
     element_id = kept(

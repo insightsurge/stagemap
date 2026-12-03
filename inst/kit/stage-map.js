@@ -1040,8 +1040,13 @@
         if (c) v['on-accent'] = wordsOn(c.rgb, lightInk ?? undefined);
       }
       if (showing.includes(mode)) {
-        checkLook(v, read, mode, checkPages, own, where);
-        checkChosen(v, { ...read.both, ...read.given[mode] }, mode, checkPages, own, where);
+        const ownPage = host ? null : parseColour(v.page ?? '');
+        const here =
+          ownPage && ownPage.alpha === 1
+            ? { ...checkPages, [mode]: { ...checkPages[mode], page: ownPage.rgb } }
+            : checkPages;
+        checkLook(v, read, mode, here, own, where);
+        checkChosen(v, { ...read.both, ...read.given[mode] }, mode, here, own, where);
       }
       final[mode] = v;
     }
@@ -1072,7 +1077,7 @@
       if (has < need && !lookWarned.has(key)) {
         lookWarned.add(key);
         console.warn(
-          `stagemap ${where}: ${role} ${v[role]} has ${has.toFixed(1)}:1 contrast in ${mode} mode against ${under ? (fill ?? 'surface') : pages[mode].host ? `the host's background ${hex(pages[mode].page)}` : 'the page'} (at least ${need}:1 is readable); it is kept.`,
+          `stagemap ${where}: ${role} ${v[role]} has ${has.toFixed(1)}:1 contrast in ${mode} mode against ${under ? (fill ?? 'surface') : pages[mode].host ? `the host's background ${hex(pages[mode].page)}` : `the page ${hex(pages[mode].page)}`} (at least ${need}:1 is readable); it is kept.`,
         );
       }
     }
@@ -6315,15 +6320,20 @@
     applyAccentFollowers(full.out, pinned, Boolean(full.shown.light.accent), { skipCssAccent });
     const roles = { light: {}, dark: {} };
     const followers = engineOf().accentFollowers;
+    const writable = { light: new Set(), dark: new Set() };
+    const moved = new Set();
     for (const mode of ['light', 'dark']) {
       const nonOpaqueAccent =
         skipCssAccent || (!('accent' in pinned[mode]) && Boolean(read.both.accent || read.given[mode].accent));
       for (const [role, value] of Object.entries(full.out[mode])) {
         if (role in pinned[mode] || role in read.css) continue;
         if (nonOpaqueAccent && followers.includes(role)) continue;
-        if (base[mode][role] !== value || role in read[mode]) roles[mode][role] = value;
+        writable[mode].add(role);
+        if (base[mode][role] !== value || role in read[mode]) moved.add(role);
       }
     }
+    for (const mode of ['light', 'dark'])
+      for (const role of moved) if (writable[mode].has(role)) roles[mode][role] = full.out[mode][role];
     const seedState = resolved ? { sig: `main:${resolved.signature}`, hasAlpha: resolved.hasAlpha } : null;
     return { roles, seedState, ...full };
   }
