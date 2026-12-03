@@ -1075,6 +1075,47 @@ wrap_js <- "(() => {
   return JSON.stringify({ sideways: pre.scrollWidth - pre.clientWidth, left, right, wrapped, hung });
 })()"
 
+# The line of the key `key` in the code: how many rows the key takes, and how far the `mark` after its closing quote
+# sits from that quote, to its right and downwards, in pixels.
+closing_js <- function(key, mark) {
+  sprintf(
+    "(() => {
+      const key = document.querySelector('#rc-code button.rc-key[data-key=\"%s\"]');
+      const line = key.closest('.rc-line');
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      const chars = [];
+      while (walker.nextNode()) {
+        for (let i = 0; i < walker.currentNode.length; i += 1) chars.push([walker.currentNode, i]);
+      }
+      const box = (at) => {
+        const range = document.createRange();
+        range.setStart(chars[at][0], chars[at][1]);
+        range.setEnd(chars[at][0], chars[at][1] + 1);
+        return range.getBoundingClientRect();
+      };
+      const at = line.textContent.lastIndexOf('\"%s') + 1;
+      const quote = box(at - 1);
+      const mark = box(at);
+      return JSON.stringify({
+        rows: Math.round(key.getBoundingClientRect().height / parseFloat(getComputedStyle(key).lineHeight)),
+        found: line.textContent.slice(at - 1, at + 1),
+        gap: mark.left - quote.right,
+        drop: mark.top - quote.top
+      });
+    })()",
+    key,
+    mark
+  )
+}
+
+expect_follows_quote <- function(app, key, mark) {
+  seen <- read_json(app, closing_js(key, mark))
+  expect_gte(seen$rows, 2)
+  expect_identical(seen$found, paste0("\"", mark))
+  expect_lte(abs(seen$drop), 2)
+  expect_lte(abs(seen$gap), 2)
+}
+
 describe("the code panel's long lines", {
   for (size in list(c(1440, 900), c(390, 844))) {
     it(sprintf("wrap inside the padded box at %d wide, and Copy gets no breaks from it", size[[1L]]), {
@@ -1101,6 +1142,30 @@ describe("the code panel's long lines", {
       expect_true(grepl(sprintf("title = \"%s\"", title), copied, fixed = TRUE))
     })
   }
+
+  for (size in list(c(1440, 900), c(390, 844))) {
+    it(sprintf("keep the comma right after a wrapped title's closing quote at %d wide", size[[1L]]), {
+      # Given a title that wraps, its last row shorter than the ones above
+      app <- open_recipes(width = size[[1L]], height = size[[2L]])
+      title <- paste(strrep("x", 90L), "end")
+      click_now(app, "#rc-code button.rc-key[data-key=\"1:title\"]")
+      app$wait_for_js("document.querySelector('#rc-inspector input[type=text][id$=title]') !== null")
+      app$run_js(sprintf(
+        "$('#rc-inspector input[type=text][id$=title]').val('%s').trigger('input').trigger('change')",
+        title
+      ))
+      app$wait_for_js(sprintf("document.querySelector('#rc-code').textContent.includes('%s')", title))
+      page_settle(app)
+      expect_follows_quote(app, "1:title", ",")
+    })
+  }
+
+  it("keep the closing bracket right after a wrapped last argument of a call on one line", {
+    # Given a window too narrow for the argument itself, whatever the code font
+    app <- open_recipes("trial", width = 320, height = 844)
+    page_settle(app)
+    expect_follows_quote(app, "4:intro", ")")
+  })
 
   it("keeps a take out button on the first row of its line, clear of the code", {
     app <- open_recipes(width = 1440, height = 900)

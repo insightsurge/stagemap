@@ -77,6 +77,7 @@
 #   - A key marks a run of characters, and a line is cut into one span at each change of key, so a span never holds
 #     two keys. The space after a comma, the indentation of a line and a trailing comma have no key: they are spans of
 #     class "op" or part of the neighbouring text with key NA, so a button made of one key never starts with a space.
+#     (The page still draws a comma or closing bracket that follows a key inside its button: see rc_code_html().)
 #   - A call's arguments are numbered by the call list, so taking out `add_links()` makes `add_zones()` call 2. An
 #     argument that is written without its name (the first table of a call, `stages` and `lanes` of stage_map()) is
 #     keyed by the table it takes (`1:cards`, `1:stages`, `2:links`, `4:steps`); `stage_map_highlight()`'s ids are
@@ -492,7 +493,7 @@ recipe_startup <- function() {
       ),
       stages = data.frame(
         id = c("d1", "d2", "d3", "d4", "d5", "d6"),
-        label = c("Mon 2 Mar", "Tue 3 Mar", "Wed 4 Mar", "Thu 5 Mar", "Fri 6 Mar", "Mon 9 Mar"),
+        label = c("Mon", "Tue", "Wed", "Thu", "Fri", "Next Mon"),
         date = c("2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09"),
         flag = c(NA, NA, NA, NA, NA, "Go"),
         tone = c(NA, NA, NA, NA, NA, "good")
