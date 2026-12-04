@@ -1476,8 +1476,8 @@
   "tokens": {
     "--stagemap-stage-map-target": "The target card's outline (default: the page's accent).",
     "--stagemap-stage-map-card-line": "Every card's outline (default: the page's line-strong).",
-    "--stagemap-stage-map-card-fill": "Every card's and target's fill (default: the page's panel).",
-    "--stagemap-stage-map-card-radius": "Corner radius of cards, targets, fold boxes, link pills, zone boxes, zone swatches, lane and level bands, stage headers, chosen-stage bands, fold buttons, edge strips and chips (default: each shape's built-in radius; pills, fold boxes, chips, swatches, edge strips, stage headers and fold buttons cap at half their height or width; unitless non-zero values, percentages and invalid words fall back to the default).",
+    "--stagemap-stage-map-card-fill": "Every card's and target's fill (default: the page's panel). The words on them stay ink and muted, so a fill must keep 4.5:1 with both, in light and dark. The dates layout's chips keep their status fill.",
+    "--stagemap-stage-map-card-radius": "Corner radius of cards, targets, fold boxes, link pills, zone boxes, zone swatches, lane and level bands, stage headers, chosen-stage bands, fold buttons, edge strips and chips (default: each shape's built-in radius; pills, fold boxes, chips, swatches, stage headers and fold buttons cap at half their height or width; zone boxes also cap at 18px, and lane and level bands, chosen-stage bands and the target at 24px; the stripe down a card or level band is kept inside its corner; unitless non-zero values, percentages and invalid words fall back to the default).",
     "--stagemap-stage-map-band": "The stage bands (default: the page's panel-soft).",
     "--stagemap-stage-map-selected": "The chosen stage (default: the page's accent-soft).",
     "--stagemap-stage-map-hover": "The edge of the card under the pointer or focus (default: the page's accent).",
