@@ -1514,7 +1514,8 @@
   background: var(--stagemap-panel);
   box-shadow: var(--stagemap-shadow-2);
 }
-.v-sm .sm-item:is(.sm-off:not(.v-sm-near), .v-sm-dim:not(.sm-picked)) :is(.v-sm-card:not(.v-sm-foldbox), .v-sm-target) {
+
+.v-sm .sm-item:is(.sm-off:not(.v-sm-near), .v-sm-dim:not(.sm-picked)) :is(.v-sm-card, .v-sm-target) {
   opacity: 1;
   fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
   stroke-opacity: 0.35;
@@ -1578,7 +1579,7 @@
 .v-sm .sm-item.v-sm-later :is(rect, circle, ellipse, path, line, polygon, polyline) {
   opacity: 0.28;
 }
-.v-sm .sm-item.v-sm-later :is(.v-sm-card:not(.v-sm-foldbox), .v-sm-target) {
+.v-sm .sm-item.v-sm-later :is(.v-sm-card, .v-sm-target) {
   opacity: 1;
   fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
   stroke-opacity: 0.28;
