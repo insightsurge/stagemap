@@ -80,8 +80,17 @@ describe("map_theme()", {
   })
 
   it("knows the map's own roles from the engine's contract", {
-    expect_true(all(c("card-line", "band", "selected", "hover", "disabled", "target") %in% theme_role_names()))
+    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "target")
+    expect_true(all(own %in% theme_role_names()))
     expect_false("motion-flow-speed" %in% theme_role_names())
+  })
+
+  it("refuses the corner radius, which is not a colour, and says where to set it", {
+    for (name in c("card_radius", "card-radius")) {
+      error <- expect_error(map_theme(roles = stats::setNames(list("#fff"), name)), class = "stagemap_error_theme")
+      expect_match(conditionMessage(error), "--stagemap-stage-map-card-radius", fixed = TRUE)
+      expect_no_match(conditionMessage(error), "Did you mean", fixed = TRUE)
+    }
   })
 
   it("refuses a font name with quotes or characters that would end a CSS rule", {

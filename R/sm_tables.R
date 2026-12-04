@@ -75,6 +75,7 @@ map_parts <- function(map, call = rlang::caller_env()) {
     player = player,
     panels = panels,
     theme = map$stagemap$keep$theme,
+    class = map$stagemap$keep$class,
     width = map$width,
     height = map$height,
     element_id = map$elementId,

@@ -742,3 +742,85 @@ describe("stage_map() in a C locale", {
     }
   })
 })
+
+describe("stage_map(class = )", {
+  it("takes a character vector or space-separated names, drops repeats, and defaults to NULL", {
+    expect_null(slim()$x$class)
+    expect_null(slim(class = character())$x$class)
+    expect_identical(slim(class = "release-map")$x$class, "release-map")
+    expect_identical(slim(class = "release-map wide")$x$class, c("release-map", "wide"))
+    expect_identical(slim(class = c("release-map", "wide"))$x$class, c("release-map", "wide"))
+    expect_identical(slim(class = c("  a  b ", "b\tc"))$x$class, c("a", "b", "c"))
+  })
+
+  it("keeps class through every layer", {
+    map <- full_map(class = "release-map wide") |>
+      sm_highlight("a")
+    expect_identical(map$x$class, c("release-map", "wide"))
+  })
+
+  it("reaches every kind of map through the wrappers' dots", {
+    cards <- data.frame(
+      id = c("a", "b", "c"),
+      label = c("A", "B", "C"),
+      stage = c("s", "s", "t"),
+      lane = "l",
+      status = c("done", "running", "done")
+    )
+    days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
+    expect_identical(board_map(cards, class = "release-map")$x$class, "release-map")
+    expect_identical(level_map(cards, target = "c", class = "release-map")$x$class, "release-map")
+    expect_identical(date_map(cards, days, class = "release-map")$x$class, "release-map")
+  })
+
+  it("splits names on any white space, form feed and vertical tab included", {
+    expect_identical(slim(class = "a\fb\vc\r\nd")$x$class, c("a", "b", "c", "d"))
+  })
+
+  it("refuses a class made only of white space of any kind, saying where", {
+    for (blank in c("", "  ", "\t\n", "\f", "\v", " \r\f\v ")) {
+      expect_error(slim(class = blank), "only white space at position 1", class = "stagemap_error_arg")
+    }
+    expect_error(slim(class = c("a", " ", "b", "\f")), "positions 2 and 4", class = "stagemap_error_arg")
+  })
+
+  it("refuses a class that is not text, or holds NA", {
+    expect_error(slim(class = 1), "class")
+    expect_error(slim(class = TRUE), "class")
+    expect_error(slim(class = list("release-map")), "class")
+    expect_error(slim(class = NA_character_), "class")
+    expect_error(slim(class = c("a", NA)), "class")
+  })
+})
+
+describe("the rule that every kind of map takes class", {
+  # The rules files say every map function takes `class`. This test holds every exported function that makes a map to
+  # it: a new one that does not take `class` fails here.
+  it("gives every map-making export a class argument, its own or through ...", {
+    exports <- getNamespaceExports("stagemap")
+    makers <- exports[grepl("^[a-z]+_map$", exports)]
+    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map"))
+    for (fn in makers) {
+      args <- names(formals(getExportedValue("stagemap", fn)))
+      expect_true("class" %in% args || "..." %in% args, info = fn)
+    }
+    cards <- data.frame(
+      id = c("a", "b", "c"),
+      label = c("A", "B", "C"),
+      stage = c("s", "s", "t"),
+      lane = "l",
+      status = c("done", "running", "done")
+    )
+    days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
+    args <- list(
+      stage_map = list(cards),
+      board_map = list(cards),
+      level_map = list(cards, target = "c"),
+      date_map = list(cards, days)
+    )
+    for (fn in makers) {
+      map <- do.call(getExportedValue("stagemap", fn), c(args[[fn]], list(class = "release-map wide")))
+      expect_identical(map$x$class, c("release-map", "wide"), info = fn)
+    }
+  })
+})

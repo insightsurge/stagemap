@@ -48,7 +48,7 @@ span_text <- function(code) {
 }
 
 # The arguments of stage_map() that the app sets itself.
-kept_args <- c("statuses", "motion", "dismiss", "player", "panels", "theme", "width", "height", "element_id")
+kept_args <- c("statuses", "motion", "dismiss", "player", "panels", "theme", "class", "width", "height", "element_id")
 
 # The layers that are in the chain of `parts`.
 layers_in <- function(parts) {

@@ -306,3 +306,17 @@ describe("sm_code() in a C locale", {
     expect_identical(charToRaw(run_code(code)$x$data), charToRaw(map$x$data))
   })
 })
+
+describe("sm_code() with class", {
+  it("writes class when set and rebuilds the same classes, and leaves it out when NULL", {
+    expect_no_match(paste(sm_code(slim()), collapse = "\n"), "class", fixed = TRUE)
+    single <- slim(class = "release-map")
+    code1 <- expect_code_rebuilds(single)
+    expect_match(paste(code1, collapse = "\n"), "class = \"release-map\"", fixed = TRUE)
+    expect_identical(run_code(code1)$x$class, "release-map")
+    multi <- slim(class = "release-map wide")
+    code2 <- expect_code_rebuilds(multi)
+    expect_match(paste(code2, collapse = "\n"), "class = c(\"release-map\", \"wide\")", fixed = TRUE)
+    expect_identical(run_code(code2)$x$class, c("release-map", "wide"))
+  })
+})

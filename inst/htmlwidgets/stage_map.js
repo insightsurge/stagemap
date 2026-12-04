@@ -5,7 +5,7 @@
  * shapes (R/shiny.R): <id>_selected (the selected card ids, from the map's state), <id>_hovered (the card under the
  * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state, asked again after a selection, a filter,
  * a fold or full screen), and a private <id>_stagemap_revision
- * (how many choices the reader has made, which the stale-select rule reads). `x` is { v: 1, engine: { global, prefix, visual }, data, look, stamp }: the names of the engine's global, of its
+ * (how many choices the reader has made, which the stale-select rule reads). `x` is { v: 1, engine: { global, prefix, visual }, data, look, class, stamp }: the names of the engine's global, of its
  * events (`<prefix>:select`) and of the visual come from R, which reads them from the engine's contract; `stamp` is for
  * Shiny only. htmlwidgets loads this file before the widget's dependencies, so the engine is touched only inside the
  * functions.
@@ -141,6 +141,23 @@
       /* Whether the last answer to `state` was null (not drawn yet): each such ask makes the engine hold one more
          command, so it is not asked again until something has drawn (new data, or an event from the engine). */
       let notReady = false;
+      let addedClasses = [];
+
+      function applyClasses(next) {
+        const wanted = [...new Set(Array.isArray(next) ? next : typeof next === 'string' ? [next] : [])];
+        const keep = new Set(wanted);
+        for (const name of addedClasses) {
+          if (!keep.has(name)) el.classList.remove(name);
+        }
+        const added = [];
+        for (const name of wanted) {
+          if (addedClasses.includes(name) || !el.classList.contains(name)) {
+            el.classList.add(name);
+            added.push(name);
+          }
+        }
+        addedClasses = added;
+      }
 
       /* R only reads the state: the binding asks the map for it and sets the inputs when the answer changed. The
          selection and the revision are set before a waiting pick, so that they reach R in the pick's message. */
@@ -303,6 +320,7 @@
       return {
         renderValue: (x) => {
           start(x.engine);
+          applyClasses(x.class);
           notReady = false;
           try {
             draw(x);

@@ -52,6 +52,7 @@ describe("map_parts()", {
       dismiss = "any",
       player = TRUE,
       panels = FALSE,
+      class = "release-map",
       width = "50%",
       height = 300,
       element_id = "m"
@@ -72,6 +73,7 @@ describe("map_parts()", {
     expect_true(args$panels)
     expect_null(args$title)
     expect_null(args$player)
+    expect_null(args$class)
     expect_null(args$statuses)
     expect_null(args$intro)
     expect_null(args$highlight)

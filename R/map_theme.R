@@ -22,14 +22,17 @@
 #'   `bad_soft`.
 #' * Links: `cat_1` to `cat_8`, the colours of the link kinds in order (the first follows `accent`); `seq_lo`,
 #'   `seq_hi`, `div_lo`, `div_mid` and `div_hi` for scales.
-#' * Cards: `card`, and the map's own `card_line` (a card's edge), `band` (a lane's band), `selected`, `hover`,
-#'   `disabled` and `target` (the card the levels flow into).
+#' * Cards, the map's own: `card_fill` (the fill of cards and targets), `card_line` (a card's edge), `band` (a lane's
+#'   band), `selected`, `hover`, `disabled` and `target` (the card the levels flow into). A `card_fill` must keep the
+#'   words readable, at 4.5:1 or more with both `ink` and `muted`; the map does not check this.
 #' * Text: `ink` (words), `muted` (quieter words), `accent_ink` (words in the accent colour), `on_accent` (words on an
 #'   accent fill).
-#' * Surfaces and lines: `page`, `panel`, `panel_soft`, `sidebar`, `drawer`, `popup`, `line`, `line_strong`,
+#' * Surfaces and lines: `page`, `card`, `panel`, `panel_soft`, `sidebar`, `drawer`, `popup`, `line`, `line_strong`,
 #'   `mark_muted`, `accent`, `accent_soft`, `accent_line` and `focus` (the focus ring).
 #'
-#' A name not in this list is an error that suggests the closest name.
+#' A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
+#' the CSS variable `--stagemap-stage-map-card-radius` to a length in the page's CSS, with the `class` argument of
+#' [stage_map()] to give it to one map.
 #'
 #' To theme every map of a document or an app, set the option once: `options(stagemap.theme = map_theme(...))`. A
 #' map's own `theme =` wins over it, and `theme = NULL` follows the page again. In a Shiny app the option holds for
@@ -279,12 +282,16 @@ theme_engine_roles <- c(
   "div-hi"
 )
 
+# The map's own tokens that are not colours, so `roles` does not take them. The contract does not say which tokens
+# are colours; test-kit.R checks the others against the engine's list after every copy.
+theme_not_colours <- "card-radius"
+
 # Every role name `roles` takes, with `-` between words: the engine's colour roles and the map's own, which the
 # contract lists as tokens (`--stagemap-stage-map-<role>`).
 theme_role_names <- function() {
   tokens <- names(sm_read("stage-map.json")$tokens)
   own <- sub("^--stagemap-stage-map-", "", tokens[startsWith(tokens, "--stagemap-stage-map-")])
-  c(theme_engine_roles, own)
+  c(theme_engine_roles, setdiff(own, theme_not_colours))
 }
 
 # Refuses a role name the engine does not take, naming it and the closest known name, and two names for one role
@@ -299,7 +306,12 @@ theme_check_role_names <- function(given, call) {
     hints <- vapply(
       unknown,
       function(name) {
-        distance <- utils::adist(gsub("_", "-", name, fixed = TRUE), known, ignore.case = TRUE)[1L, ]
+        wanted_name <- gsub("_", "-", name, fixed = TRUE)
+        # A token that is not a colour has no near colour role to suggest.
+        if (wanted_name %in% theme_not_colours) {
+          return(NA_character_)
+        }
+        distance <- utils::adist(wanted_name, known, ignore.case = TRUE)[1L, ]
         if (min(distance) <= 3L) gsub("-", "_", known[[which.min(distance)]], fixed = TRUE) else NA_character_
       },
       ""
@@ -319,6 +331,9 @@ theme_check_role_names <- function(given, call) {
       c(
         "{.arg roles} names a colour role the map does not have.",
         stats::setNames(cli_escape(lines), rep("x", length(lines))),
+        if ("card-radius" %in% wanted) {
+          c("i" = "The corner radius is not a colour: set {.code --stagemap-stage-map-card-radius} in the page's CSS.")
+        },
         "i" = "The roles are listed in the help of {.fn map_theme}."
       ),
       class = "stagemap_error_theme",
