@@ -180,6 +180,24 @@ insert_and_remove <- function(app) {
   wait_page(app, "document.getElementById('extra') === null")
 }
 
+# One in-place sm_render() redraw of "fixed".
+redraw_fixed <- function(app) {
+  next_n <- (practice_seen(app)$counts$inplace[[1]] %||% 0L) + 1L
+  tell(app, "inplace")
+  wait_page(app, sprintf("document.querySelector('#fixed .sm-head')?.textContent.includes('Fixed %d')", next_n))
+}
+
+# One run-time module added and removed.
+add_and_remove_module <- function(app) {
+  next_n <- (practice_seen(app)$counts$add_module[[1]] %||% 0L) + 1L
+  tell(app, "add_module")
+  map_drawn(app, sprintf("run-time-%d-map", next_n))
+  map_drawn(app, sprintf("run-time-%d-inner-map", next_n))
+  practice_wait(app, sprintf("d.selected['run-time-%d-inner-map_selected']", next_n))
+  tell(app, "remove_module")
+  wait_page(app, sprintf("document.getElementById('run-time-%d-map') === null", next_n))
+}
+
 # What the page holds now, read once it is quiet and no timer or animation frame is waiting.
 page_holds <- function(app) {
   page_settle(app)
@@ -209,6 +227,23 @@ describe("a map that first arrives from renderUI()", {
     click_now(app, "#select_main")
     wait_selected(app, "main", "b")
     expect_identical(marked(app, "main"), "b")
+    expect_identical(page_errors(app), character())
+  })
+
+  it("brings its files with it on the very first insertUI() when the page started with no map at all", {
+    app <- open_practices()
+    app$run_js("location.search = '?empty=1'")
+    wait_page(app, "document.getElementById('empty_start') !== null")
+    sent_first <- app$get_js("fetch(location.href).then((reply) => reply.text())")
+    expect_false(grepl("stage-map|stage_map", sent_first))
+    expect_false(app$get_js("typeof window.stagemap !== 'undefined'"))
+    click_now(app, "#insert")
+    map_drawn(app, "extra")
+    practice_wait(app, "d.selected.extra_selected")
+    pick_card(app, "extra", "c")
+    expect_identical(marked(app, "extra"), "c")
+    tell(app, "remove")
+    wait_page(app, "document.getElementById('extra') === null")
     expect_identical(page_errors(app), character())
   })
 
@@ -250,8 +285,50 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     expect_same_after(draw_slot)
   })
 
+  it("across 30 renderUI() redraws with map_theme(), flow, lens and steps: no leaks", {
+    app <- open_practices()
+    tell(app, "toggle_rich")
+    draw_slot(app)
+    app$run_js(counter_js)
+    draw_slot(app)
+    before <- page_holds(app)
+    for (i in seq_len(30L)) {
+      draw_slot(app)
+    }
+    expect_identical(page_holds(app), before)
+    expect_identical(page_errors(app), character())
+  })
+
+  it("across 30 in-place sm_render() redraws with map_theme(), flow, lens and steps: no leaks", {
+    app <- open_practices()
+    app$run_js("location.search = '?fixed=1'")
+    map_drawn(app, "fixed")
+    practice_wait(app, "d.selected.main_selected")
+    app$run_js(counter_js)
+    redraw_fixed(app)
+    before <- page_holds(app)
+    for (i in seq_len(30L)) {
+      redraw_fixed(app)
+    }
+    expect_identical(page_holds(app), before)
+    expect_identical(page_errors(app), character())
+  })
+
   it("across 30 rounds of insertUI() and removeUI()", {
     expect_same_after(insert_and_remove)
+  })
+
+  it("across 30 rounds of adding and removing a nested run-time module", {
+    app <- open_practices()
+    tell(app, "toggle_rich")
+    app$run_js(counter_js)
+    add_and_remove_module(app)
+    before <- page_holds(app)
+    for (i in seq_len(30L)) {
+      add_and_remove_module(app)
+    }
+    expect_identical(page_holds(app), before)
+    expect_identical(page_errors(app), character())
   })
 
   it("would show a leak: a listener planted in what each redraw replaces is counted 30 times more", {
@@ -295,12 +372,56 @@ describe("modules added while the app runs", {
     }
     click_now(app, "#run-time-1-pick")
     wait_selected(app, "run-time-1-map", "a")
+    click_now(app, "#run-time-1-hide_b")
+    wait_page(app, "JSON.parse(document.getElementById('run-time-1-dump').textContent).state.hidden[0] === 'b'")
     click_now(app, "#run-time-2-inner-pick")
     wait_selected(app, "run-time-2-inner-map", "c")
+    click_now(app, "#run-time-2-inner-light")
+    wait_page(
+      app,
+      "JSON.parse(document.getElementById('run-time-2-inner-dump').textContent).state.highlighted.ids.length === 2"
+    )
     pick_card(app, "run-time-2-map", "b")
     page_settle(app)
     ids <- c("run-time-1-map", "run-time-2-map", "run-time-1-inner-map", "run-time-2-inner-map", "main")
     expect_identical(vapply(ids, marked, character(1), app = app, USE.NAMES = FALSE), c("a", "b", "", "c", ""))
+    tell(app, "remove_module")
+    wait_page(app, "document.getElementById('run-time-2-map') === null")
+    expect_identical(marked(app, "run-time-1-map"), "a")
+    expect_identical(page_errors(app), character())
+  })
+
+  it("keeps static nested hyphenated modules apart with distinct map_theme()s, verbs and inputs", {
+    app <- open_practices()
+    app$run_js("location.search = '?static=1'")
+    for (id in c("static-a-map", "static-a-inner-map", "static-b-map", "static-b-inner-map")) {
+      map_drawn(app, id)
+    }
+    practice_wait(app, "d.selected['static-a-map_selected'] && d.selected['static-b-inner-map_selected']")
+    accent_of <- function(id) {
+      app$get_js(sprintf(
+        "(() => { const r = document.querySelector('#%s > div'); const p = r.appendChild(document.createElement('span')); p.style.color = 'var(--stagemap-accent)'; const c = getComputedStyle(p).color; p.remove(); return c; })()",
+        id
+      ))
+    }
+    expect_identical(accent_of("static-a-map"), "rgb(138, 59, 107)")
+    expect_identical(accent_of("static-a-inner-map"), "rgb(27, 107, 90)")
+    expect_identical(accent_of("static-b-map"), "rgb(27, 107, 90)")
+    expect_identical(accent_of("static-b-inner-map"), "rgb(138, 59, 107)")
+    click_now(app, "#static-a-disable_c")
+    wait_page(app, "JSON.parse(document.getElementById('static-a-dump').textContent).state.disabled[0] === 'c'")
+    click_now(app, "#static-b-inner-filter_ann")
+    wait_page(
+      app,
+      "JSON.parse(document.getElementById('static-b-inner-dump').textContent).state.filter.values[0] === 'Ann'"
+    )
+    pick_card(app, "static-a-inner-map", "b")
+    wait_page(app, "JSON.parse(document.getElementById('static-a-inner-dump').textContent).pick?.id?.[0] === 'b'")
+    expect_identical(
+      unlist(jsonlite::fromJSON(app$get_js("document.getElementById('static-b-dump').textContent"))$state$disabled),
+      NULL
+    )
+    expect_identical(page_errors(app), character())
   })
 })
 
@@ -354,6 +475,27 @@ describe("a map in a container that is hidden", {
       expect_identical(page_errors(app), character())
     })
   }
+
+  it("applies sm_select() sent while conditionalPanel() is hidden, draws map_theme(), and reports pick and state", {
+    app <- open_practices()
+    click_now(app, "#containers")
+    wait_page(app, "document.getElementById('cond_box') !== null")
+    tell(app, "select_cond")
+    click_now(app, "#show")
+    map_drawn(app, "cond")
+    wait_selected(app, "cond", "b")
+    expect_identical(marked(app, "cond"), "b")
+    expect_identical(unlist(practice_seen(app)$cond$state$selected), "b")
+    expect_identical(
+      app$get_js(
+        "(() => { const r = document.querySelector('#cond > div'); const p = r.appendChild(document.createElement('span')); p.style.color = 'var(--stagemap-accent)'; const c = getComputedStyle(p).color; p.remove(); return c; })()"
+      ),
+      "rgb(138, 59, 107)"
+    )
+    pick_card(app, "cond", "c")
+    practice_wait(app, "d.cond.pick?.id?.[0] === 'c'")
+    expect_identical(page_errors(app), character())
+  })
 })
 
 describe("a map in Shiny and the width of its box", {
@@ -389,6 +531,36 @@ describe("a map moved by the page's own script", {
     click_now(app, "#select_main")
     wait_selected(app, "main", "b")
     expect_identical(marked(app, "main"), "b")
+    # And back where it was in the narrower container
+    app$run_js(
+      "const box = document.getElementById('card_box');
+       const slot = document.getElementById('slot');
+       box.style.cssText = 'width: 420px';
+       slot.append(box);"
+    )
+    fits(app, "main")
+    expect_lt(app$get_js(drawn_width_js("main")), 430)
+    pick_card(app, "main", "a")
+    expect_identical(marked(app, "main"), "a")
+    expect_identical(page_errors(app), character())
+  })
+
+  it("closes full_screen cleanly when a modal closes, and draws freshly when the modal re-opens", {
+    app <- open_practices()
+    tell(app, "open_modal")
+    map_drawn(app, "modal_map")
+    app$run_js("document.querySelector('#modal_map [data-k=full-screen]').click()")
+    wait_page(app, "document.documentElement.style.overflow === 'hidden'")
+    expect_true(app$get_js("document.querySelector('#modal_map .v-sm-full') !== null"))
+    tell(app, "close_modal")
+    wait_page(app, "document.getElementById('modal_map') === null")
+    wait_page(app, "document.documentElement.style.overflow === ''")
+    expect_identical(app$get_js("document.querySelectorAll('.v-sm-full').length"), 0L)
+    tell(app, "open_modal")
+    map_drawn(app, "modal_map")
+    pick_card(app, "modal_map", "b")
+    expect_identical(unlist(practice_seen(app)$modal$selected), "b")
+    expect_identical(page_errors(app), character())
   })
 })
 
@@ -427,6 +599,33 @@ describe("a map the page's own script puts in and takes out", {
     # Values the script sends itself do not disturb the map's
     app$run_js("Shiny.setInputValue('main', 'mine'); Shiny.setInputValue('selected', 'mine');")
     pick_card(app, "main", "c")
+    expect_identical(page_errors(app), character())
+  })
+
+  it("draws in jQuery html with Shiny.renderContent(), fires shiny:value, shiny:inputchanged, onRender, and coexists with Bootstrap", {
+    app <- open_practices()
+    rendered <- jsonlite::toJSON(as.character(sm_output("js_map")), auto_unbox = TRUE)
+    app$run_js(sprintf(
+      "(async () => {
+        window.__onRender = 0;
+        window.__shinyValue = 0;
+        window.__inputChanged = [];
+        $(document).on('shiny:value.testjs', (e) => { if (e.name === 'js_map') window.__shinyValue += 1; });
+        $(document).on('shiny:inputchanged.testjs', (e) => { if (e.name.startsWith('js_map_')) window.__inputChanged.push(e.name); });
+        await Shiny.renderContent($('#by_js'), { html: %s, deps: [] });
+      })()",
+      rendered
+    ))
+    map_drawn(app, "js_map")
+    wait_page(app, "window.__onRender >= 1 && window.__shinyValue >= 1")
+    pick_card(app, "js_map", "b")
+    wait_page(app, "window.__inputChanged.some((n) => n.startsWith('js_map_selected'))")
+    # Bootstrap dropdown and tooltip work alongside the map
+    click_now(app, "#bs_drop")
+    expect_true(app$get_js("document.querySelector('.dropdown').classList.contains('open')"))
+    app$run_js("$('#bs_tip').tooltip('show')")
+    wait_page(app, "document.querySelector('.tooltip') !== null")
+    app$run_js("const host = document.getElementById('by_js'); Shiny.unbindAll(host, true); host.innerHTML = '';")
     expect_identical(page_errors(app), character())
   })
 })
@@ -468,6 +667,16 @@ describe("a map that arrives from a task which runs in the background", {
     map_drawn(app, "late")
     practice_wait(app, "d.selected.late_selected")
     pick_card(app, "late", "b")
+    expect_identical(page_errors(app), character())
+  })
+
+  it("draws a map returned directly as a promises::promise() from sm_render()", {
+    app <- open_practices()
+    tell(app, "direct_promise")
+    map_drawn(app, "direct_p")
+    wait_page(app, "document.querySelector('#direct_p .sm-head')?.textContent.includes('Promise 1')")
+    pick_card(app, "direct_p", "c")
+    expect_identical(unlist(practice_seen(app)$selected$direct_p_selected), "c")
     expect_identical(page_errors(app), character())
   })
 })
@@ -567,6 +776,15 @@ describe("a map under a Content-Security-Policy", {
     pick_card(app, "fixed", "c")
     expect_identical(marked(app, "fixed"), "c")
   })
+
+  it("uses relative dependency URLs so a sub-path or reverse proxy resolves them", {
+    app <- open_practices()
+    urls <- unlist(app$get_js(
+      "[...document.querySelectorAll('script[src], link[href]')].map((e) => e.getAttribute('src') || e.getAttribute('href')).filter((u) => /stage-map|stage_map|d3\\.min/.test(u))"
+    ))
+    expect_gt(length(urls), 0L)
+    expect_false(any(grepl("^(/|https?:)", urls)))
+  })
 })
 
 describe("a bookmarked app", {
@@ -585,6 +803,51 @@ describe("a bookmarked app", {
       "JSON.parse(document.getElementById('dump').textContent).selected.main_selected?.join() === 'c'"
     )
     expect_identical(page_try(restored, "document.querySelectorAll('#main .sm-on').length")$value, 1L)
+  })
+
+  it("restores a selection saved under server bookmarking", {
+    skip_if_not_installed("shiny")
+    store <- withr::local_tempdir()
+    dir <- withr::local_tempdir()
+    app_lines <- c(
+      "library(shiny)",
+      "library(stagemap)",
+      sprintf("store <- %s", deparse(store)),
+      "shinyOptions(save.interface = function(id, callback) {",
+      "  d <- file.path(store, id); dir.create(d, recursive = TRUE, showWarnings = FALSE); callback(d)",
+      "}, load.interface = function(id, callback) {",
+      "  callback(file.path(store, id))",
+      "})",
+      "cards <- data.frame(id = c('a', 'b', 'c'), label = c('A', 'B', 'C'), stage = c('s1', 's1', 's2'), lane = 'l')",
+      "ui <- function(request) fluidPage(sm_output('map'), actionButton('bookmark', 'Bookmark'), verbatimTextOutput('out'))",
+      "server <- function(input, output, session) {",
+      "  output$map <- sm_render(stage_map(cards))",
+      "  url <- reactiveVal('')",
+      "  onBookmark(function(state) state$values$picked <- input$map_selected)",
+      "  onBookmarked(function(link) url(link))",
+      "  onRestored(function(state) sm_select(sm_proxy('map'), unlist(state$values$picked)))",
+      "  observeEvent(input$bookmark, session$doBookmark())",
+      "  output$out <- renderText(as.character(jsonlite::toJSON(list(selected = input$map_selected, url = url()), null = 'null')))",
+      "}",
+      "shinyApp(ui, server, enableBookmarking = 'server')"
+    )
+    writeLines(app_lines, file.path(dir, "app.R"))
+    app <- app_driver(dir)
+    map_drawn(app, "map")
+    app$run_js(
+      "document.querySelector('#map [data-card=\"b\"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))"
+    )
+    wait_page(app, "JSON.parse(document.getElementById('out').textContent).selected[0] === 'b'")
+    click_now(app, "#bookmark")
+    wait_page(app, "JSON.parse(document.getElementById('out').textContent).url[0] !== ''")
+    link <- jsonlite::fromJSON(app$get_js("document.getElementById('out').textContent"))$url[[1]]
+    restored <- local_chrome_session()
+    restored$go_to(link)
+    map_drawn(restored, "map")
+    wait_page(restored, "document.querySelector('#map .sm-on')?.dataset.card === 'b'")
+    wait_page(restored, "JSON.parse(document.getElementById('out').textContent).selected[0] === 'b'")
+    expect_identical(page_try(restored, "document.querySelectorAll('#map .sm-on').length")$value, 1L)
+    expect_true(dir.exists(file.path(store, sub(".*_state_id_=", "", link))))
   })
 })
 
