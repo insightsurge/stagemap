@@ -45,3 +45,13 @@
       x changes$card has ids that are not cards of the map: "ghost".
       i Use an id from the map's cards$id.
 
+# stage_map(class = ) / says where a class holds no name
+
+    Code
+      stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"), class = c(
+        "a", " ", "\f"))
+    Condition
+      Error in `stage_map()`:
+      ! `class` must hold class names.
+      x Empty or only white space at positions 2 and 3.
+

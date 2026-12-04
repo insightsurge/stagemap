@@ -55,3 +55,12 @@ describe("add_steps() changes", {
     )
   })
 })
+
+describe("stage_map(class = )", {
+  it("says where a class holds no name", {
+    expect_snapshot(
+      stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"), class = c("a", " ", "\f")),
+      error = TRUE
+    )
+  })
+})
