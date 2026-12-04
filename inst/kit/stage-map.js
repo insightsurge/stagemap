@@ -7096,15 +7096,15 @@
       const SHAPE_RX = {
         card: [7],
         levelCard: [6],
-        target: [10],
+        target: [10, 24],
         foldBox: [14],
         pill: [6],
-        zone: [12],
+        zone: [12, 18],
         swatch: [4, 5],
-        band: [6],
-        levelBand: [8],
+        band: [6, 24],
+        levelBand: [8, 24],
         stageBg: [6, 12],
-        chosen: [6],
+        chosen: [6, 24],
         foldHit: [5, 12],
         edge: [2, 2],
         chip: [8.5, 8.5],
@@ -7133,6 +7133,21 @@
         const [dflt, cap = Number.POSITIVE_INFINITY] = SHAPE_RX[key];
         return Math.min(m?.cardRadius ?? dflt, cap, height / 2);
       };
+
+      function drawEdge(g, m, x, y, h, inset, r) {
+        const wide = 4;
+        const off = (d) => (d >= r ? 0 : r - Math.sqrt(r * r - (r - d) * (r - d)));
+        if (off(inset) <= 0.5) {
+          g.append('rect').attr('class', 'v-sm-edge').attr('x', x).attr('y', y + inset).attr('width', wide).attr('height', h - 2 * inset).attr('rx', rxOf(m, 'edge'));
+          return;
+        }
+        const top = Math.max(inset, r > wide ? r - Math.sqrt(r * r - (r - wide) * (r - wide)) : 0);
+        const left = r1(x + off(top));
+        const arc = `A ${r1(r)} ${r1(r)} 0 0 0`;
+        g.append('path')
+          .attr('class', 'v-sm-edge')
+          .attr('d', `M ${x + wide} ${r1(y + top)} H ${left} ${arc} ${x} ${r1(y + r)} V ${r1(y + h - r)} ${arc} ${left} ${r1(y + h - top)} H ${x + wide} Z`);
+      }
 
       function fold(d, at) {
         const nodes = util.rows(d.nodes);
@@ -7471,7 +7486,8 @@
           if (cards.get(cell(b)) > 1 && b.stage.i >= a.stage.i) wants.set(b, (wants.get(b) || 0) + 1);
           if (cards.get(cell(a)) > 1 && b.stage.i === a.stage.i) wants.set(a, (wants.get(a) || 0) + 1);
         }
-        return D.colGap + GR.track * (Math.min(4, Math.max(1, ...wants.values())) - 1);
+        const arrives = m.links.some((l) => l.from !== l.to && cards.get(cell(l.to)) > 1);
+        return Math.max(arrives ? GR.approach + GR.margin : 0, D.colGap + GR.track * (Math.min(4, Math.max(1, ...wants.values())) - 1));
       }
 
       function gridNeed(m, width) {
@@ -7553,7 +7569,7 @@
         for (const s of m.stages) {
           const c = cols[s.i];
           const cardW = Math.floor((widths[s.i] - gutter - (c - 1) * colGap) / c);
-          Object.assign(s, { x: x0, w: widths[s.i], cols: c, cardW, colGap, xr: x0 + gutter / 2 + c * cardW + (c - 1) * colGap });
+          Object.assign(s, { x: x0, w: widths[s.i], cols: c, cardW, colGap, xl: x0 + gutter / 2, xr: x0 + gutter / 2 + c * cardW + (c - 1) * colGap });
           x0 += widths[s.i];
         }
         const px = D.fit ? measureOf(m) : null;
@@ -7563,7 +7579,8 @@
 
         const cells = orderedCells(m);
         const alley = m.links.some((l) => l.label) ? D.alleyLabels : D.alley;
-        const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => m.stages[i].cols > 1 && list.length > 1));
+        const wraps = (i, list) => m.stages[i].cols > 1 && (list.length > m.stages[i].cols || list.some((n) => n.zone !== list[0].zone));
+        const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => wraps(i, list)));
         const stacked = Math.max(columned ? alley : D.gap, room?.gap ?? 0);
         const backwards = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
         m.alleys = [];
@@ -7775,10 +7792,20 @@
           const n = room < 0 ? 1 : Math.floor(room / GR.track) + 1;
           for (let k = 0; k < n; k++) out.push(n === 1 ? (from + to) / 2 : from + inset + (room * k) / (n - 1));
         };
+        const within = (s) => m.links.some((l) => l.from !== l.to && l.from.stage === s && l.to.stage === s);
+        const margin = (edge, dir) => {
+          for (const off of [GR.stub, GR.approach]) xsRaw.push(edge + dir * off);
+        };
         for (const s of m.stages) {
-          const left = s.x + (s.w - s.cols * s.cardW - (s.cols - 1) * s.colGap) / 2;
-          even(xsRaw, s.i > 0 ? m.stages[s.i - 1].xr : s.x, left, GR.stub);
-          if (s.i === m.stages.length - 1) even(xsRaw, s.xr, s.x + s.w, GR.stub);
+          const left = s.xl;
+          const own = within(s) ? m.nodes.filter((n) => n.stage === s) : null;
+          const narrow = (px) => px < GR.stub + GR.approach;
+          if (s.i === 0 && own && narrow(left - s.x)) margin(d3.min(own, (n) => n.x), -1);
+          else even(xsRaw, s.i > 0 ? m.stages[s.i - 1].xr : s.x, left, GR.stub);
+          if (s.i === m.stages.length - 1) {
+            if (own && narrow(s.x + s.w - s.xr)) margin(d3.max(own, (n) => n.x + n.w), 1);
+            else even(xsRaw, s.xr, s.x + s.w, GR.stub);
+          }
           for (let c = 0; c < s.cols - 1; c++) {
             const x0 = left + (c + 1) * s.cardW + c * s.colGap;
             even(xsRaw, x0, x0 + s.colGap, GR.margin);
@@ -7883,18 +7910,25 @@
           const { outSides, inSides, stacked } = sidesFor(l.from, l.to);
           for (const [role, n, other, side] of [['o', l.from, l.to, outSides[0][0]], ['i', l.to, l.from, inSides[0][0]]]) {
             const key = `${n.id}:${role}:${side}`;
-            if (!groups.has(key)) groups.set(key, []);
-            groups.get(key).push({ id: `${i}:${role}`, n, side, other, i, down: other.y > n.y, stacked });
+            if (!groups.has(key)) groups.set(key, { across: [], above: [], below: [] });
+            groups.get(key)[!stacked ? 'across' : other.y > n.y ? 'below' : 'above'].push({ id: `${i}:${role}`, n, side, other, i, down: other.y > n.y });
           }
         });
         const slots = new Map();
-        for (const list of groups.values()) {
-          const sideways = list[0].side === 0 || list[0].side === 2;
+        const within = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        for (const { across, above, below } of groups.values()) {
+          const { n, side } = across[0] ?? above[0] ?? below[0];
+          const far = (p, q) => Math.abs(p.other.y - n.y) - Math.abs(q.other.y - n.y) || p.i - q.i;
+          for (const [k, e] of above.sort(far).entries()) slots.set(e.id, within(k, 0, n.slotN - 1));
+          for (const [k, e] of below.sort(far).entries()) slots.set(e.id, within(n.slotN - 1 - k, 0, n.slotN - 1));
+          const sideways = side === 0 || side === 2;
           const at = (e) => (sideways ? [e.other.y, e.other.x] : [e.other.x, e.other.y]);
-          list.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
-          list.forEach((e, k) => {
-            const spread = Math.min(e.n.slotN - 1, Math.max(0, Math.round(((k + 1) * (e.n.slotN + 1)) / (list.length + 1)) - 1));
-            slots.set(e.id, e.stacked ? (e.down ? e.n.slotN - 1 : 0) : spread);
+          across.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
+          const fits = above.length + across.length + below.length <= n.slotN;
+          across.forEach((e, k) => {
+            const spread = Math.round(((k + 1) * (n.slotN + 1)) / (across.length + 1)) - 1;
+            const free = fits ? within(spread, above.length + k, n.slotN - below.length - across.length + k) : spread;
+            slots.set(e.id, within(free, 0, n.slotN - 1));
           });
         }
         return slots;
@@ -8153,6 +8187,18 @@
             steps?.add(lo);
             (horiz ? usedH : usedV)[lo]++;
             if (k + 1 < chain.length && (chain[k + 1] & 3) === d) (horiz ? passH : passV)[node]++;
+          }
+          const inward = (goalPort.dir + 2) % 4;
+          const [di, dj] = DIRS[inward];
+          const used = di ? usedH : usedV;
+          const pass = di ? passH : passV;
+          const straight = (chain[chain.length - 1] & 3) === inward;
+          for (let I = goalPort.I, J = goalPort.J; ; I += di, J += dj) {
+            if (straight || I !== goalPort.I || J !== goalPort.J) pass[idx(I, J)]++;
+            const I2 = I + di;
+            const J2 = J + dj;
+            if (I2 < 0 || J2 < 0 || I2 >= NX || J2 >= NY || G.blockedNode[idx(I2, J2)]) break;
+            used[di + dj > 0 ? idx(I, J) : idx(I2, J2)]++;
           }
           const pts = [first.edge, ...nodes, goalPort.edge];
           if (tree) {
@@ -8598,7 +8644,7 @@
             return;
           }
           c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'card', n.h));
-          c.append('rect').attr('class', 'v-sm-edge').attr('x', n.x).attr('y', n.y + 5).attr('width', 4).attr('height', n.h - 10).attr('rx', rxOf(m, 'edge'));
+          drawEdge(c, m, n.x, n.y, n.h, 5, rxOf(m, 'card', n.h));
           const name = c.append('text').attr('class', 'v-sm-name');
           n.lines.forEach((line, k) => {
             name.append('tspan').attr('x', n.x + 14).attr('y', n.y + D.name + k * 16).text(line);
@@ -8857,7 +8903,7 @@
         m.lanes.forEach((lane, k) => {
           const g = back.append('g').attr('class', ui.toneClass(lane.tone || 'teal'));
           g.append('rect').attr('class', 'v-sm-levelband').attr('x', 0).attr('y', lane.y).attr('width', bandW).attr('height', lane.h).attr('rx', rxOf(m, 'levelBand', lane.h));
-          g.append('rect').attr('class', 'v-sm-edge').attr('x', 0).attr('y', lane.y + 6).attr('width', 4).attr('height', lane.h - 12).attr('rx', rxOf(m, 'edge'));
+          drawEdge(g, m, 0, lane.y, lane.h, 6, rxOf(m, 'levelBand', lane.h));
           g.append('text')
             .attr('class', 'v-sm-level')
             .attr('x', LV_PAD)
