@@ -205,7 +205,8 @@ server <- function(input, output, session) {
   output$levels <- sm_render(make_levels("Levels", theme_a))
   output$dates <- sm_render(make_dates("Dates", theme_a))
 
-  output$dyn_slot <- renderUI(sm_output("dyn_map", height = "380px"))
+  # Each change of kind draws the slot again, with a new output element in it.
+  output$dyn_slot <- renderUI(tags$div(`data-kind` = input$dyn_kind, sm_output("dyn_map", height = "380px")))
   output$dyn_map <- sm_render({
     switch(
       input$dyn_kind,

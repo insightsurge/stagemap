@@ -158,10 +158,20 @@ describe("board_map(), level_map() and date_map() in dynamic UI, modules and con
     app <- open_wrappers()
     wait_page(app, "document.querySelectorAll('#dyn_map [data-card]').length === 4")
     expect_identical(wrap_accent(app, "dyn_map"), "rgb(27, 107, 90)")
+    # The first kind is chosen again at the end, so every kind arrives in a slot drawn again.
     for (kind in c("levels", "dates", "board")) {
       app$set_inputs(dyn_kind = kind)
-      expected_title <- paste("Dynamic", kind)
-      wait_page(app, sprintf("document.querySelector('#dyn_map .sm-head')?.textContent.includes('%s')", expected_title))
+      wait_page(
+        app,
+        sprintf(
+          "document.querySelector('#dyn_slot [data-kind=\"%s\"] #dyn_map .sm-head')?.textContent.includes('Dynamic %s')",
+          kind,
+          kind
+        )
+      )
+      expect_identical(wrap_accent(app, "dyn_map"), "rgb(27, 107, 90)")
+      # The new map starts with nothing chosen, so the wait for "c" can only pass on the command sent now.
+      wrap_wait(app, "d.dyn_map.selected.length === 0")
       wrap_press(app, "dyn_map_select_c")
       wrap_wait(app, "d.dyn_map.selected[0] === 'c'")
     }

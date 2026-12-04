@@ -303,7 +303,7 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     app <- open_practices()
     app$run_js("location.search = '?fixed=1'")
     map_drawn(app, "fixed")
-    practice_wait(app, "d.selected.main_selected")
+    practice_wait(app, "d.selected.main_selected && d.selected.fixed_selected")
     app$run_js(counter_js)
     redraw_fixed(app)
     before <- page_holds(app)
@@ -397,7 +397,16 @@ describe("modules added while the app runs", {
     for (id in c("static-a-map", "static-a-inner-map", "static-b-map", "static-b-inner-map")) {
       map_drawn(app, id)
     }
-    practice_wait(app, "d.selected['static-a-map_selected'] && d.selected['static-b-inner-map_selected']")
+    practice_wait(
+      app,
+      paste(
+        sprintf(
+          "d.selected['%s_selected']",
+          c("static-a-map", "static-a-inner-map", "static-b-map", "static-b-inner-map")
+        ),
+        collapse = " && "
+      )
+    )
     accent_of <- function(id) {
       app$get_js(sprintf(
         "(() => { const r = document.querySelector('#%s > div'); const p = r.appendChild(document.createElement('span')); p.style.color = 'var(--stagemap-accent)'; const c = getComputedStyle(p).color; p.remove(); return c; })()",
@@ -626,6 +635,8 @@ describe("a map the page's own script puts in and takes out", {
     app$run_js("$('#bs_tip').tooltip('show')")
     wait_page(app, "document.querySelector('.tooltip') !== null")
     app$run_js("const host = document.getElementById('by_js'); Shiny.unbindAll(host, true); host.innerHTML = '';")
+    wait_page(app, "document.getElementById('js_map') === null")
+    page_settle(app)
     expect_identical(page_errors(app), character())
   })
 })
