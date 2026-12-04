@@ -94,7 +94,9 @@ describe("map_theme() in a browser", {
   it("draws a colour set by role as written, the map's own roles too, and warns once in the console when it reads badly", {
     # Given a map whose words are pinned to a light grey in light mode (about 1.9:1 on a light page) and whose cards'
     # edge is pinned to a colour of its own
-    theme <- map_theme(roles = list(ink = c(light = "#bbbbbb", dark = "#f0f0f0"), card_line = "#7a2e8f"))
+    theme <- map_theme(
+      roles = list(ink = c(light = "#bbbbbb", dark = "#f0f0f0"), card_line = "#7a2e8f", card_fill = "#fde2b3")
+    )
     widget <- stage_map(themed_cards, theme = theme, element_id = "map")
     widget$x$look$mode <- "light"
     page <- open_widget(widget)
@@ -112,6 +114,10 @@ describe("map_theme() in a browser", {
     # Then both colours are drawn as written
     expect_identical(shown("--stagemap-ink"), "rgb(187, 187, 187)")
     expect_identical(shown("--stagemap-stage-map-card-line"), "rgb(122, 46, 143)")
+    expect_identical(
+      page_js(page, "getComputedStyle(document.querySelector('#map [data-card] .v-sm-card')).fill"),
+      "rgb(253, 226, 179)"
+    )
     # And the console has one warning, about the words, naming the mode, the ratio and the colours
     warned <- page$messages$seen
     expect_length(warned, 1L)
@@ -137,5 +143,15 @@ describe("map_theme() in a browser", {
     page <- open_widget(stage_map(themed_cards, element_id = "map"))
     wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
     expect_false(page_js(page, "document.querySelector('style[data-stagemap-look-css]') !== null"))
+  })
+
+  it("takes the corner radius of cards from the page's CSS, given to one map by its class", {
+    # Given a page whose CSS sets the radius for a class, and a map with that class
+    widget <- stage_map(themed_cards, class = "square", element_id = "map") |>
+      htmlwidgets::prependContent(htmltools::tags$style(".square { --stagemap-stage-map-card-radius: 0px; }"))
+    page <- open_widget(widget)
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    # Then its cards have square corners
+    expect_identical(page_js(page, "document.querySelector('#map [data-card] .v-sm-card').getAttribute('rx')"), "0")
   })
 })

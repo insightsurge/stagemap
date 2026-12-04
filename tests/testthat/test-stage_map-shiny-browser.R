@@ -775,6 +775,27 @@ describe("sm_fold() and sm_unfold() in a Shiny app", {
     expect_identical(app$get_js(pills), 0L)
   })
 
+  it("fold every stage and every lane with TRUE, and open them all again", {
+    app <- open_engine_app()
+    pills <- "document.querySelectorAll('#map .v-sm-foldpill').length"
+    # A fold pill carries data-card too, so the cards are counted without the pills.
+    drawn <- "document.querySelectorAll('#map [data-card]:not(.v-sm-foldpill)').length"
+    press(app, "fold_all")
+    wait_for_server(app, "d.state.folded.stages.length === 3 && d.state.folded.lanes.length === 2")
+    state <- seen_by_server(app)$state$folded
+    expect_setequal(ids(state$stages), c("write", "check", "ship"))
+    expect_setequal(ids(state$lanes), c("docs", "code"))
+    page_settle(app)
+    # One pill for each cell that holds a card.
+    expect_identical(app$get_js(pills), 4L)
+    expect_identical(app$get_js(drawn), 0L)
+    press(app, "unfold_all")
+    wait_for_server(app, "d.state.folded.stages.length === 0 && d.state.folded.lanes.length === 0")
+    page_settle(app)
+    expect_identical(app$get_js(pills), 0L)
+    expect_identical(app$get_js(drawn), 4L)
+  })
+
   it("report a fold the reader makes with the button on a stage heading, and an unfold by a click on a pill", {
     app <- open_engine_app()
     click_in_map(app, "[data-fold=\\\"stage:ship\\\"]")
