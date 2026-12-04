@@ -739,6 +739,35 @@ describe("sm_fold() and sm_unfold()", {
     }
   })
 
+  it("send one command with no id for TRUE, which means every stage or lane", {
+    for (verb in c("fold", "unfold")) {
+      p <- fake_proxy()
+      expect_invisible(result <- get(paste0("sm_", verb))(p$proxy, stages = TRUE, lanes = TRUE))
+      expect_identical(result, p$proxy)
+      expect_identical(
+        commands(p$session),
+        list(list(command = verb, data = list(kind = "stage")), list(command = verb, data = list(kind = "lane"))),
+        info = verb
+      )
+      expect_identical(unclass(p$session$sent[[1]]$message$data), "{\"kind\":\"stage\"}", info = verb)
+    }
+  })
+
+  it("take every one of a kind beside ids of the other", {
+    p <- fake_proxy()
+    sm_fold(p$proxy, stages = TRUE, lanes = "docs")
+    sm_unfold(p$proxy, stages = "w", lanes = TRUE)
+    expect_identical(
+      commands(p$session),
+      list(
+        list(command = "fold", data = list(kind = "stage")),
+        list(command = "fold", data = list(id = "docs", kind = "lane")),
+        list(command = "unfold", data = list(id = "w", kind = "stage")),
+        list(command = "unfold", data = list(kind = "lane"))
+      )
+    )
+  })
+
   it("send nothing with no id, and return the proxy invisibly, so the folds of the state go back as they are", {
     p <- fake_proxy()
     none <- list(stages = character(), lanes = character())
@@ -757,7 +786,22 @@ describe("sm_fold() and sm_unfold()", {
       expect_error(verb(proxy, "w"), class = "stagemap_error_dots")
       expect_error(verb(proxy, stages = NA), "stages")
       expect_error(verb(proxy, lanes = ""), "lanes")
+      expect_error(verb(proxy, lanes = NA), "lanes")
+      expect_error(verb(proxy, stages = FALSE), "stages.*Must be ids, or TRUE for every one")
+      expect_error(verb(proxy, lanes = c(TRUE, TRUE)), "lanes.*Must be ids, or TRUE for every one")
+      expect_error(verb(proxy, stages = list("w")), "stages.*Must be text or whole numbers")
     }
+  })
+
+  it("say only what is wrong with an id, with no word of TRUE", {
+    error <- expect_error(sm_fold(fake_proxy()$proxy, stages = ""), "'stages' failed: Element 1 is not an id")
+    expect_no_match(conditionMessage(error), "TRUE|following")
+  })
+
+  it("send nothing when one argument is refused", {
+    p <- fake_proxy()
+    expect_error(sm_fold(p$proxy, stages = TRUE, lanes = FALSE), "lanes")
+    expect_length(p$session$flush_callbacks, 0L)
   })
 })
 
@@ -767,6 +811,30 @@ describe("sm_send_folds()", {
     expect_error(sm_send_folds("map", "fold", NULL, NULL, environment()), "proxy")
     expect_error(sm_send_folds(proxy, "open", NULL, NULL, environment()), "command")
     expect_error(sm_send_folds(proxy, "fold", NULL, NULL, "call"), "call")
+  })
+})
+
+describe("sm_fold_ids()", {
+  it("gives TRUE for every one, ids as text, and character(0) for none", {
+    expect_true(sm_fold_ids(TRUE, "stages"))
+    expect_identical(sm_fold_ids(c(7, 7), "stages"), "7")
+    expect_identical(sm_fold_ids(NULL, "lanes"), character())
+  })
+
+  it("checks its arguments", {
+    expect_error(sm_fold_ids(FALSE, "stages"), "stages")
+    expect_error(sm_fold_ids("w", arg = ""), "arg")
+  })
+})
+
+describe("sm_send_fold_kind()", {
+  it("checks its arguments", {
+    proxy <- fake_proxy()$proxy
+    expect_error(sm_send_fold_kind("map", "fold", "stage", TRUE, environment()), "proxy")
+    expect_error(sm_send_fold_kind(proxy, "open", "stage", TRUE, environment()), "command")
+    expect_error(sm_send_fold_kind(proxy, "fold", "card", TRUE, environment()), "kind")
+    expect_error(sm_send_fold_kind(proxy, "fold", "stage", FALSE, environment()), "ids")
+    expect_error(sm_send_fold_kind(proxy, "fold", "stage", TRUE, "call"), "call")
   })
 })
 
