@@ -1,9 +1,9 @@
 skip_if_not_installed("shiny")
 
-describe("sm_proxy()", {
+describe("new_sm_proxy()", {
   it("is a value object that holds the namespaced id, the session and the flush choice", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     expect_s3_class(proxy, "stagemap_proxy")
     expect_identical(proxy$id, "mod-map")
     expect_identical(proxy$session, session)
@@ -12,18 +12,18 @@ describe("sm_proxy()", {
 
   it("does not add the namespace twice when the id already has it", {
     session <- fake_session()
-    expect_identical(sm_proxy("map", session = session)$id, sm_proxy(session$ns("map"), session = session)$id)
+    expect_identical(new_sm_proxy("map", session = session)$id, new_sm_proxy(session$ns("map"), session = session)$id)
   })
 
   it("leaves the id alone in a session with no namespace", {
-    expect_identical(sm_proxy("map", session = fake_session(prefix = ""))$id, "map")
+    expect_identical(new_sm_proxy("map", session = fake_session(prefix = ""))$id, "map")
   })
 
   it("follows Shiny's own namespace in a module, plain or already namespaced", {
     shiny::testServer(
       function(id) {
         shiny::moduleServer(id, function(input, output, session) {
-          session$userData$ids <- c(sm_proxy("map")$id, sm_proxy(session$ns("map"))$id)
+          session$userData$ids <- c(new_sm_proxy("map")$id, new_sm_proxy(session$ns("map"))$id)
           session$userData$prefix <- session$ns("")
         })
       },
@@ -36,21 +36,21 @@ describe("sm_proxy()", {
   })
 
   it("waits for the flush by default, and not when asked", {
-    expect_true(sm_proxy("map", session = fake_session())$defer)
-    expect_false(sm_proxy("map", session = fake_session(), defer_until_flush = FALSE)$defer)
+    expect_true(new_sm_proxy("map", session = fake_session())$defer)
+    expect_false(new_sm_proxy("map", session = fake_session(), defer_until_flush = FALSE)$defer)
   })
 
   it("prints and formats itself", {
-    proxy <- sm_proxy("map", session = fake_session())
+    proxy <- new_sm_proxy("map", session = fake_session())
     expect_identical(format(proxy), c("<stagemap_proxy>", "  id: mod-map"))
     expect_output(print(proxy), "<stagemap_proxy>", fixed = TRUE)
   })
 
   it("checks its arguments", {
-    expect_error(sm_proxy(1, session = fake_session()), "id")
-    expect_error(sm_proxy("", session = fake_session()), "id")
-    expect_error(sm_proxy("map", session = NULL), "session")
-    expect_error(sm_proxy("map", session = fake_session(), defer_until_flush = "yes"), "defer_until_flush")
+    expect_error(new_sm_proxy(1, session = fake_session()), "id")
+    expect_error(new_sm_proxy("", session = fake_session()), "id")
+    expect_error(new_sm_proxy("map", session = NULL), "session")
+    expect_error(new_sm_proxy("map", session = fake_session(), defer_until_flush = "yes"), "defer_until_flush")
   })
 })
 
@@ -58,7 +58,7 @@ describe("sm_send()", {
   it("sends nothing until the flush, then every command in call order", {
     # Given two commands in one observer
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select", data = list(kind = "card", id = "a"))
     sm_send(proxy, "history")
     # Then nothing has left, and one flush callback is waiting
@@ -76,7 +76,7 @@ describe("sm_send()", {
 
   it("sends every command of a flush as one message, a list in call order", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     for (id in c("a", "b", "c")) {
       sm_send(proxy, "hide", data = list(id = id))
     }
@@ -98,7 +98,7 @@ describe("sm_send()", {
 
   it("starts a new batch after a flush", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "history")
     session$flush()
     sm_send(proxy, "history")
@@ -107,14 +107,14 @@ describe("sm_send()", {
   })
 
   it("returns the proxy invisibly, so calls pipe", {
-    proxy <- sm_proxy("map", session = fake_session())
+    proxy <- new_sm_proxy("map", session = fake_session())
     expect_invisible(result <- sm_send(proxy, "history"))
     expect_identical(result, proxy)
   })
 
   it("stamps each command with the latest revision of the reader's choice that R has seen", {
     session <- fake_session(input = list(map_stagemap_revision = 3L))
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select", data = list(kind = "card", id = "a"))
     session$flush()
     expect_identical(session$sent[[1]]$message$revision, 3L)
@@ -122,30 +122,30 @@ describe("sm_send()", {
 
   it("counts revision 0 when the reader has chosen nothing, and ignores a value that is not a count", {
     session <- fake_session()
-    sm_send(sm_proxy("map", session = session), "select")
+    sm_send(new_sm_proxy("map", session = session), "select")
     session$flush()
     expect_identical(session$sent[[1]]$message$revision, 0L)
     for (odd in list(NA_integer_, "3", c(1L, 2L), list(revision = 3L))) {
       session <- fake_session(input = list(map_stagemap_revision = odd))
-      expect_identical(latest_revision(sm_proxy("map", session = session)), 0L)
+      expect_identical(latest_revision(new_sm_proxy("map", session = session)), 0L)
     }
   })
 
   it("does not read the revision from the selection input, which holds ids", {
     session <- fake_session(input = list(map_selected = "a", map_pick = list(revision = 5L)))
-    expect_identical(latest_revision(sm_proxy("map", session = session)), 0L)
+    expect_identical(latest_revision(new_sm_proxy("map", session = session)), 0L)
   })
 
   it("reads the revision under the name the module sees", {
     session <- fake_session(prefix = "mod-", input = list(map_stagemap_revision = 2L))
-    sm_send(sm_proxy("map", session = session), "select")
+    sm_send(new_sm_proxy("map", session = session), "select")
     session$flush()
     expect_identical(session$sent[[1]]$message$revision, 2L)
   })
 
   it("sends at once, past the flush, for a proxy made with defer_until_flush = FALSE", {
     session <- fake_session()
-    sm_send(sm_proxy("map", session = session, defer_until_flush = FALSE), "select")
+    sm_send(new_sm_proxy("map", session = session, defer_until_flush = FALSE), "select")
     expect_length(session$sent, 1L)
     expect_length(session$flush_callbacks, 0L)
     expect_identical(session$sent[[1]]$type, "stagemap:command")
@@ -153,7 +153,7 @@ describe("sm_send()", {
 
   it("sends every command the contract lists, among them the ones the package relies on", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     for (command in kit_relied_on$commands) {
       expect_no_warning(sm_send(proxy, command))
     }
@@ -163,7 +163,7 @@ describe("sm_send()", {
 
   it("warns and sends nothing for a command the contract does not list", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     warning <- expect_warning(sm_send(proxy, "selct"), class = "stagemap_warning_command")
     expect_match(conditionMessage(warning), "Commands it takes: .*select")
     expect_length(session$flush_callbacks, 0L)
@@ -172,7 +172,7 @@ describe("sm_send()", {
   it("follows the contract's list, not one of its own", {
     local_spec(list(commands = c("select", "hosted")))
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select")
     expect_warning(sm_send(proxy, "history"), class = "stagemap_warning_command")
     session$flush()
@@ -183,7 +183,7 @@ describe("sm_send()", {
     local_spec(list(commands = character()))
     session <- fake_session()
     warning <- expect_warning(
-      sm_send(sm_proxy("map", session = session), "select"),
+      sm_send(new_sm_proxy("map", session = session), "select"),
       class = "stagemap_warning_command"
     )
     expect_match(conditionMessage(warning), "It takes no commands.", fixed = TRUE)
@@ -193,7 +193,7 @@ describe("sm_send()", {
 
   it("writes a named vector as an object, so c(kind = , id = ) selects", {
     session <- fake_session()
-    sm_send(sm_proxy("map", session = session), "select", data = c(kind = "card", id = "a"))
+    sm_send(new_sm_proxy("map", session = session), "select", data = c(kind = "card", id = "a"))
     session$flush()
     expect_identical(unclass(session$sent[[1]]$message$data), "{\"kind\":\"card\",\"id\":\"a\"}")
   })
@@ -201,7 +201,7 @@ describe("sm_send()", {
   it("sends a command with a highlight's ids and links as the engine reads them", {
     session <- fake_session()
     sm_send(
-      sm_proxy("map", session = session),
+      new_sm_proxy("map", session = session),
       "highlight",
       data = list(ids = I("a"), links = data.frame(from = "a", to = "b"))
     )
@@ -214,7 +214,7 @@ describe("sm_send()", {
 
   it("warns and sends nothing when the data cannot be written as JSON", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     expect_warning(sm_send(proxy, "select", data = new.env()), class = "stagemap_warning_command")
     expect_length(session$flush_callbacks, 0L)
     expect_length(session$sent, 0L)
@@ -224,7 +224,7 @@ describe("sm_send()", {
     local_mocked_bindings(convert_json = function(...) stop("bad {x}", call. = FALSE))
     session <- fake_session()
     warning <- expect_warning(
-      sm_send(sm_proxy("map", session = session), "select", data = 1),
+      sm_send(new_sm_proxy("map", session = session), "select", data = 1),
       class = "stagemap_warning_command"
     )
     expect_match(conditionMessage(warning), "bad {x}", fixed = TRUE)
@@ -233,7 +233,7 @@ describe("sm_send()", {
 
   it("names the function that called it in a warning, so a caller's own function is shown", {
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
+    proxy <- new_sm_proxy("map", session = session)
     select_card <- function() sm_send(proxy, "selct")
     warning <- expect_warning(select_card(), class = "stagemap_warning_command")
     expect_identical(warning$call, quote(select_card()))
@@ -242,7 +242,7 @@ describe("sm_send()", {
   })
 
   it("checks its arguments", {
-    proxy <- sm_proxy("map", session = fake_session())
+    proxy <- new_sm_proxy("map", session = fake_session())
     expect_error(sm_send("map", "select"), "proxy")
     expect_error(sm_send(proxy, "select", call = 1), "call")
     expect_error(sm_send(proxy, c("a", "b")), "command")
@@ -385,12 +385,12 @@ describe("the stagemap.state input type", {
     expect_false(out$full_screen)
   })
 
-  it("gives back to stage_map_filter() what it holds", {
+  it("gives back to sm_filter() what it holds", {
     filter <- list(kinds = list("hand"), statuses = list(), field = "owner", values = list("Ann"))
     for (held in list(filter, list(kinds = list(), statuses = list(), field = NULL, values = list()))) {
       state <- sm_state_value(answered(filter = held), NULL, "view_state")$filter
       session <- fake_session()
-      do.call(stage_map_filter, c(list(sm_proxy("map", session = session)), state))
+      do.call(sm_filter, c(list(new_sm_proxy("map", session = session)), state))
       session$flush()
       sent <- as_list(session$sent[[1]]$message$data)
       expect_identical(
@@ -422,12 +422,12 @@ describe("the stagemap.state input type", {
     expect_null(sm_state_value(NULL, NULL, "view_state"))
   })
 
-  it("gives back to stage_map_highlight() what it holds, so the state can be put back as it is", {
+  it("gives back to sm_highlight() what it holds, so the state can be put back as it is", {
     links <- list(list(from = "a", to = "b", kind = "hand"), list(from = "b", to = "c", kind = NULL))
     held <- sm_state_value(answered(highlighted = list(ids = list("a", "b", "c"), links = links)), NULL, "view_state")
     session <- fake_session()
-    proxy <- sm_proxy("map", session = session)
-    stage_map_highlight(proxy, held$highlighted$ids, links = held$highlighted$links)
+    proxy <- new_sm_proxy("map", session = session)
+    sm_highlight(proxy, held$highlighted$ids, links = held$highlighted$links)
     session$flush()
     expect_identical(
       as_list(session$sent[[1]]$message$data),
@@ -438,7 +438,7 @@ describe("the stagemap.state input type", {
     )
     # A state with nothing lit lets go
     none <- sm_state_value(answered(), NULL, "view_state")
-    stage_map_highlight(proxy, none$highlighted$ids, links = none$highlighted$links)
+    sm_highlight(proxy, none$highlighted$ids, links = none$highlighted$links)
     session$flush()
     expect_identical(unclass(session$sent[[2]]$message$data), "null")
   })

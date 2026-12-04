@@ -5,7 +5,7 @@
 #' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
 #' it has steps. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], steps to play through
 #' with [add_steps()] (which brings the player) and variants with [add_variants()]. Light chosen cards from the first
-#' draw with [stage_map_highlight()]; in a Shiny app, [stage_map_output()] shows the map.
+#' draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
@@ -135,7 +135,7 @@
 #'   numbers. A name that is not a column of `cards`, a column of another type (in `cards` or in the links), and a name
 #'   the engine uses for its own drawing (`r paste0("\x60", stage_map_lens_reserved, "\x60", collapse = ", ")`; rename
 #'   such a column) are errors of class `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny,
-#'   [stage_map_filter()] picks values from the server.
+#'   [sm_filter()] picks values from the server.
 #' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
 #'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
 #'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a
@@ -157,6 +157,13 @@
 #' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
 #'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
 #'   `NULL`, the map follows the colours and font of the page.
+#' @param class CSS class names for the widget's outer box, as a character vector or text separated by white space.
+#'   `NULL`, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a `div`; to set
+#'   the engine's variables, name the drawing inside the box, as in
+#'   `.release-map [data-stagemap-visual] { --stagemap-radius-m: 0; }`. What [map_theme()] sets, through `theme` or the
+#'   option `stagemap.theme`, wins over such a rule for the same variables, such as `--stagemap-font-body` when the
+#'   theme names a `font`. Repeated names are dropped. A value that is empty or only white space is an error of class
+#'   `stagemap_error_arg`.
 #' @param width,height A CSS size as text (such as `"100%"` or `"480px"`), a number of pixels, or `NULL`. The default
 #'   width is `"100%"`, and the default height follows the picture's content.
 #' @param element_id A fixed HTML id for the widget, or `NULL` to let the widget system choose one. Give one when the
@@ -177,10 +184,12 @@
 #'   ),
 #'   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
 #'   lanes = data.frame(id = "docs", label = "Docs"),
-#'   title = "A small piece of work"
+#'   title = "A small piece of work",
+#'   class = "release-map"
 #' ) |>
 #'   add_links(data.frame(from = "draft", to = "review"))
 #' class(map)
+#' sm_code(map)
 #' @examplesIf interactive()
 #' map
 #' @export
@@ -206,6 +215,7 @@ stage_map <- function(
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),
+  class = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL
@@ -238,11 +248,13 @@ stage_map <- function(
   checkmate::assert_flag(player, null.ok = TRUE)
   checkmate::assert_flag(panels)
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  checkmate::assert_character(class, any.missing = FALSE, null.ok = TRUE)
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
   stage_map_check_lens(cards, lens, call)
   statuses <- normalise_statuses(statuses)
+  class <- normalise_class(class, call)
   # A table left out is taken from the cards' own columns.
   stages <- stages %||% ids_from_cards(cards, "stage")
   lanes <- lanes %||% ids_from_cards(cards, "lane")
@@ -283,7 +295,7 @@ stage_map <- function(
     height,
     element_id,
     call = call,
-    keep = list(player = player, theme = theme)
+    keep = list(player = player, theme = theme, class = class)
   )
   # After the converter, so a missing column or a bad tone is reported first, with the rest of the data's problems.
   stage_map_check_statuses(drop_nulls(data), call)
@@ -301,6 +313,29 @@ normalise_statuses <- function(statuses) {
     checkmate::check_data_frame(statuses)
   )
   if (is.character(statuses) && length(statuses) == 0L) NULL else statuses
+}
+
+# `class` as a character vector of single CSS class names (splitting on white space and dropping repeats), or NULL for
+# none. A value that holds no name is refused here, and only here. `call` is the function the user called.
+normalise_class <- function(class, call = rlang::caller_env()) {
+  checkmate::assert_character(class, any.missing = FALSE, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  if (length(class) == 0L) {
+    return(NULL)
+  }
+  found <- lapply(strsplit(class, "[[:space:]]+"), function(parts) parts[nzchar(parts)])
+  blank <- which(lengths(found) == 0L)
+  if (length(blank) > 0L) {
+    sm_abort(
+      c(
+        "{.arg class} must hold class names.",
+        "x" = "Empty or only white space at position{cli::qty(length(blank))}{?s} {blank}."
+      ),
+      class = "stagemap_error_arg",
+      call = call
+    )
+  }
+  unique(unlist(found, use.names = FALSE))
 }
 
 # The ids a table left out is taken from: the values of the column `column` of the cards, as a data frame with the

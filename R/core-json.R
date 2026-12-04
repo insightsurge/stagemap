@@ -135,7 +135,7 @@ convert_prepare <- function(value, fields = NULL, path = "", call = rlang::calle
 # In a C or POSIX locale R knows no letter beyond ASCII: text read or typed there has no declared encoding, and
 # converting it writes each such byte as "<c3>". There, returns `x` (a value or a tree of them) with every string that
 # is valid UTF-8 marked as such, names and factor levels included; the bytes do not change. In any other locale,
-# returns `x` as it is. Callers: write_json() and stage_map_code().
+# returns `x` as it is. Callers: write_json() and sm_code().
 utf8_marked <- function(x) {
   if (Sys.getlocale("LC_CTYPE") %in% c("C", "POSIX")) mark_utf8(x) else x
 }

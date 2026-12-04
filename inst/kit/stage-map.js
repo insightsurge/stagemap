@@ -7093,6 +7093,60 @@
         return num('--stagemap-motion-base-m', 200) * num('--stagemap-motion-scale', 1) * num('--stagemap-motion-factor', 1);
       }
 
+      const SHAPE_RX = {
+        card: [7],
+        levelCard: [6],
+        target: [10, 24],
+        foldBox: [14],
+        pill: [6],
+        zone: [12, 18],
+        swatch: [4, 5],
+        band: [6, 24],
+        levelBand: [8, 24],
+        stageBg: [6, 12],
+        chosen: [6, 24],
+        foldHit: [5, 12],
+        edge: [2, 2],
+        chip: [8.5, 8.5],
+        foldChip: [8, 8],
+      };
+
+      function readCardRadius(root) {
+        const probe = root.ownerDocument.createElement('span');
+        probe.style.cssText =
+          'display:none;border-top-style:solid;' +
+          'border-top-width:var(--stagemap-stage-map-card-radius, 11111px);' +
+          'padding-top:var(--stagemap-stage-map-card-radius, 22222px)';
+        root.append(probe);
+        const cs = getComputedStyle(probe);
+        const bt = cs.borderTopWidth;
+        const pt = cs.paddingTop;
+        probe.remove();
+        if (!bt || bt !== pt) return null;
+        const px = Number.parseFloat(pt);
+        return Number.isFinite(px) && px >= 0 ? px : null;
+      }
+
+      const rxOf = (m, key, height = Number.POSITIVE_INFINITY) => {
+        const [dflt, cap = Number.POSITIVE_INFINITY] = SHAPE_RX[key];
+        return Math.min(m?.cardRadius ?? dflt, cap, height / 2);
+      };
+
+      function drawEdge(g, m, x, y, h, inset, r) {
+        const wide = 4;
+        const off = (d) => (d >= r ? 0 : r - Math.sqrt(r * r - (r - d) * (r - d)));
+        if (off(inset) <= 0.5) {
+          g.append('rect').attr('class', 'v-sm-edge').attr('x', x).attr('y', y + inset).attr('width', wide).attr('height', h - 2 * inset).attr('rx', rxOf(m, 'edge'));
+          return;
+        }
+        const top = Math.max(inset, r > wide ? r - Math.sqrt(r * r - (r - wide) * (r - wide)) : 0);
+        const left = r1(x + off(top));
+        const arc = `A ${r1(r)} ${r1(r)} 0 0 0`;
+        g.append('path')
+          .attr('class', 'v-sm-edge')
+          .attr('d', `M ${x + wide} ${r1(y + top)} H ${left} ${arc} ${x} ${r1(y + r)} V ${r1(y + h - r)} ${arc} ${left} ${r1(y + h - top)} H ${x + wide} Z`);
+      }
+
       function fold(d, at) {
         const nodes = util.rows(d.nodes);
         const all = util.rows(d.changes);
@@ -7293,10 +7347,10 @@
         const word = fit(s.flag, Math.max(3, Math.floor((room - 14) / 6.2)), 1)[0];
         return { word, w: word.length * 6.2 + 14 };
       };
-      function drawFlag(head, s, { word, w }, right, y) {
+      function drawFlag(head, s, { word, w }, right, y, m) {
         if (!word) return;
         const g = head.append('g').attr('class', `v-sm-flag ${ui.toneClass(s.tone || FLAG_TONE)}`);
-        g.append('rect').attr('class', 'sm-chip-bg').attr('x', r1(right - w)).attr('y', y).attr('width', r1(w)).attr('height', 17).attr('rx', 8.5);
+        g.append('rect').attr('class', 'sm-chip-bg').attr('x', r1(right - w)).attr('y', y).attr('width', r1(w)).attr('height', 17).attr('rx', rxOf(m, 'chip'));
         g.append('text').attr('class', 'sm-chip-txt').attr('x', r1(right - w / 2)).attr('y', y + 12.2).attr('text-anchor', 'middle').text(word);
       }
       const headName = (m, s) => `Stage ${s.i + 1} of ${m.stages.length}: ${s.label}${s.flag ? `, ${s.flag}` : ''}`;
@@ -7430,7 +7484,8 @@
           if (cards.get(cell(b)) > 1 && b.stage.i >= a.stage.i) wants.set(b, (wants.get(b) || 0) + 1);
           if (cards.get(cell(a)) > 1 && b.stage.i === a.stage.i) wants.set(a, (wants.get(a) || 0) + 1);
         }
-        return D.colGap + GR.track * (Math.min(4, Math.max(1, ...wants.values())) - 1);
+        const arrives = m.links.some((l) => l.from !== l.to && cards.get(cell(l.to)) > 1);
+        return Math.max(arrives ? GR.approach + GR.margin : 0, D.colGap + GR.track * (Math.min(4, Math.max(1, ...wants.values())) - 1));
       }
 
       function gridNeed(m, width) {
@@ -7512,7 +7567,7 @@
         for (const s of m.stages) {
           const c = cols[s.i];
           const cardW = Math.floor((widths[s.i] - gutter - (c - 1) * colGap) / c);
-          Object.assign(s, { x: x0, w: widths[s.i], cols: c, cardW, colGap, xr: x0 + gutter / 2 + c * cardW + (c - 1) * colGap });
+          Object.assign(s, { x: x0, w: widths[s.i], cols: c, cardW, colGap, xl: x0 + gutter / 2, xr: x0 + gutter / 2 + c * cardW + (c - 1) * colGap });
           x0 += widths[s.i];
         }
         const px = D.fit ? measureOf(m) : null;
@@ -7522,7 +7577,8 @@
 
         const cells = orderedCells(m);
         const alley = m.links.some((l) => l.label) ? D.alleyLabels : D.alley;
-        const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => m.stages[i].cols > 1 && list.length > 1));
+        const wraps = (i, list) => m.stages[i].cols > 1 && (list.length > m.stages[i].cols || list.some((n) => n.zone !== list[0].zone));
+        const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => wraps(i, list)));
         const stacked = Math.max(columned ? alley : D.gap, room?.gap ?? 0);
         const backwards = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
         m.alleys = [];
@@ -7734,10 +7790,20 @@
           const n = room < 0 ? 1 : Math.floor(room / GR.track) + 1;
           for (let k = 0; k < n; k++) out.push(n === 1 ? (from + to) / 2 : from + inset + (room * k) / (n - 1));
         };
+        const within = (s) => m.links.some((l) => l.from !== l.to && l.from.stage === s && l.to.stage === s);
+        const margin = (edge, dir) => {
+          for (const off of [GR.stub, GR.approach]) xsRaw.push(edge + dir * off);
+        };
         for (const s of m.stages) {
-          const left = s.x + (s.w - s.cols * s.cardW - (s.cols - 1) * s.colGap) / 2;
-          even(xsRaw, s.i > 0 ? m.stages[s.i - 1].xr : s.x, left, GR.stub);
-          if (s.i === m.stages.length - 1) even(xsRaw, s.xr, s.x + s.w, GR.stub);
+          const left = s.xl;
+          const own = within(s) ? m.nodes.filter((n) => n.stage === s) : null;
+          const narrow = (px) => px < GR.stub + GR.approach;
+          if (s.i === 0 && own && narrow(left - s.x)) margin(d3.min(own, (n) => n.x), -1);
+          else even(xsRaw, s.i > 0 ? m.stages[s.i - 1].xr : s.x, left, GR.stub);
+          if (s.i === m.stages.length - 1) {
+            if (own && narrow(s.x + s.w - s.xr)) margin(d3.max(own, (n) => n.x + n.w), 1);
+            else even(xsRaw, s.xr, s.x + s.w, GR.stub);
+          }
           for (let c = 0; c < s.cols - 1; c++) {
             const x0 = left + (c + 1) * s.cardW + c * s.colGap;
             even(xsRaw, x0, x0 + s.colGap, GR.margin);
@@ -7842,18 +7908,25 @@
           const { outSides, inSides, stacked } = sidesFor(l.from, l.to);
           for (const [role, n, other, side] of [['o', l.from, l.to, outSides[0][0]], ['i', l.to, l.from, inSides[0][0]]]) {
             const key = `${n.id}:${role}:${side}`;
-            if (!groups.has(key)) groups.set(key, []);
-            groups.get(key).push({ id: `${i}:${role}`, n, side, other, i, down: other.y > n.y, stacked });
+            if (!groups.has(key)) groups.set(key, { across: [], above: [], below: [] });
+            groups.get(key)[!stacked ? 'across' : other.y > n.y ? 'below' : 'above'].push({ id: `${i}:${role}`, n, side, other, i, down: other.y > n.y });
           }
         });
         const slots = new Map();
-        for (const list of groups.values()) {
-          const sideways = list[0].side === 0 || list[0].side === 2;
+        const within = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        for (const { across, above, below } of groups.values()) {
+          const { n, side } = across[0] ?? above[0] ?? below[0];
+          const far = (p, q) => Math.abs(p.other.y - n.y) - Math.abs(q.other.y - n.y) || p.i - q.i;
+          for (const [k, e] of above.sort(far).entries()) slots.set(e.id, within(k, 0, n.slotN - 1));
+          for (const [k, e] of below.sort(far).entries()) slots.set(e.id, within(n.slotN - 1 - k, 0, n.slotN - 1));
+          const sideways = side === 0 || side === 2;
           const at = (e) => (sideways ? [e.other.y, e.other.x] : [e.other.x, e.other.y]);
-          list.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
-          list.forEach((e, k) => {
-            const spread = Math.min(e.n.slotN - 1, Math.max(0, Math.round(((k + 1) * (e.n.slotN + 1)) / (list.length + 1)) - 1));
-            slots.set(e.id, e.stacked ? (e.down ? e.n.slotN - 1 : 0) : spread);
+          across.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
+          const fits = above.length + across.length + below.length <= n.slotN;
+          across.forEach((e, k) => {
+            const spread = Math.round(((k + 1) * (n.slotN + 1)) / (across.length + 1)) - 1;
+            const free = fits ? within(spread, above.length + k, n.slotN - below.length - across.length + k) : spread;
+            slots.set(e.id, within(free, 0, n.slotN - 1));
           });
         }
         return slots;
@@ -8112,6 +8185,18 @@
             steps?.add(lo);
             (horiz ? usedH : usedV)[lo]++;
             if (k + 1 < chain.length && (chain[k + 1] & 3) === d) (horiz ? passH : passV)[node]++;
+          }
+          const inward = (goalPort.dir + 2) % 4;
+          const [di, dj] = DIRS[inward];
+          const used = di ? usedH : usedV;
+          const pass = di ? passH : passV;
+          const straight = (chain[chain.length - 1] & 3) === inward;
+          for (let I = goalPort.I, J = goalPort.J; ; I += di, J += dj) {
+            if (straight || I !== goalPort.I || J !== goalPort.J) pass[idx(I, J)]++;
+            const I2 = I + di;
+            const J2 = J + dj;
+            if (I2 < 0 || J2 < 0 || I2 >= NX || J2 >= NY || G.blockedNode[idx(I2, J2)]) break;
+            used[di + dj > 0 ? idx(I, J) : idx(I2, J2)]++;
           }
           const pts = [first.edge, ...nodes, goalPort.edge];
           if (tree) {
@@ -8379,7 +8464,7 @@
         flowDot(one, l, path);
       }
 
-      function drawMark(g, l, path) {
+      function drawMark(g, l, path, m) {
         const [x, y] = path.mark;
         const group = l.bundle;
         if (group?.parts.length > 1) {
@@ -8402,7 +8487,7 @@
           .attr('y', r1(y - h / 2))
           .attr('width', r1(w))
           .attr('height', h)
-          .attr('rx', 6);
+          .attr('rx', rxOf(m, 'pill', h));
         const text = one.append('text').attr('class', 'v-sm-pilltxt').attr('text-anchor', 'middle');
         lines.forEach((line, k) => {
           text.append('tspan').attr('x', r1(x)).attr('y', r1(y - h / 2 + 12 + k * 12)).text(line);
@@ -8433,10 +8518,10 @@
         });
       }
 
-      function drawZone(parent, z, boxes) {
+      function drawZone(parent, z, boxes, m) {
         const g = parent.append('g').attr('class', z.tone ? `v-sm-toned ${ui.toneClass(z.tone)}` : null);
         boxes.forEach((b, k) => {
-          g.append('rect').attr('class', 'v-sm-zone').attr('x', b.x0).attr('y', b.y0).attr('width', b.x1 - b.x0).attr('height', b.y1 - b.y0).attr('rx', 12);
+          g.append('rect').attr('class', 'v-sm-zone').attr('x', b.x0).attr('y', b.y0).attr('width', b.x1 - b.x0).attr('height', b.y1 - b.y0).attr('rx', rxOf(m, 'zone'));
           if (k === 0)
             g.append('text').attr('class', 'v-sm-zonelabel').attr('x', b.x0 + 10).attr('y', b.y0 + 14).text(fit(z.label, Math.floor((b.x1 - b.x0 - 16) / 6.6), 1)[0]);
         });
@@ -8461,14 +8546,14 @@
             [names, 0],
             [back, labelW - 12],
           ])
-            s.append('rect').attr('class', 'v-sm-band').attr('aria-hidden', 'true').attr('x', x0).attr('y', lane.y).attr('width', W).attr('height', lane.h).attr('rx', 6);
+            s.append('rect').attr('class', 'v-sm-band').attr('aria-hidden', 'true').attr('x', x0).attr('y', lane.y).attr('width', W).attr('height', lane.h).attr('rx', rxOf(m, 'band', lane.h));
           const one = names.append('g');
           const name = one.append('text').attr('class', 'v-sm-lane').attr('aria-hidden', 'true');
           const lines = fit(lane.label, Math.floor((labelW - 18 - FOLD_ROOM) / 7.2), lane.folded === true ? 1 : 3);
           lines.forEach((line, k) => {
             name.append('tspan').attr('x', 10).attr('y', lane.y + 22 + k * 15).text(line);
           });
-          drawFoldButton(ctx, one, 'lane', lane, labelW - 16, lane.y + 17);
+          drawFoldButton(ctx, one, 'lane', lane, labelW - 16, lane.y + 17, m);
           lane.nameH = 22 + (lines.length - 1) * 15 + 8;
           lane.nameEl = one.node();
         }
@@ -8479,13 +8564,13 @@
             back.append('line').attr('class', 'v-sm-divider').attr('x1', s.x).attr('x2', s.x).attr('y1', HEAD - 6).attr('y2', H - 6);
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
-        for (const z of m.zones.filter((k) => m.nodes.some((n) => n.zone === k))) drawZone(zones, z, zoneBoxes(z, m.nodes));
+        for (const z of m.zones.filter((k) => m.nodes.some((n) => n.zone === k))) drawZone(zones, z, zoneBoxes(z, m.nodes), m);
         placeLabels(m, paths);
         const links = svg.append('g').attr('aria-hidden', 'true');
         for (const [i, l] of m.links.entries()) drawLink(links, l, paths[i]);
         const cards = drawCards(svg, m);
         const marks = svg.append('g').attr('aria-hidden', 'true');
-        for (const [i, l] of m.links.entries()) drawMark(marks, l, paths[i]);
+        for (const [i, l] of m.links.entries()) drawMark(marks, l, paths[i], m);
         svg.append('g').attr('class', 'v-sm-dots').attr('aria-hidden', 'true');
         const headRow = svg.append('g').attr('class', 'v-sm-headrow');
         headRow
@@ -8517,7 +8602,7 @@
           .attr('y', 4)
           .attr('width', (s) => s.w - 16)
           .attr('height', 24)
-          .attr('rx', 6);
+          .attr('rx', rxOf(m, 'stageBg'));
         const flagged = (s) => flagFit(s, (s.w - 16) / 2);
         heads
           .append('text')
@@ -8527,7 +8612,7 @@
           .attr('text-anchor', 'middle')
           .text((s) => fit(s.label, Math.floor((s.w - 20 - FOLD_ROOM - flagged(s).w) / 7.4), 1)[0]);
         heads.each(function (s) {
-          drawFlag(d3.select(this), s, flagged(s), s.x + s.w - 12, 7.5);
+          drawFlag(d3.select(this), s, flagged(s), s.x + s.w - 12, 7.5, m);
         });
         if (m.panel)
           heads
@@ -8535,7 +8620,7 @@
             .attr('tabindex', 0)
             .attr('aria-pressed', 'false')
             .attr('aria-label', (s) => headName(m, s));
-        for (const s of m.stages) drawFoldButton(ctx, headRow, 'stage', s, s.x + 20, 16);
+        for (const s of m.stages) drawFoldButton(ctx, headRow, 'stage', s, s.x + 20, 16, m);
         names.attr('viewBox', `0 0 ${labelW} ${H}`).attr('width', labelW).style('width', `${labelW}px`);
         svg.attr('viewBox', `${labelW} 0 ${W - labelW} ${H}`).attr('width', W - labelW).style('width', `${W - labelW}px`);
         return { names, svg, cards: cards.sort((a, b) => a.stage.i - b.stage.i || a.y - b.y || a.x - b.x), heads };
@@ -8556,8 +8641,8 @@
             drawPill(c, m, n, stacked);
             return;
           }
-          c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', 7);
-          c.append('rect').attr('class', 'v-sm-edge').attr('x', n.x).attr('y', n.y + 5).attr('width', 4).attr('height', n.h - 10).attr('rx', 2);
+          c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'card', n.h));
+          drawEdge(c, m, n.x, n.y, n.h, 5, rxOf(m, 'card', n.h));
           const name = c.append('text').attr('class', 'v-sm-name');
           n.lines.forEach((line, k) => {
             name.append('tspan').attr('x', n.x + 14).attr('y', n.y + D.name + k * 16).text(line);
@@ -8575,7 +8660,7 @@
             const word = st?.label || m.word(n.status);
             const cw = word.length * 6.4 + 26;
             const chip = c.append('g').attr('class', statusLook(st));
-            chip.append('rect').attr('class', 'sm-chip-bg').attr('x', n.x + 12).attr('y', cy).attr('width', cw).attr('height', 17).attr('rx', 8.5);
+            chip.append('rect').attr('class', 'sm-chip-bg').attr('x', n.x + 12).attr('y', cy).attr('width', cw).attr('height', 17).attr('rx', rxOf(m, 'chip'));
             drawGlyph(chip, st, n.x + 22, cy + 8.5);
             chip.append('text').attr('class', 'sm-chip-txt').attr('x', n.x + 30).attr('y', cy + 12.2).text(word);
             left = n.x + 12 + cw + 8;
@@ -8662,16 +8747,16 @@
         const back = svg.append('g').attr('aria-hidden', 'true');
         for (const s of m.stages) {
           if (m.panel)
-            back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', s.x).attr('y', s.y).attr('width', s.w).attr('height', s.h).attr('rx', 6);
+            back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', s.x).attr('y', s.y).attr('width', s.w).attr('height', s.h).attr('rx', rxOf(m, 'chosen'));
         }
         for (const { lane, names, y, h } of bands) {
-          back.append('rect').attr('class', 'v-sm-band').attr('x', RAIL).attr('y', y).attr('width', W - RAIL).attr('height', h).attr('rx', 6);
+          back.append('rect').attr('class', 'v-sm-band').attr('x', RAIL).attr('y', y).attr('width', W - RAIL).attr('height', h).attr('rx', rxOf(m, 'band', h));
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
         for (const z of m.zones.filter((k) => m.nodes.some((n) => n.zone === k))) {
           for (const s of m.stages) {
             const here = m.nodes.filter((n) => n.stage === s);
-            if (here.some((n) => n.zone === z)) drawZone(zones, z, zoneBoxes(z, here));
+            if (here.some((n) => n.zone === z)) drawZone(zones, z, zoneBoxes(z, here), m);
           }
         }
         const laneNames = svg.append('g').attr('aria-hidden', 'true');
@@ -8684,7 +8769,7 @@
         const links = svg.append('g').attr('aria-hidden', 'true');
         for (const l of m.links) drawLink(links, l, routeStack(l));
         const cards = drawCards(svg, m, true);
-        for (const { lane, y, button } of bands) if (button) drawFoldButton(ctx, svg, 'lane', lane, W - 16, y + 17);
+        for (const { lane, y, button } of bands) if (button) drawFoldButton(ctx, svg, 'lane', lane, W - 16, y + 17, m);
         svg.append('g').attr('class', 'v-sm-dots').attr('aria-hidden', 'true');
         const headRow = svg.append('g').attr('class', 'v-sm-headrow');
         const heads = headRow
@@ -8716,14 +8801,14 @@
           .attr('y', (s) => s.y)
           .attr('width', (s) => s.w)
           .attr('height', (s) => s.headH)
-          .attr('rx', 6);
+          .attr('rx', (s) => rxOf(m, 'stageBg', s.headH));
         heads.each(function (s) {
           s.headEl = this;
           const label = d3.select(this).append('text').attr('class', 'v-sm-stage').attr('text-anchor', 'middle');
           s.lines.forEach((line, k) => {
             label.append('tspan').attr('x', s.x + (s.w - s.flag_.w + FOLD_ROOM) / 2).attr('y', s.y + 19 + k * LANE_LINE).text(line);
           });
-          drawFlag(d3.select(this), s, s.flag_, s.x + s.w - 6, s.y + 5);
+          drawFlag(d3.select(this), s, s.flag_, s.x + s.w - 6, s.y + 5, m);
         });
         if (m.panel)
           heads
@@ -8731,7 +8816,7 @@
             .attr('tabindex', 0)
             .attr('aria-pressed', 'false')
             .attr('aria-label', (s) => headName(m, s));
-        for (const s of m.stages) s.foldEl = drawFoldButton(ctx, headRow, 'stage', s, s.x + 20, s.y + 15).node();
+        for (const s of m.stages) s.foldEl = drawFoldButton(ctx, headRow, 'stage', s, s.x + 20, s.y + 15, m).node();
         svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).style('width', `${W}px`);
         return {
           names: d3.create('svg').attr('aria-hidden', 'true').attr('width', 0),
@@ -8815,8 +8900,8 @@
         const back = svg.append('g').attr('aria-hidden', 'true');
         m.lanes.forEach((lane, k) => {
           const g = back.append('g').attr('class', ui.toneClass(lane.tone || 'teal'));
-          g.append('rect').attr('class', 'v-sm-levelband').attr('x', 0).attr('y', lane.y).attr('width', bandW).attr('height', lane.h).attr('rx', 8);
-          g.append('rect').attr('class', 'v-sm-edge').attr('x', 0).attr('y', lane.y + 6).attr('width', 4).attr('height', lane.h - 12).attr('rx', 2);
+          g.append('rect').attr('class', 'v-sm-levelband').attr('x', 0).attr('y', lane.y).attr('width', bandW).attr('height', lane.h).attr('rx', rxOf(m, 'levelBand', lane.h));
+          drawEdge(g, m, 0, lane.y, lane.h, 6, rxOf(m, 'levelBand', lane.h));
           g.append('text')
             .attr('class', 'v-sm-level')
             .attr('x', LV_PAD)
@@ -8848,7 +8933,7 @@
         cards.each(function (n) {
           const c = d3.select(this);
           if (n === t) return;
-          c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', 6);
+          c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'levelCard', n.h));
           const room = Math.floor((n.w - (n.status ? 40 : 20)) / 7.6);
           c.append('text').attr('class', 'v-sm-lvname').attr('x', n.x + 10).attr('y', n.y + 20).text(fit(n.label, room, 1)[0]);
           if (n.sub) c.append('text').attr('class', 'v-sm-who').attr('x', n.x + 10).attr('y', n.y + 38).text(fit(n.sub, Math.floor((n.w - 20) / 6.2), 1)[0]);
@@ -8861,7 +8946,7 @@
         m.arrivals = [];
         if (t) {
           const g = cards.filter((n) => n === t);
-          g.append('rect').attr('class', 'v-sm-target').attr('x', box.x).attr('y', box.y).attr('width', box.w).attr('height', box.h).attr('rx', 10);
+          g.append('rect').attr('class', 'v-sm-target').attr('x', box.x).attr('y', box.y).attr('width', box.w).attr('height', box.h).attr('rx', rxOf(m, 'target', box.h));
           g.append('text').attr('class', 'v-sm-stage').attr('x', box.x + 16).attr('y', box.y + 22).text('Target');
           g.append('text').attr('class', 'v-sm-name').attr('x', box.x + 16).attr('y', box.y + 42).text(fit(t.label, Math.floor((box.w - 32) / 7.4), 1)[0]);
           lv.arrivals.forEach((n, k) => {
@@ -9317,7 +9402,7 @@
           const li = document.createElement('li');
           li.className = z.tone ? `v-sm-toned ${ui.toneClass(z.tone)}` : '';
           const s = d3.create('svg').attr('viewBox', '0 -6 30 12').attr('aria-hidden', 'true');
-          s.append('rect').attr('class', 'v-sm-zone v-sm-swatch').attr('x', 2).attr('y', -5).attr('width', 26).attr('height', 10).attr('rx', 4);
+          s.append('rect').attr('class', 'v-sm-zone v-sm-swatch').attr('x', 2).attr('y', -5).attr('width', 26).attr('height', 10).attr('rx', rxOf(m, 'swatch'));
           li.append(s.node(), z.label);
           list.append(li);
         }
@@ -9613,23 +9698,38 @@
         return true;
       }
 
+      const FOLD_KEYS = ['kind', 'id'];
       function foldCommand(ctx, command, folded, value) {
         const folds = ctx.state.folds;
         if (!folds.active) {
           console.warn(`stagemap stage-map: "${command}" does nothing in this layout: levels and dates have no folds.`);
           return false;
         }
-        const kind = util.isObject(value) ? value.kind : undefined;
-        const id = util.isObject(value) && value.id !== undefined && value.id !== null ? String(value.id) : undefined;
+        if (!util.isObject(value)) {
+          console.warn(`stagemap stage-map: "${command}" takes { kind } or { kind, id } with a kind of ${oneOf(FOLD_KINDS)}, not ${show(value)}.`);
+          return false;
+        }
+        const odd = Object.keys(value).find((k) => !FOLD_KEYS.includes(k));
+        if (odd !== undefined) {
+          console.warn(`stagemap stage-map: "${command}" takes ${oneOf(FOLD_KEYS)}, not ${show(odd)}${hint(odd, FOLD_KEYS)}.`);
+          return false;
+        }
+        const kind = value.kind;
         if (!FOLD_KINDS.includes(kind)) {
-          console.warn(`stagemap stage-map: "${command}" takes { kind, id } with a kind of ${oneOf(FOLD_KINDS)}, not ${show(value)}.`);
+          console.warn(`stagemap stage-map: "${command}" takes { kind } or { kind, id } with a kind of ${oneOf(FOLD_KINDS)}, not ${show(value)}.`);
           return false;
         }
-        if (!folds.has(kind, id)) {
-          console.warn(`stagemap stage-map: nothing to ${command} at ${show(id)}: it is not a ${kind} of this map${hint(String(id), folds.ids(kind))}.`);
+        const raw = value.id;
+        const id = raw === undefined || raw === null ? undefined : String(raw);
+        if (id !== undefined && !folds.has(kind, id)) {
+          console.warn(`stagemap stage-map: nothing to ${command} at ${show(id)}: it is not a ${kind} of this map${hint(id, folds.ids(kind))}.`);
           return false;
         }
-        if (folds.set(kind, id, folded, { by: 'host', via: 'command', reason: 'host' }) === true) {
+        let any = false;
+        for (const one of id === undefined ? folds.ids(kind) : [id]) {
+          if (folds.set(kind, one, folded, { by: 'host', via: 'command', reason: 'host' }) === true) any = true;
+        }
+        if (any) {
           ctx.state.foldActor = { by: 'host', via: 'command' };
           ctx.redraw();
         }
@@ -9753,11 +9853,11 @@
         return out;
       }
 
-      function drawFoldButton(ctx, parent, kind, row, cx, cy) {
+      function drawFoldButton(ctx, parent, kind, row, cx, cy, m) {
         const folded = ctx.state.folds.folded(kind, row.id);
         const g = parent.append('g').attr('class', 'v-sm-foldbtn').attr('data-fold', `${kind}:${row.id}`).attr('role', 'button').attr('tabindex', 0);
         g.attr('aria-expanded', String(!folded)).attr('aria-label', `${folded ? 'Unfold' : 'Fold'} ${kind} ${row.label}`);
-        g.append('rect').attr('class', 'v-sm-foldhit').attr('x', cx - 12).attr('y', cy - 12).attr('width', 24).attr('height', 24).attr('rx', 5);
+        g.append('rect').attr('class', 'v-sm-foldhit').attr('x', cx - 12).attr('y', cy - 12).attr('width', 24).attr('height', 24).attr('rx', rxOf(m, 'foldHit'));
         g.append('path').attr('class', 'v-sm-foldglyph').attr('d', folded ? 'M-1.5,-3.5L2,0L-1.5,3.5' : 'M-3.5,-1.5L0,2L3.5,-1.5').attr('transform', `translate(${r1(cx)},${r1(cy)})`);
         g.on('click', (e) => {
           e.stopPropagation();
@@ -9779,7 +9879,7 @@
         const rows = Math.max(1, Math.floor((n.h - 6) / PILL_PITCH));
         const flow = pillRows(m, n, room, rows);
         const top = n.y + (n.h - flow.length * PILL_PITCH + (PILL_PITCH - PILL_CHIP)) / 2;
-        c.append('rect').attr('class', 'v-sm-card v-sm-foldbox').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', Math.min(14, n.h / 2));
+        c.append('rect').attr('class', 'v-sm-card v-sm-foldbox').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'foldBox', n.h));
         flow.forEach((row, r) => {
           const y = top + r * PILL_PITCH;
           for (const item of row) {
@@ -9788,7 +9888,7 @@
             else if (item.more) c.append('text').attr('class', 'v-sm-who').attr('x', x).attr('y', r1(y + 12)).text(item.more);
             else {
               const chip = c.append('g').attr('class', statusLook(item.c.st));
-              chip.append('rect').attr('class', 'sm-chip-bg').attr('x', x).attr('y', r1(y)).attr('width', item.w - 4).attr('height', PILL_CHIP).attr('rx', PILL_CHIP / 2);
+              chip.append('rect').attr('class', 'sm-chip-bg').attr('x', x).attr('y', r1(y)).attr('width', item.w - 4).attr('height', PILL_CHIP).attr('rx', rxOf(m, 'foldChip', PILL_CHIP));
               if (item.c.st) drawGlyph(chip, item.c.st, x + 10, y + PILL_CHIP / 2);
               else chip.append('text').attr('class', 'sm-chip-txt').attr('x', x + 5).attr('y', r1(y + 11.4)).text('–');
               chip.append('text').attr('class', 'sm-chip-txt').attr('x', x + 18).attr('y', r1(y + 11.4)).text(item.full ? `${item.c.count} ${item.c.word}` : String(item.c.count));
@@ -10058,6 +10158,10 @@
         }
         const m = model(seen);
         m.source = source;
+        m.cardRadius = readCardRadius(ctx.root);
+        if (m.cardRadius === null) ctx.root.style.removeProperty('--v-sm-chip-radius');
+        else ctx.root.style.setProperty('--v-sm-chip-radius', `${m.cardRadius}px`);
+        ctx.cleanup(() => ctx.root.style.removeProperty('--v-sm-chip-radius'));
         for (const s of m.stages) s.folded = folds.folded('stage', s.id);
         for (const l of m.lanes) l.folded = folds.folded('lane', l.id);
         tracing(m);
@@ -10446,7 +10550,7 @@
       const visual = {
         validate,
         draw,
-        roles: ['target', 'card-line', 'band', 'selected', 'hover', 'disabled'],
+        roles: ['target', 'card-line', 'card-fill', 'band', 'selected', 'hover', 'disabled'],
         skeleton: { class: 'viz sm v-sm', html: SKELETON },
         commands: ['select', 'highlight', 'filter', 'hosted', 'size', 'history', 'show', 'hide', 'disable', 'enable', 'state', 'fold', 'unfold'],
       };

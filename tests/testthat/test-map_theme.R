@@ -80,8 +80,17 @@ describe("map_theme()", {
   })
 
   it("knows the map's own roles from the engine's contract", {
-    expect_true(all(c("card-line", "band", "selected", "hover", "disabled", "target") %in% theme_role_names()))
+    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "target")
+    expect_true(all(own %in% theme_role_names()))
     expect_false("motion-flow-speed" %in% theme_role_names())
+  })
+
+  it("refuses the corner radius, which is not a colour, and says where to set it", {
+    for (name in c("card_radius", "card-radius")) {
+      error <- expect_error(map_theme(roles = stats::setNames(list("#fff"), name)), class = "stagemap_error_theme")
+      expect_match(conditionMessage(error), "--stagemap-stage-map-card-radius", fixed = TRUE)
+      expect_no_match(conditionMessage(error), "Did you mean", fixed = TRUE)
+    }
   })
 
   it("refuses a font name with quotes or characters that would end a CSS rule", {
@@ -157,7 +166,7 @@ describe("stage_map(theme = )", {
     map <- stage_map(theme_cards, theme = three_seeds()) |>
       add_links(data.frame(from = "a", to = "c")) |>
       add_zones(data.frame(id = "z", label = "Z", cards = "a")) |>
-      stage_map_highlight("a")
+      sm_highlight("a")
     expect_identical(map$x$look, theme_look(three_seeds()))
   })
 
@@ -182,7 +191,7 @@ describe("stage_map(theme = )", {
   })
 })
 
-describe("stage_map_code() with a theme", {
+describe("sm_code() with a theme", {
   it("writes the map_theme() call, and the code builds the same map with the same look", {
     theme <- map_theme(accent = "#b03a2e", font = "Inter", roles = list(good = c(light = "#1a7f37", dark = "#57d07a")))
     map <- stage_map(theme_cards, theme = theme)
@@ -194,17 +203,17 @@ describe("stage_map_code() with a theme", {
   })
 
   it("writes no theme for a map without one, and theme = NULL when the option would give it one", {
-    expect_no_match(paste(stage_map_code(stage_map(theme_cards)), collapse = "\n"), "theme", fixed = TRUE)
+    expect_no_match(paste(sm_code(stage_map(theme_cards)), collapse = "\n"), "theme", fixed = TRUE)
     withr::local_options(stagemap.theme = map_theme(accent = "#006400"))
     map <- stage_map(theme_cards, theme = NULL)
-    code <- stage_map_code(map)
+    code <- sm_code(map)
     expect_match(paste(code, collapse = "\n"), "theme = NULL", fixed = TRUE)
     expect_null(run_code(code)$x$look)
   })
 
   it("writes a theme that came from the option as the map's own", {
     withr::local_options(stagemap.theme = map_theme(accent = "#006400"))
-    code <- stage_map_code(stage_map(theme_cards))
+    code <- sm_code(stage_map(theme_cards))
     expect_match(paste(code, collapse = "\n"), "theme = map_theme(accent = \"#006400\")", fixed = TRUE)
   })
 })
@@ -214,7 +223,7 @@ describe("the rule that every kind of map is themeable", {
   # exported function that makes a map to it: a new one that does not take `theme` fails here.
   it("gives every map-making export a theme argument, its own or through ...", {
     exports <- getNamespaceExports("stagemap")
-    # A maker is named <word>_map; render_stage_map() and stage_map_output() are the Shiny pair, not makers.
+    # A maker is named <word>_map; sm_render() and sm_output() are the Shiny pair, not makers.
     makers <- exports[grepl("^[a-z]+_map$", exports)]
     expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map"))
     for (fn in makers) {

@@ -10,9 +10,9 @@ board_map(cards, ..., lanes = NULL, columns = NULL)
 \item{cards}{A data frame with one row per card, with the columns of "Columns" in \code{\link[=stage_map]{stage_map()}}. Every card needs a
 \code{status}; \code{stage} is not needed, and a \code{stage} column is replaced by the status. It has no default.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses} or \code{theme}. \code{stages},
-\code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value with no name, a
-name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{theme} or \code{class}.
+\code{stages}, \code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value with no
+name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 
 \item{lanes}{A data frame with one row per lane, or \code{NULL} to take the lanes from the \code{lane} column of \code{cards}, as
 in \code{\link[=stage_map]{stage_map()}}. It must be named.}
@@ -32,7 +32,7 @@ that name them.
 card sits in the column of its \code{status}. It returns the widget \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function
 and every Shiny verb works on it. The columns are made once, from the cards as given: a status that changes later,
 at a step of \code{\link[=add_steps]{add_steps()}}, does not move the card unless the step gives its \code{stage} too (the status id).
-\code{\link[=stage_map_code]{stage_map_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages written out.
+\code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages written out.
 }
 \details{
 Each column is headed by the word of its status: the one \code{statuses} gives (see "Statuses" in \code{\link[=stage_map]{stage_map()}}), or else
@@ -45,9 +45,13 @@ cards <- data.frame(
   lane = "docs",
   status = c("done", "running", "waiting")
 )
-map <- board_map(cards, columns = c("waiting", "running", "done", "failed")) |>
+map <- board_map(
+  cards,
+  columns = c("waiting", "running", "done", "failed"),
+  class = "board-view"
+) |>
   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
-stage_map_tables(map)$stages
+sm_tables(map)$stages
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
@@ -61,8 +65,8 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map]{stage_map()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}},
+\code{\link[=stage_map]{stage_map()}}
 }
 \concept{stage map}

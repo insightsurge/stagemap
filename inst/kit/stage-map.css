@@ -1499,7 +1499,7 @@
   z-index: 1;
   max-height: 45vh;
   overflow-y: auto;
-  box-shadow: 0 2px 14px color-mix(in srgb, var(--stagemap-ink) 22%, transparent);
+  box-shadow: var(--stagemap-shadow-2);
 }
 
 .v-sm .v-sm-stacked .v-sm-stagebtn .v-sm-stagebg {
@@ -1512,11 +1512,17 @@
   bottom: 8px;
   z-index: 2;
   background: var(--stagemap-panel);
-  box-shadow: 0 2px 14px color-mix(in srgb, var(--stagemap-ink) 22%, transparent);
+  box-shadow: var(--stagemap-shadow-2);
 }
+
 .v-sm .sm-item:is(.sm-off:not(.v-sm-near), .v-sm-dim:not(.sm-picked)) :is(.v-sm-card, .v-sm-target) {
   opacity: 1;
-  fill: var(--stagemap-panel);
+  fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
+  stroke-opacity: 0.35;
+}
+.v-sm .sm-item:is(.sm-off:not(.v-sm-near), .v-sm-dim:not(.sm-picked)) .v-sm-foldbox {
+  opacity: 1;
+  fill: var(--stagemap-panel-soft);
   stroke-opacity: 0.35;
 }
 .v-sm .sm-item:is(.sm-off:not(.v-sm-near), .v-sm-dim:not(.sm-picked)) .sm-chip-bg {
@@ -1575,7 +1581,12 @@
 }
 .v-sm .sm-item.v-sm-later :is(.v-sm-card, .v-sm-target) {
   opacity: 1;
-  fill: var(--stagemap-panel);
+  fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
+  stroke-opacity: 0.28;
+}
+.v-sm .sm-item.v-sm-later .v-sm-foldbox {
+  opacity: 1;
+  fill: var(--stagemap-panel-soft);
   stroke-opacity: 0.28;
 }
 .v-sm .sm-item.v-sm-later .sm-chip-bg {
@@ -1698,7 +1709,7 @@
   line-height: normal;
 }
 .v-sm .v-sm-target {
-  fill: var(--stagemap-panel);
+  fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
   stroke: var(--stagemap-stage-map-target, var(--stagemap-accent-line));
   stroke-width: 2;
 }
@@ -1717,7 +1728,7 @@
   scroll-padding-inline-start: var(--lane-w);
   scroll-snap-type: x mandatory;
   background: var(--stagemap-panel);
-  border: 1px solid var(--stagemap-line);
+  border: var(--stagemap-line-width) solid var(--stagemap-line);
   border-radius: calc(var(--stagemap-radius-s) * 1.333);
 }
 .v-sm .v-sm-picture.v-sm-table.sm-more-left {
@@ -1747,8 +1758,8 @@
 }
 .v-sm .v-sm-dates th,
 .v-sm .v-sm-dates td {
-  border-top: 1px solid var(--stagemap-line);
-  border-inline-start: 1px solid var(--stagemap-line);
+  border-top: var(--stagemap-line-width) solid var(--stagemap-line);
+  border-inline-start: var(--stagemap-line-width) solid var(--stagemap-line);
   padding: var(--stagemap-space-2) calc(var(--stagemap-space-1) * 2.5);
   text-align: center;
   vertical-align: middle;
@@ -1829,7 +1840,7 @@
   background: var(--stagemap-panel);
 }
 .v-sm button.v-sm-head:focus-visible {
-  outline: 2px solid var(--stagemap-focus);
+  outline: var(--stagemap-focus-width) solid var(--stagemap-focus);
   outline-offset: 1px;
 }
 .v-sm button.v-sm-head[aria-pressed="true"] {
@@ -1885,7 +1896,7 @@
   margin: 2px;
   padding: calc(var(--stagemap-space-1) / 2) var(--stagemap-space-2);
   max-width: calc(100% - 4px);
-  border-radius: var(--stagemap-radius-m);
+  border-radius: var(--v-sm-chip-radius, var(--stagemap-radius-m));
   background: var(--ks);
   color: color-mix(in srgb, var(--k) 70%, var(--stagemap-ink));
   font-family: var(--stagemap-font-body);
@@ -2024,7 +2035,7 @@
 }
 .v-sm .v-sm-say {
   background: var(--stagemap-panel);
-  border: 1px solid var(--stagemap-line);
+  border: var(--stagemap-line-width) solid var(--stagemap-line);
   border-radius: calc(var(--stagemap-radius-s) * 1.333);
   padding: var(--stagemap-space-3) calc(var(--stagemap-space-1) * 3.5);
   display: grid;
@@ -2074,7 +2085,7 @@
   color: var(--stagemap-ink);
 }
 .v-sm .v-sm-code:focus-visible {
-  outline: 2px solid var(--stagemap-focus);
+  outline: var(--stagemap-focus-width) solid var(--stagemap-focus);
   outline-offset: 2px;
 }
 .v-sm .v-sm-code code {
@@ -2117,7 +2128,7 @@
 }
 .v-sm .v-sm-headline {
   stroke: var(--stagemap-line);
-  stroke-width: 1;
+  stroke-width: var(--stagemap-line-width);
 }
 .v-sm .v-sm-stagebtn {
   cursor: pointer;
@@ -2131,7 +2142,7 @@
 }
 .v-sm .v-sm-stagebtn:focus-visible .v-sm-stagebg {
   stroke: var(--stagemap-focus);
-  stroke-width: 2;
+  stroke-width: var(--stagemap-focus-width);
 }
 .v-sm .v-sm-stagebtn[aria-pressed="true"] .v-sm-stagebg {
   fill: var(--stagemap-stage-map-selected, var(--stagemap-accent-soft));
@@ -2164,7 +2175,7 @@
 }
 .v-sm .v-sm-divider {
   stroke: var(--stagemap-line);
-  stroke-width: 1;
+  stroke-width: var(--stagemap-line-width);
 }
 .v-sm svg .v-sm-stage {
   fill: var(--stagemap-muted);
@@ -2178,9 +2189,9 @@
   font-weight: var(--stagemap-weight-label, 650);
 }
 .v-sm .v-sm-card {
-  fill: var(--stagemap-panel);
+  fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
   stroke: var(--stagemap-stage-map-card-line, var(--stagemap-line-strong));
-  stroke-width: 1;
+  stroke-width: var(--stagemap-line-width);
 }
 .v-sm .v-sm-milestone .v-sm-card {
   stroke: var(--k);
@@ -2212,7 +2223,7 @@
 .v-sm .v-sm-foldhit {
   fill: transparent;
   stroke: transparent;
-  stroke-width: 2;
+  stroke-width: var(--stagemap-focus-width);
 }
 .v-sm .v-sm-foldbtn:hover .v-sm-foldhit {
   fill: var(--stagemap-panel-soft);

@@ -262,6 +262,23 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 
+  it("fades a disabled card in a stage the steps have not reached", {
+    # Given a map with two steps, and card c disabled by the server
+    app <- open_app("stage-map-verbs")
+    press(app, "disable_c")
+    wait_for_server(app, "d.state.disabled.length === 1")
+    # When the reader goes to the first step, whose stage comes before the stages of cards c and d
+    click_now(app, "#map .v-sm-steps button")
+    wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-later').length === 3")
+    page_settle(app)
+    # Then the box of the disabled card is faded, and the box of a later card that is not disabled keeps its fill solid
+    opacity <- function(id) {
+      app$get_js(sprintf("getComputedStyle(document.querySelector('#map [data-card=\"%s\"] .v-sm-card')).opacity", id))
+    }
+    expect_identical(opacity("c"), "0.6")
+    expect_identical(opacity("d"), "1")
+  })
+
   it("highlights from the server, and puts back from the state what the state holds", {
     app <- open_app("stage-map-verbs")
     press(app, "light")
@@ -695,7 +712,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
   })
 })
 
-describe("stage_map_filter() in a Shiny app", {
+describe("sm_filter() in a Shiny app", {
   it("fades what the filter does not keep, replaces the reader's choice, and lets go with no argument", {
     app <- open_engine_app()
     # Given a value the reader picked in the lens list
@@ -762,7 +779,7 @@ describe("stage_map_filter() in a Shiny app", {
   }
 })
 
-describe("stage_map_fold() and stage_map_unfold() in a Shiny app", {
+describe("sm_fold() and sm_unfold() in a Shiny app", {
   it("fold a stage and a lane to counts and draw the cards again, with the state in step", {
     app <- open_engine_app()
     press(app, "fold")
@@ -775,6 +792,27 @@ describe("stage_map_fold() and stage_map_unfold() in a Shiny app", {
     expect_identical(app$get_js(pills), 0L)
   })
 
+  it("fold every stage and every lane with TRUE, and open them all again", {
+    app <- open_engine_app()
+    pills <- "document.querySelectorAll('#map .v-sm-foldpill').length"
+    # A fold pill carries data-card too, so the cards are counted without the pills.
+    drawn <- "document.querySelectorAll('#map [data-card]:not(.v-sm-foldpill)').length"
+    press(app, "fold_all")
+    wait_for_server(app, "d.state.folded.stages.length === 3 && d.state.folded.lanes.length === 2")
+    state <- seen_by_server(app)$state$folded
+    expect_setequal(ids(state$stages), c("write", "check", "ship"))
+    expect_setequal(ids(state$lanes), c("docs", "code"))
+    page_settle(app)
+    # One pill for each cell that holds a card.
+    expect_identical(app$get_js(pills), 4L)
+    expect_identical(app$get_js(drawn), 0L)
+    press(app, "unfold_all")
+    wait_for_server(app, "d.state.folded.stages.length === 0 && d.state.folded.lanes.length === 0")
+    page_settle(app)
+    expect_identical(app$get_js(pills), 0L)
+    expect_identical(app$get_js(drawn), 4L)
+  })
+
   it("report a fold the reader makes with the button on a stage heading, and an unfold by a click on a pill", {
     app <- open_engine_app()
     click_in_map(app, "[data-fold=\\\"stage:ship\\\"]")
@@ -784,5 +822,58 @@ describe("stage_map_fold() and stage_map_unfold() in a Shiny app", {
     wait_for_server(app, "d.state.folded.stages.length === 0")
     expect_identical(app$get_js("document.querySelectorAll('#map .v-sm-foldpill').length"), 0L)
     expect_identical(seen_by_server(app)$picks, 0L)
+  })
+})
+
+describe("stage_map(class = ) in Shiny", {
+  it("keeps the class on the widget root across Shiny updates, and updates or clears it when changed", {
+    dir <- withr::local_tempdir()
+    writeLines(
+      c(
+        "library(shiny)",
+        "library(stagemap)",
+        "cards <- data.frame(id = c('a', 'b'), label = c('Draft', 'Review'), stage = c('s', 't'), lane = 'docs')",
+        "ui <- fluidPage(",
+        "  sm_output('map'),",
+        "  actionButton('redraw', 'Redraw'),",
+        "  actionButton('reclass', 'Reclass'),",
+        "  actionButton('clear', 'Clear')",
+        ")",
+        "server <- function(input, output, session) {",
+        "  kind <- reactiveVal('keep')",
+        "  observeEvent(input$reclass, kind('swap'))",
+        "  observeEvent(input$clear, kind('none'))",
+        "  output$map <- sm_render({",
+        "    input$redraw",
+        "    cls <- switch(kind(), keep = 'release-map wide', swap = 'draft-map', none = NULL)",
+        "    stage_map(cards, title = paste('Draw', input$redraw), class = cls)",
+        "  })",
+        "}",
+        "shinyApp(ui, server)"
+      ),
+      file.path(dir, "app.R")
+    )
+    app <- app_driver(dir)
+    wait_drawn(app, "map")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '1'")
+    classes <- function() unlist(app$get_js("[...document.getElementById('map').classList]"))
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output", "release-map", "wide") %in% classes()))
+
+    # Redraw with new data and the same class: classes stay on the root.
+    click_now(app, "#redraw")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '2'")
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output", "release-map", "wide") %in% classes()))
+
+    # Update to another class: old classes are replaced, htmlwidgets classes stay.
+    click_now(app, "#reclass")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '3'")
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output", "draft-map") %in% classes()))
+    expect_false(any(c("release-map", "wide") %in% classes()))
+
+    # Update to NULL: added class is removed, htmlwidgets classes stay.
+    click_now(app, "#clear")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '4'")
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output") %in% classes()))
+    expect_false("draft-map" %in% classes())
   })
 })

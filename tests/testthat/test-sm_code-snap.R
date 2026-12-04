@@ -1,7 +1,7 @@
-# Snapshots of the code stage_map_code() writes, as a person reads it.
-describe("stage_map_code() snapshots", {
+# Snapshots of the code sm_code() writes, as a person reads it.
+describe("sm_code() snapshots", {
   it("writes the code of the full test map", {
-    expect_snapshot(stage_map_code(full_map()))
+    expect_snapshot(sm_code(full_map()))
   })
 
   it("writes the code of a map with every layer and every argument it can take", {
@@ -20,7 +20,7 @@ describe("stage_map_code() snapshots", {
         intro = "How the notes were written"
       ) |>
       add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only"))) |>
-      stage_map_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
-    expect_snapshot(stage_map_code(map))
+      sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+    expect_snapshot(sm_code(map))
   })
 })

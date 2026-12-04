@@ -21,9 +21,9 @@ differs from the id, or to check the spelling. Links read best when they
 run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
 not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant} or \code{theme}. \code{layout} is
-set by this function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and \code{layout}
-are errors of class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant}, \code{theme} or \code{class}.
+\code{layout} is set by this function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and
+\code{layout} are errors of class \code{stagemap_error_dots}.}
 
 \item{target}{The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 has no default and must be named.}
@@ -34,7 +34,7 @@ The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{t
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{level_map()} is \code{\link[=stage_map]{stage_map()}} with the levels layout: each lane is a band that
 flows into the card \code{target}. It takes the same tables and returns the same widget, so every \verb{add_*()} function and
-every Shiny verb works on it. \code{\link[=stage_map_code]{stage_map_code()}} writes the map back as \code{stage_map(layout = "levels", ...)}, which
+every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as \code{stage_map(layout = "levels", ...)}, which
 builds the same map.
 }
 \examples{
@@ -44,9 +44,10 @@ cards <- data.frame(
   stage = c("build", "check", "ship"),
   lane = c("code", "code", "code")
 )
-map <- level_map(cards, target = "release") |>
+map <- level_map(cards, target = "release", class = "release-map") |>
   add_links(data.frame(from = c("unit", "system"), to = "release"))
 class(map)
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
@@ -60,8 +61,8 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map]{stage_map()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}},
+\code{\link[=stage_map]{stage_map()}}
 }
 \concept{stage map}

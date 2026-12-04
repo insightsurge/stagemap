@@ -22,8 +22,8 @@ build_map <- function(title, lens = "owner") {
 }
 
 ui <- fluidPage(
-  stage_map_output("map", "100%", "520px"),
-  stage_map_output("compact", "100%", "400px"),
+  sm_output("map", "100%", "520px"),
+  sm_output("compact", "100%", "400px"),
   actionButton("by_owner", "Keep Ann"),
   actionButton("by_status", "Keep done"),
   actionButton("by_kind", "Keep sent"),
@@ -31,6 +31,8 @@ ui <- fluidPage(
   actionButton("all", "Show all"),
   actionButton("fold", "Fold"),
   actionButton("unfold", "Unfold"),
+  actionButton("fold_all", "Fold everything"),
+  actionButton("unfold_all", "Unfold everything"),
   actionButton("redraw", "Draw the map again"),
   actionButton("no_lens", "Draw without the lens"),
   actionButton("other_lens", "Draw with another lens"),
@@ -41,9 +43,9 @@ server <- function(input, output, session) {
   lens <- reactiveVal("owner")
   observeEvent(input$no_lens, lens(NULL))
   observeEvent(input$other_lens, lens("label"))
-  output$map <- render_stage_map(build_map(paste("Map", input$redraw), lens()))
-  output$compact <- render_stage_map(stage_map(cards, density = "compact"))
-  proxy <- stage_map_proxy("map", session)
+  output$map <- sm_render(build_map(paste("Map", input$redraw), lens()))
+  output$compact <- sm_render(stage_map(cards, density = "compact"))
+  proxy <- sm_proxy("map", session)
   sent <- reactiveVal(0L)
   verb <- function(button, action) {
     observeEvent(input[[button]], {
@@ -51,13 +53,15 @@ server <- function(input, output, session) {
       sent(sent() + 1L)
     })
   }
-  verb("by_owner", function() stage_map_filter(proxy, values = "Ann"))
-  verb("by_status", function() stage_map_filter(proxy, statuses = "done"))
-  verb("by_kind", function() stage_map_filter(proxy, kinds = "send"))
-  verb("by_stage", function() stage_map_filter(proxy, values = "check", by = "stage"))
-  verb("all", function() stage_map_filter(proxy))
-  verb("fold", function() stage_map_fold(proxy, stages = "write", lanes = "code"))
-  verb("unfold", function() stage_map_unfold(proxy, stages = "write", lanes = "code"))
+  verb("by_owner", function() sm_filter(proxy, values = "Ann"))
+  verb("by_status", function() sm_filter(proxy, statuses = "done"))
+  verb("by_kind", function() sm_filter(proxy, kinds = "send"))
+  verb("by_stage", function() sm_filter(proxy, values = "check", by = "stage"))
+  verb("all", function() sm_filter(proxy))
+  verb("fold", function() sm_fold(proxy, stages = "write", lanes = "code"))
+  verb("unfold", function() sm_unfold(proxy, stages = "write", lanes = "code"))
+  verb("fold_all", function() sm_fold(proxy, stages = TRUE, lanes = TRUE))
+  verb("unfold_all", function() sm_unfold(proxy, stages = TRUE, lanes = TRUE))
   # How many times the reader's pick changed: a filter, a fold and full screen are not picks.
   picks <- reactiveVal(0L)
   observeEvent(input$map_pick, picks(picks() + 1L))

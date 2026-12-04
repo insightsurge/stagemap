@@ -1,5 +1,5 @@
 # The one reader of a map: map_parts() gives back the tables a stage_map() widget was built from and the arguments
-# that build it again. Callers: stage_map_tables() and stage_map_code().
+# that build it again. Callers: sm_tables() and sm_code().
 
 # The tables a map can hold, in the order they are given back.
 map_table_names <- c("cards", "stages", "lanes", "statuses", "links", "kinds", "zones", "steps", "changes", "variants")
@@ -13,7 +13,7 @@ map_table_names <- c("cards", "stages", "lanes", "statuses", "links", "kinds", "
 #' The list holds only the tables the map has, in the order `cards`, `stages`, `lanes`, `statuses`, `links`, `kinds`,
 #' `zones`, `steps`, `changes` and `variants`. `stages` and `lanes` are always there: when [stage_map()] was not given
 #' them, they are the tables it took from the cards. `statuses` is there only when it was given as a data frame; given
-#' as a named character vector, it is an argument, not a table. [stage_map_code()] gives the code that builds the map
+#' as a named character vector, it is an argument, not a table. [sm_code()] gives the code that builds the map
 #' again.
 #'
 #' @param map A [stage_map()] widget, with any layers added.
@@ -25,17 +25,17 @@ map_table_names <- c("cards", "stages", "lanes", "statuses", "links", "kinds", "
 #'   data.frame(id = c("a", "b"), label = c("Draft", "Review"), stage = c("w", "c"), lane = "docs")
 #' ) |>
 #'   add_links(data.frame(from = "a", to = "b"))
-#' tables <- stage_map_tables(map)
+#' tables <- sm_tables(map)
 #' names(tables)
 #' tables$stages
 #' @export
-stage_map_tables <- function(map) {
+sm_tables <- function(map) {
   map_parts(map, call = rlang::current_env())$tables
 }
 
-# The parts of the map `map` (a stage_map() widget): `tables`, the data frames it holds (see stage_map_tables()), and
+# The parts of the map `map` (a stage_map() widget): `tables`, the data frames it holds (see sm_tables()), and
 # `args`, every argument of stage_map() but `cards`, `stages`, `lanes` and `...`, with the value that builds this map,
-# plus `intro` (of add_steps()) and `highlight` (`list(ids, links)` of stage_map_highlight(), or NULL). An entry may be
+# plus `intro` (of add_steps()) and `highlight` (`list(ids, links)` of sm_highlight(), or NULL). An entry may be
 # NULL. `call` is the function the user called, for the errors: a `map` that is not a widget, and a `hosted` option no
 # argument can give.
 map_parts <- function(map, call = rlang::caller_env()) {
@@ -75,6 +75,7 @@ map_parts <- function(map, call = rlang::caller_env()) {
     player = player,
     panels = panels,
     theme = map$stagemap$keep$theme,
+    class = map$stagemap$keep$class,
     width = map$width,
     height = map$height,
     element_id = map$elementId,

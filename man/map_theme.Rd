@@ -56,15 +56,18 @@ ratio and the colours, and the colour is kept. The names, with \verb{_} or \code
 \code{bad_soft}.
 \item Links: \code{cat_1} to \code{cat_8}, the colours of the link kinds in order (the first follows \code{accent}); \code{seq_lo},
 \code{seq_hi}, \code{div_lo}, \code{div_mid} and \code{div_hi} for scales.
-\item Cards: \code{card}, and the map's own \code{card_line} (a card's edge), \code{band} (a lane's band), \code{selected}, \code{hover},
-\code{disabled} and \code{target} (the card the levels flow into).
+\item Cards, the map's own: \code{card_fill} (the fill of cards and targets), \code{card_line} (a card's edge), \code{band} (a lane's
+band), \code{selected}, \code{hover}, \code{disabled} and \code{target} (the card the levels flow into). A \code{card_fill} must keep the
+words readable, at 4.5:1 or more with both \code{ink} and \code{muted}; the map does not check this.
 \item Text: \code{ink} (words), \code{muted} (quieter words), \code{accent_ink} (words in the accent colour), \code{on_accent} (words on an
 accent fill).
-\item Surfaces and lines: \code{page}, \code{panel}, \code{panel_soft}, \code{sidebar}, \code{drawer}, \code{popup}, \code{line}, \code{line_strong},
+\item Surfaces and lines: \code{page}, \code{card}, \code{panel}, \code{panel_soft}, \code{sidebar}, \code{drawer}, \code{popup}, \code{line}, \code{line_strong},
 \code{mark_muted}, \code{accent}, \code{accent_soft}, \code{accent_line} and \code{focus} (the focus ring).
 }
 
-A name not in this list is an error that suggests the closest name.
+A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
+the CSS variable \code{--stagemap-stage-map-card-radius} to a length in the page's CSS, with the \code{class} argument of
+\code{\link[=stage_map]{stage_map()}} to give it to one map.
 
 To theme every map of a document or an app, set the option once: \code{options(stagemap.theme = map_theme(...))}. A
 map's own \verb{theme =} wins over it, and \code{theme = NULL} follows the page again. In a Shiny app the option holds for
@@ -117,8 +120,8 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
-\code{\link[=stage_map]{stage_map()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}},
+\code{\link[=stage_map]{stage_map()}}
 }
 \concept{stage map}

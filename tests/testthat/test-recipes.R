@@ -48,7 +48,7 @@ span_text <- function(code) {
 }
 
 # The arguments of stage_map() that the app sets itself.
-kept_args <- c("statuses", "motion", "dismiss", "player", "panels", "theme", "width", "height", "element_id")
+kept_args <- c("statuses", "motion", "dismiss", "player", "panels", "theme", "class", "width", "height", "element_id")
 
 # The layers that are in the chain of `parts`.
 layers_in <- function(parts) {
@@ -387,7 +387,7 @@ describe("recipe_build()", {
     for (recipe in all_recipes) {
       map <- recipes$recipe_build(recipe$parts)
       expect_s3_class(map, "stagemap_widget")
-      tables <- stage_map_tables(map)
+      tables <- sm_tables(map)
       expect_identical(tables$cards$id, recipe$parts$tables$cards$id, info = recipe$id)
       for (name in setdiff(names(recipe$parts$tables), "cards")) {
         expect_identical(nrow(tables[[name]]), nrow(recipe$parts$tables[[name]]), info = paste(recipe$id, name))
@@ -573,7 +573,7 @@ describe("recipe_copy_text()", {
       again <- run_code(recipes$recipe_copy_text(recipe$parts))
       expect_s3_class(again, "stagemap_widget")
       expect_identical(class(again), class(built))
-      expect_identical(stage_map_tables(again), tables_written(built), info = recipe$id)
+      expect_identical(sm_tables(again), tables_written(built), info = recipe$id)
       expect_identical(
         sorted_names(canonical(data_of(again))),
         sorted_names(canonical(data_of(built))),

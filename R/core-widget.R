@@ -1,5 +1,5 @@
 # The widget factory and the check the render function applies. Callers: the stage map's function (sm_widget()) and
-# render_stage_map() (sm_checked_widget()). The engine's names (the visual, the global, the prefix) come from
+# sm_render() (sm_checked_widget()). The engine's names (the visual, the global, the prefix) come from
 # the contract through sm_spec(); the widget carries them to the page.
 
 # How many problems a data error lists before it counts the rest.
@@ -48,7 +48,8 @@ sm_lens_fields <- function(fields, lens) {
 
 # Builds the htmlwidget from the R data (a named list shaped as the spec says). `call` is the function the user called.
 # `keep` holds the caller's own choices that are not the engine's data (a named list), carried over when a layer
-# function builds the widget again; `keep$theme`, a map_theme() list or NULL, is sent as the engine's look.
+# function builds the widget again; `keep$theme`, a map_theme() list or NULL, is sent as the engine's look, and
+# `keep$class`, a character vector of CSS class names or NULL, goes on the widget's root element.
 sm_widget <- function(
   data,
   width = NULL,
@@ -59,6 +60,7 @@ sm_widget <- function(
 ) {
   checkmate::assert_list(data, names = "named")
   checkmate::assert_list(keep, names = "unique")
+  checkmate::assert_character(keep$class, min.chars = 1L, any.missing = FALSE, null.ok = TRUE)
   assert_widget_args(width, height, element_id)
   checkmate::assert_environment(call)
   spec <- sm_spec()
@@ -68,7 +70,8 @@ sm_widget <- function(
     v = 1L,
     engine = list(global = spec$global, prefix = spec$prefix, visual = spec$name),
     data = convert_json(data, fields, call = call),
-    look = theme_look(keep$theme)
+    look = theme_look(keep$theme),
+    class = keep$class
   )
   widget <- htmlwidgets::createWidget(
     "stage_map",

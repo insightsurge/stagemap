@@ -18,10 +18,10 @@ story_map <- function() {
       intro = "How it went"
     ) |>
     add_variants(data.frame(id = c("full", "docs"), label = c("Full", "Docs"))) |>
-    stage_map_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+    sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
 }
 
-describe("stage_map_code()", {
+describe("sm_code()", {
   it("writes code that builds the same map again", {
     expect_code_rebuilds(slim())
     expect_code_rebuilds(small())
@@ -41,12 +41,12 @@ describe("stage_map_code()", {
       add_links(data.frame(from = "a", to = "b", owner = "Ann"))
     # Then the code builds the same map again, and says each
     expect_code_rebuilds(map)
-    code <- paste(stage_map_code(map), collapse = "\n")
+    code <- paste(sm_code(map), collapse = "\n")
     for (words in c("flow = TRUE", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
       expect_match(code, words, fixed = TRUE)
     }
     # And a map at the defaults says none of them
-    expect_false(any(grepl("flow|lens|density|full_screen", stage_map_code(slim()))))
+    expect_false(any(grepl("flow|lens|density|full_screen", sm_code(slim()))))
   })
 
   it("keeps a lens column that holds only NA, in the cards and the links, so the code runs", {
@@ -91,7 +91,7 @@ describe("stage_map_code()", {
       )
     # Then the code builds the same map again, with the numbers as numbers
     expect_code_rebuilds(map)
-    expect_match(paste(stage_map_code(map), collapse = "\n"), "width = 180", fixed = TRUE)
+    expect_match(paste(sm_code(map), collapse = "\n"), "width = 180", fixed = TRUE)
   })
 
   it("rebuilds a map whose layers were added in another order, up to the order of the JSON keys", {
@@ -101,17 +101,17 @@ describe("stage_map_code()", {
     ) |>
       add_zones(data.frame(id = "z", label = "Z")) |>
       add_links(data.frame(from = "a", to = "b")) |>
-      stage_map_highlight("a") |>
+      sm_highlight("a") |>
       add_steps(data.frame(id = "one", label = "One"), intro = "Before")
     # Then the code writes the canonical order, so only the order of the keys differs
     code <- expect_code_rebuilds(map, exact = FALSE)
     expect_lt(grep("add_links", code, fixed = TRUE), grep("add_zones", code, fixed = TRUE))
-    expect_lt(grep("add_steps", code, fixed = TRUE), grep("stage_map_highlight", code, fixed = TRUE))
+    expect_lt(grep("add_steps", code, fixed = TRUE), grep("sm_highlight", code, fixed = TRUE))
     expect_false(identical(run_code(code)$x$data, map$x$data))
   })
 
   it("starts with library(stagemap), a blank line, the tables, a blank line and the pipeline", {
-    code <- unclass(stage_map_code(full_map()))
+    code <- unclass(sm_code(full_map()))
     expect_identical(code[1:2], c("library(stagemap)", ""))
     expect_match(code[3], "^cards <- data.frame\\($")
     blank <- which(code == "")
@@ -121,7 +121,7 @@ describe("stage_map_code()", {
   })
 
   it("writes the pipeline after one blank line when every table is written in place", {
-    code <- unclass(stage_map_code(stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"))))
+    code <- unclass(sm_code(stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"))))
     expect_identical(
       code,
       c(
@@ -141,7 +141,7 @@ describe("stage_map_code()", {
     ) |>
       add_links(data.frame(from = "draft", to = "review"))
     expect_identical(
-      unclass(stage_map_code(map)),
+      unclass(sm_code(map)),
       c(
         "library(stagemap)",
         "",
@@ -168,7 +168,7 @@ describe("stage_map_code()", {
       cell_columns = 1L,
       motion = TRUE
     )
-    code <- paste(stage_map_code(map), collapse = "\n")
+    code <- paste(sm_code(map), collapse = "\n")
     expect_no_match(code, "stages|lanes|layout|cell_columns|motion")
   })
 
@@ -177,7 +177,7 @@ describe("stage_map_code()", {
       data.frame(id = "a", label = "A", stage = "s", lane = "l"),
       lanes = data.frame(id = "l", label = "L")
     )
-    expect_match(paste(stage_map_code(map), collapse = "\n"), "lanes = ", fixed = TRUE)
+    expect_match(paste(sm_code(map), collapse = "\n"), "lanes = ", fixed = TRUE)
     expect_code_rebuilds(map)
   })
 
@@ -186,11 +186,11 @@ describe("stage_map_code()", {
       cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "blocked"),
       statuses = data.frame(id = "blocked", label = "Blocked")
     )
-    expect_match(paste(stage_map_code(rows), collapse = "\n"), "statuses = statuses", fixed = TRUE)
+    expect_match(paste(sm_code(rows), collapse = "\n"), "statuses = statuses", fixed = TRUE)
     expect_code_rebuilds(rows)
     words <- slim(statuses = c(done = "Pass", failed = "Not passed"))
     expect_match(
-      paste(stage_map_code(words), collapse = "\n"),
+      paste(sm_code(words), collapse = "\n"),
       "c(done = \"Pass\", failed = \"Not passed\")",
       fixed = TRUE
     )
@@ -205,7 +205,7 @@ describe("stage_map_code()", {
 
   it("leaves out a column that holds only NA, which the map reads as left out", {
     map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", sub = NA_character_))
-    expect_no_match(paste(stage_map_code(map), collapse = "\n"), "sub")
+    expect_no_match(paste(sm_code(map), collapse = "\n"), "sub")
     expect_code_rebuilds(map, exact = FALSE)
   })
 
@@ -231,7 +231,7 @@ describe("stage_map_code()", {
     cards$dated <- structure(as.Date(c("2026-01-01", "2026-01-02")), class = c("day", "Date"))
     code <- expect_code_rebuilds(stage_map(cards))
     expect_true(all(nchar(code) <= 80L))
-    expect_identical(stage_map_tables(run_code(code))$cards$about[[1]]$third, 1 / 3)
+    expect_identical(sm_tables(run_code(code))$cards$about[[1]]$third, 1 / 3)
   })
 
   it("rebuilds a factor with NA as a level", {
@@ -242,7 +242,7 @@ describe("stage_map_code()", {
   })
 
   it("prints the lines and returns the code invisibly", {
-    code <- stage_map_code(slim())
+    code <- sm_code(slim())
     expect_output(out <- withVisible(print(code)), "library(stagemap)", fixed = TRUE)
     expect_false(out$visible)
     expect_identical(out$value, code)
@@ -250,7 +250,7 @@ describe("stage_map_code()", {
   })
 
   it("refuses anything that is not a stage map widget", {
-    expect_error(stage_map_code(list()), "must be a widget", class = "stagemap_error_widget")
+    expect_error(sm_code(list()), "must be a widget", class = "stagemap_error_widget")
   })
 })
 
@@ -289,7 +289,7 @@ describe("code_map()", {
   })
 })
 
-describe("stage_map_code() in a C locale", {
+describe("sm_code() in a C locale", {
   it("writes text with no declared encoding as UTF-8, column names included", {
     # Given a table as a file read in a C locale gives it: UTF-8 bytes with no declared encoding
     bare <- rawToChar(as.raw(c(0x63, 0x61, 0x66, 0xc3, 0xa9)))
@@ -298,11 +298,25 @@ describe("stage_map_code() in a C locale", {
     names(cards)[5] <- bare
     map <- stage_map(cards)
     # When the code is written
-    code <- stage_map_code(map)
+    code <- sm_code(map)
     # Then it holds the letters themselves, and builds a map with the same data
     bytes <- charToRaw(paste(unclass(code), collapse = "\n"))
     expect_length(grepRaw(charToRaw(paste0("\"", bare, "\"")), bytes, fixed = TRUE, all = TRUE), 2L)
     expect_length(grepRaw(charToRaw(paste0("`", bare, "`")), bytes, fixed = TRUE), 1L)
     expect_identical(charToRaw(run_code(code)$x$data), charToRaw(map$x$data))
+  })
+})
+
+describe("sm_code() with class", {
+  it("writes class when set and rebuilds the same classes, and leaves it out when NULL", {
+    expect_no_match(paste(sm_code(slim()), collapse = "\n"), "class", fixed = TRUE)
+    single <- slim(class = "release-map")
+    code1 <- expect_code_rebuilds(single)
+    expect_match(paste(code1, collapse = "\n"), "class = \"release-map\"", fixed = TRUE)
+    expect_identical(run_code(code1)$x$class, "release-map")
+    multi <- slim(class = "release-map wide")
+    code2 <- expect_code_rebuilds(multi)
+    expect_match(paste(code2, collapse = "\n"), "class = c(\"release-map\", \"wide\")", fixed = TRUE)
+    expect_identical(run_code(code2)$x$class, c("release-map", "wide"))
   })
 })

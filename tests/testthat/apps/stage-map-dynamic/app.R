@@ -25,7 +25,7 @@ json <- function(...) as.character(jsonlite::toJSON(list(...), null = "null"))
 module_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    stage_map_output(ns("map")),
+    sm_output(ns("map")),
     actionButton(ns("pick_a"), "Select a"),
     verbatimTextOutput(ns("dump"))
   )
@@ -33,8 +33,8 @@ module_ui <- function(id) {
 
 module_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    output$map <- render_stage_map(map)
-    observeEvent(input$pick_a, stage_map_select(stage_map_proxy("map"), "a"))
+    output$map <- sm_render(map)
+    observeEvent(input$pick_a, sm_select(sm_proxy("map"), "a"))
     output$dump <- renderText(json(selected = input$map_selected, state = input$map_state))
   })
 }
@@ -53,9 +53,9 @@ ui <- fluidPage(
       actionButton("hide_many", "Hide every card of the many map"),
       tags$div(id = "placeholder")
     ),
-    tabPanel("Hidden", stage_map_output("hidden_map", height = "300px")),
-    tabPanel("Many", stage_map_output("many_map", height = "300px")),
-    tabPanel("Eager", stage_map_output("eager_map", height = "300px")),
+    tabPanel("Hidden", sm_output("hidden_map", height = "300px")),
+    tabPanel("Many", sm_output("many_map", height = "300px")),
+    tabPanel("Eager", sm_output("eager_map", height = "300px")),
     tabPanel("Modules", module_ui("m1"), module_ui("m2"))
   ),
   verbatimTextOutput("dump")
@@ -65,22 +65,22 @@ server <- function(input, output, session) {
   draws <- reactiveVal(1L)
   output$slot <- renderUI({
     draws()
-    stage_map_output("main")
+    sm_output("main")
   })
-  output$main <- render_stage_map(map)
-  output$hidden_map <- render_stage_map(map)
-  output$many_map <- render_stage_map(many_map)
-  output$eager_map <- render_stage_map(map)
+  output$main <- sm_render(map)
+  output$hidden_map <- sm_render(map)
+  output$many_map <- sm_render(many_map)
+  output$eager_map <- sm_render(map)
   # An output that is drawn although its tab is hidden.
   outputOptions(output, "eager_map", suspendWhenHidden = FALSE)
-  observeEvent(input$hide_many, stage_map_hide(stage_map_proxy("many_map"), many_ids))
-  output$extra <- render_stage_map(map)
-  output$modal_map <- render_stage_map(map)
+  observeEvent(input$hide_many, sm_hide(sm_proxy("many_map"), many_ids))
+  output$extra <- sm_render(map)
+  output$modal_map <- sm_render(map)
   observeEvent(input$redraw, draws(draws() + 1L))
-  observeEvent(input$select_hidden, stage_map_select(stage_map_proxy("hidden_map"), "b"))
-  observeEvent(input$insert, insertUI("#placeholder", ui = tags$div(id = "inserted", stage_map_output("extra"))))
+  observeEvent(input$select_hidden, sm_select(sm_proxy("hidden_map"), "b"))
+  observeEvent(input$insert, insertUI("#placeholder", ui = tags$div(id = "inserted", sm_output("extra"))))
   observeEvent(input$remove, removeUI("#inserted"))
-  observeEvent(input$modal, showModal(modalDialog(stage_map_output("modal_map"), easyClose = TRUE)))
+  observeEvent(input$modal, showModal(modalDialog(sm_output("modal_map"), easyClose = TRUE)))
   module_server("m1")
   module_server("m2")
   output$dump <- renderText(

@@ -103,6 +103,22 @@ describe("the bundled stage-map engine", {
     expect_identical(colours, theme_engine_roles)
   })
 
+  it("has as the map's own colour roles those map_theme() checks names against", {
+    # A copy of the engine that adds a token that is not a colour fails here until theme_not_colours names it.
+    script <- paste(readLines(kit_path("stage-map.js"), warn = FALSE), collapse = "\n")
+    block <- regmatches(script, regexpr("const visual = \\{\\s*validate,\\s*draw,\\s*roles: \\[[^]]*\\]", script))
+    expect_length(block, 1L)
+    roles <- regmatches(block, gregexpr("'[a-z0-9-]+'", block))[[1]]
+    expect_setequal(setdiff(theme_role_names(), theme_engine_roles), gsub("'", "", roles, fixed = TRUE))
+  })
+
+  it("takes fold and unfold with no id, which sm_fold(stages = TRUE) sends", {
+    commands <- kit_contract()$command_data
+    for (command in c("fold", "unfold")) {
+      expect_false(commands[[command]]$data$fields$id$required, info = command)
+    }
+  })
+
   it("still describes the state fields that hold ids as lists of ids", {
     about <- kit_contract()$command_data$state$about
     for (field in kit_relied_on$state_id_lists) {

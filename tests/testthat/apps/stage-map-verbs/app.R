@@ -30,7 +30,7 @@ stage_map_of <- function(cards, links) {
 }
 
 ui <- fluidPage(
-  stage_map_output("map", "100%", "480px"),
+  sm_output("map", "100%", "480px"),
   actionButton("select_c", "Select c"),
   actionButton("select_none", "Select none"),
   actionButton("hide_b", "Hide b"),
@@ -47,8 +47,8 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   redraws <- reactiveVal(0L)
-  output$map <- render_stage_map(build_map(redraws() %% 2L == 1L))
-  proxy <- stage_map_proxy("map", session)
+  output$map <- sm_render(build_map(redraws() %% 2L == 1L))
+  proxy <- sm_proxy("map", session)
   # What each pick saw of the selection, to test that they arrive together.
   picks <- reactiveVal(0L)
   seen <- reactiveVal(NULL)
@@ -66,22 +66,22 @@ server <- function(input, output, session) {
       sent(sent() + 1L)
     })
   }
-  verb("select_c", function() stage_map_select(proxy, "c"))
-  verb("select_none", function() stage_map_select(proxy, NULL))
-  verb("hide_b", function() stage_map_hide(proxy, "b"))
-  verb("show_b", function() stage_map_show(proxy, "b"))
-  verb("disable_c", function() stage_map_disable(proxy, "c", "Not ready"))
-  verb("enable_c", function() stage_map_enable(proxy, "c"))
+  verb("select_c", function() sm_select(proxy, "c"))
+  verb("select_none", function() sm_select(proxy, NULL))
+  verb("hide_b", function() sm_hide(proxy, "b"))
+  verb("show_b", function() sm_show(proxy, "b"))
+  verb("disable_c", function() sm_disable(proxy, "c", "Not ready"))
+  verb("enable_c", function() sm_enable(proxy, "c"))
   verb("light", function() {
-    stage_map_highlight(proxy, c("a", "b", "c"), links = data.frame(from = "a", to = "b", kind = "hand"))
+    sm_highlight(proxy, c("a", "b", "c"), links = data.frame(from = "a", to = "b", kind = "hand"))
   })
   verb("light_no_kind", function() {
-    stage_map_highlight(proxy, c("a", "b"), links = data.frame(from = "a", to = "b"))
+    sm_highlight(proxy, c("a", "b"), links = data.frame(from = "a", to = "b"))
   })
-  verb("light_none", function() stage_map_highlight(proxy, NULL))
+  verb("light_none", function() sm_highlight(proxy, NULL))
   verb("restore", function() {
     lit <- input$map_state$highlighted
-    stage_map_highlight(proxy, lit$ids, links = lit$links)
+    sm_highlight(proxy, lit$ids, links = lit$links)
   })
   observeEvent(input$redraw, redraws(redraws() + 1L))
   output$dump <- renderText(

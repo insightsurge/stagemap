@@ -20,9 +20,9 @@ differs from the id, or to check the spelling. Links read best when they
 run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
 not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title} or \code{theme}. \code{layout} and \code{target}
-cannot be given: this function sets the layout, and the dates layout has no target. A value with no name, a name
-\code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
+\code{target} cannot be given: this function sets the layout, and the dates layout has no target. A value with no name,
+a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column (or with one
@@ -33,7 +33,7 @@ calendar lacks (such as \code{"2026-02-30"}), a day given twice and rows out of 
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{date_map()} is \code{\link[=stage_map]{stage_map()}} with the dates layout: a table of lanes by
 stages, one stage for each day, with no links drawn. It takes the same tables and returns the same widget, so every
-\verb{add_*()} function and every Shiny verb works on it. \code{\link[=stage_map_code]{stage_map_code()}} writes the map back as
+\verb{add_*()} function and every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as
 \code{stage_map(layout = "dates", ...)}, which builds the same map.
 }
 \examples{
@@ -48,9 +48,11 @@ map <- date_map(
     id = c("mon", "tue"),
     label = c("Monday", "Tuesday"),
     date = as.Date(c("2026-03-02", "2026-03-03"))
-  )
+  ),
+  class = "schedule-map"
 )
 class(map)
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
@@ -64,8 +66,8 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map]{stage_map()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}},
+\code{\link[=stage_map]{stage_map()}}
 }
 \concept{stage map}

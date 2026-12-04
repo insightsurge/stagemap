@@ -26,6 +26,7 @@ stage_map(
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),
+  class = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL
@@ -102,7 +103,7 @@ own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has
 numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards} or in the links), and a name
 the engine uses for its own drawing (\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename
 such a column) are errors of class \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny,
-\code{\link[=stage_map_filter]{stage_map_filter()}} picks values from the server.}
+\code{\link[=sm_filter]{sm_filter()}} picks values from the server.}
 
 \item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
 lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}
@@ -131,6 +132,14 @@ three, for a page that shows them itself or none at all.}
 theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no option set, and with
 \code{NULL}, the map follows the colours and font of the page.}
 
+\item{class}{CSS class names for the widget's outer box, as a character vector or text separated by white space.
+\code{NULL}, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set
+the engine's variables, name the drawing inside the box, as in
+\verb{.release-map [data-stagemap-visual] \{ --stagemap-radius-m: 0; \}}. What \code{\link[=map_theme]{map_theme()}} sets, through \code{theme} or the
+option \code{stagemap.theme}, wins over such a rule for the same variables, such as \code{--stagemap-font-body} when the
+theme names a \code{font}. Repeated names are dropped. A value that is empty or only white space is an error of class
+\code{stagemap_error_arg}.}
+
 \item{width, height}{A CSS size as text (such as \code{"100\%"} or \code{"480px"}), a number of pixels, or \code{NULL}. The default
 width is \code{"100\%"}, and the default height follows the picture's content.}
 
@@ -148,7 +157,7 @@ A stage map shows pieces of work (cards) placed in stages (columns) and lanes (r
 panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
 it has steps. Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, steps to play through
 with \code{\link[=add_steps]{add_steps()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light chosen cards from the first
-draw with \code{\link[=stage_map_highlight]{stage_map_highlight()}}; in a Shiny app, \code{\link[=stage_map_output]{stage_map_output()}} shows the map.
+draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
@@ -242,10 +251,12 @@ map <- stage_map(
   ),
   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
   lanes = data.frame(id = "docs", label = "Docs"),
-  title = "A small piece of work"
+  title = "A small piece of work",
+  class = "release-map"
 ) |>
   add_links(data.frame(from = "draft", to = "review"))
 class(map)
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
@@ -260,7 +271,7 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}}
 }
 \concept{stage map}

@@ -30,7 +30,7 @@
     Condition
       Error in `stage_map()`:
       ! Arguments after `...` must be named, and these are not arguments of this function: `dismis`.
-      i Valid arguments: `cards`, `stages`, `lanes`, `title`, `layout`, `target`, `variant`, `statuses`, `motion`, `legend`, `cell_columns`, `bundle_links`, `flow`, `lens`, `density`, `full_screen`, `dismiss`, `player`, `panels`, `theme`, `width`, `height`, and `element_id`.
+      i Valid arguments: `cards`, `stages`, `lanes`, `title`, `layout`, `target`, `variant`, `statuses`, `motion`, `legend`, `cell_columns`, `bundle_links`, `flow`, `lens`, `density`, `full_screen`, `dismiss`, `player`, `panels`, `theme`, `class`, `width`, `height`, and `element_id`.
 
 # add_steps() changes / names the step and the card the data lacks, and the fix
 
@@ -44,4 +44,14 @@
       i Use an id from steps$id, or add that step to `steps`.
       x changes$card has ids that are not cards of the map: "ghost".
       i Use an id from the map's cards$id.
+
+# stage_map(class = ) / says where a class holds no name
+
+    Code
+      stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"), class = c(
+        "a", " ", "\f"))
+    Condition
+      Error in `stage_map()`:
+      ! `class` must hold class names.
+      x Empty or only white space at positions 2 and 3.
 
