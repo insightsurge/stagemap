@@ -7114,17 +7114,15 @@
       function readCardRadius(root) {
         const probe = root.ownerDocument.createElement('span');
         probe.style.cssText =
-          'position:absolute;visibility:hidden;pointer-events:none;width:100px;height:40px;border-top-style:solid;' +
+          'display:none;border-top-style:solid;' +
           'border-top-width:var(--stagemap-stage-map-card-radius, 11111px);' +
           'padding-top:var(--stagemap-stage-map-card-radius, 22222px)';
         root.append(probe);
         const cs = getComputedStyle(probe);
         const bt = cs.borderTopWidth;
         const pt = cs.paddingTop;
-        probe.style.width = '200px';
-        const pt2 = cs.paddingTop;
         probe.remove();
-        if (!bt || bt !== pt || pt !== pt2) return null;
+        if (!bt || bt !== pt) return null;
         const px = Number.parseFloat(pt);
         return Number.isFinite(px) && px >= 0 ? px : null;
       }
