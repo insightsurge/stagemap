@@ -70,7 +70,7 @@ build_map <- function(layout) {
 }
 
 # --- Trace questions: sm_trace(), sm_orphans() and sm_missing() -----------------------------------------------------
-# The buttons below light the answers of sm_trace(), sm_orphans() and sm_missing() with stage_map_highlight().
+# The buttons below light the answers of sm_trace(), sm_orphans() and sm_missing() with sm_highlight().
 stage_choices <- setNames(stages$id, stages$label)
 
 # --- The page -------------------------------------------------------------------------------------------------------
@@ -124,7 +124,7 @@ ui <- fluidPage(
     ),
     mainPanel(
       width = 8,
-      stage_map_output("shed", "100%", "560px"),
+      sm_output("shed", "100%", "560px"),
       h4("What the server reads"),
       h5("input$shed_selected"),
       verbatimTextOutput("selected"),
@@ -139,8 +139,8 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-  output$shed <- render_stage_map(build_map(input$layout))
-  proxy <- stage_map_proxy("shed", session)
+  output$shed <- sm_render(build_map(input$layout))
+  proxy <- sm_proxy("shed", session)
   note <- reactiveVal("")
   choose_note <- "Choose cards first: pick a card on the map or in the list above."
 
@@ -158,28 +158,28 @@ server <- function(input, output, session) {
     action(ids)
   }
 
-  observeEvent(input$select, with_chosen_ids(function(ids) stage_map_select(proxy, ids)))
-  observeEvent(input$highlight, with_chosen_ids(function(ids) stage_map_highlight(proxy, ids)))
+  observeEvent(input$select, with_chosen_ids(function(ids) sm_select(proxy, ids)))
+  observeEvent(input$highlight, with_chosen_ids(function(ids) sm_highlight(proxy, ids)))
   observeEvent(input$clear, {
-    stage_map_select(proxy, NULL)
-    stage_map_highlight(proxy, NULL)
+    sm_select(proxy, NULL)
+    sm_highlight(proxy, NULL)
   })
-  observeEvent(input$show, with_chosen_ids(function(ids) stage_map_show(proxy, ids)))
-  observeEvent(input$hide, with_chosen_ids(function(ids) stage_map_hide(proxy, ids)))
-  observeEvent(input$enable, with_chosen_ids(function(ids) stage_map_enable(proxy, ids)))
+  observeEvent(input$show, with_chosen_ids(function(ids) sm_show(proxy, ids)))
+  observeEvent(input$hide, with_chosen_ids(function(ids) sm_hide(proxy, ids)))
+  observeEvent(input$enable, with_chosen_ids(function(ids) sm_enable(proxy, ids)))
   observeEvent(input$disable, {
     with_chosen_ids(function(ids) {
       if (!nzchar(trimws(input$reason))) {
         note("Give a reason first.")
         return(invisible(NULL))
       }
-      stage_map_disable(proxy, ids, input$reason)
+      sm_disable(proxy, ids, input$reason)
     })
   })
 
   # The trace buttons.
   show_trace <- function(ids, what) {
-    stage_map_highlight(proxy, ids)
+    sm_highlight(proxy, ids)
     note(sprintf("%s: %s", what, if (length(ids) > 0L) paste(ids, collapse = ", ") else "none"))
   }
   # An error from a trace call is shown in the note; left alone, it would end the session.

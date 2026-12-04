@@ -277,7 +277,7 @@ describe("code_lines()", {
 
 describe("code_tokens()", {
   it("cuts each line into spans that paste back to the line", {
-    lines <- unclass(stage_map_code(full_map()))
+    lines <- unclass(sm_code(full_map()))
     spans <- code_tokens(lines)
     expect_length(spans, length(lines))
     pasted <- vapply(spans, function(line) paste(vapply(line, `[[`, "", "text"), collapse = ""), "")

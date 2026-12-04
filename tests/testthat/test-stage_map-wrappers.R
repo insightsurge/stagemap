@@ -72,8 +72,8 @@ describe("date_map()", {
     dated <- transform(days, date = as.Date(date))
     map <- date_map(flow_cards, dated)
     expect_identical(map$x$data, date_map(flow_cards, days)$x$data)
-    expect_identical(stage_map_tables(map)$stages$date, dated$date)
-    expect_match(paste(stage_map_code(map), collapse = " "), "as.Date(", fixed = TRUE)
+    expect_identical(sm_tables(map)$stages$date, dated$date)
+    expect_match(paste(sm_code(map), collapse = " "), "as.Date(", fixed = TRUE)
   })
 
   it("refuses a row with no day, a day twice, days out of order and a day the calendar lacks, naming the rows", {
@@ -329,6 +329,55 @@ describe("the maps with a function of their own and warnings", {
       expect_length(warnings, 1L)
       expect_s3_class(warnings[[1]], "stagemap_warning_unused_columns")
       expect_identical(warnings[[1]]$call[[1]], map[[1]])
+    }
+  })
+})
+
+describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and date_map()", {
+  it("accept maps from board_map(), level_map() and date_map() in sm_highlight()", {
+    maps <- list(
+      board = board_map(board_cards),
+      level = level_map(flow_cards, target = "c"),
+      date = date_map(flow_cards, days)
+    )
+    for (name in names(maps)) {
+      lit <- sm_highlight(maps[[name]], c("a", "b"))
+      expect_s3_class(lit, "stagemap_widget")
+      expect_identical(data_of(lit)$options$highlight, list(ids = list("a", "b")))
+    }
+  })
+
+  it("render each wrapper with sm_render() and send every sm_proxy() verb without error", {
+    skip_if_not_installed("shiny")
+    maps <- list(
+      board = board_map(board_cards),
+      level = level_map(flow_cards, target = "c"),
+      date = date_map(flow_cards, days)
+    )
+    for (name in names(maps)) {
+      shiny::testServer(
+        function(input, output, session) {
+          output$map <- sm_render(maps[[name]])
+          proxy <- sm_proxy("map")
+          expect_s3_class(proxy, "stagemap_proxy")
+          expect_no_warning(
+            proxy |>
+              sm_select("a") |>
+              sm_highlight(c("a", "b")) |>
+              sm_hide("b") |>
+              sm_show("b") |>
+              sm_disable("a", "Wait") |>
+              sm_enable("a") |>
+              sm_filter(statuses = "done") |>
+              sm_fold(stages = "s") |>
+              sm_unfold(stages = "s")
+          )
+        },
+        {
+          rendered <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)
+          expect_length(rendered$x$data$cards, 3L)
+        }
+      )
     }
   })
 })

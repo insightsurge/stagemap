@@ -1,5 +1,5 @@
 # The code that builds a map again: code_map() writes it from a map's parts (as map_parts() gives them), with the
-# builders of R/code.R. Caller: stage_map_code().
+# builders of R/code.R. Caller: sm_code().
 
 #' The R code that builds a stage map
 #'
@@ -11,7 +11,7 @@
 #' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
 #' except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
 #' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. A column
-#' that holds only `NA` is not written: the map reads it as left out, so it is the one column [stage_map_tables()] of
+#' that holds only `NA` is not written: the map reads it as left out, so it is the one column [sm_tables()] of
 #' the rebuilt map lacks (the `lens` column is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
 #' are written as you would type them; a column of another class is written as its values inside `structure()`, with its
 #' attributes.
@@ -24,7 +24,7 @@
 #' matrix column comes back as the separate columns [data.frame()] makes of it, and a raw column comes back without its
 #' names.
 #'
-#' @inheritParams stage_map_tables
+#' @inheritParams sm_tables
 #' @returns A character vector of class `stagemap_code`, one line of code per element; it prints as the code. A `map`
 #'   that is not a [stage_map()] widget, or a map whose `hosted` option no argument of [stage_map()] gives, is an error
 #'   of class `stagemap_error_widget`.
@@ -35,7 +35,7 @@
 #'   title = "A small piece of work"
 #' ) |>
 #'   add_links(data.frame(from = "a", to = "b"))
-#' code <- stage_map_code(map)
+#' code <- sm_code(map)
 #' code
 #' # Save it as a script, and run it to get the map back.
 #' path <- tempfile(fileext = ".R")
@@ -44,7 +44,7 @@
 #' class(again)
 #' unlink(path)
 #' @export
-stage_map_code <- function(map) {
+sm_code <- function(map) {
   parts <- utf8_marked(map_parts(map, call = rlang::current_env()))
   structure(code_map(parts), class = "stagemap_code")
 }
@@ -149,7 +149,7 @@ code_map_calls <- function(tables, args) {
   highlight <- args$highlight
   if (!is.null(highlight) && length(highlight$ids) > 0L) {
     lit <- list(highlight$ids, links = highlight$links)
-    calls <- c(calls, list(list(fn = "stage_map_highlight", args = code_map_given(lit, stage_map_highlight))))
+    calls <- c(calls, list(list(fn = "sm_highlight", args = code_map_given(lit, sm_highlight))))
   }
   n <- length(calls)
   for (i in seq_len(n)) {

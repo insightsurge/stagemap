@@ -1,5 +1,5 @@
 # The widget factory and the check the render function applies. Callers: the stage map's function (sm_widget()) and
-# render_stage_map() (sm_checked_widget()). The engine's names (the visual, the global, the prefix) come from
+# sm_render() (sm_checked_widget()). The engine's names (the visual, the global, the prefix) come from
 # the contract through sm_spec(); the widget carries them to the page.
 
 # How many problems a data error lists before it counts the rest.

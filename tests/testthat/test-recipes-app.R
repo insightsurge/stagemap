@@ -1128,14 +1128,14 @@ unlinked$tables$kinds <- NULL
 describe("rc_proxy_call() and rc_event()", {
   it("write the call on the map's proxy, with its arguments as R text", {
     expect_identical(
-      app$rc_proxy_call("stage_map_select", list(c("a", "b"))),
-      "stage_map_proxy(\"map\") |> stage_map_select(c(\"a\", \"b\"))"
+      app$rc_proxy_call("sm_select", list(c("a", "b"))),
+      "sm_proxy(\"map\") |> sm_select(c(\"a\", \"b\"))"
     )
     expect_identical(
-      app$rc_proxy_call("stage_map_fold", list(stages = "w")),
-      "stage_map_proxy(\"map\") |> stage_map_fold(stages = \"w\")"
+      app$rc_proxy_call("sm_fold", list(stages = "w")),
+      "sm_proxy(\"map\") |> sm_fold(stages = \"w\")"
     )
-    expect_identical(app$rc_proxy_call("stage_map_filter"), "stage_map_proxy(\"map\") |> stage_map_filter()")
+    expect_identical(app$rc_proxy_call("sm_filter"), "sm_proxy(\"map\") |> sm_filter()")
     expect_identical(app$rc_event("input$x", "1"), list(input = "input$x", value = "1", drive = NULL))
   })
 
@@ -1155,24 +1155,24 @@ describe("rc_pick_event()", {
     entry <- app$rc_pick_event(list(kind = "card", ids = list("a"), by = "reader"), cards)
     expect_identical(entry$input, "input$map_pick")
     expect_identical(entry$value, "kind = \"card\", ids = \"a\", by = \"reader\"")
-    expect_match(entry$drive, "stage_map_select(\"a\")", fixed = TRUE)
+    expect_match(entry$drive, "sm_select(\"a\")", fixed = TRUE)
   })
 
   it("lights a stage's cards for a stage, lets go for neither, and says nothing for no pick", {
     expect_match(
       app$rc_pick_event(list(kind = "stage", ids = "t"), cards)$drive,
-      "stage_map_highlight(\"b\")",
+      "sm_highlight(\"b\")",
       fixed = TRUE
     )
     expect_null(app$rc_pick_event(list(kind = "stage", ids = "empty"), cards)$drive)
     expect_match(
       app$rc_pick_event(list(kind = "all", ids = list()), cards)$drive,
-      "stage_map_select(NULL)",
+      "sm_select(NULL)",
       fixed = TRUE
     )
     for (kind in c("card", "all")) {
       let_go <- app$rc_pick_event(list(kind = kind, ids = list()), cards)
-      expect_match(let_go$drive, "stage_map_select(NULL)", fixed = TRUE)
+      expect_match(let_go$drive, "sm_select(NULL)", fixed = TRUE)
     }
     expect_match(app$rc_pick_event(list(kind = "stage", ids = "t"), cards)$drive, "No verb picks a stage", fixed = TRUE)
     expect_null(app$rc_pick_event("card", cards))
@@ -1198,10 +1198,10 @@ describe("rc_followed_state() and rc_state_events()", {
     entry <- app$rc_state_events(state(), kept)[[1]]
     expect_identical(entry$input, "input$map_state$filter")
     expect_identical(entry$value, "statuses = \"done\"")
-    expect_match(entry$drive, "stage_map_filter(statuses = \"done\")", fixed = TRUE)
+    expect_match(entry$drive, "sm_filter(statuses = \"done\")", fixed = TRUE)
     entry <- app$rc_state_events(kept, state())[[1]]
     expect_identical(entry$value, "nothing filtered")
-    expect_match(entry$drive, "stage_map_filter()", fixed = TRUE)
+    expect_match(entry$drive, "sm_filter()", fixed = TRUE)
   })
 
   it("writes fold and unfold for what changed, and full screen with no call", {
@@ -1209,8 +1209,8 @@ describe("rc_followed_state() and rc_state_events()", {
     two <- state(folded = list(stages = list(), lanes = list("l")))
     entry <- app$rc_state_events(one, two)[[1]]
     expect_identical(entry$value, "lanes = \"l\"")
-    expect_match(entry$drive, "stage_map_fold(lanes = \"l\")", fixed = TRUE)
-    expect_match(entry$drive, "stage_map_unfold(stages = \"w\")", fixed = TRUE)
+    expect_match(entry$drive, "sm_fold(lanes = \"l\")", fixed = TRUE)
+    expect_match(entry$drive, "sm_unfold(stages = \"w\")", fixed = TRUE)
     expect_identical(app$rc_state_events(one, state())[[1]]$value, "nothing folded")
     full <- app$rc_state_events(state(), state(full = TRUE))[[1]]
     expect_identical(full$value, "TRUE")
@@ -1250,7 +1250,7 @@ describe("rc_map_tip()", {
 describe("rc_events_html()", {
   it("lists the entries with their calls, escaped, and says what to do when there are none", {
     expect_match(as.character(app$rc_events_html(list())), "Click a card", fixed = TRUE)
-    entry <- c(app$rc_event("input$map_pick", "<b>", "stage_map_proxy()"), list(time = "10:00:00"))
+    entry <- c(app$rc_event("input$map_pick", "<b>", "sm_proxy()"), list(time = "10:00:00"))
     html <- as.character(app$rc_events_html(list(entry, utils::modifyList(entry, list(drive = NULL)))))
     expect_match(html, "&lt;b&gt;", fixed = TRUE)
     expect_equal(lengths(regmatches(html, gregexpr("Drives the map back", html, fixed = TRUE))), 1L)
@@ -1266,7 +1266,7 @@ describe("rc_check_sections()", {
     expect_match(sections[[1]]$note, "Two checks", fixed = TRUE)
     expect_identical(sections[[2]]$call, "sm_orphans(map)")
     expect_identical(sections[[2]]$cards$id, sm_orphans(map)$id)
-    expect_length(sections, nrow(stage_map_tables(map)$stages) + 1L)
+    expect_length(sections, nrow(sm_tables(map)$stages) + 1L)
     expect_identical(sections[[3]]$cards$id, sm_missing(map, "spec", linked_to = "build")$id)
     expect_identical(sections[[3]]$title, "Specify: cards with no link to Build")
   })

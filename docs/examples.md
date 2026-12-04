@@ -56,7 +56,7 @@ Go through these in order; skip a step the change does not touch.
 1. The function in `R/`, its argument checks and roxygen; then `devtools::document()`. Never edit `man/` or
    `NAMESPACE` by hand.
 2. Its tests: `tests/testthat/test-<name>.R`, with the `-browser.R`, `-snap.R` or `-extended.R` file where it fits.
-3. A new argument of `stage_map()` or an `add_*()` function: `R/stage_map-tables.R` and `R/stage_map-code.R`, so a map
+3. A new argument of `stage_map()` or an `add_*()` function: `R/sm_tables.R` and `R/sm_code.R`, so a map
    reads back and its code is written again.
 4. A new use of an engine command, event or file: `kit_relied_on` in `tests/testthat/helper-kit.R`.
 5. The recipes app: a new argument of `stage_map()` or an `add_*()` function gets a note in `recipe_arg_notes()`
@@ -72,7 +72,7 @@ Go through these in order; skip a step the change does not touch.
 | `man/` or `NAMESPACE` not regenerated; an export without `@returns` | the gate's `fast` mode (`tools/README.md`) |
 | a new help topic left out of `_pkgdown.yml` | the pkgdown index check in the gate's `fast` mode |
 | an added line in `R/` that no test runs | `new_lines` in the gate's `tests` mode |
-| a new argument of `stage_map()` that does not read back | "map_parts()" in `tests/testthat/test-stage_map-tables.R` |
+| a new argument of `stage_map()` that does not read back | "map_parts()" in `tests/testthat/test-sm_tables.R` |
 | a new argument of `stage_map()` or `add_links()` with no note in the recipes app | "recipe_args()" in `tests/testthat/test-recipes.R` |
 | a changed list of `stage_map()` arguments, seen in its error message | the snapshot in `tests/testthat/test-stage_map-snap.R` |
 | the bundled engine no longer has a name listed in `kit_relied_on` | `tests/testthat/test-kit.R` |

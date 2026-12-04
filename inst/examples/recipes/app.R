@@ -9,7 +9,7 @@
 # Element ids
 #   #rc-picker     the recipe picker, a selectInput with input id `recipe`, its recipes in groups (optgroups, from
 #                  recipe_groups()); the first recipe of the first group is the one the app opens with
-#   #rc-map        the map, stage_map_output("map")
+#   #rc-map        the map, sm_output("map")
 #   #rc-code       uiOutput("code"): <pre class="rc-code">, one <span class="rc-line"> per line (data-indent on an
 #                  indented one, which a wrapped line hangs under); each span of
 #                  recipe_code() is <span class="tok-<class>">; spans that share a key are wrapped together in
@@ -114,7 +114,7 @@
 # What the page does on its own
 #   window.rcOpenInspector(), from panels.js, opens the left panel and its Inspector
 #   hover or focus on td[data-id] adds class rc-lit to every td with the same data-id; the server lights the card on
-#   the map with stage_map_proxy("map") |> stage_map_highlight(<card ids>).
+#   the map with sm_proxy("map") |> sm_highlight(<card ids>).
 
 library(shiny) # nolint: undesirable_function_linter.
 
@@ -832,7 +832,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
 rc_max_events <- 50L
 rc_max_results <- 100L
 
-# A call on the map's proxy as the app would write it, such as `stage_map_proxy("map") |> stage_map_select("a")`.
+# A call on the map's proxy as the app would write it, such as `sm_proxy("map") |> sm_select("a")`.
 # `args` is a named list ("" for a positional argument) of values.
 rc_proxy_call <- function(fn, args = list()) {
   checkmate::assert_string(fn, min.chars = 1L)
@@ -846,7 +846,7 @@ rc_proxy_call <- function(fn, args = list()) {
     },
     character(1)
   )
-  sprintf('stage_map_proxy("map") |> %s(%s)', fn, paste(written, collapse = ", "))
+  sprintf('sm_proxy("map") |> %s(%s)', fn, paste(written, collapse = ", "))
 }
 
 # One entry of the Events tab: the input an app would receive, its value as text, and the proxy call that drives the
@@ -873,14 +873,14 @@ rc_pick_event <- function(pick, cards) {
     if (!is.null(pick$by)) paste0(", by = ", recipes$recipe_text(as.character(pick$by)))
   )
   drive <- if (identical(pick$kind, "card") && length(ids) > 0L) {
-    rc_proxy_call("stage_map_select", list(ids))
+    rc_proxy_call("sm_select", list(ids))
   } else if (identical(pick$kind, "stage") && length(ids) > 0L) {
     inside <- as.character(cards$id[as.character(cards$stage) %in% ids])
     if (length(inside) > 0L) {
-      paste0("# No verb picks a stage; this lights its cards.\n", rc_proxy_call("stage_map_highlight", list(inside)))
+      paste0("# No verb picks a stage; this lights its cards.\n", rc_proxy_call("sm_highlight", list(inside)))
     }
   } else if (pick$kind %in% c("card", "all")) {
-    rc_proxy_call("stage_map_select", list(NULL))
+    rc_proxy_call("sm_select", list(NULL))
   }
   rc_event("input$map_pick", value, drive)
 }
@@ -912,7 +912,7 @@ rc_state_events <- function(old, new) {
   if (!identical(old$filter, new$filter)) {
     set <- Filter(length, new$filter)
     value <- if (length(set) == 0L) "nothing filtered" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
-    out <- c(out, list(rc_event("input$map_state$filter", value, rc_proxy_call("stage_map_filter", set))))
+    out <- c(out, list(rc_event("input$map_state$filter", value, rc_proxy_call("sm_filter", set))))
   }
   if (!identical(old$folded, new$folded)) {
     set <- Filter(length, new$folded)
@@ -923,8 +923,8 @@ rc_state_events <- function(old, new) {
     folded <- changed(old$folded, new$folded)
     opened <- changed(new$folded, old$folded)
     drive <- c(
-      if (length(folded) > 0L) rc_proxy_call("stage_map_fold", folded),
-      if (length(opened) > 0L) rc_proxy_call("stage_map_unfold", opened)
+      if (length(folded) > 0L) rc_proxy_call("sm_fold", folded),
+      if (length(opened) > 0L) rc_proxy_call("sm_unfold", opened)
     )
     out <- c(
       out,
@@ -1019,7 +1019,7 @@ rc_check_sections <- function(parts) {
   tryCatch(
     {
       map <- recipes$recipe_build(parts)
-      tables <- stagemap::stage_map_tables(map)
+      tables <- stagemap::sm_tables(map)
       if (is.null(tables$links) || nrow(tables$links) == 0L) {
         return(list(rc_section("Nothing to check", note = "The map has no links, so there is nothing to check.")))
       }
@@ -1064,7 +1064,7 @@ rc_trace_result <- function(parts, id, direction) {
   tryCatch(
     {
       map <- recipes$recipe_build(parts)
-      cards <- stagemap::stage_map_tables(map)$cards
+      cards <- stagemap::sm_tables(map)$cards
       traced <- stagemap::sm_trace(map, id, direction = direction)
       found <- rc_result_cards(cards, traced$id[traced$id != id])
       label <- rc_result_cards(cards, id)$label
@@ -1299,7 +1299,7 @@ ui <- fluidPage(
           rc_button("rc-check", "Check")
         ),
         div(id = "rc-about", uiOutput("about")),
-        div(id = "rc-map", stagemap::stage_map_output("map", height = "100%"))
+        div(id = "rc-map", stagemap::sm_output("map", height = "100%"))
       ),
       tags$section(
         id = "rc-bottom",
@@ -1418,7 +1418,7 @@ server <- function(input, output, session) {
   events <- reactiveVal(list())
   seen_state <- reactiveVal(NULL)
   highlight <- function(ids) {
-    stagemap::stage_map_highlight(stagemap::stage_map_proxy("map"), ids)
+    stagemap::sm_highlight(stagemap::sm_proxy("map"), ids)
   }
   light <- function(ids) {
     lit(ids)
@@ -1512,9 +1512,9 @@ server <- function(input, output, session) {
       # be compared with it.
       before <- seen_state()
       if (!is.null(before)) {
-        leaving <- stagemap::stage_map_proxy("map", defer_until_flush = FALSE)
-        do.call(stagemap::stage_map_unfold, c(list(leaving), before$folded))
-        stagemap::stage_map_filter(leaving)
+        leaving <- stagemap::sm_proxy("map", defer_until_flush = FALSE)
+        do.call(stagemap::sm_unfold, c(list(leaving), before$folded))
+        stagemap::sm_filter(leaving)
         seen_state(rc_cleared_state(before))
       }
     },
@@ -1528,7 +1528,7 @@ server <- function(input, output, session) {
     tags$p(class = "rc-about", recipe$about)
   })
 
-  output$map <- stagemap::render_stage_map({
+  output$map <- stagemap::sm_render({
     parts <- parts_rv()
     tryCatch(
       recipes$recipe_build(parts),

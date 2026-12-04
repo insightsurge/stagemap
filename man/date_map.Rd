@@ -33,7 +33,7 @@ calendar lacks (such as \code{"2026-02-30"}), a day given twice and rows out of 
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{date_map()} is \code{\link[=stage_map]{stage_map()}} with the dates layout: a table of lanes by
 stages, one stage for each day, with no links drawn. It takes the same tables and returns the same widget, so every
-\verb{add_*()} function and every Shiny verb works on it. \code{\link[=stage_map_code]{stage_map_code()}} writes the map back as
+\verb{add_*()} function and every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as
 \code{stage_map(layout = "dates", ...)}, which builds the same map.
 }
 \examples{
@@ -64,8 +64,8 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map]{stage_map()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}},
+\code{\link[=stage_map]{stage_map()}}
 }
 \concept{stage map}

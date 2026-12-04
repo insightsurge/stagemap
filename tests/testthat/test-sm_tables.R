@@ -1,4 +1,4 @@
-describe("stage_map_tables()", {
+describe("sm_tables()", {
   it("gives back the tables the map holds, in their order, with every column", {
     # Given a map with every layer
     map <- full_map() |>
@@ -8,7 +8,7 @@ describe("stage_map_tables()", {
       ) |>
       add_variants(data.frame(id = "v", label = "V"))
     # When
-    tables <- stage_map_tables(map)
+    tables <- sm_tables(map)
     # Then
     expect_identical(
       names(tables),
@@ -20,20 +20,20 @@ describe("stage_map_tables()", {
 
   it("gives the stages and lanes taken from the cards when none were given", {
     map <- stage_map(data.frame(id = "a", label = "A", stage = factor("s", levels = c("t", "s")), lane = "l"))
-    tables <- stage_map_tables(map)
+    tables <- sm_tables(map)
     expect_identical(tables$stages, data.frame(id = c("t", "s"), label = c("t", "s")))
     expect_identical(tables$lanes, data.frame(id = "l", label = "l"))
   })
 
   it("holds statuses only when they were given as a data frame", {
     rows <- data.frame(id = "blocked", label = "Blocked")
-    expect_identical(stage_map_tables(slim(statuses = rows))$statuses, rows)
-    expect_null(stage_map_tables(slim(statuses = c(done = "Pass")))$statuses)
+    expect_identical(sm_tables(slim(statuses = rows))$statuses, rows)
+    expect_null(sm_tables(slim(statuses = c(done = "Pass")))$statuses)
   })
 
   it("refuses anything that is not a stage map widget", {
-    expect_error(stage_map_tables("map"), "must be a widget", class = "stagemap_error_widget")
-    expect_error(stage_map_tables(NULL), class = "stagemap_error_widget")
+    expect_error(sm_tables("map"), "must be a widget", class = "stagemap_error_widget")
+    expect_error(sm_tables(NULL), class = "stagemap_error_widget")
   })
 })
 
@@ -86,7 +86,7 @@ describe("map_parts()", {
   it("gives the intro of the steps and the highlight", {
     map <- small() |>
       add_steps(data.frame(id = "one", label = "One"), intro = "Before") |>
-      stage_map_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+      sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
     args <- map_parts(map)$args
     expect_identical(args$intro, "Before")
     expect_identical(args$highlight, list(ids = c("a", "b"), links = data.frame(from = "a", to = "b")))

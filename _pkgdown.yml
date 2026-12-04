@@ -63,8 +63,8 @@ reference:
       - add_steps
       - add_variants
       - map_theme
-      - stage_map_tables
-      - stage_map_code
+      - sm_tables
+      - sm_code
   - title: Ask a map
     contents:
       - sm_trace
@@ -72,10 +72,10 @@ reference:
       - sm_missing
   - title: Stage maps in Shiny
     contents:
-      - stage_map_output
-      - stage_map_select
-      - stage_map_filter
-      - stage_map_fold
+      - sm_output
+      - sm_select
+      - sm_filter
+      - sm_fold
   - title: Example apps
     contents:
       - stagemap_example

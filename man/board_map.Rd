@@ -32,7 +32,7 @@ that name them.
 card sits in the column of its \code{status}. It returns the widget \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function
 and every Shiny verb works on it. The columns are made once, from the cards as given: a status that changes later,
 at a step of \code{\link[=add_steps]{add_steps()}}, does not move the card unless the step gives its \code{stage} too (the status id).
-\code{\link[=stage_map_code]{stage_map_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages written out.
+\code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages written out.
 }
 \details{
 Each column is headed by the word of its status: the one \code{statuses} gives (see "Statuses" in \code{\link[=stage_map]{stage_map()}}), or else
@@ -47,7 +47,7 @@ cards <- data.frame(
 )
 map <- board_map(cards, columns = c("waiting", "running", "done", "failed")) |>
   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
-stage_map_tables(map)$stages
+sm_tables(map)$stages
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
@@ -61,8 +61,8 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map]{stage_map()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}},
+\code{\link[=stage_map]{stage_map()}}
 }
 \concept{stage map}
