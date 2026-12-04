@@ -787,10 +787,15 @@ describe("sm_fold() and sm_unfold()", {
       expect_error(verb(proxy, stages = NA), "stages")
       expect_error(verb(proxy, lanes = ""), "lanes")
       expect_error(verb(proxy, lanes = NA), "lanes")
-      expect_error(verb(proxy, stages = FALSE), "stages.*Must be TRUE")
-      expect_error(verb(proxy, lanes = c(TRUE, TRUE)), "lanes.*Must be TRUE")
-      expect_error(verb(proxy, stages = list("w")), "stages.*Must be TRUE")
+      expect_error(verb(proxy, stages = FALSE), "stages.*Must be ids, or TRUE for every one")
+      expect_error(verb(proxy, lanes = c(TRUE, TRUE)), "lanes.*Must be ids, or TRUE for every one")
+      expect_error(verb(proxy, stages = list("w")), "stages.*Must be text or whole numbers")
     }
+  })
+
+  it("say only what is wrong with an id, with no word of TRUE", {
+    error <- expect_error(sm_fold(fake_proxy()$proxy, stages = ""), "'stages' failed: Element 1 is not an id")
+    expect_no_match(conditionMessage(error), "TRUE|following")
   })
 
   it("send nothing when one argument is refused", {

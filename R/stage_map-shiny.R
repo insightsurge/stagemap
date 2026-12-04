@@ -71,8 +71,8 @@ sm_words <- function(words, arg = "values") {
   unique(text)
 }
 
-# Sends `command` ("fold" or "unfold") once for each of the stages and then each of the lanes; with no id of either,
-# nothing is sent. `call` is the verb. Returns the proxy, invisibly.
+# Sends `command` ("fold" or "unfold") for the stages and then the lanes: for each kind, one command for TRUE, else one
+# for each id; with TRUE for neither and no id, nothing is sent. `call` is the verb. Returns the proxy, invisibly.
 sm_send_folds <- function(proxy, command, stages, lanes, call) {
   checkmate::assert_class(proxy, "stagemap_proxy")
   checkmate::assert_choice(command, c("fold", "unfold"))
@@ -86,10 +86,13 @@ sm_send_folds <- function(proxy, command, stages, lanes, call) {
 # What the `stages` or `lanes` of sm_fold() ask for: TRUE for every one, else ids as text (see sm_ids()).
 sm_fold_ids <- function(ids, arg) {
   checkmate::assert_string(arg, min.chars = 1L)
-  if (length(ids) > 0L) {
-    checkmate::assert(checkmate::check_true(ids), check_id_values(ids), .var.name = arg)
+  if (isTRUE(ids)) {
+    return(TRUE)
   }
-  if (isTRUE(ids)) TRUE else sm_ids(ids, arg)
+  if (is.logical(ids) && length(ids) > 0L) {
+    checkmate::makeAssertion(ids, "Must be ids, or TRUE for every one", arg, NULL)
+  }
+  sm_ids(ids, arg)
 }
 
 # Sends `command` for the stages or lanes (`kind`) in `ids`: one command with no id for TRUE, which the engine takes
