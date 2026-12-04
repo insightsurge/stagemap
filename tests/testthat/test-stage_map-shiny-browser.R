@@ -262,6 +262,23 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 
+  it("fades a disabled card in a stage the steps have not reached", {
+    # Given a map with two steps, and card c disabled by the server
+    app <- open_app("stage-map-verbs")
+    press(app, "disable_c")
+    wait_for_server(app, "d.state.disabled.length === 1")
+    # When the reader goes to the first step, whose stage comes before the stages of cards c and d
+    click_now(app, "#map .v-sm-steps button")
+    wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-later').length === 3")
+    page_settle(app)
+    # Then the box of the disabled card is faded, and the box of a later card that is not disabled keeps its fill solid
+    opacity <- function(id) {
+      app$get_js(sprintf("getComputedStyle(document.querySelector('#map [data-card=\"%s\"] .v-sm-card')).opacity", id))
+    }
+    expect_identical(opacity("c"), "0.6")
+    expect_identical(opacity("d"), "1")
+  })
+
   it("highlights from the server, and puts back from the state what the state holds", {
     app <- open_app("stage-map-verbs")
     press(app, "light")
