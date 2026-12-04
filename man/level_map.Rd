@@ -47,7 +47,7 @@ cards <- data.frame(
 map <- level_map(cards, target = "release", class = "release-map") |>
   add_links(data.frame(from = c("unit", "system"), to = "release"))
 class(map)
-map$x$class
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}

@@ -773,15 +773,23 @@ describe("stage_map(class = )", {
     expect_identical(date_map(cards, days, class = "release-map")$x$class, "release-map")
   })
 
-  it("refuses a class that is not non-blank text", {
+  it("splits names on any white space, form feed and vertical tab included", {
+    expect_identical(slim(class = "a\fb\vc\r\nd")$x$class, c("a", "b", "c", "d"))
+  })
+
+  it("refuses a class made only of white space of any kind, saying where", {
+    for (blank in c("", "  ", "\t\n", "\f", "\v", " \r\f\v ")) {
+      expect_error(slim(class = blank), "only white space at position 1", class = "stagemap_error_arg")
+    }
+    expect_error(slim(class = c("a", " ", "b", "\f")), "positions 2 and 4", class = "stagemap_error_arg")
+  })
+
+  it("refuses a class that is not text, or holds NA", {
     expect_error(slim(class = 1), "class")
     expect_error(slim(class = TRUE), "class")
     expect_error(slim(class = list("release-map")), "class")
     expect_error(slim(class = NA_character_), "class")
     expect_error(slim(class = c("a", NA)), "class")
-    expect_error(slim(class = ""), "class")
-    expect_error(slim(class = "   "), "class")
-    expect_error(slim(class = c("a", " ")), "class")
   })
 })
 

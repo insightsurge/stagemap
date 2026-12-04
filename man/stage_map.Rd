@@ -132,11 +132,13 @@ three, for a page that shows them itself or none at all.}
 theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no option set, and with
 \code{NULL}, the map follows the colours and font of the page.}
 
-\item{class}{CSS class names for the widget's outer box, as a character vector or text separated by spaces. \code{NULL},
-the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set the
-engine's variables, name the drawing inside the box, as in
-\verb{.release-map [data-stagemap-visual] \{ --stagemap-radius-m: 0; \}}. Repeated names are dropped; blank text is an
-error.}
+\item{class}{CSS class names for the widget's outer box, as a character vector or text separated by white space.
+\code{NULL}, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set
+the engine's variables, name the drawing inside the box, as in
+\verb{.release-map [data-stagemap-visual] \{ --stagemap-radius-m: 0; \}}. What \code{\link[=map_theme]{map_theme()}} sets, through \code{theme} or the
+option \code{stagemap.theme}, wins over such a rule for the same variables, such as \code{--stagemap-font-body} when the
+theme names a \code{font}. Repeated names are dropped. A value that is empty or only white space is an error of class
+\code{stagemap_error_arg}.}
 
 \item{width, height}{A CSS size as text (such as \code{"100\%"} or \code{"480px"}), a number of pixels, or \code{NULL}. The default
 width is \code{"100\%"}, and the default height follows the picture's content.}
@@ -254,7 +256,7 @@ map <- stage_map(
 ) |>
   add_links(data.frame(from = "draft", to = "review"))
 class(map)
-map$x$class
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}

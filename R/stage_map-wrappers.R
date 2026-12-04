@@ -65,7 +65,7 @@ check_map_dots <- function(dots, why, call) {
 #' map <- level_map(cards, target = "release", class = "release-map") |>
 #'   add_links(data.frame(from = c("unit", "system"), to = "release"))
 #' class(map)
-#' map$x$class
+#' sm_code(map)
 #' @examplesIf interactive()
 #' map
 #' @export
@@ -123,7 +123,7 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
 #'   class = "schedule-map"
 #' )
 #' class(map)
-#' map$x$class
+#' sm_code(map)
 #' @examplesIf interactive()
 #' map
 #' @export
@@ -257,7 +257,6 @@ date_map_day_problems <- function(date) {
 #' ) |>
 #'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
 #' sm_tables(map)$stages
-#' map$x$class
 #' @examplesIf interactive()
 #' map
 #' @export

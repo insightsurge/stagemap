@@ -52,7 +52,6 @@ map <- board_map(
 ) |>
   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
 sm_tables(map)$stages
-map$x$class
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}

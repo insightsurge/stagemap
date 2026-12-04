@@ -52,7 +52,7 @@ map <- date_map(
   class = "schedule-map"
 )
 class(map)
-map$x$class
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
