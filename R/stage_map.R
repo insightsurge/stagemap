@@ -157,6 +157,10 @@
 #' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
 #'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
 #'   `NULL`, the map follows the colours and font of the page.
+#' @param class CSS class names for the widget's outer box, as a character vector or text separated by spaces. `NULL`,
+#'   the default, adds none. Useful for reaching one map from page CSS
+#'   (such as `.release-map { --stagemap-radius-m: 0; }`) without wrapping it in a `div`. Repeated names are dropped;
+#'   blank text is an error.
 #' @param width,height A CSS size as text (such as `"100%"` or `"480px"`), a number of pixels, or `NULL`. The default
 #'   width is `"100%"`, and the default height follows the picture's content.
 #' @param element_id A fixed HTML id for the widget, or `NULL` to let the widget system choose one. Give one when the
@@ -177,10 +181,12 @@
 #'   ),
 #'   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
 #'   lanes = data.frame(id = "docs", label = "Docs"),
-#'   title = "A small piece of work"
+#'   title = "A small piece of work",
+#'   class = "release-map"
 #' ) |>
 #'   add_links(data.frame(from = "draft", to = "review"))
 #' class(map)
+#' map$x$class
 #' @examplesIf interactive()
 #' map
 #' @export
@@ -206,6 +212,7 @@ stage_map <- function(
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),
+  class = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL
@@ -238,11 +245,16 @@ stage_map <- function(
   checkmate::assert_flag(player, null.ok = TRUE)
   checkmate::assert_flag(panels)
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  checkmate::assert_character(class, any.missing = FALSE, null.ok = TRUE)
+  if (length(class) > 0L) {
+    checkmate::assert_character(trimws(class), min.chars = 1L, .var.name = "class (not blank)")
+  }
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
   stage_map_check_lens(cards, lens, call)
   statuses <- normalise_statuses(statuses)
+  class <- normalise_class(class)
   # A table left out is taken from the cards' own columns.
   stages <- stages %||% ids_from_cards(cards, "stage")
   lanes <- lanes %||% ids_from_cards(cards, "lane")
@@ -283,7 +295,7 @@ stage_map <- function(
     height,
     element_id,
     call = call,
-    keep = list(player = player, theme = theme)
+    keep = list(player = player, theme = theme, class = class)
   )
   # After the converter, so a missing column or a bad tone is reported first, with the rest of the data's problems.
   stage_map_check_statuses(drop_nulls(data), call)
@@ -301,6 +313,18 @@ normalise_statuses <- function(statuses) {
     checkmate::check_data_frame(statuses)
   )
   if (is.character(statuses) && length(statuses) == 0L) NULL else statuses
+}
+
+# `class` as a character vector of single CSS class names (splitting on whitespace and dropping repeats), or NULL for
+# none. Blank strings and NA are refused.
+normalise_class <- function(class) {
+  checkmate::assert_character(class, any.missing = FALSE, null.ok = TRUE)
+  if (length(class) == 0L) {
+    return(NULL)
+  }
+  checkmate::assert_character(trimws(class), min.chars = 1L, .var.name = "class (not blank)")
+  tokens <- unique(unlist(strsplit(trimws(class), "[[:space:]]+"), use.names = FALSE))
+  tokens[nzchar(tokens)]
 }
 
 # The ids a table left out is taken from: the values of the column `column` of the cards, as a data frame with the

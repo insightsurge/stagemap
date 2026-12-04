@@ -26,6 +26,7 @@ stage_map(
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),
+  class = NULL,
   width = NULL,
   height = NULL,
   element_id = NULL
@@ -130,6 +131,11 @@ three, for a page that shows them itself or none at all.}
 \item{theme}{The map's colours and font, from \code{\link[=map_theme]{map_theme()}}. The default takes the option \code{stagemap.theme}, so a
 theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no option set, and with
 \code{NULL}, the map follows the colours and font of the page.}
+
+\item{class}{CSS class names for the widget's outer box, as a character vector or text separated by spaces. \code{NULL},
+the default, adds none. Useful for reaching one map from page CSS
+(such as \verb{.release-map \{ --stagemap-radius-m: 0; \}}) without wrapping it in a \code{div}. Repeated names are dropped;
+blank text is an error.}
 
 \item{width, height}{A CSS size as text (such as \code{"100\%"} or \code{"480px"}), a number of pixels, or \code{NULL}. The default
 width is \code{"100\%"}, and the default height follows the picture's content.}
@@ -242,10 +248,12 @@ map <- stage_map(
   ),
   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
   lanes = data.frame(id = "docs", label = "Docs"),
-  title = "A small piece of work"
+  title = "A small piece of work",
+  class = "release-map"
 ) |>
   add_links(data.frame(from = "draft", to = "review"))
 class(map)
+map$x$class
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}

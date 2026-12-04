@@ -123,3 +123,65 @@ describe("stage_map() in a browser", {
     expect_identical(page$messages$seen, character())
   })
 })
+
+describe("stage_map(class = ) in a browser", {
+  cards <- data.frame(
+    id = c("a", "b", "c"),
+    label = c("Draft", "Review", "Publish"),
+    stage = c("s", "s", "t"),
+    lane = "docs",
+    status = c("done", "running", "failed")
+  )
+  days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
+
+  # Every kind of map, made with `class`. A new map function joins this list (the rule in .claude/rules/r-code.md).
+  classed_maps <- list(
+    stage_map = function(class) stage_map(cards, class = class, element_id = "map"),
+    board_map = function(class) board_map(cards, class = class, element_id = "map"),
+    level_map = function(class) level_map(cards, target = "c", class = class, element_id = "map"),
+    date_map = function(class) date_map(cards, days, class = class, element_id = "map")
+  )
+
+  for (fn in names(classed_maps)) {
+    it(sprintf("puts class on the widget root of %s() beside htmlwidgets' own classes", fn), {
+      page <- open_widget(classed_maps[[fn]]("release-map wide"))
+      wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+      classes <- unlist(page_js(page, "[...document.getElementById('map').classList]"))
+      expect_true(all(c("stage_map", "html-widget", "release-map", "wide") %in% classes))
+      expect_identical(page$messages$seen, character())
+    })
+  }
+
+  it("lets page CSS style one map with --stagemap-* variables without wrapping it in a div", {
+    styled <- stage_map(cards, class = "release-map", element_id = "map")
+    styled$prepend <- list(htmltools::tags$style(
+      ".release-map { --stagemap-radius-m: 0px; --stagemap-font-body: \"Inter\", sans-serif; }"
+    ))
+    page <- open_widget(styled)
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    expect_identical(page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).borderRadius"), "0px")
+    expect_match(
+      page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).fontFamily"),
+      "Inter",
+      fixed = TRUE
+    )
+    expect_identical(page$messages$seen, character())
+  })
+
+  it("updates and removes classes on a redraw, leaving htmlwidgets' own classes intact", {
+    page <- open_widget(stage_map(cards, class = "release-map wide", element_id = "map"))
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    redraw <- function(class) {
+      x <- jsonlite::toJSON(stage_map(cards, class = class, element_id = "map")$x, auto_unbox = TRUE, null = "null")
+      page_js(page, sprintf("HTMLWidgets.find('#map').renderValue(%s)", x))
+    }
+    redraw("draft-map")
+    classes <- unlist(page_js(page, "[...document.getElementById('map').classList]"))
+    expect_true(all(c("stage_map", "html-widget", "draft-map") %in% classes))
+    expect_false(any(c("release-map", "wide") %in% classes))
+    redraw(NULL)
+    classes <- unlist(page_js(page, "[...document.getElementById('map').classList]"))
+    expect_true(all(c("stage_map", "html-widget") %in% classes))
+    expect_false("draft-map" %in% classes)
+  })
+})

@@ -2513,6 +2513,10 @@ recipe_arg_notes <- function() {
       "The map's colours and font, from map_theme().",
       "The app's map follows the app's own light and dark theme, so a theme is written as the recipe gives it."
     ),
+    class = kept(
+      "CSS class names placed on the map's outer box.",
+      "The app does not load custom CSS for a recipe, so class names stay as written."
+    ),
     width = kept("The width of the map.", "The app sizes the map to the page, so no width is written."),
     height = kept("The height of the map.", "The app sizes the map to the page, so no height is written."),
     element_id = kept(

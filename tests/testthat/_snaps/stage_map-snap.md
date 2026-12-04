@@ -30,7 +30,7 @@
     Condition
       Error in `stage_map()`:
       ! Arguments after `...` must be named, and these are not arguments of this function: `dismis`.
-      i Valid arguments: `cards`, `stages`, `lanes`, `title`, `layout`, `target`, `variant`, `statuses`, `motion`, `legend`, `cell_columns`, `bundle_links`, `flow`, `lens`, `density`, `full_screen`, `dismiss`, `player`, `panels`, `theme`, `width`, `height`, and `element_id`.
+      i Valid arguments: `cards`, `stages`, `lanes`, `title`, `layout`, `target`, `variant`, `statuses`, `motion`, `legend`, `cell_columns`, `bundle_links`, `flow`, `lens`, `density`, `full_screen`, `dismiss`, `player`, `panels`, `theme`, `class`, `width`, `height`, and `element_id`.
 
 # add_steps() changes / names the step and the card the data lacks, and the fix
 

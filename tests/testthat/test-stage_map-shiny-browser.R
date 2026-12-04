@@ -786,3 +786,56 @@ describe("sm_fold() and sm_unfold() in a Shiny app", {
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 })
+
+describe("stage_map(class = ) in Shiny", {
+  it("keeps the class on the widget root across Shiny updates, and updates or clears it when changed", {
+    dir <- withr::local_tempdir()
+    writeLines(
+      c(
+        "library(shiny)",
+        "library(stagemap)",
+        "cards <- data.frame(id = c('a', 'b'), label = c('Draft', 'Review'), stage = c('s', 't'), lane = 'docs')",
+        "ui <- fluidPage(",
+        "  sm_output('map'),",
+        "  actionButton('redraw', 'Redraw'),",
+        "  actionButton('reclass', 'Reclass'),",
+        "  actionButton('clear', 'Clear')",
+        ")",
+        "server <- function(input, output, session) {",
+        "  kind <- reactiveVal('keep')",
+        "  observeEvent(input$reclass, kind('swap'))",
+        "  observeEvent(input$clear, kind('none'))",
+        "  output$map <- sm_render({",
+        "    input$redraw",
+        "    cls <- switch(kind(), keep = 'release-map wide', swap = 'draft-map', none = NULL)",
+        "    stage_map(cards, title = paste('Draw', input$redraw), class = cls)",
+        "  })",
+        "}",
+        "shinyApp(ui, server)"
+      ),
+      file.path(dir, "app.R")
+    )
+    app <- app_driver(dir)
+    wait_drawn(app, "map")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '1'")
+    classes <- function() unlist(app$get_js("[...document.getElementById('map').classList]"))
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output", "release-map", "wide") %in% classes()))
+
+    # Redraw with new data and the same class: classes stay on the root.
+    click_now(app, "#redraw")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '2'")
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output", "release-map", "wide") %in% classes()))
+
+    # Update to another class: old classes are replaced, htmlwidgets classes stay.
+    click_now(app, "#reclass")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '3'")
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output", "draft-map") %in% classes()))
+    expect_false(any(c("release-map", "wide") %in% classes()))
+
+    # Update to NULL: added class is removed, htmlwidgets classes stay.
+    click_now(app, "#clear")
+    wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '4'")
+    expect_true(all(c("stage_map", "html-widget", "html-widget-output") %in% classes()))
+    expect_false("draft-map" %in% classes())
+  })
+})

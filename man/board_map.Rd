@@ -10,9 +10,9 @@ board_map(cards, ..., lanes = NULL, columns = NULL)
 \item{cards}{A data frame with one row per card, with the columns of "Columns" in \code{\link[=stage_map]{stage_map()}}. Every card needs a
 \code{status}; \code{stage} is not needed, and a \code{stage} column is replaced by the status. It has no default.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses} or \code{theme}. \code{stages},
-\code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value with no name, a
-name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{theme} or \code{class}.
+\code{stages}, \code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value with no
+name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 
 \item{lanes}{A data frame with one row per lane, or \code{NULL} to take the lanes from the \code{lane} column of \code{cards}, as
 in \code{\link[=stage_map]{stage_map()}}. It must be named.}
@@ -45,9 +45,10 @@ cards <- data.frame(
   lane = "docs",
   status = c("done", "running", "waiting")
 )
-map <- board_map(cards, columns = c("waiting", "running", "done", "failed")) |>
+map <- board_map(cards, columns = c("waiting", "running", "done", "failed"), class = "board-view") |>
   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
 sm_tables(map)$stages
+map$x$class
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}

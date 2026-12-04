@@ -201,6 +201,20 @@ stage_map(
 
 To set one colour by its name, use `roles`, with one colour for both modes or one for each: `map_theme(roles = list(good = c(light = "#1a7f37", dark = "#57d07a")))`. A colour set this way is drawn as written, so check it reads in both modes. To theme every map of a document or a Shiny app, set the option once, at the top: `options(stagemap.theme = map_theme(accent = "#b03a2e"))`. A map's own `theme =` wins over it, and `theme = NULL` follows the page again.
 
+To style one map from your page's own CSS, pass `class =` on any map function. The class names go on the widget's outer box, so your CSS can set the engine's `--stagemap-*` variables for that map without wrapping it in a `div`.
+
+```css
+.release-map {
+  --stagemap-radius-m: 0;
+  --stagemap-font-body: "Inter", sans-serif;
+}
+```
+
+```{r map-class}
+stage_map(cards, stages, class = "release-map") |>
+  add_links(links, kinds = kinds)
+```
+
 ## Stage maps in Shiny
 
 Put `sm_output()` in the UI and `sm_render()` in the server. Read the reader's selection from `input$map_selected`, and update the drawn map without redrawing it through `sm_proxy()`.
