@@ -152,21 +152,27 @@ describe("stage_map(class = ) in a browser", {
     })
   }
 
-  it("lets page CSS style one map with --stagemap-* variables without wrapping it in a div", {
-    styled <- stage_map(cards, class = "release-map", element_id = "map")
-    styled$prepend <- list(htmltools::tags$style(
-      ".release-map { --stagemap-radius-m: 0px; --stagemap-font-body: \"Inter\", sans-serif; }"
-    ))
-    page <- open_widget(styled)
-    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
-    expect_identical(page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).borderRadius"), "0px")
-    expect_match(
-      page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).fontFamily"),
-      "Inter",
-      fixed = TRUE
-    )
-    expect_identical(page$messages$seen, character())
-  })
+  # In a Shiny app the widget asks for the page's light or dark mode (look mode "host"), and the drawing then declares the
+  # engine's variables itself, so the documented selector names the drawing inside the classed box.
+  for (mode in list(NULL, "host")) {
+    where <- if (is.null(mode)) "on a static page" else "in the mode a Shiny app asks for"
+    it(sprintf("lets page CSS set --stagemap-* variables for one map %s", where), {
+      styled <- stage_map(cards, class = "release-map", element_id = "map")
+      styled$x$look$mode <- mode
+      styled$prepend <- list(htmltools::tags$style(
+        ".release-map [data-stagemap-visual] { --stagemap-radius-m: 0px; --stagemap-font-body: \"Inter\", sans-serif; }"
+      ))
+      page <- open_widget(styled)
+      wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+      expect_identical(page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).borderRadius"), "0px")
+      expect_match(
+        page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).fontFamily"),
+        "Inter",
+        fixed = TRUE
+      )
+      expect_identical(page$messages$seen, character())
+    })
+  }
 
   it("updates and removes classes on a redraw, leaving htmlwidgets' own classes intact", {
     page <- open_widget(stage_map(cards, class = "release-map wide", element_id = "map"))

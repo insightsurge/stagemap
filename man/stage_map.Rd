@@ -133,9 +133,10 @@ theme set once with \code{options(stagemap.theme = map_theme(...))} reaches ever
 \code{NULL}, the map follows the colours and font of the page.}
 
 \item{class}{CSS class names for the widget's outer box, as a character vector or text separated by spaces. \code{NULL},
-the default, adds none. Useful for reaching one map from page CSS
-(such as \verb{.release-map \{ --stagemap-radius-m: 0; \}}) without wrapping it in a \code{div}. Repeated names are dropped;
-blank text is an error.}
+the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set the
+engine's variables, name the drawing inside the box, as in
+\verb{.release-map [data-stagemap-visual] \{ --stagemap-radius-m: 0; \}}. Repeated names are dropped; blank text is an
+error.}
 
 \item{width, height}{A CSS size as text (such as \code{"100\%"} or \code{"480px"}), a number of pixels, or \code{NULL}. The default
 width is \code{"100\%"}, and the default height follows the picture's content.}

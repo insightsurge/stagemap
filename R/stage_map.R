@@ -158,9 +158,10 @@
 #'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
 #'   `NULL`, the map follows the colours and font of the page.
 #' @param class CSS class names for the widget's outer box, as a character vector or text separated by spaces. `NULL`,
-#'   the default, adds none. Useful for reaching one map from page CSS
-#'   (such as `.release-map { --stagemap-radius-m: 0; }`) without wrapping it in a `div`. Repeated names are dropped;
-#'   blank text is an error.
+#'   the default, adds none. Useful for reaching one map from page CSS without wrapping it in a `div`; to set the
+#'   engine's variables, name the drawing inside the box, as in
+#'   `.release-map [data-stagemap-visual] { --stagemap-radius-m: 0; }`. Repeated names are dropped; blank text is an
+#'   error.
 #' @param width,height A CSS size as text (such as `"100%"` or `"480px"`), a number of pixels, or `NULL`. The default
 #'   width is `"100%"`, and the default height follows the picture's content.
 #' @param element_id A fixed HTML id for the widget, or `NULL` to let the widget system choose one. Give one when the
