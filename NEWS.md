@@ -1,4 +1,3 @@
-* The drawing engine is updated. In a grid map, links arrive by a card's side in the first and last stage and in cells of several columns, so some link routes and map widths differ a little; and a large `--stagemap-stage-map-card-radius` no longer breaks the shapes around the cards: zone and band corners are capped, and the stripe down a card follows its corner (#217).
 # stagemap 0.0.0.9000
 
 * The first R API (`stagemap()`, the `sm_*()` functions that set stages, lanes, kinds, groups, status and layout, `sm_svg()`, `sm_trace()`, `sm_orphans()` and `sm_missing()`) is replaced by a rebuild as an `htmlwidgets` widget with a bundled JavaScript engine; this is before the first release (#57).
@@ -48,3 +47,4 @@
 * `stage_map()`, `board_map()`, `level_map()` and `date_map()` gain a `class` argument to place CSS class names on the widget's outer box, so the page's CSS can target one map with `--stagemap-*` variables (`sm_code()` writes it back) (#207).
 * *Experimental:* `sm_fold()` and `sm_unfold()` take `stages = TRUE` and `lanes = TRUE` for every stage or every lane (#210).
 * The drawing engine is updated. The CSS variable `--stagemap-stage-map-card-radius` sets the corner radius of cards and the shapes beside them, `map_theme()` takes the colour role `card_fill` for the fill of cards and targets, and borders, focus rings and shadows follow the page's line width, focus width and shadow variables (#210).
+* The drawing engine is updated. In a grid map, links arrive by a card's side in the first and last stage and in cells of several columns, so some link routes and map widths differ a little; and a large `--stagemap-stage-map-card-radius` no longer breaks the shapes around the cards: zone and band corners are capped, and the stripe down a card follows its corner (#217).
