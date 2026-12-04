@@ -250,7 +250,11 @@ date_map_day_problems <- function(date) {
 #'   lane = "docs",
 #'   status = c("done", "running", "waiting")
 #' )
-#' map <- board_map(cards, columns = c("waiting", "running", "done", "failed"), class = "board-view") |>
+#' map <- board_map(
+#'   cards,
+#'   columns = c("waiting", "running", "done", "failed"),
+#'   class = "board-view"
+#' ) |>
 #'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
 #' sm_tables(map)$stages
 #' map$x$class
