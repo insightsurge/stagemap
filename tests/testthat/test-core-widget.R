@@ -4,12 +4,13 @@ describe("sm_widget()", {
     expect_identical(class(widget), c("stage_map", "stagemap_widget", "htmlwidget"))
   })
 
-  it("sends a versioned shape: the version, the engine's names, the data as JSON and no look", {
+  it("sends a versioned shape: the version, the engine's names, the data as JSON, no look and no class", {
     widget <- sm_widget(map_data())
-    expect_identical(names(widget$x), c("v", "engine", "data", "look"))
+    expect_identical(names(widget$x), c("v", "engine", "data", "look", "class"))
     expect_identical(widget$x$v, 1L)
     expect_s3_class(widget$x$data, "json")
     expect_null(widget$x$look)
+    expect_null(widget$x$class)
   })
 
   it("names the engine as the contract does, so the page reads no name from the package's own code", {
@@ -74,6 +75,7 @@ describe("sm_widget()", {
     expect_error(sm_widget(1), "data")
     expect_error(sm_widget(map_data(), width = TRUE), "width")
     expect_error(sm_widget(map_data(), keep = 1), "keep")
+    expect_error(sm_widget(map_data(), keep = list(class = 1)), "class")
   })
 })
 

@@ -59,6 +59,10 @@ Labels: **CRAN** = CRAN policy, Writing R Extensions or R CMD check (no exceptio
   (its own argument, or through `...` to `stage_map()`) and draws in the theme's colours and font in light and dark.
   The test "the rule that every kind of map is themeable" in `tests/testthat/test-map_theme.R` fails for a map
   function without it; add the new map to the browser test in `tests/testthat/test-map_theme-browser.R`.
+- **house:** every map function takes `class` (its own argument, or through `...` to `stage_map()`), checked and
+  passed to the widget's root element. The test "the rule that every kind of map takes class" in
+  `tests/testthat/test-stage_map.R` fails for a map function without it; add the new map to the browser test in
+  `tests/testthat/test-stage_map-browser.R`.
 - **house:** names: snake case, no camelCase aliases; `use_*()` is only for project setup. Check each new exported
   name against base R, shiny, bslib and ggplot2 first. Functions that draw a map are `<kind>_map()`; functions that
   act on a map are `sm_*` (`add_*()` adds layers; `map_theme()` themes; `stagemap_example()` runs examples).

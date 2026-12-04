@@ -21,9 +21,9 @@ differs from the id, or to check the spelling. Links read best when they
 run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
 not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant} or \code{theme}. \code{layout} is
-set by this function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and \code{layout}
-are errors of class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant}, \code{theme} or \code{class}.
+\code{layout} is set by this function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and
+\code{layout} are errors of class \code{stagemap_error_dots}.}
 
 \item{target}{The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 has no default and must be named.}
@@ -44,9 +44,10 @@ cards <- data.frame(
   stage = c("build", "check", "ship"),
   lane = c("code", "code", "code")
 )
-map <- level_map(cards, target = "release") |>
+map <- level_map(cards, target = "release", class = "release-map") |>
   add_links(data.frame(from = c("unit", "system"), to = "release"))
 class(map)
+sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}
