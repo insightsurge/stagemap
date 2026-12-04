@@ -11,14 +11,14 @@ commands <- function(session) {
 # A proxy on a recording session, and the session.
 fake_proxy <- function() {
   session <- fake_session()
-  list(proxy = sm_proxy("map", session = session), session = session)
+  list(proxy = new_sm_proxy("map", session = session), session = session)
 }
 
 cards3 <- data.frame(id = c("a", "b", "c"), label = c("A", "B", "C"), stage = "s", lane = "l")
 
-describe("stage_map_output()", {
+describe("sm_output()", {
   it("makes the markup a render function fills, with the widget's class and id", {
-    html <- as.character(stage_map_output("map", "100%", "auto"))
+    html <- as.character(sm_output("map", "100%", "auto"))
     expect_match(html, "id=\"map\"", fixed = TRUE)
     expect_match(html, "stage_map", fixed = TRUE)
     expect_match(html, "html-widget-output", fixed = TRUE)
@@ -26,56 +26,56 @@ describe("stage_map_output()", {
   })
 
   it("takes full width and the height of its content when called with the id alone", {
-    html <- as.character(stage_map_output("map"))
+    html <- as.character(sm_output("map"))
     expect_match(html, "width:100%", fixed = TRUE)
     expect_match(html, "height:auto", fixed = TRUE)
     expect_no_match(html, "overflow: auto", fixed = TRUE)
   })
 
   it("takes the width and the height by position, as DT, plotly and leaflet do", {
-    html <- as.character(stage_map_output("map", "50%", "480px"))
+    html <- as.character(sm_output("map", "50%", "480px"))
     expect_match(html, "width:50%", fixed = TRUE)
     expect_match(html, "height:480px", fixed = TRUE)
   })
 
   it("makes a fixed height a box that scrolls inside", {
-    expect_match(as.character(stage_map_output("map", "100%", "300px")), "overflow: auto", fixed = TRUE)
+    expect_match(as.character(sm_output("map", "100%", "300px")), "overflow: auto", fixed = TRUE)
   })
 
   it("loads the widget's files with the page", {
-    deps <- htmltools::findDependencies(stage_map_output("map"))
+    deps <- htmltools::findDependencies(sm_output("map"))
     expect_true("stage_map-binding" %in% vapply(deps, function(dep) dep$name, ""))
   })
 
   it("brings the engine's files with the output, not only with the first map (a Content-Security-Policy)", {
-    deps <- htmltools::findDependencies(stage_map_output("map", height = "300px"))
+    deps <- htmltools::findDependencies(sm_output("map", height = "300px"))
     expect_true("stagemap" %in% vapply(deps, function(dep) dep$name, ""))
   })
 
   it("checks its arguments", {
-    expect_error(stage_map_output(1, "100%", "auto"), "output_id")
-    expect_error(stage_map_output(""), "output_id")
-    expect_error(stage_map_output("map", TRUE, "auto"), "width")
-    expect_error(stage_map_output("map", height = TRUE), "height")
+    expect_error(sm_output(1, "100%", "auto"), "output_id")
+    expect_error(sm_output(""), "output_id")
+    expect_error(sm_output("map", TRUE, "auto"), "width")
+    expect_error(sm_output("map", height = TRUE), "height")
   })
 
   it("wants a width and a height, and refuses NULL for either", {
-    expect_error(stage_map_output("map", width = NULL), "width")
-    expect_error(stage_map_output("map", height = NULL), "height")
-    expect_error(stage_map_output("map", NULL, NULL), "width")
+    expect_error(sm_output("map", width = NULL), "width")
+    expect_error(sm_output("map", height = NULL), "height")
+    expect_error(sm_output("map", NULL, NULL), "width")
   })
 })
 
-describe("render_stage_map()", {
+describe("sm_render()", {
   it("makes a render function from an expression, or from a quoted one", {
-    expect_s3_class(render_stage_map(stage_map(cards3)), "shiny.render.function")
-    expect_s3_class(render_stage_map(quote(stage_map(cards3)), quoted = TRUE), "shiny.render.function")
+    expect_s3_class(sm_render(stage_map(cards3)), "shiny.render.function")
+    expect_s3_class(sm_render(quote(stage_map(cards3)), quoted = TRUE), "shiny.render.function")
   })
 
   it("lets an output show nothing for NULL", {
     shiny::testServer(
       function(input, output, session) {
-        output$map <- render_stage_map(NULL)
+        output$map <- sm_render(NULL)
       },
       {
         expect_no_error(output$map)
@@ -88,7 +88,7 @@ describe("render_stage_map()", {
       function(input, output, session) {
         scope <- new.env()
         scope$cards <- cards3
-        output$map <- render_stage_map(stage_map(cards), env = scope)
+        output$map <- sm_render(stage_map(cards), env = scope)
       },
       {
         x <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)$x
@@ -101,7 +101,7 @@ describe("render_stage_map()", {
     shiny::testServer(
       function(input, output, session) {
         again <- shiny::reactiveVal(0)
-        output$map <- render_stage_map({
+        output$map <- sm_render({
           again()
           stage_map(cards3)
         })
@@ -119,8 +119,8 @@ describe("render_stage_map()", {
   it("asks the engine to follow the colours of the page in Shiny, unless the widget has a look of its own", {
     shiny::testServer(
       function(input, output, session) {
-        output$plain <- render_stage_map(stage_map(cards3))
-        output$dark <- render_stage_map({
+        output$plain <- sm_render(stage_map(cards3))
+        output$dark <- sm_render({
           widget <- stage_map(cards3)
           widget$x$look <- list(mode = "dark")
           widget
@@ -137,7 +137,7 @@ describe("render_stage_map()", {
   it("refuses anything but this package's widget, with the class stagemap_error_widget", {
     shiny::testServer(
       function(input, output, session) {
-        output$map <- render_stage_map(data.frame(a = 1))
+        output$map <- sm_render(data.frame(a = 1))
       },
       {
         expect_error(output$map, class = "stagemap_error_widget")
@@ -149,8 +149,8 @@ describe("render_stage_map()", {
     skip_if_not_installed("promises")
     shiny::testServer(
       function(input, output, session) {
-        output$late <- render_stage_map(promises::promise_resolve(stage_map(cards3)))
-        output$wrong <- render_stage_map(promises::promise_resolve(data.frame(a = 1)))
+        output$late <- sm_render(promises::promise_resolve(stage_map(cards3)))
+        output$wrong <- sm_render(promises::promise_resolve(data.frame(a = 1)))
       },
       {
         expect_identical(jsonlite::fromJSON(output$late, simplifyVector = FALSE)$x$stamp, 1L)
@@ -164,15 +164,15 @@ describe("render_stage_map()", {
   })
 
   it("checks its arguments", {
-    expect_error(render_stage_map(NULL, env = 1), "env")
-    expect_error(render_stage_map(NULL, quoted = "yes"), "quoted")
+    expect_error(sm_render(NULL, env = 1), "env")
+    expect_error(sm_render(NULL, quoted = "yes"), "quoted")
   })
 })
 
-describe("stage_map_proxy()", {
+describe("sm_proxy()", {
   it("makes a proxy from the id and the session, as positional calls", {
     session <- fake_session()
-    proxy <- stage_map_proxy("map", session)
+    proxy <- sm_proxy("map", session)
     expect_s3_class(proxy, "stagemap_proxy")
     expect_identical(proxy$id, "mod-map")
     expect_identical(proxy$session, session)
@@ -180,15 +180,15 @@ describe("stage_map_proxy()", {
   })
 
   it("takes defer_until_flush by name only", {
-    expect_false(stage_map_proxy("map", fake_session(), defer_until_flush = FALSE)$defer)
-    expect_error(stage_map_proxy("map", fake_session(), FALSE), class = "stagemap_error_dots")
+    expect_false(sm_proxy("map", fake_session(), defer_until_flush = FALSE)$defer)
+    expect_error(sm_proxy("map", fake_session(), FALSE), class = "stagemap_error_dots")
   })
 
   it("takes the current session by default, and the plain or the namespaced id in a module", {
     shiny::testServer(
       function(id) {
         shiny::moduleServer(id, function(input, output, session) {
-          session$userData$ids <- c(stage_map_proxy("map")$id, stage_map_proxy(session$ns("map"))$id)
+          session$userData$ids <- c(sm_proxy("map")$id, sm_proxy(session$ns("map"))$id)
           session$userData$prefix <- session$ns("")
         })
       },
@@ -200,18 +200,18 @@ describe("stage_map_proxy()", {
   })
 
   it("checks its arguments, and says it needs a session outside the server", {
-    expect_error(stage_map_proxy(1, fake_session()), "output_id")
-    expect_error(stage_map_proxy("", fake_session()), "output_id")
-    expect_error(stage_map_proxy("map", NULL), "session")
-    expect_error(stage_map_proxy("map"), "session")
-    expect_error(stage_map_proxy("map", fake_session(), defer_until_flush = NA), "defer_until_flush")
+    expect_error(sm_proxy(1, fake_session()), "output_id")
+    expect_error(sm_proxy("", fake_session()), "output_id")
+    expect_error(sm_proxy("map", NULL), "session")
+    expect_error(sm_proxy("map"), "session")
+    expect_error(sm_proxy("map", fake_session(), defer_until_flush = NA), "defer_until_flush")
   })
 })
 
-describe("stage_map_select()", {
+describe("sm_select()", {
   it("sends the cards as one command, the last as the lead, and returns the proxy invisibly", {
     p <- fake_proxy()
-    expect_invisible(result <- stage_map_select(p$proxy, c("a", "b")))
+    expect_invisible(result <- sm_select(p$proxy, c("a", "b")))
     expect_identical(result, p$proxy)
     expect_identical(
       commands(p$session),
@@ -221,83 +221,83 @@ describe("stage_map_select()", {
 
   it("sends one id as a list of one", {
     p <- fake_proxy()
-    stage_map_select(p$proxy, "a")
+    sm_select(p$proxy, "a")
     expect_identical(commands(p$session)[[1]]$data$ids, list("a"))
   })
 
   it("lets go for NULL and for a vector of length zero: the command goes with no data", {
     for (none in list(NULL, character(), integer(), list())) {
       p <- fake_proxy()
-      stage_map_select(p$proxy, none)
+      sm_select(p$proxy, none)
       expect_identical(commands(p$session), list(list(command = "select", data = NULL)))
     }
   })
 
   it("takes whole numbers as text, and the same id once", {
     p <- fake_proxy()
-    stage_map_select(p$proxy, c(7, 100000, 7))
+    sm_select(p$proxy, c(7, 100000, 7))
     expect_identical(commands(p$session)[[1]]$data$ids, list("7", "100000"))
     p <- fake_proxy()
-    stage_map_select(p$proxy, 3L)
+    sm_select(p$proxy, 3L)
     expect_identical(commands(p$session)[[1]]$data$ids, list("3"))
   })
 
   it("takes whole numbers of any size, as stage_map() does, and factors as their labels", {
     p <- fake_proxy()
-    stage_map_select(p$proxy, c(3e9, 2^40))
+    sm_select(p$proxy, c(3e9, 2^40))
     expect_identical(commands(p$session)[[1]]$data$ids, list("3000000000", "1099511627776"))
     p <- fake_proxy()
-    stage_map_select(p$proxy, factor(c("b", "a"), levels = c("b", "a")))
+    sm_select(p$proxy, factor(c("b", "a"), levels = c("b", "a")))
     expect_identical(commands(p$session)[[1]]$data$ids, list("b", "a"))
-    expect_error(stage_map_select(p$proxy, c(1, Inf)), "ids")
-    expect_error(stage_map_select(p$proxy, NaN), "ids")
+    expect_error(sm_select(p$proxy, c(1, Inf)), "ids")
+    expect_error(sm_select(p$proxy, NaN), "ids")
   })
 
   it("has no default for ids, so a forgotten argument is an error and never a clear", {
     p <- fake_proxy()
-    expect_error(stage_map_select(p$proxy), "ids")
+    expect_error(sm_select(p$proxy), "ids")
     expect_length(p$session$flush_callbacks, 0L)
   })
 
   it("refuses ids that are not text or whole numbers, or have a missing one or a blank", {
     p <- fake_proxy()
-    expect_error(stage_map_select(p$proxy, 1.5), "ids")
-    expect_error(stage_map_select(p$proxy, TRUE), "ids")
-    expect_error(stage_map_select(p$proxy, NA), "ids")
-    expect_error(stage_map_select(p$proxy, c("a", NA)), "ids")
-    expect_error(stage_map_select(p$proxy, ""), "ids")
-    expect_error(stage_map_select(p$proxy, list("a")), "ids")
+    expect_error(sm_select(p$proxy, 1.5), "ids")
+    expect_error(sm_select(p$proxy, TRUE), "ids")
+    expect_error(sm_select(p$proxy, NA), "ids")
+    expect_error(sm_select(p$proxy, c("a", NA)), "ids")
+    expect_error(sm_select(p$proxy, ""), "ids")
+    expect_error(sm_select(p$proxy, list("a")), "ids")
     expect_length(p$session$flush_callbacks, 0L)
   })
 
   it("stops with stagemap_error_widget for a widget, naming the proxy to use", {
-    error <- expect_error(stage_map_select(stage_map(cards3), "a"), class = "stagemap_error_widget")
-    expect_match(conditionMessage(error), "stage_map_proxy", fixed = TRUE)
-    expect_identical(error$call[[1]], quote(stage_map_select))
+    error <- expect_error(sm_select(stage_map(cards3), "a"), class = "stagemap_error_widget")
+    expect_match(conditionMessage(error), "sm_proxy", fixed = TRUE)
+    expect_identical(error$call[[1]], quote(sm_select))
   })
 
   it("stops with stagemap_error_widget for anything else as the map", {
-    error <- expect_error(stage_map_select("map", "a"), class = "stagemap_error_widget")
+    error <- expect_error(sm_select("map", "a"), class = "stagemap_error_widget")
     expect_match(conditionMessage(error), "character", fixed = TRUE)
-    expect_error(stage_map_select(NULL, "a"), class = "stagemap_error_widget")
+    expect_error(sm_select(NULL, "a"), class = "stagemap_error_widget")
   })
 
   it("checks the map before the ids", {
-    expect_error(stage_map_select("map", NA), class = "stagemap_error_widget")
+    expect_error(sm_select("map", NA), class = "stagemap_error_widget")
   })
 
   it("stamps the command with the revision of the reader's choice that R has seen", {
     session <- fake_session(input = list(map_stagemap_revision = 4L))
-    stage_map_select(sm_proxy("map", session = session), "a")
+    sm_select(new_sm_proxy("map", session = session), "a")
     session$flush()
     expect_identical(session$sent[[1]]$message$revision, 4L)
   })
 })
 
-describe("stage_map_highlight() on a proxy", {
+describe("sm_highlight() on a proxy", {
   it("sends the ids as one command, and returns the proxy invisibly", {
     p <- fake_proxy()
-    expect_invisible(result <- stage_map_highlight(p$proxy, c("a", "b")))
+    expect_invisible(result <- sm_highlight(p$proxy, c("a", "b")))
     expect_identical(result, p$proxy)
     expect_identical(commands(p$session), list(list(command = "highlight", data = list(ids = list("a", "b")))))
   })
@@ -305,7 +305,7 @@ describe("stage_map_highlight() on a proxy", {
   it("sends links as rows of from, to and kind, with both ends among the ids", {
     p <- fake_proxy()
     links <- data.frame(from = c("a", "b"), to = c("b", "c"), kind = c("hand", NA))
-    stage_map_highlight(p$proxy, c("a", "b", "c"), links = links)
+    sm_highlight(p$proxy, c("a", "b", "c"), links = links)
     sent <- commands(p$session)[[1]]$data
     expect_identical(
       sent$links,
@@ -315,14 +315,14 @@ describe("stage_map_highlight() on a proxy", {
 
   it("leaves the kind out when no link has one, and takes ids and ends given as numbers", {
     p <- fake_proxy()
-    stage_map_highlight(p$proxy, c(1, 2), links = data.frame(from = 1, to = 2, kind = NA))
+    sm_highlight(p$proxy, c(1, 2), links = data.frame(from = 1, to = 2, kind = NA))
     expect_identical(commands(p$session)[[1]]$data$links, list(list(from = "1", to = "2")))
   })
 
   it("lets go for NULL and for a vector of length zero", {
     for (none in list(NULL, character(), integer())) {
       p <- fake_proxy()
-      stage_map_highlight(p$proxy, none)
+      sm_highlight(p$proxy, none)
       expect_identical(commands(p$session), list(list(command = "highlight", data = NULL)))
     }
   })
@@ -330,9 +330,9 @@ describe("stage_map_highlight() on a proxy", {
   it("takes links with no rows as none, also with no ids, so the state's empty links go back as they are", {
     none <- data.frame(from = character(), to = character(), kind = character())
     p <- fake_proxy()
-    stage_map_highlight(p$proxy, c("a", "b"), links = none)
-    stage_map_highlight(p$proxy, character(), links = none)
-    stage_map_highlight(p$proxy, character(), links = data.frame())
+    sm_highlight(p$proxy, c("a", "b"), links = none)
+    sm_highlight(p$proxy, character(), links = none)
+    sm_highlight(p$proxy, character(), links = data.frame())
     sent <- commands(p$session)
     expect_identical(sent[[1]]$data, list(ids = list("a", "b")))
     expect_null(sent[[2]]$data)
@@ -342,20 +342,20 @@ describe("stage_map_highlight() on a proxy", {
   it("refuses links with no ids, and a link whose end is not among the ids, with stagemap_error_data", {
     p <- fake_proxy()
     links <- data.frame(from = "a", to = "b")
-    error <- expect_error(stage_map_highlight(p$proxy, NULL, links = links), class = "stagemap_error_data")
+    error <- expect_error(sm_highlight(p$proxy, NULL, links = links), class = "stagemap_error_data")
     expect_match(conditionMessage(error), "ids", fixed = TRUE)
-    error <- expect_error(stage_map_highlight(p$proxy, c("a"), links = links), class = "stagemap_error_data")
+    error <- expect_error(sm_highlight(p$proxy, c("a"), links = links), class = "stagemap_error_data")
     expect_match(conditionMessage(error), "\"b\"", fixed = TRUE)
     expect_length(p$session$flush_callbacks, 0L)
   })
 
   it("checks the columns and the type of links, and that it has no stray arguments", {
     p <- fake_proxy()
-    expect_error(stage_map_highlight(p$proxy, "a", links = data.frame(from = "a")), "links")
-    expect_error(stage_map_highlight(p$proxy, "a", links = "a"), "links")
-    expect_error(stage_map_highlight(p$proxy, "a", data.frame(from = "a", to = "a")), class = "stagemap_error_dots")
+    expect_error(sm_highlight(p$proxy, "a", links = data.frame(from = "a")), "links")
+    expect_error(sm_highlight(p$proxy, "a", links = "a"), "links")
+    expect_error(sm_highlight(p$proxy, "a", data.frame(from = "a", to = "a")), class = "stagemap_error_dots")
     expect_error(
-      stage_map_highlight(p$proxy, "a", links = data.frame(from = NA_character_, to = "a")),
+      sm_highlight(p$proxy, "a", links = data.frame(from = NA_character_, to = "a")),
       "links"
     )
   })
@@ -373,12 +373,12 @@ describe("stage_map_highlight() on a proxy", {
     )) {
       links <- data.frame(from = c("a", "b"), to = c("b", "c"))
       links$kind <- if (length(kind) == 2L && is.character(kind)) kind else rep(kind, length.out = 2L)
-      expect_error(stage_map_highlight(p$proxy, c("a", "b", "c"), links = links), "links\\$kind")
+      expect_error(sm_highlight(p$proxy, c("a", "b", "c"), links = links), "links\\$kind")
     }
     expect_length(p$session$flush_callbacks, 0L)
 
     links <- data.frame(from = c("a", "b"), to = c("b", "c"), kind = c(3e9, NA))
-    stage_map_highlight(p$proxy, c("a", "b", "c"), links = links)
+    sm_highlight(p$proxy, c("a", "b", "c"), links = links)
     expect_identical(
       commands(p$session)[[1]]$data$links,
       list(list(from = "a", to = "b", kind = "3000000000"), list(from = "b", to = "c", kind = NULL))
@@ -387,41 +387,41 @@ describe("stage_map_highlight() on a proxy", {
 
   it("refuses empty and blank ids, and takes whole numbers of any size, in every verb", {
     p <- fake_proxy()
-    expect_error(stage_map_select(p$proxy, ""), "ids")
-    expect_error(stage_map_highlight(p$proxy, c("a", "  ")), "ids")
-    expect_error(stage_map_show(p$proxy, " "), "ids")
-    expect_error(stage_map_hide(p$proxy, ""), "ids")
-    expect_error(stage_map_enable(p$proxy, "\t"), "ids")
-    expect_error(stage_map_disable(p$proxy, "", "why"), "ids")
-    expect_error(stage_map_highlight(p$proxy, c("a", "b"), links = data.frame(from = " ", to = "b")), "links\\$from")
+    expect_error(sm_select(p$proxy, ""), "ids")
+    expect_error(sm_highlight(p$proxy, c("a", "  ")), "ids")
+    expect_error(sm_show(p$proxy, " "), "ids")
+    expect_error(sm_hide(p$proxy, ""), "ids")
+    expect_error(sm_enable(p$proxy, "\t"), "ids")
+    expect_error(sm_disable(p$proxy, "", "why"), "ids")
+    expect_error(sm_highlight(p$proxy, c("a", "b"), links = data.frame(from = " ", to = "b")), "links\\$from")
     expect_length(p$session$flush_callbacks, 0L)
-    stage_map_select(p$proxy, c(3e9, 1e12))
+    sm_select(p$proxy, c(3e9, 1e12))
     expect_identical(commands(p$session)[[1]]$data$ids, list("3000000000", "1000000000000"))
   })
 
   it("takes factors in the ids and the ends of the links", {
     p <- fake_proxy()
     ids <- factor(c("a", "b"))
-    stage_map_highlight(p$proxy, ids, links = data.frame(from = ids[1], to = ids[2], kind = factor("hand")))
+    sm_highlight(p$proxy, ids, links = data.frame(from = ids[1], to = ids[2], kind = factor("hand")))
     sent <- commands(p$session)[[1]]$data
     expect_identical(sent$ids, list("a", "b"))
     expect_identical(sent$links, list(list(from = "a", to = "b", kind = "hand")))
   })
 
   it("has no default for ids", {
-    expect_error(stage_map_highlight(fake_proxy()$proxy), "ids")
+    expect_error(sm_highlight(fake_proxy()$proxy), "ids")
   })
 
   it("stops with stagemap_error_widget for something that is neither a proxy nor a widget", {
-    expect_error(stage_map_highlight(list(), "a"), class = "stagemap_error_widget")
+    expect_error(sm_highlight(list(), "a"), class = "stagemap_error_widget")
   })
 })
 
-describe("stage_map_highlight() on a widget", {
+describe("sm_highlight() on a widget", {
   data_highlight <- function(map) data_of(map)$options$highlight
 
   it("sets what is lit from the first draw, with ids as text, and returns the widget", {
-    map <- stage_map_highlight(stage_map(cards3), c("a", "b"))
+    map <- sm_highlight(stage_map(cards3), c("a", "b"))
     expect_s3_class(map, "stagemap_widget")
     expect_identical(data_highlight(map), list(ids = list("a", "b")))
   })
@@ -432,7 +432,7 @@ describe("stage_map_highlight() on a widget", {
         data.frame(from = c("a", "b"), to = c("b", "c"), kind = c("hand", "hand")),
         kinds = data.frame(id = "hand", label = "H")
       ) |>
-      stage_map_highlight(c("a", "b"), links = data.frame(from = "a", to = "b", kind = "hand"))
+      sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b", kind = "hand"))
     expect_identical(
       data_highlight(map),
       list(ids = list("a", "b"), links = list(list(from = "a", to = "b", kind = "hand")))
@@ -441,19 +441,19 @@ describe("stage_map_highlight() on a widget", {
 
   it("takes ids given as numbers for cards whose ids are numbers", {
     map <- stage_map(data.frame(id = 1:2, label = c("A", "B"), stage = "s", lane = "l"))
-    expect_identical(data_highlight(stage_map_highlight(map, c(1, 2))), list(ids = list("1", "2")))
+    expect_identical(data_highlight(sm_highlight(map, c(1, 2))), list(ids = list("1", "2")))
   })
 
   it("replaces what an earlier call lit, and lets go for no ids", {
-    map <- stage_map_highlight(stage_map(cards3), c("a", "b"))
-    expect_identical(data_highlight(stage_map_highlight(map, "c")), list(ids = list("c")))
-    expect_null(data_highlight(stage_map_highlight(map, NULL)))
-    expect_null(data_highlight(stage_map_highlight(map, character())))
+    map <- sm_highlight(stage_map(cards3), c("a", "b"))
+    expect_identical(data_highlight(sm_highlight(map, "c")), list(ids = list("c")))
+    expect_null(data_highlight(sm_highlight(map, NULL)))
+    expect_null(data_highlight(sm_highlight(map, character())))
   })
 
   it("keeps the rest of the map: its layers, its size and its element id, and what a later layer adds", {
     map <- stage_map(cards3, height = 300, element_id = "mine", panels = FALSE) |>
-      stage_map_highlight("a") |>
+      sm_highlight("a") |>
       add_links(data.frame(from = "a", to = "b"))
     expect_identical(map$elementId, "mine")
     expect_identical(map$height, 300)
@@ -463,32 +463,32 @@ describe("stage_map_highlight() on a widget", {
   })
 
   it("checks the ids against the map, with stagemap_error_id, naming the ones it lacks", {
-    error <- expect_error(stage_map_highlight(stage_map(cards3), c("a", "ghost", "x")), class = "stagemap_error_id")
+    error <- expect_error(sm_highlight(stage_map(cards3), c("a", "ghost", "x")), class = "stagemap_error_id")
     expect_match(conditionMessage(error), "ghost", fixed = TRUE)
     expect_match(conditionMessage(error), "x", fixed = TRUE)
-    expect_identical(error$call[[1]], quote(stage_map_highlight))
+    expect_identical(error$call[[1]], quote(sm_highlight))
   })
 
   it("refuses an NA among the ids and a link that leaves the ids, with the same errors as for a proxy", {
     map <- stage_map(cards3)
-    expect_error(stage_map_highlight(map, c("a", NA)), "ids")
+    expect_error(sm_highlight(map, c("a", NA)), "ids")
     expect_error(
-      stage_map_highlight(map, "a", links = data.frame(from = "a", to = "b")),
+      sm_highlight(map, "a", links = data.frame(from = "a", to = "b")),
       class = "stagemap_error_data"
     )
   })
 
   it("does not warn about names the map already dropped", {
     map <- stage_map(cards3, statuses = c(done = "Pass"))
-    expect_no_warning(stage_map_highlight(map, "a"))
+    expect_no_warning(sm_highlight(map, "a"))
   })
 })
 
-describe("stage_map_show(), stage_map_hide() and stage_map_enable()", {
+describe("sm_show(), sm_hide() and sm_enable()", {
   it("send one command for each id, in order", {
     for (verb in c("show", "hide", "enable")) {
       p <- fake_proxy()
-      expect_invisible(result <- get(paste0("stage_map_", verb))(p$proxy, c("a", "b", "c")))
+      expect_invisible(result <- get(paste0("sm_", verb))(p$proxy, c("a", "b", "c")))
       expect_identical(result, p$proxy)
       expect_identical(
         commands(p$session),
@@ -501,8 +501,8 @@ describe("stage_map_show(), stage_map_hide() and stage_map_enable()", {
   it("do nothing for NULL and for a vector of length zero", {
     for (verb in c("show", "hide", "enable")) {
       p <- fake_proxy()
-      get(paste0("stage_map_", verb))(p$proxy, NULL)
-      get(paste0("stage_map_", verb))(p$proxy, character())
+      get(paste0("sm_", verb))(p$proxy, NULL)
+      get(paste0("sm_", verb))(p$proxy, character())
       expect_length(p$session$flush_callbacks, 0L)
       expect_length(p$session$sent, 0L)
     }
@@ -510,30 +510,30 @@ describe("stage_map_show(), stage_map_hide() and stage_map_enable()", {
 
   it("take whole numbers as text and send a repeated id once", {
     p <- fake_proxy()
-    stage_map_hide(p$proxy, c(7, 7, 8))
+    sm_hide(p$proxy, c(7, 7, 8))
     expect_identical(vapply(commands(p$session), function(x) x$data$id, ""), c("7", "8"))
   })
 
   it("have no default for ids, and refuse a missing one", {
     p <- fake_proxy()
     for (verb in c("show", "hide", "enable")) {
-      expect_error(get(paste0("stage_map_", verb))(p$proxy), "ids", info = verb)
-      expect_error(get(paste0("stage_map_", verb))(p$proxy, NA), "ids", info = verb)
+      expect_error(get(paste0("sm_", verb))(p$proxy), "ids", info = verb)
+      expect_error(get(paste0("sm_", verb))(p$proxy, NA), "ids", info = verb)
     }
   })
 
   it("stop with stagemap_error_widget for a widget", {
     map <- stage_map(cards3)
-    expect_error(stage_map_show(map, "a"), class = "stagemap_error_widget")
-    expect_error(stage_map_hide(map, "a"), class = "stagemap_error_widget")
-    expect_error(stage_map_enable(map, "a"), class = "stagemap_error_widget")
-    expect_error(stage_map_hide("a", "a"), class = "stagemap_error_widget")
+    expect_error(sm_show(map, "a"), class = "stagemap_error_widget")
+    expect_error(sm_hide(map, "a"), class = "stagemap_error_widget")
+    expect_error(sm_enable(map, "a"), class = "stagemap_error_widget")
+    expect_error(sm_hide("a", "a"), class = "stagemap_error_widget")
   })
 
   it("send 5000 ids as 5000 commands, in one message at the flush", {
     p <- fake_proxy()
     ids <- sprintf("card-%d", seq_len(5000))
-    stage_map_hide(p$proxy, ids)
+    sm_hide(p$proxy, ids)
     expect_length(p$session$flush_callbacks, 1L)
     p$session$flush()
     expect_length(p$session$sent, 5000L)
@@ -541,10 +541,10 @@ describe("stage_map_show(), stage_map_hide() and stage_map_enable()", {
   })
 })
 
-describe("stage_map_disable()", {
+describe("sm_disable()", {
   it("sends one command for each id with the reason, and returns the proxy invisibly", {
     p <- fake_proxy()
-    expect_invisible(result <- stage_map_disable(p$proxy, c("a", "b"), "Waiting for review"))
+    expect_invisible(result <- sm_disable(p$proxy, c("a", "b"), "Waiting for review"))
     expect_identical(result, p$proxy)
     expect_identical(
       commands(p$session),
@@ -557,7 +557,7 @@ describe("stage_map_disable()", {
 
   it("takes one reason for each id", {
     p <- fake_proxy()
-    stage_map_disable(p$proxy, c("a", "b"), c("No data", "Not started"))
+    sm_disable(p$proxy, c("a", "b"), c("No data", "Not started"))
     expect_identical(
       vapply(commands(p$session), function(x) x$data$reason, ""),
       c("No data", "Not started")
@@ -566,45 +566,45 @@ describe("stage_map_disable()", {
 
   it("refuses reasons that are not one, or one for each id", {
     p <- fake_proxy()
-    expect_error(stage_map_disable(p$proxy, c("a", "b", "c"), c("x", "y")), "reason")
-    expect_error(stage_map_disable(p$proxy, NULL, c("x", "y")), "reason")
+    expect_error(sm_disable(p$proxy, c("a", "b", "c"), c("x", "y")), "reason")
+    expect_error(sm_disable(p$proxy, NULL, c("x", "y")), "reason")
     expect_length(p$session$flush_callbacks, 0L)
   })
 
   it("refuses a reason that is blank after trimming, missing or not text, and has no default for it", {
     p <- fake_proxy()
-    expect_error(stage_map_disable(p$proxy, "a", ""), "reason")
-    expect_error(stage_map_disable(p$proxy, "a", "  \t "), "reason")
-    expect_error(stage_map_disable(p$proxy, c("a", "b"), c("fine", " ")), "reason")
-    expect_error(stage_map_disable(p$proxy, "a", NA_character_), "reason")
-    expect_error(stage_map_disable(p$proxy, "a", 1), "reason")
-    expect_error(stage_map_disable(p$proxy, "a", character()), "reason")
-    expect_error(stage_map_disable(p$proxy, "a"), "reason")
+    expect_error(sm_disable(p$proxy, "a", ""), "reason")
+    expect_error(sm_disable(p$proxy, "a", "  \t "), "reason")
+    expect_error(sm_disable(p$proxy, c("a", "b"), c("fine", " ")), "reason")
+    expect_error(sm_disable(p$proxy, "a", NA_character_), "reason")
+    expect_error(sm_disable(p$proxy, "a", 1), "reason")
+    expect_error(sm_disable(p$proxy, "a", character()), "reason")
+    expect_error(sm_disable(p$proxy, "a"), "reason")
     expect_length(p$session$flush_callbacks, 0L)
   })
 
   it("does nothing for no ids, but still wants a reason", {
     p <- fake_proxy()
-    stage_map_disable(p$proxy, NULL, "x")
-    stage_map_disable(p$proxy, character(), "x")
+    sm_disable(p$proxy, NULL, "x")
+    sm_disable(p$proxy, character(), "x")
     expect_length(p$session$flush_callbacks, 0L)
-    expect_error(stage_map_disable(p$proxy, NULL), "reason")
+    expect_error(sm_disable(p$proxy, NULL), "reason")
   })
 
   it("counts the reasons against the ids as given, then sends a repeated id once", {
     p <- fake_proxy()
-    stage_map_disable(p$proxy, c("a", "a", "b"), c("first", "second", "third"))
+    sm_disable(p$proxy, c("a", "a", "b"), c("first", "second", "third"))
     expect_identical(
       lapply(commands(p$session), function(x) x$data),
       list(list(id = "a", reason = "first"), list(id = "b", reason = "third"))
     )
-    expect_error(stage_map_disable(fake_proxy()$proxy, c("a", "a"), c("x", "y", "z")), "reason")
-    expect_error(stage_map_disable(fake_proxy()$proxy, c("a", "a", "b"), c("x", "y")), "reason")
+    expect_error(sm_disable(fake_proxy()$proxy, c("a", "a"), c("x", "y", "z")), "reason")
+    expect_error(sm_disable(fake_proxy()$proxy, c("a", "a", "b"), c("x", "y")), "reason")
   })
 
   it("has no default for ids, and stops with stagemap_error_widget for a widget", {
-    expect_error(stage_map_disable(fake_proxy()$proxy, reason = "x"), "ids")
-    expect_error(stage_map_disable(stage_map(cards3), "a", "x"), class = "stagemap_error_widget")
+    expect_error(sm_disable(fake_proxy()$proxy, reason = "x"), "ids")
+    expect_error(sm_disable(stage_map(cards3), "a", "x"), class = "stagemap_error_widget")
   })
 })
 
@@ -612,12 +612,12 @@ describe("the verbs together", {
   it("pipe, and send their commands in call order in one flush", {
     p <- fake_proxy()
     p$proxy |>
-      stage_map_select("a") |>
-      stage_map_highlight(c("a", "b")) |>
-      stage_map_hide("c") |>
-      stage_map_disable("b", "No") |>
-      stage_map_enable("b") |>
-      stage_map_show("c")
+      sm_select("a") |>
+      sm_highlight(c("a", "b")) |>
+      sm_hide("c") |>
+      sm_disable("b", "No") |>
+      sm_enable("b") |>
+      sm_show("c")
     expect_length(p$session$flush_callbacks, 1L)
     expect_identical(
       vapply(commands(p$session), function(x) x$command, ""),
@@ -628,15 +628,15 @@ describe("the verbs together", {
   it("send commands the engine's contract lists, and never warn", {
     p <- fake_proxy()
     expect_no_warning({
-      stage_map_filter(p$proxy, kinds = "hand")
-      stage_map_fold(p$proxy, stages = "w")
-      stage_map_unfold(p$proxy, lanes = "docs")
-      stage_map_select(p$proxy, "a")
-      stage_map_highlight(p$proxy, "a")
-      stage_map_show(p$proxy, "a")
-      stage_map_hide(p$proxy, "a")
-      stage_map_enable(p$proxy, "a")
-      stage_map_disable(p$proxy, "a", "x")
+      sm_filter(p$proxy, kinds = "hand")
+      sm_fold(p$proxy, stages = "w")
+      sm_unfold(p$proxy, lanes = "docs")
+      sm_select(p$proxy, "a")
+      sm_highlight(p$proxy, "a")
+      sm_show(p$proxy, "a")
+      sm_hide(p$proxy, "a")
+      sm_enable(p$proxy, "a")
+      sm_disable(p$proxy, "a", "x")
     })
     expect_true(all(vapply(commands(p$session), function(x) x$command, "") %in% sm_spec()$commands))
   })
@@ -644,16 +644,16 @@ describe("the verbs together", {
   it("name the verb a user called in a warning about a command", {
     local_spec(list(commands = "select"))
     p <- fake_proxy()
-    warning <- expect_warning(stage_map_hide(p$proxy, "a"), class = "stagemap_warning_command")
-    expect_identical(warning$call[[1]], quote(stage_map_hide))
+    warning <- expect_warning(sm_hide(p$proxy, "a"), class = "stagemap_warning_command")
+    expect_identical(warning$call[[1]], quote(sm_hide))
   })
 })
 
-describe("stage_map_filter()", {
+describe("sm_filter()", {
   it("sends the whole filter in one command, and returns the proxy invisibly", {
     p <- fake_proxy()
     expect_invisible(
-      result <- stage_map_filter(p$proxy, kinds = "hand", statuses = c("done", "done"), values = "Ann", by = "owner")
+      result <- sm_filter(p$proxy, kinds = "hand", statuses = c("done", "done"), values = "Ann", by = "owner")
     )
     expect_identical(result, p$proxy)
     expect_identical(
@@ -667,9 +667,9 @@ describe("stage_map_filter()", {
 
   it("leaves out what filters nothing, and lets go of everything with no argument", {
     p <- fake_proxy()
-    stage_map_filter(p$proxy, kinds = character(), values = "Ann")
-    stage_map_filter(p$proxy)
-    stage_map_filter(p$proxy, statuses = NULL, values = character(), by = "owner")
+    sm_filter(p$proxy, kinds = character(), values = "Ann")
+    sm_filter(p$proxy)
+    sm_filter(p$proxy, statuses = NULL, values = character(), by = "owner")
     p$session$flush()
     sent <- lapply(p$session$sent, function(one) unclass(one$message$data))
     expect_identical(sent, list("{\"values\":[\"Ann\"]}", "null", "null"))
@@ -677,7 +677,7 @@ describe("stage_map_filter()", {
 
   it("sends names on its arguments as plain words", {
     p <- fake_proxy()
-    stage_map_filter(
+    sm_filter(
       p$proxy,
       kinds = c(k = "hand"),
       statuses = c(s = "done"),
@@ -693,39 +693,39 @@ describe("stage_map_filter()", {
 
   it("takes numbers and factors as words, written as the cards' column writes them", {
     p <- fake_proxy()
-    stage_map_filter(p$proxy, kinds = factor("hand"), statuses = 7, values = c(100000, 2.5), by = character())
+    sm_filter(p$proxy, kinds = factor("hand"), statuses = 7, values = c(100000, 2.5), by = character())
     expect_identical(
       commands(p$session)[[1]]$data,
       list(kinds = list("hand"), statuses = list("7"), values = list("100000", "2.5"))
     )
-    stage_map_filter(p$proxy, values = factor("Bo"))
+    sm_filter(p$proxy, values = factor("Bo"))
     expect_identical(commands(p$session)[[2]]$data, list(values = list("Bo")))
   })
 
   it("refuses what is not a proxy, a positional filter and arguments of the wrong kind", {
     proxy <- fake_proxy()$proxy
-    expect_error(stage_map_filter(stage_map(cards3)), class = "stagemap_error_widget")
-    expect_error(stage_map_filter("map"), class = "stagemap_error_widget")
-    expect_error(stage_map_filter(proxy, "hand"), class = "stagemap_error_dots")
-    expect_error(stage_map_filter(proxy, kinds = NA), "kinds")
-    expect_error(stage_map_filter(proxy, statuses = ""), "statuses")
-    expect_error(stage_map_filter(proxy, values = NA_character_), "values")
-    expect_error(stage_map_filter(proxy, values = " "), "values")
-    expect_error(stage_map_filter(proxy, values = Inf), "values")
-    expect_error(stage_map_filter(proxy, values = TRUE), "values")
-    expect_error(stage_map_filter(proxy, by = c("a", "b")), "by")
-    expect_error(stage_map_filter(proxy, by = ""), "by")
-    expect_error(stage_map_filter(proxy, by = 1), "by")
-    expect_error(stage_map_filter(proxy, by = NA), "by")
-    expect_error(stage_map_filter(proxy, by = NA_character_), "by")
+    expect_error(sm_filter(stage_map(cards3)), class = "stagemap_error_widget")
+    expect_error(sm_filter("map"), class = "stagemap_error_widget")
+    expect_error(sm_filter(proxy, "hand"), class = "stagemap_error_dots")
+    expect_error(sm_filter(proxy, kinds = NA), "kinds")
+    expect_error(sm_filter(proxy, statuses = ""), "statuses")
+    expect_error(sm_filter(proxy, values = NA_character_), "values")
+    expect_error(sm_filter(proxy, values = " "), "values")
+    expect_error(sm_filter(proxy, values = Inf), "values")
+    expect_error(sm_filter(proxy, values = TRUE), "values")
+    expect_error(sm_filter(proxy, by = c("a", "b")), "by")
+    expect_error(sm_filter(proxy, by = ""), "by")
+    expect_error(sm_filter(proxy, by = 1), "by")
+    expect_error(sm_filter(proxy, by = NA), "by")
+    expect_error(sm_filter(proxy, by = NA_character_), "by")
   })
 })
 
-describe("stage_map_fold() and stage_map_unfold()", {
+describe("sm_fold() and sm_unfold()", {
   it("send one command for each id, with its kind, stages first, and return the proxy invisibly", {
     for (verb in c("fold", "unfold")) {
       p <- fake_proxy()
-      expect_invisible(result <- get(paste0("stage_map_", verb))(p$proxy, stages = c("w", "c", "w"), lanes = 7))
+      expect_invisible(result <- get(paste0("sm_", verb))(p$proxy, stages = c("w", "c", "w"), lanes = 7))
       expect_identical(result, p$proxy)
       expect_identical(
         commands(p$session),
@@ -742,7 +742,7 @@ describe("stage_map_fold() and stage_map_unfold()", {
   it("send nothing with no id, and return the proxy invisibly, so the folds of the state go back as they are", {
     p <- fake_proxy()
     none <- list(stages = character(), lanes = character())
-    for (verb in list(stage_map_fold, stage_map_unfold)) {
+    for (verb in list(sm_fold, sm_unfold)) {
       expect_invisible(result <- verb(p$proxy))
       expect_identical(result, p$proxy)
       expect_identical(do.call(verb, c(list(p$proxy), none)), p$proxy)
@@ -752,7 +752,7 @@ describe("stage_map_fold() and stage_map_unfold()", {
 
   it("refuse what is not a proxy, positional ids and ids of the wrong kind", {
     proxy <- fake_proxy()$proxy
-    for (verb in list(stage_map_fold, stage_map_unfold)) {
+    for (verb in list(sm_fold, sm_unfold)) {
       expect_error(verb(stage_map(cards3), stages = "w"), class = "stagemap_error_widget")
       expect_error(verb(proxy, "w"), class = "stagemap_error_dots")
       expect_error(verb(proxy, stages = NA), "stages")

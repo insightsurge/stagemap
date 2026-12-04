@@ -102,7 +102,7 @@ own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has
 numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards} or in the links), and a name
 the engine uses for its own drawing (\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename
 such a column) are errors of class \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny,
-\code{\link[=stage_map_filter]{stage_map_filter()}} picks values from the server.}
+\code{\link[=sm_filter]{sm_filter()}} picks values from the server.}
 
 \item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
 lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}
@@ -148,7 +148,7 @@ A stage map shows pieces of work (cards) placed in stages (columns) and lanes (r
 panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
 it has steps. Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, steps to play through
 with \code{\link[=add_steps]{add_steps()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light chosen cards from the first
-draw with \code{\link[=stage_map_highlight]{stage_map_highlight()}}; in a Shiny app, \code{\link[=stage_map_output]{stage_map_output()}} shows the map.
+draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
@@ -260,7 +260,7 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
-\code{\link[=stage_map_code]{stage_map_code()}},
-\code{\link[=stage_map_tables]{stage_map_tables()}}
+\code{\link[=sm_code]{sm_code()}},
+\code{\link[=sm_tables]{sm_tables()}}
 }
 \concept{stage map}

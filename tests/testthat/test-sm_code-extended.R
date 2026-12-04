@@ -1,9 +1,9 @@
 skip_unless_extended()
 
-# The round trip of stage_map_code() on many maps: every argument worth setting, a large map, strings that need
+# The round trip of sm_code() on many maps: every argument worth setting, a large map, strings that need
 # escapes, and columns of every class the code writes. `exact = FALSE` marks the maps that hold a column of only NA.
 
-describe("stage_map_code() on many maps", {
+describe("sm_code() on many maps", {
   it("rebuilds every combination of arguments worth having", {
     cases <- list(
       list(title = "T", layout = "levels", target = "a"),
@@ -42,7 +42,7 @@ describe("stage_map_code() on many maps", {
     withr::local_locale(c(LC_CTYPE = "C"))
     map <- stage_map(data.frame(id = letters[1:5], label = labels, stage = "s", lane = "l"))
     expect_code_rebuilds(map)
-    expect_identical(stage_map_tables(run_code(stage_map_code(map)))$cards$label, labels)
+    expect_identical(sm_tables(run_code(sm_code(map)))$cards$label, labels)
   })
 
   it("rebuilds labels with bidirectional controls and the other odd strings, in a UTF-8 locale", {
@@ -57,17 +57,17 @@ describe("stage_map_code() on many maps", {
       paste0("c", intToUtf8(0x202E), "d", intToUtf8(0x200F))
     )
     map <- stage_map(data.frame(id = letters[1:5], label = labels, stage = "s", lane = "l"))
-    expect_no_error(parse(text = stage_map_code(map), encoding = "UTF-8"))
+    expect_no_error(parse(text = sm_code(map), encoding = "UTF-8"))
     expect_code_rebuilds(map)
-    expect_identical(stage_map_tables(run_code(stage_map_code(map)))$cards$label, labels)
+    expect_identical(sm_tables(run_code(sm_code(map)))$cards$label, labels)
   })
 
   it("writes the same code in a C locale as in a UTF-8 one", {
     map <- stage_map(data.frame(id = "a", label = "caf\u00e9 \u00fcber", stage = "s", lane = "l"))
     utf8_locale <- withr::with_locale(c(LC_CTYPE = "en_US.UTF-8"), isTRUE(l10n_info()[["UTF-8"]]))
     skip_if_not(utf8_locale, "the en_US.UTF-8 locale is not available")
-    utf8 <- withr::with_locale(c(LC_CTYPE = "en_US.UTF-8"), unclass(stage_map_code(map)))
-    plain <- withr::with_locale(c(LC_CTYPE = "C"), unclass(stage_map_code(map)))
+    utf8 <- withr::with_locale(c(LC_CTYPE = "en_US.UTF-8"), unclass(sm_code(map)))
+    plain <- withr::with_locale(c(LC_CTYPE = "C"), unclass(sm_code(map)))
     expect_identical(charToRaw(paste(plain, collapse = "\n")), charToRaw(paste(utf8, collapse = "\n")))
   })
 
@@ -103,7 +103,7 @@ describe("stage_map_code() on many maps", {
     )
     map <- stage_map(cards)
     code <- expect_code_rebuilds(map, exact = FALSE)
-    expect_identical(names(stage_map_tables(run_code(code))$cards), setdiff(names(cards), "sub"))
+    expect_identical(names(sm_tables(run_code(code))$cards), setdiff(names(cards), "sub"))
   })
 
   it("rebuilds I() and list columns with letters beyond ASCII, in a C locale", {
@@ -119,16 +119,16 @@ describe("stage_map_code() on many maps", {
     # The strings are made first: a string written with a Unicode escape in a C locale is not marked as UTF-8.
     labels <- c("caf\u00e9", "\u4e2d\u6587")
     map <- stage_map(data.frame(id = c("a", "b"), label = labels, stage = "s", lane = "l"))
-    expect_identical(Encoding(stage_map_tables(map)$cards$label[[1]]), "UTF-8")
+    expect_identical(Encoding(sm_tables(map)$cards$label[[1]]), "UTF-8")
     withr::local_locale(c(LC_CTYPE = "C"))
     path <- file.path(withr::local_tempdir(), "map.R")
-    writeLines(stage_map_code(map), path, useBytes = TRUE)
+    writeLines(sm_code(map), path, useBytes = TRUE)
     # The route of the help page, run where library(stagemap) does nothing: the tests load the package without
     # installing it.
     env <- new.env(parent = asNamespace("stagemap"))
     env$library <- function(...) invisible(NULL)
     again <- eval(parse(path, encoding = "UTF-8"), env)
     expect_identical(again$x$data, map$x$data)
-    expect_identical(stage_map_tables(again)$cards$label, labels)
+    expect_identical(sm_tables(again)$cards$label, labels)
   })
 })

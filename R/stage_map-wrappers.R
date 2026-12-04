@@ -44,7 +44,7 @@ check_map_dots <- function(dots, why, call) {
 #'
 #' `r lifecycle::badge("experimental")` `level_map()` is [stage_map()] with the levels layout: each lane is a band that
 #' flows into the card `target`. It takes the same tables and returns the same widget, so every `add_*()` function and
-#' every Shiny verb works on it. [stage_map_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
+#' every Shiny verb works on it. [sm_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
 #' builds the same map.
 #'
 #' @inheritParams stage_map
@@ -90,7 +90,7 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
 #'
 #' `r lifecycle::badge("experimental")` `date_map()` is [stage_map()] with the dates layout: a table of lanes by
 #' stages, one stage for each day, with no links drawn. It takes the same tables and returns the same widget, so every
-#' `add_*()` function and every Shiny verb works on it. [stage_map_code()] writes the map back as
+#' `add_*()` function and every Shiny verb works on it. [sm_code()] writes the map back as
 #' `stage_map(layout = "dates", ...)`, which builds the same map.
 #'
 #' @inheritParams stage_map
@@ -220,7 +220,7 @@ date_map_day_problems <- function(date) {
 #' card sits in the column of its `status`. It returns the widget [stage_map()] returns, so every `add_*()` function
 #' and every Shiny verb works on it. The columns are made once, from the cards as given: a status that changes later,
 #' at a step of [add_steps()], does not move the card unless the step gives its `stage` too (the status id).
-#' [stage_map_code()] writes the map back as a [stage_map()] call, with the stages written out.
+#' [sm_code()] writes the map back as a [stage_map()] call, with the stages written out.
 #'
 #' Each column is headed by the word of its status: the one `statuses` gives (see "Statuses" in [stage_map()]), or else
 #' the engine's own word, which for a status of your own is its id.
@@ -249,7 +249,7 @@ date_map_day_problems <- function(date) {
 #' )
 #' map <- board_map(cards, columns = c("waiting", "running", "done", "failed")) |>
 #'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
-#' stage_map_tables(map)$stages
+#' sm_tables(map)$stages
 #' @examplesIf interactive()
 #' map
 #' @export

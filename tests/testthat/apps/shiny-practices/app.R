@@ -28,13 +28,13 @@ record_violations <- "window.__violations = [];
 
 nested_ui <- function(id) {
   ns <- NS(id)
-  tagList(stage_map_output(ns("map")), actionButton(ns("pick"), "Select c"))
+  tagList(sm_output(ns("map")), actionButton(ns("pick"), "Select c"))
 }
 
 nested_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    output$map <- render_stage_map(build_map("Nested"))
-    observeEvent(input$pick, stage_map_select(stage_map_proxy("map"), "c"))
+    output$map <- sm_render(build_map("Nested"))
+    observeEvent(input$pick, sm_select(sm_proxy("map"), "c"))
   })
 }
 
@@ -42,7 +42,7 @@ module_ui <- function(id) {
   ns <- NS(id)
   div(
     id = ns("box"),
-    stage_map_output(ns("map")),
+    sm_output(ns("map")),
     actionButton(ns("pick"), "Select a"),
     nested_ui(ns("inner"))
   )
@@ -50,8 +50,8 @@ module_ui <- function(id) {
 
 module_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    output$map <- render_stage_map(build_map("Module"))
-    observeEvent(input$pick, stage_map_select(stage_map_proxy("map"), "a"))
+    output$map <- sm_render(build_map("Module"))
+    observeEvent(input$pick, sm_select(sm_proxy("map"), "a"))
     nested_server("inner")
   })
 }
@@ -69,7 +69,7 @@ ui <- function(request) {
     tags$script(HTML(
       "$(document).one('shiny:connected', () => Shiny.addCustomMessageHandler('command', (m) => { window.__own = m; }));"
     )),
-    if (!is.null(parseQueryString(request$QUERY_STRING)$fixed)) stage_map_output("fixed"),
+    if (!is.null(parseQueryString(request$QUERY_STRING)$fixed)) sm_output("fixed"),
     actionButton("redraw", "Draw the slot again"),
     actionButton("clear", "Empty the slot"),
     actionButton("leak", "Draw the slot with a planted leak"),
@@ -110,20 +110,20 @@ server <- function(input, output, session) {
     now <- slot()
     tagList(
       tags$p(id = "slot_draw", now$draw),
-      if (now$map) stage_map_output("main"),
+      if (now$map) sm_output("main"),
       # A listener on the document, added again by every draw and never removed: what a leak looks like to the counter.
       if (now$leak) tags$script(HTML("document.addEventListener('planted', () => {});"))
     )
   })
-  output$main <- render_stage_map(build_map())
-  output$fixed <- render_stage_map(build_map("Fixed"))
-  observeEvent(input$select_main, stage_map_select(stage_map_proxy("main"), "b"))
+  output$main <- sm_render(build_map())
+  output$fixed <- sm_render(build_map("Fixed"))
+  observeEvent(input$select_main, sm_select(sm_proxy("main"), "b"))
   observeEvent(input$own, session$sendCustomMessage("command", list(n = as.integer(input$own))))
 
-  output$extra <- render_stage_map(build_map("Extra"))
-  observeEvent(input$insert, insertUI("#placeholder", ui = tags$div(id = "inserted", stage_map_output("extra"))))
+  output$extra <- sm_render(build_map("Extra"))
+  observeEvent(input$insert, insertUI("#placeholder", ui = tags$div(id = "inserted", sm_output("extra"))))
   observeEvent(input$remove, removeUI("#inserted", immediate = TRUE))
-  output$js_map <- render_stage_map(build_map("By script"))
+  output$js_map <- sm_render(build_map("By script"))
 
   observeEvent(input$add_module, {
     id <- paste0("run-time-", input$add_module)
@@ -131,15 +131,15 @@ server <- function(input, output, session) {
     module_server(id)
   })
 
-  output$appended <- render_stage_map(build_map("Appended"))
-  output$inserted_tab <- render_stage_map(build_map("Inserted"))
+  output$appended <- sm_render(build_map("Appended"))
+  output$inserted_tab <- sm_render(build_map("Inserted"))
   added <- reactiveVal(NULL)
   observeEvent(input$append_tab, {
-    appendTab("tabs", tabPanel("Appended", stage_map_output("appended")), select = TRUE)
+    appendTab("tabs", tabPanel("Appended", sm_output("appended")), select = TRUE)
     added("Appended")
   })
   observeEvent(input$insert_tab, {
-    insertTab("tabs", tabPanel("Inserted", stage_map_output("inserted_tab")), target = "Two", select = TRUE)
+    insertTab("tabs", tabPanel("Inserted", sm_output("inserted_tab")), target = "Two", select = TRUE)
     added("Inserted")
   })
   observeEvent(input$remove_tab, {
@@ -150,7 +150,7 @@ server <- function(input, output, session) {
   output$contained <- renderUI({
     req(input$containers)
     tagList(
-      conditionalPanel("input.show", tags$div(id = "cond_box", stage_map_output("cond"))),
+      conditionalPanel("input.show", tags$div(id = "cond_box", sm_output("cond"))),
       tags$button(
         id = "unfold_box",
         type = "button",
@@ -158,11 +158,11 @@ server <- function(input, output, session) {
         `data-target` = "#fold_box",
         "Open the collapsed box"
       ),
-      tags$div(id = "fold_box", class = "collapse", stage_map_output("folded"))
+      tags$div(id = "fold_box", class = "collapse", sm_output("folded"))
     )
   })
-  output$cond <- render_stage_map(build_map(paste("Conditional", input$retitle)))
-  output$folded <- render_stage_map(build_map(paste("Collapsed", input$retitle)))
+  output$cond <- sm_render(build_map(paste("Conditional", input$retitle)))
+  output$folded <- sm_render(build_map(paste("Collapsed", input$retitle)))
 
   # A map that arrives from a task which ends only when the test says so.
   held <- new.env()
@@ -171,24 +171,24 @@ server <- function(input, output, session) {
   })
   observeEvent(input$start, task$invoke(paste("Late", input$start)))
   observeEvent(input$finish, held$finish())
-  output$late <- render_stage_map(task$result())
+  output$late <- sm_render(task$result())
   observeEvent(input$insert_late, {
-    insertUI("#placeholder", ui = tags$div(id = "late_box", stage_map_output("late")))
+    insertUI("#placeholder", ui = tags$div(id = "late_box", sm_output("late")))
   })
   observeEvent(input$remove_late, removeUI("#late_box", immediate = TRUE))
 
   many <- sprintf("many%02d", 1:20)
   output$crowd <- renderUI({
     req(input$many)
-    lapply(many, stage_map_output)
+    lapply(many, sm_output)
   })
-  lapply(many, function(id) output[[id]] <- render_stage_map(build_map(id)))
+  lapply(many, function(id) output[[id]] <- sm_render(build_map(id)))
 
   # Bookmarking does not save a map's selection by itself: the app saves it and gives it back, as the help page says.
   url <- reactiveVal("")
   onBookmark(function(state) state$values$picked <- input$main_selected)
   onBookmarked(function(link) url(link))
-  onRestored(function(state) stage_map_select(stage_map_proxy("main"), unlist(state$values$picked)))
+  onRestored(function(state) sm_select(sm_proxy("main"), unlist(state$values$picked)))
   observeEvent(input$bookmark, session$doBookmark())
 
   output$dump <- renderText({

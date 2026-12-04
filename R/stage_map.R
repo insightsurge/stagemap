@@ -5,7 +5,7 @@
 #' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
 #' it has steps. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], steps to play through
 #' with [add_steps()] (which brings the player) and variants with [add_variants()]. Light chosen cards from the first
-#' draw with [stage_map_highlight()]; in a Shiny app, [stage_map_output()] shows the map.
+#' draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
@@ -135,7 +135,7 @@
 #'   numbers. A name that is not a column of `cards`, a column of another type (in `cards` or in the links), and a name
 #'   the engine uses for its own drawing (`r paste0("\x60", stage_map_lens_reserved, "\x60", collapse = ", ")`; rename
 #'   such a column) are errors of class `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny,
-#'   [stage_map_filter()] picks values from the server.
+#'   [sm_filter()] picks values from the server.
 #' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
 #'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
 #'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a

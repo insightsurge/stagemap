@@ -1,7 +1,7 @@
-# stage_map_code() snapshots / writes the code of the full test map
+# sm_code() snapshots / writes the code of the full test map
 
     Code
-      stage_map_code(full_map())
+      sm_code(full_map())
     Output
       library(stagemap)
       
@@ -36,10 +36,10 @@
         add_links(links, kinds = kinds) |>
         add_zones(zones)
 
-# stage_map_code() snapshots / writes the code of a map with every layer and every argument it can take
+# sm_code() snapshots / writes the code of a map with every layer and every argument it can take
 
     Code
-      stage_map_code(map)
+      sm_code(map)
     Output
       library(stagemap)
       
@@ -96,5 +96,5 @@
         add_zones(zones) |>
         add_steps(steps, changes = changes, intro = "How the notes were written") |>
         add_variants(variants) |>
-        stage_map_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+        sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
 

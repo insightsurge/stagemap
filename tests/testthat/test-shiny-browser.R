@@ -395,7 +395,7 @@ describe("a map moved by the page's own script", {
 describe("a map the page's own script puts in and takes out", {
   it("draws in HTML added with innerHTML and Shiny.bindAll(), and lets go after Shiny.unbindAll()", {
     app <- open_practices()
-    output <- jsonlite::toJSON(as.character(stage_map_output("js_map")), auto_unbox = TRUE)
+    output <- jsonlite::toJSON(as.character(sm_output("js_map")), auto_unbox = TRUE)
     for (card in c("a", "c")) {
       app$run_js(sprintf(
         "(async () => { const host = document.getElementById('by_js'); host.innerHTML = %s; await Shiny.bindAll(host); })()",

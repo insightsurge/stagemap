@@ -13,7 +13,7 @@ without_namespace <- function(id, session) {
 
 # A proxy: the output's namespaced id, the session and whether commands wait for the flush. The id may be the plain
 # one or already namespaced (as in a module).
-sm_proxy <- function(id, session = shiny::getDefaultReactiveDomain(), defer_until_flush = TRUE) {
+new_sm_proxy <- function(id, session = shiny::getDefaultReactiveDomain(), defer_until_flush = TRUE) {
   checkmate::assert_string(id, min.chars = 1L)
   rlang::check_installed("shiny")
   checkmate::assert_environment(session, .var.name = "session (a Shiny session)")
@@ -191,7 +191,7 @@ sm_pick_value <- function(value, shinysession, name) {
 }
 
 # The highlighted links of the state as a data frame with the columns `from`, `to` and `kind` (NA for a link with no
-# kind), and no rows when there are none, so it can be given back to stage_map_highlight() as it is.
+# kind), and no rows when there are none, so it can be given back to sm_highlight() as it is.
 state_links <- function(links) {
   column <- function(name) {
     vapply(links, function(link) as.character(link[[name]] %||% NA_character_), character(1))
@@ -203,7 +203,7 @@ state_links <- function(links) {
 # `state` command. Ids are character vectors (`character(0)` when none); `stage` has length 0 or 1; `step` counts from
 # 1, with 0 at the start or without a player (the engine counts from 0 and says -1 for that); `highlighted$links` is a
 # data frame. The engine's `selected_ids` is `selected` here, and its `selected` (the lead) and `host_changes` are not
-# passed. In `filter`, the engine's `field` is `by` (length 0 or 1), as stage_map_filter() names it. Anything that is
+# passed. In `filter`, the engine's `field` is `by` (length 0 or 1), as sm_filter() names it. Anything that is
 # not a list passes as it is.
 sm_state_value <- function(value, shinysession, name) {
   if (!is.list(value)) {

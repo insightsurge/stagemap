@@ -80,7 +80,7 @@
 #     (The page still draws a comma or closing bracket that follows a key inside its button: see rc_code_html().)
 #   - A call's arguments are numbered by the call list, so taking out `add_links()` makes `add_zones()` call 2. An
 #     argument that is written without its name (the first table of a call, `stages` and `lanes` of stage_map()) is
-#     keyed by the table it takes (`1:cards`, `1:stages`, `2:links`, `4:steps`); `stage_map_highlight()`'s ids are
+#     keyed by the table it takes (`1:cards`, `1:stages`, `2:links`, `4:steps`); `sm_highlight()`'s ids are
 #     `<call>:ids`.
 #   - A call that runs over several lines has its name on the first line (key "<call>"), each argument on its own
 #     lines (key "<call>:<arg>", the same key on every line of that argument), and the closing bracket with no key.
@@ -1854,7 +1854,7 @@ recipe_build <- function(parts) {
     map <- add_variants(map, variants = tables$variants)
   }
   if (!is.null(args$highlight) && length(args$highlight$ids) > 0L) {
-    map <- do.call(stage_map_highlight, drop_nulls(list(map, ids = args$highlight$ids, links = args$highlight$links)))
+    map <- do.call(sm_highlight, drop_nulls(list(map, ids = args$highlight$ids, links = args$highlight$links)))
   }
   map
 }
@@ -1900,12 +1900,12 @@ recipe_module_text <- function(parts) {
     "# The module. Its server function takes the tables as reactives and returns the reader's pick as a reactive.",
     "my_map_module_ui <- function(id) {",
     "  ns <- NS(id)",
-    "  stage_map_output(ns(\"map\"))",
+    "  sm_output(ns(\"map\"))",
     "}",
     "",
     recipe_wrap("my_map_module_server <- function(", c("id", given), ") {"),
     "  moduleServer(id, function(input, output, session) {",
-    "    output$map <- render_stage_map({",
+    "    output$map <- sm_render({",
     sprintf("      %s <- %s()", tables, given),
     laid$chain$lines,
     "    })",
@@ -1977,7 +1977,7 @@ recipe_key_line <- function(tokens, keys) {
 }
 
 # The key of argument `j` of call `i`: "<call>:<name>", where an argument written without its name takes the name of
-# its table (or "ids", for the ids of stage_map_highlight()).
+# its table (or "ids", for the ids of sm_highlight()).
 recipe_arg_key <- function(call, i, j) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
@@ -2641,7 +2641,7 @@ recipe_args <- function(parts, fn = "stage_map") {
 }
 
 # The names `recipe_set_arg()` takes for the call `fn`: its arguments, and for stage_map() also its tables `stages`
-# and `lanes`, `intro` (of add_steps()) and `highlight` (of stage_map_highlight()), which the parts keep with the other
+# and `lanes`, `intro` (of add_steps()) and `highlight` (of sm_highlight()), which the parts keep with the other
 # arguments.
 recipe_settable <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
