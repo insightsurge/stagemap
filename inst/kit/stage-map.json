@@ -1030,13 +1030,13 @@
           },
           "id": {
             "type": "id",
-            "required": true
+            "required": false
           }
         }
       },
       "required": true,
       "answer": "boolean",
-      "about": "Folds a stage or a lane (`kind`, `id`): its cards are drawn as pills with their status counts, and the links that reached them attach to the pills. Announces `stagemap:close` (kind `stage` or `lane`) with `by: \"host\"` and `reason: \"host\"` unless it was folded already. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
+      "about": "Folds one stage or lane (`kind`, `id`), or every stage or lane of `kind` when `id` is left out: its cards are drawn as pills with their status counts, and the links that reached them attach to the pills. Announces `stagemap:close` (kind `stage` or `lane`) for each group whose state changed, with `by: \"host\"` and `reason: \"host\"` (nothing when already folded). Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
     },
     "unfold": {
       "data": {
@@ -1052,13 +1052,13 @@
           },
           "id": {
             "type": "id",
-            "required": true
+            "required": false
           }
         }
       },
       "required": true,
       "answer": "boolean",
-      "about": "Unfolds a stage or a lane (`kind`, `id`) so its cards are drawn again. Announces `stagemap:open` (kind `stage` or `lane`) with `by: \"host\"` unless it was open already. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
+      "about": "Unfolds one stage or lane (`kind`, `id`), or every stage or lane of `kind` when `id` is left out, so its cards are drawn again. Announces `stagemap:open` (kind `stage` or `lane`) for each group whose state changed, with `by: \"host\"` (nothing when already open). Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
     }
   },
   "events": [
@@ -1476,6 +1476,8 @@
   "tokens": {
     "--stagemap-stage-map-target": "The target card's outline (default: the page's accent).",
     "--stagemap-stage-map-card-line": "Every card's outline (default: the page's line-strong).",
+    "--stagemap-stage-map-card-fill": "Every card's and target's fill (default: the page's panel).",
+    "--stagemap-stage-map-card-radius": "Corner radius of cards, targets, fold boxes, link pills, zone boxes, zone swatches, lane and level bands, stage headers, chosen-stage bands, fold buttons, edge strips and chips (default: each shape's built-in radius; pills, fold boxes, chips, swatches, edge strips, stage headers and fold buttons cap at half their height or width; unitless non-zero values, percentages and invalid words fall back to the default).",
     "--stagemap-stage-map-band": "The stage bands (default: the page's panel-soft).",
     "--stagemap-stage-map-selected": "The chosen stage (default: the page's accent-soft).",
     "--stagemap-stage-map-hover": "The edge of the card under the pointer or focus (default: the page's accent).",

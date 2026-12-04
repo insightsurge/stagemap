@@ -31,6 +31,8 @@ ui <- fluidPage(
   actionButton("all", "Show all"),
   actionButton("fold", "Fold"),
   actionButton("unfold", "Unfold"),
+  actionButton("fold_all", "Fold everything"),
+  actionButton("unfold_all", "Unfold everything"),
   actionButton("redraw", "Draw the map again"),
   actionButton("no_lens", "Draw without the lens"),
   actionButton("other_lens", "Draw with another lens"),
@@ -58,6 +60,8 @@ server <- function(input, output, session) {
   verb("all", function() sm_filter(proxy))
   verb("fold", function() sm_fold(proxy, stages = "write", lanes = "code"))
   verb("unfold", function() sm_unfold(proxy, stages = "write", lanes = "code"))
+  verb("fold_all", function() sm_fold(proxy, stages = TRUE, lanes = TRUE))
+  verb("unfold_all", function() sm_unfold(proxy, stages = TRUE, lanes = TRUE))
   # How many times the reader's pick changed: a filter, a fold and full screen are not picks.
   picks <- reactiveVal(0L)
   observeEvent(input$map_pick, picks(picks() + 1L))
