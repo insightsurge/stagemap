@@ -77,13 +77,38 @@ sm_send_folds <- function(proxy, command, stages, lanes, call) {
   checkmate::assert_class(proxy, "stagemap_proxy")
   checkmate::assert_choice(command, c("fold", "unfold"))
   checkmate::assert_environment(call)
-  stages <- sm_ids(stages, "stages")
-  lanes <- sm_ids(lanes, "lanes")
-  sm_send_each(proxy, command, stages, list(kind = "stage"), call = call)
-  sm_send_each(proxy, command, lanes, list(kind = "lane"), call = call)
+  stages <- sm_fold_ids(stages, "stages")
+  lanes <- sm_fold_ids(lanes, "lanes")
+  sm_send_fold_kind(proxy, command, "stage", stages, call)
+  sm_send_fold_kind(proxy, command, "lane", lanes, call)
 }
 
-# Sends `command` once for each of `ids` (the engine takes one id for show, hide, enable, disable, fold and unfold).
+# What the `stages` or `lanes` of sm_fold() ask for: TRUE for every one, else ids as text (see sm_ids()).
+sm_fold_ids <- function(ids, arg) {
+  checkmate::assert_string(arg, min.chars = 1L)
+  if (length(ids) > 0L) {
+    checkmate::assert(checkmate::check_true(ids), check_id_values(ids), .var.name = arg)
+  }
+  if (isTRUE(ids)) TRUE else sm_ids(ids, arg)
+}
+
+# Sends `command` for the stages or lanes (`kind`) in `ids`: one command with no id for TRUE, which the engine takes
+# as every one of that kind, else one for each id.
+sm_send_fold_kind <- function(proxy, command, kind, ids, call) {
+  checkmate::assert_class(proxy, "stagemap_proxy")
+  checkmate::assert_choice(command, c("fold", "unfold"))
+  checkmate::assert_choice(kind, c("stage", "lane"))
+  checkmate::assert(checkmate::check_true(ids), checkmate::check_character(ids, any.missing = FALSE))
+  checkmate::assert_environment(call)
+  if (isTRUE(ids)) {
+    sm_send(proxy, command, data = list(kind = kind), call = call)
+  } else {
+    sm_send_each(proxy, command, ids, list(kind = kind), call = call)
+  }
+}
+
+# Sends `command` once for each of `ids` (the engine takes one id for show, hide, enable and disable, and at most one
+# for fold and unfold).
 # `extra` is a list of what else each command carries, one item per id or one for all. Returns the proxy, invisibly.
 sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::caller_env()) {
   checkmate::assert_class(proxy, "stagemap_proxy")
@@ -466,14 +491,15 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #' cards again. The reader can do the same with the buttons on the stage headings and lane names, and
 #' `input$<id>_state$folded` reports what is folded (see [sm_output()]).
 #'
-#' Each id sends one command. The `"levels"` and `"dates"` layouts have no folds: there, and for an id the map does not
-#' have, the page writes a warning to the browser's console and changes nothing. A map outside Shiny starts folded
-#' through the `folded` column of `stages` and `lanes` in [stage_map()].
+#' `stages = TRUE` folds or unfolds every stage and `lanes = TRUE` every lane, without naming them. Each id sends one
+#' command, and `TRUE` one command for all of that kind. The `"levels"` and `"dates"` layouts have no folds: there, and
+#' for an id the map does not have, the page writes a warning to the browser's console and changes nothing. A map
+#' outside Shiny starts folded through the `folded` column of `stages` and `lanes` in [stage_map()].
 #'
 #' @inheritParams sm_filter
-#' @param stages,lanes The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing;
-#'   `NULL`, the default, or a vector of length zero for none. With no id at all, nothing is sent, so
-#'   `input$<id>_state$folded` can be given back as it is.
+#' @param stages,lanes The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing,
+#'   or `TRUE` for every stage or lane; `NULL`, the default, or a vector of length zero for none. With nothing to fold
+#'   or unfold, nothing is sent, so `input$<id>_state$folded` can be given back as it is.
 #' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
 #' @family shiny
 #' @examplesIf interactive()
@@ -487,6 +513,8 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #' ui <- fluidPage(
 #'   actionButton("fold", "Fold Write"),
 #'   actionButton("unfold", "Unfold Write"),
+#'   actionButton("fold_all", "Fold all stages"),
+#'   actionButton("unfold_all", "Unfold everything"),
 #'   sm_output("map", height = "420px")
 #' )
 #' server <- function(input, output, session) {
@@ -494,6 +522,8 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #'   proxy <- sm_proxy("map")
 #'   observeEvent(input$fold, sm_fold(proxy, stages = "write"))
 #'   observeEvent(input$unfold, sm_unfold(proxy, stages = "write"))
+#'   observeEvent(input$fold_all, sm_fold(proxy, stages = TRUE))
+#'   observeEvent(input$unfold_all, sm_unfold(proxy, stages = TRUE, lanes = TRUE))
 #' }
 #' shinyApp(ui, server)
 #' @export

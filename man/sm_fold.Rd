@@ -14,9 +14,9 @@ sm_unfold(map, ..., stages = NULL, lanes = NULL)
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
-\item{stages, lanes}{The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing;
-\code{NULL}, the default, or a vector of length zero for none. With no id at all, nothing is sent, so
-\verb{input$<id>_state$folded} can be given back as it is.}
+\item{stages, lanes}{The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing,
+or \code{TRUE} for every stage or lane; \code{NULL}, the default, or a vector of length zero for none. With nothing to fold
+or unfold, nothing is sent, so \verb{input$<id>_state$folded} can be given back as it is.}
 }
 \value{
 The proxy, invisibly. A \code{map} that is not a proxy is an error of class \code{stagemap_error_widget}.
@@ -28,9 +28,10 @@ cards again. The reader can do the same with the buttons on the stage headings a
 \verb{input$<id>_state$folded} reports what is folded (see \code{\link[=sm_output]{sm_output()}}).
 }
 \details{
-Each id sends one command. The \code{"levels"} and \code{"dates"} layouts have no folds: there, and for an id the map does not
-have, the page writes a warning to the browser's console and changes nothing. A map outside Shiny starts folded
-through the \code{folded} column of \code{stages} and \code{lanes} in \code{\link[=stage_map]{stage_map()}}.
+\code{stages = TRUE} folds or unfolds every stage and \code{lanes = TRUE} every lane, without naming them. Each id sends one
+command, and \code{TRUE} one command for all of that kind. The \code{"levels"} and \code{"dates"} layouts have no folds: there, and
+for an id the map does not have, the page writes a warning to the browser's console and changes nothing. A map
+outside Shiny starts folded through the \code{folded} column of \code{stages} and \code{lanes} in \code{\link[=stage_map]{stage_map()}}.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
@@ -44,6 +45,8 @@ cards <- data.frame(
 ui <- fluidPage(
   actionButton("fold", "Fold Write"),
   actionButton("unfold", "Unfold Write"),
+  actionButton("fold_all", "Fold all stages"),
+  actionButton("unfold_all", "Unfold everything"),
   sm_output("map", height = "420px")
 )
 server <- function(input, output, session) {
@@ -51,6 +54,8 @@ server <- function(input, output, session) {
   proxy <- sm_proxy("map")
   observeEvent(input$fold, sm_fold(proxy, stages = "write"))
   observeEvent(input$unfold, sm_unfold(proxy, stages = "write"))
+  observeEvent(input$fold_all, sm_fold(proxy, stages = TRUE))
+  observeEvent(input$unfold_all, sm_unfold(proxy, stages = TRUE, lanes = TRUE))
 }
 shinyApp(ui, server)
 \dontshow{\}) # examplesIf}
