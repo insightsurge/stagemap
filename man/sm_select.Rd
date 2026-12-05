@@ -9,7 +9,7 @@
 \alias{sm_disable}
 \title{Change a stage map in Shiny without drawing it again}
 \usage{
-sm_select(map, ids)
+sm_select(map, ids, ...)
 
 sm_highlight(map, ids, ..., links = NULL)
 
@@ -19,7 +19,7 @@ sm_hide(map, ids)
 
 sm_enable(map, ids)
 
-sm_disable(map, ids, reason)
+sm_disable(map, ids, reason, ...)
 }
 \arguments{
 \item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}. \code{sm_highlight()} also takes a \code{\link[=stage_map]{stage_map()}} widget.}

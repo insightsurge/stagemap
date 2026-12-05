@@ -84,10 +84,10 @@
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
-#                    the recipe writes them: statuses, motion, dismiss, player, panels, width, height, element_id on
-#                    stage_map()); the Inspector lists them with their reasons; aria-pressed="true" while its key is
-#                    selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments of <fn>() kept
-#                    as written"
+#                    the recipe writes them: column_names, statuses, motion, dismiss, player, panels, width, height,
+#                    element_id on stage_map()); the Inspector lists them with their reasons; aria-pressed="true" while
+#                    its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments
+#                    of <fn>() kept as written"
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
 #                    at the end of the line that holds each removable call's name; the page shows it while the line is
 #                    pointed at or has focus (always, where there is no hover), and it stays in the tab order
@@ -866,16 +866,18 @@ rc_pick_event <- function(pick, cards) {
     return(NULL)
   }
   ids <- as.character(unlist(pick$ids))
+  stage <- as.character(unlist(pick$stage))
   value <- paste0(
     "kind = ",
     recipes$recipe_text(pick$kind),
     if (length(ids) > 0L) paste0(", ids = ", recipes$recipe_text(ids)),
+    if (length(stage) > 0L) paste0(", stage = ", recipes$recipe_text(stage)),
     if (!is.null(pick$by)) paste0(", by = ", recipes$recipe_text(as.character(pick$by)))
   )
   drive <- if (identical(pick$kind, "card") && length(ids) > 0L) {
     rc_proxy_call("sm_select", list(ids))
-  } else if (identical(pick$kind, "stage") && length(ids) > 0L) {
-    inside <- as.character(cards$id[as.character(cards$stage) %in% ids])
+  } else if (identical(pick$kind, "stage") && length(stage) > 0L) {
+    inside <- as.character(cards$id[as.character(cards$stage) %in% stage])
     if (length(inside) > 0L) {
       paste0("# No verb picks a stage; this lights its cards.\n", rc_proxy_call("sm_highlight", list(inside)))
     }
@@ -1746,7 +1748,8 @@ server <- function(input, output, session) {
     pick <- input$map_pick
     entry <- rc_pick_event(pick, tables_rv()$cards)
     # A map drawn with other cards says it let go of a pick it no longer has: nothing the reader did, and nothing in it.
-    if (is.null(entry) || (identical(pick$by, "data") && length(unlist(pick$ids)) == 0L)) {
+    gone <- function() length(unlist(if (identical(pick$kind, "stage")) pick$stage else pick$ids)) == 0L
+    if (is.null(entry) || (identical(pick$by, "data") && gone())) {
       return()
     }
     first <- length(events()) == 0L

@@ -339,13 +339,26 @@ describe("the stagemap.state input type", {
     replaced(state, ...)
   }
 
-  it("gives the nine fields in order, and leaves out the engine's lead card and host changes", {
+  it("gives the eleven fields in order, with the engine's lead card as lead and without its host changes", {
     out <- sm_state_value(answered(), NULL, "view_state")
     expect_identical(
       names(out),
-      c("selected", "stage", "step", "highlighted", "hidden", "disabled", "filter", "folded", "full_screen")
+      c(
+        "selected",
+        "lead",
+        "stage",
+        "step",
+        "highlighted",
+        "hidden",
+        "disabled",
+        "filter",
+        "folded",
+        "full_screen",
+        "paused"
+      )
     )
     expect_identical(out$selected, c("a", "b"))
+    expect_identical(out$lead, "b")
     expect_identical(out$disabled, "c")
     expect_identical(names(out$highlighted), c("ids", "links"))
   })
@@ -358,6 +371,7 @@ describe("the stagemap.state input type", {
     expect_identical(out$highlighted$ids, character())
     expect_identical(out$highlighted$links, data.frame(from = character(), to = character(), kind = character()))
     expect_identical(sm_state_value(answered(stage = "s"), NULL, "view_state")$stage, "s")
+    expect_identical(sm_state_value(answered(selected = NULL), NULL, "view_state")$lead, character())
   })
 
   it("gives the filter with the column as `by`, the folds and full screen", {
@@ -457,6 +471,16 @@ describe("the stagemap.ids input type", {
   })
 })
 
+describe("the stagemap.state input type's paused", {
+  it("is TRUE only while the engine says the dots of flow are paused", {
+    paused <- function(flow) sm_state_value(list(flow = flow), NULL, "view_state")$paused
+    expect_true(paused("paused"))
+    expect_false(paused("running"))
+    expect_false(paused("off"))
+    expect_false(paused(NULL))
+  })
+})
+
 describe("the stagemap.pick input type", {
   # What the page sends for a pick: the engine's event without its details, plus whatever else it carries.
   picked <- function(...) {
@@ -480,12 +504,13 @@ describe("the stagemap.pick input type", {
     replaced(pick, ...)
   }
 
-  it("passes the seven fields, in order, and none of the engine's other fields", {
+  it("passes the eight fields, in order, and none of the engine's other fields", {
     out <- sm_pick_value(picked(), NULL, "map_pick")
     expect_identical(names(out), pick_fields)
-    expect_identical(pick_fields, c("kind", "id", "ids", "from", "label", "still", "by"))
+    expect_identical(pick_fields, c("kind", "id", "ids", "stage", "from", "label", "still", "by"))
     expect_identical(c(out$kind, out$id, out$from, out$label, out$by), c("card", "a", "b", "Card A", "reader"))
     expect_identical(out$ids, c("b", "a"))
+    expect_identical(out$stage, character())
     expect_identical(out$still, list(kind = "stage", id = "s", ids = "s"))
   })
 
@@ -504,8 +529,21 @@ describe("the stagemap.pick input type", {
     expect_false(anyNA(unlist(out)))
   })
 
-  it("keeps the names of the NULL fields, so a pick always has seven", {
-    expect_length(sm_pick_value(list(), NULL, "p"), 7L)
+  it("keeps the names of the NULL fields, so a pick always has eight", {
+    expect_length(sm_pick_value(list(), NULL, "p"), 8L)
+  })
+
+  it("gives a stage pick its stage in stage, and no ids: ids holds card ids only", {
+    out <- sm_pick_value(picked(kind = "stage", id = "s", ids = list("s"), stage = "s", still = NULL), NULL, "p")
+    expect_identical(out$stage, "s")
+    expect_identical(out$ids, character())
+    expect_identical(out$id, "s")
+  })
+
+  it("passes the stage that stays picked beside a card", {
+    out <- sm_pick_value(picked(stage = "s"), NULL, "p")
+    expect_identical(out$stage, "s")
+    expect_identical(out$ids, c("b", "a"))
   })
 
   it("keeps one id as a vector of one", {

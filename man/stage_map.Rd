@@ -9,16 +9,17 @@ stage_map(
   stages = NULL,
   lanes = NULL,
   ...,
+  column_names = NULL,
   title = NULL,
   layout = "grid",
   target = NULL,
   variant = NULL,
   statuses = NULL,
-  motion = TRUE,
+  motion = "on",
   legend = TRUE,
   cell_columns = 1,
-  bundle_links = FALSE,
-  flow = FALSE,
+  bundle_links = "none",
+  flow = "off",
   lens = NULL,
   density = "auto",
   full_screen = FALSE,
@@ -50,6 +51,14 @@ not lanes that most links have to cross; show who owns a card with its \code{sub
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 error that names it.}
 
+\item{column_names}{Your own column names, so a table can keep them: a list named by table (\code{"cards"}, \code{"stages"},
+\code{"lanes"} or \code{"statuses"}), each item a character vector whose names are the map's columns (see "Columns") and
+whose values are yours, such as \code{list(cards = c(id = "task_id"))}. The columns are renamed before the tables are
+checked, and the widget keeps them under the map's names, so \code{\link[=sm_tables]{sm_tables()}} and \code{\link[=sm_code]{sm_code()}} give them so. A table
+that was not given, a name that is not a column of that table, a column the table lacks and a name the table
+already holds are errors of class \code{stagemap_error_data} that name both. The tables of the \verb{add_*()} functions take
+the map's own names. \code{NULL}, the default, renames nothing.}
+
 \item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title; the drawing is then named "Stage
 map" for screen readers.}
 
@@ -74,8 +83,10 @@ other id adds a status. \code{NULL}, a named character vector of length zero or 
 engine's default words; a status you leave out keeps its default. A label that is blank is an error. A missing
 label (\code{NA}, or no \code{label} column) leaves the built-in word, or shows the id for a status of your own.}
 
-\item{motion}{\code{FALSE} to move between steps without travelling dots and without the card gliding to its new stage,
-or \code{TRUE} (the default) to allow them. The reader's own reduced-motion setting is always respected.}
+\item{motion}{\code{"on"}, the default, allows travelling dots between steps and the card gliding to its new stage;
+\code{"off"} moves between steps without them. \code{"once"}, motion on the first draw only, is not available yet: it stops
+with an error of class \code{stagemap_error_not_yet_available}. The reader's own reduced-motion setting is always
+respected.}
 
 \item{legend}{\code{FALSE} hides the legend; \code{TRUE}, the default, shows it.}
 
@@ -85,16 +96,19 @@ because six cards side by side are wider than a screen and would scroll. It is o
 stage with several columns is wider than the others. Only the \code{"grid"} layout uses it, and a box under 500
 pixels wide, which stacks stage by stage, ignores it.}
 
-\item{bundle_links}{\code{TRUE} draws the forward links of one card as a single trunk that splits next to the cards they
-reach, when three or more of them have the same kind and no label; other links are drawn as usual. \code{FALSE}, the
-default, draws every link on its own. Only the
-\code{"grid"} layout uses it, and a box under 500 pixels wide ignores it.}
+\item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
+as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
+label; other links are drawn as usual. Only the \code{"grid"} layout uses it, and a box under 500 pixels wide ignores
+it. \code{"pair"}, all links between the same two cards as one line with a count, is not available yet: it stops with an
+error of class \code{stagemap_error_not_yet_available}.}
 
-\item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} runs a short dot along the links, in each link's colour, to
-show a process that is going on, and adds a button that pauses it. On a map with more than 40 links, only the links
-of the card the reader points at or picks, and of the step being played, have a dot. There are no dots in the
-\code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with \code{motion = FALSE}, or when the reader asks
-for reduced motion. \code{FALSE}, the default, draws none.}
+\item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
+the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
+with more than 40 links, only the links of the card the reader points at or picks, and of the step being played,
+have a dot. There are no dots in the \code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with
+\code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a step
+changes) and \code{"picked"} (dots only on the links of the picked card) are not available yet: they stop with an error
+of class \code{stagemap_error_not_yet_available}.}
 
 \item{lens}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
 \code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
@@ -167,10 +181,11 @@ table, when both tables are there, in whichever order they come, and stops with 
 tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 the engine to show the problem inside the widget.
 
-Column names are the engine's field names. A column the engine has no field for is not sent to it (but for the one
-\code{lens} names) and gives no warning: it stays in the data the widget keeps in R, so a table that carries more columns
-than the map needs can be passed as it is. A name with no field inside an option, such as an entry of \code{statuses} that
-is not a built-in status, is dropped with a warning that names it. An \code{NA} in an optional column counts as left out.
+Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no
+field for is not sent to it (but for the one \code{lens} names) and gives no warning: it stays in the data the widget
+keeps in R, so a table that carries more columns than the map needs can be passed as it is. A name with no field
+inside an option, such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names
+it. An \code{NA} in an optional column counts as left out.
 Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any
 size, and an empty or blank id is an error of class \code{stagemap_error_data} that names it.
 }
@@ -205,8 +220,10 @@ The \code{text} columns of \code{cards}, \code{stages}, \code{lanes}, \code{step
 Markdown, so \verb{*word*}, backticks and \verb{[words](https://example.org)} draw as formatting. A zone's \code{text} and \code{note}
 are one line.
 
-The names \code{parent} (on \code{stages} and \code{lanes}) and \code{gate} (on \code{stages}) are set aside for columns a later version may
-add: leave them out of your own columns in those tables.
+The column names \code{parent}, \code{gate}, \code{item}, \code{group}, \code{order}, \code{actor}, \code{planned_stage}, \code{state}, \code{effect}, \code{need} are reserved in every table, also in
+the tables of the \verb{add_*()} functions. A column with such a name stays in R and is not sent to the engine, and the
+call that gives the table says so once for each such column, in a message of class
+\code{stagemap_message_reserved_column}. The column \code{lens} names is sent whatever its name.
 
 A \code{tone} is one of \code{"teal"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
 \code{"gold"} or \code{"grey"}.
@@ -237,7 +254,7 @@ that scrolls itself; a page that scrolls as a whole does not keep them in view. 
 stage (a box under 500 pixels wide), only the stage headings stay in view.
 
 When a step of \code{\link[=add_steps]{add_steps()}} moves a card to another stage, the card glides there, and a card that appears fades
-in. The glide follows the reader's reduced-motion setting. \code{motion = FALSE} turns it off.
+in. The glide follows the reader's reduced-motion setting. \code{motion = "off"} turns it off.
 }
 
 \examples{

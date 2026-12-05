@@ -79,22 +79,23 @@ pick reads the new selection.
 when there is none. A stage under the pointer is not reported.
 \item \code{input$map_pick}: the reader's last pick, as a list of \code{kind} (\code{"card"}, \code{"stage"} or \code{"all"} when the reader let
 go of everything; more values may be added later), \code{id} (the lead card, or the stage), \code{ids} (the picked cards, the
-lead last, or the stage's id), \code{from} (the id that was picked before), \code{label}, \code{still} and \code{by} (\code{"reader"}, or
-\code{"data"} when new data changed the pick). A field with nothing to say is \code{NULL}, and \code{ids} is \code{character(0)};
-\code{still} is \code{NULL}, or a list of \code{kind}, \code{id} and \code{ids} for the pick that stays when the reader lets go of the other
-kind (a card stays picked when the stage is let go). It changes when the reader picks or lets go, and when new data
-changes the pick, never for a verb. Fields may be added later and none will be removed. \code{ids} belongs with \code{kind}:
-for a stage pick it holds the stage's id, so read the selected cards from \code{input$map_selected}.
-\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage}
-(the chosen stage's id, or \code{character(0)}), \code{step} (the step the player shows, counting from 1; \code{0} at the start or
-without a player), \code{highlighted} (a list of \code{ids} and \code{links}, a data frame with the columns \code{from}, \code{to} and
-\code{kind}, with no rows when none), \code{hidden} and \code{disabled} (card ids), and, experimental
-(\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}), \code{filter} (a list of \code{kinds}, \code{statuses}, \code{values} and \code{by}, the column the
-values are read in, as the legend, the \code{lens} list or \code{\link[=sm_filter]{sm_filter()}} left it; \code{character(0)} for what is not
-filtered), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now) and \code{full_screen} (\code{TRUE} while the map is
-over the whole window). It changes when any of them changes, whether the reader or a verb changed it. Fields may be
-added later and, but for the experimental ones, none will be removed. \code{sm_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards, and \code{sm_filter(proxy, kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)}
-puts back the filter.
+lead last), \code{stage} (the picked stage's id), \code{from} (the id that was picked before), \code{label}, \code{still} and \code{by}
+(\code{"reader"}, or \code{"data"} when new data changed the pick). \code{ids} holds card ids only and \code{stage} a stage id only,
+and each is \code{character(0)} when there is none, so a stage pick has no \code{ids}: read the selected cards from
+\code{input$map_selected}. Any other field with nothing to say is \code{NULL}; \code{still} is \code{NULL}, or a list of \code{kind}, \code{id}
+and \code{ids} for the pick that stays when the reader lets go of the other kind (a card stays picked when the stage is
+let go). It changes when the reader picks or lets go, and when new data changes the pick, never for a verb. Fields
+may be added later and none will be removed.
+\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{lead}
+(the lead card's id, or \code{character(0)}), \code{stage} (the chosen stage's id, or \code{character(0)}), \code{step} (the step the
+player shows, counting from 1; \code{0} at the start or without a player), \code{highlighted} (a list of \code{ids} and \code{links}, a
+data frame with the columns \code{from}, \code{to} and \code{kind}, with no rows when none), \code{hidden} and \code{disabled} (card ids),
+and, experimental (\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}), \code{filter} (a list of \code{kinds}, \code{statuses}, \code{values} and
+\code{by}, the column the values are read in, as the legend, the \code{lens} list or \code{\link[=sm_filter]{sm_filter()}} left it; \code{character(0)}
+for what is not filtered), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now), \code{full_screen} (\code{TRUE}
+while the map is over the whole window) and \code{paused} (\code{TRUE} while the reader has the dots of \code{flow} paused). It
+changes when any of them changes, whether the reader or a verb changed it. Fields may be added later and, but for
+the experimental ones, none will be removed. \code{sm_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards, and \code{sm_filter(proxy, kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)} puts back the filter.
 }
 
 Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,

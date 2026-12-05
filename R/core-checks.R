@@ -1,5 +1,5 @@
 # Shared checks and conditions. Callers: every function that takes arguments (check_dots, assert_widget_args) and the
-# core files (sm_abort, sm_warn, cli_escape, bullets, warn_dropped).
+# core files (sm_abort, sm_warn, sm_inform, cli_escape, bullets, warn_dropped).
 
 # Makes text safe to put inside a cli message: cli reads braces as code.
 cli_escape <- function(x) {
@@ -24,6 +24,14 @@ sm_warn <- function(message, class, ..., call = rlang::caller_env(), .envir = pa
   checkmate::assert_environment(call, null.ok = TRUE)
   checkmate::assert_environment(.envir)
   cli::cli_warn(message, class = c(class, "stagemap_warning"), ..., call = call, .envir = .envir)
+}
+
+# The same for a message: classes `class` and "stagemap_message".
+sm_inform <- function(message, class, ..., .envir = parent.frame()) {
+  checkmate::assert_character(message, min.len = 1L, any.missing = FALSE)
+  checkmate::assert_string(class, min.chars = 1L)
+  checkmate::assert_environment(.envir)
+  cli::cli_inform(message, class = c(class, "stagemap_message"), ..., .envir = .envir)
 }
 
 # One warning for every name the converter left out of an object because the engine has no field for it (see

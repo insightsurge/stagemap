@@ -46,8 +46,8 @@
 #                                    otherwise). A layer's rows include its tables (`links`, `kinds`, ...) as kind
 #                                    "table", so a chip can add one. An argument is "written" when it is in
 #                                    `parts$args`: the code writes it even when it equals the default. The kept
-#                                    arguments (statuses, motion, dismiss, player, panels, width, height, element_id)
-#                                    belong to stage_map(); no layer takes them.
+#                                    arguments (column_names, statuses, motion, dismiss, player, panels, width, height,
+#                                    element_id) belong to stage_map(); no layer takes them.
 # recipe_set_arg(parts, name, value, fn = "stage_map", keep_default = FALSE)
 #                                    parts with the argument `name` of the call `fn` set; `name` may also be a table,
 #                                    `intro` (needs add_steps() in the chain) or `highlight`. A value equal to the
@@ -1477,7 +1477,7 @@ learned|retro|running||
     ),
     args = list(
       title = "Releasing version 2 of a scheduling app",
-      bundle_links = TRUE,
+      bundle_links = "trunk",
       intro = "From the end of the build to the first numbers"
     )
   )
@@ -1773,9 +1773,9 @@ recipe_learn_steps <- function() {
         statuses = c(done = "Finished"),
         legend = FALSE,
         panels = FALSE,
-        motion = FALSE,
+        motion = "off",
         cell_columns = 2,
-        bundle_links = TRUE,
+        bundle_links = "trunk",
         dismiss = "any",
         player = TRUE
       )
@@ -2486,14 +2486,18 @@ recipe_arg_notes <- function() {
       "Your own words and looks for the statuses, one row each.",
       "The recipe's own words and looks for the statuses are written as they are, not edited here."
     ),
+    column_names = kept(
+      "Your own column names for the tables, by table.",
+      "The recipe's tables already use the map's column names."
+    ),
     motion = kept(
       "Whether cards glide and dots travel between steps.",
       "Motion follows the reader's own reduced-motion setting, so the app leaves it as the recipe writes it."
     ),
     legend = list(kind = "flag", help = "Whether the legend is shown."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
-    bundle_links = list(kind = "flag", help = "Whether links of one kind that leave a card share a trunk."),
-    flow = list(kind = "flag", help = "Whether dots run along the links to show work going on."),
+    bundle_links = list(kind = "choice", help = "Whether links of one kind that leave a card share a trunk."),
+    flow = list(kind = "choice", help = "Whether dots run along the links to show work going on."),
     lens = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
     density = list(kind = "choice", help = "How much room the grid takes."),
     full_screen = list(kind = "flag", help = "Whether the map has a Full screen button."),
@@ -2536,8 +2540,8 @@ recipe_arg_notes <- function() {
   )
 }
 
-# The choices of the "choice" arguments: the layouts, densities and dismiss values the function accepts, the recipe's
-# cards for the target, their columns for the lens and its variants for the variant.
+# The choices of the "choice" arguments: the layouts, densities, dismiss, bundle_links and flow values the function
+# takes and draws, the recipe's cards for the target, their columns for the lens and its variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
@@ -2547,6 +2551,8 @@ recipe_arg_choices <- function(name, parts) {
     layout = options$layout$values,
     dismiss = options$dismiss$values,
     density = options$density$values,
+    bundle_links = ,
+    flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
     lens = recipe_lens_choices(parts$tables$cards),
     target = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),

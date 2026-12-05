@@ -14,7 +14,7 @@ cards <- data.frame(
 )
 
 build_map <- function(title, lens = "owner") {
-  stage_map(cards, title = title, flow = TRUE, lens = lens, full_screen = TRUE) |>
+  stage_map(cards, title = title, flow = "on", lens = lens, full_screen = TRUE) |>
     add_links(
       data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", "send")),
       kinds = data.frame(id = c("hand", "send"), label = c("Handed over", "Sent"))

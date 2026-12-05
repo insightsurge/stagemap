@@ -1160,11 +1160,15 @@ describe("rc_pick_event()", {
 
   it("lights a stage's cards for a stage, lets go for neither, and says nothing for no pick", {
     expect_match(
-      app$rc_pick_event(list(kind = "stage", ids = "t"), cards)$drive,
+      app$rc_pick_event(list(kind = "stage", ids = list(), stage = "t"), cards)$drive,
       "sm_highlight(\"b\")",
       fixed = TRUE
     )
-    expect_null(app$rc_pick_event(list(kind = "stage", ids = "empty"), cards)$drive)
+    expect_null(app$rc_pick_event(list(kind = "stage", stage = "empty"), cards)$drive)
+    expect_identical(
+      app$rc_pick_event(list(kind = "stage", stage = "t", by = "reader"), cards)$value,
+      "kind = \"stage\", stage = \"t\", by = \"reader\""
+    )
     expect_match(
       app$rc_pick_event(list(kind = "all", ids = list()), cards)$drive,
       "sm_select(NULL)",
@@ -1174,7 +1178,11 @@ describe("rc_pick_event()", {
       let_go <- app$rc_pick_event(list(kind = kind, ids = list()), cards)
       expect_match(let_go$drive, "sm_select(NULL)", fixed = TRUE)
     }
-    expect_match(app$rc_pick_event(list(kind = "stage", ids = "t"), cards)$drive, "No verb picks a stage", fixed = TRUE)
+    expect_match(
+      app$rc_pick_event(list(kind = "stage", stage = "t"), cards)$drive,
+      "No verb picks a stage",
+      fixed = TRUE
+    )
     expect_null(app$rc_pick_event("card", cards))
     expect_null(app$rc_pick_event(list(kind = 1), cards))
     expect_error(app$rc_pick_event(list(), "cards"), "cards")

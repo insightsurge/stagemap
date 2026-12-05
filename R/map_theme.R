@@ -42,7 +42,9 @@
 #' style), or the browser draws the next one it has. A status is never told by colour alone: it also has its word and
 #' its mark.
 #'
-#' @param ... Must stay empty. Every argument is given by name.
+#' @param preset The name of a ready-made theme, or `NULL`, the default. There are no presets yet: any name stops with
+#'   an error of class `stagemap_error_not_yet_available`. Every other argument is given by name.
+#' @param ... Must stay empty. It makes every argument after it a named argument.
 #' @param accent The main colour, used for the chosen card, the focus ring, buttons and the first link kind. One
 #'   colour: a hex code such as `"#b03a2e"` or `"#b3e"`, or a name R knows, such as `"firebrick"`. `NULL`, the default,
 #'   keeps the page's.
@@ -50,6 +52,8 @@
 #' @param text The colour of the words, written like `accent`. `NULL` keeps the page's.
 #' @param font The name of one font family for the map's words, such as `"Inter"`, without quotes. `NULL` keeps the
 #'   page's font.
+#' @param display_font The name of one font family for the map's title and stage headers, written like `font`. `NULL`,
+#'   the default, uses `font`.
 #' @param roles Single colours, as a named list: each name is a colour role (`good` or `card_line`; `_` and `-` both
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
 #'   `c(light = , dark = )` with a colour for each mode. `NULL`, the default, sets none.
@@ -88,29 +92,34 @@
 #' @examplesIf interactive()
 #' map
 #' @export
-map_theme <- function(..., accent = NULL, bg = NULL, text = NULL, font = NULL, roles = NULL) {
+map_theme <- function(
+  preset = NULL,
+  ...,
+  accent = NULL,
+  bg = NULL,
+  text = NULL,
+  font = NULL,
+  display_font = NULL,
+  roles = NULL
+) {
+  checkmate::assert_string(preset, min.chars = 1L, null.ok = TRUE)
   check_dots(...)
   checkmate::assert_string(accent, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(bg, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(text, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(display_font, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
   call <- rlang::current_env()
-  if (!is.null(font) && grepl("[\"';{}<>\\\\]|/\\*", font)) {
-    sm_abort(
-      c(
-        "{.arg font} must be the name of one font family, without quotes.",
-        "x" = cli_escape(cli::format_inline("It is {.val {font}}."))
-      ),
-      class = "stagemap_error_theme",
-      call = call
-    )
+  if (!is.null(preset)) {
+    abort_not_yet_available(cli::format_inline("The theme preset {.val {preset}}"), call)
   }
   theme <- list(
     accent = theme_colour(accent, "accent", call),
     bg = theme_colour(bg, "bg", call),
     text = theme_colour(text, "text", call),
-    font = if (!is.null(font)) trimws(font),
+    font = theme_font(font, "font", call),
+    display_font = theme_font(display_font, "display_font", call),
     roles = theme_roles(roles, call)
   )
   structure(drop_nulls(theme), class = "stagemap_theme")
@@ -124,6 +133,7 @@ format.stagemap_theme <- function(x, ...) {
     if (!is.null(x$bg)) paste0("bg: ", x$bg),
     if (!is.null(x$text)) paste0("text: ", x$text),
     if (!is.null(x$font)) paste0("font: ", x$font),
+    if (!is.null(x$display_font)) paste0("display_font: ", x$display_font),
     vapply(
       names(x$roles),
       function(role) {
@@ -142,6 +152,28 @@ format.stagemap_theme <- function(x, ...) {
 print.stagemap_theme <- function(x, ...) {
   cli::cat_line(format(x, ...))
   invisible(x)
+}
+
+# One font family of a theme, trimmed; NULL stays NULL. A name with quotes or with characters that would end a CSS rule
+# is a `stagemap_error_theme` naming the argument `what`.
+theme_font <- function(value, what, call) {
+  checkmate::assert_string(value, null.ok = TRUE)
+  checkmate::assert_string(what, min.chars = 1L)
+  checkmate::assert_environment(call)
+  if (is.null(value)) {
+    return(NULL)
+  }
+  if (grepl("[\"';{}<>\\\\]|/\\*", value)) {
+    sm_abort(
+      c(
+        "{.arg {what}} must be the name of one font family, without quotes.",
+        "x" = cli_escape(cli::format_inline("It is {.val {value}}."))
+      ),
+      class = "stagemap_error_theme",
+      call = call
+    )
+  }
+  trimws(value)
 }
 
 # One colour of a theme as a lower-case six-digit hex code: a hex code of six or three digits, or a colour name R
@@ -222,15 +254,16 @@ theme_roles <- function(roles, call) {
 }
 
 # The look the engine takes for the theme `theme` (a map_theme() list, or NULL for none): the three colours as its
-# seeds, the font for the body, display and title text, and the roles as colours pinned in each mode. A theme that
-# sets nothing gives NULL, as no theme does: the map follows the page.
+# seeds, the font for the body, the display font (or else the font) for display and title text, and the roles as colours
+# pinned in each mode. A theme that sets nothing gives NULL, as no theme does: the map follows the page.
 theme_look <- function(theme) {
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
   if (is.null(theme)) {
     return(NULL)
   }
   seeds <- drop_nulls(list(accent = theme$accent, background = theme$bg, foreground = theme$text))
-  fonts <- if (!is.null(theme$font)) list(body = theme$font, display = theme$font, title = theme$font)
+  heading <- theme$display_font %||% theme$font
+  fonts <- drop_nulls(list(body = theme$font, display = heading, title = heading))
   mode_roles <- function(mode) {
     if (length(theme$roles) == 0L) {
       return(NULL)
@@ -239,7 +272,7 @@ theme_look <- function(theme) {
   }
   look <- drop_nulls(list(
     seeds = if (length(seeds) > 0L) seeds,
-    fonts = fonts,
+    fonts = if (length(fonts) > 0L) fonts,
     light = mode_roles("light"),
     dark = mode_roles("dark")
   ))

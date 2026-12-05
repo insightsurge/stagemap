@@ -169,7 +169,7 @@ board_map(
 
 ## Room, flow and picking by a column
 
-Four arguments of `stage_map()` change how a map is read. They are experimental. `lens` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = TRUE` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
+Four arguments of `stage_map()` change how a map is read. They are experimental. `lens` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = "on"` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
 
 ```{r lens}
 cards_owned <- cards
@@ -179,7 +179,7 @@ stage_map(
   cards_owned,
   stages,
   lens = "owner",
-  flow = TRUE,
+  flow = "on",
   density = "compact",
   full_screen = TRUE
 ) |>
@@ -188,7 +188,7 @@ stage_map(
 
 ## Your own colours and font
 
-A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `text` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads.
+A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `text` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `display_font` another one for the title and stage headers.
 
 ```{r theme}
 stage_map(

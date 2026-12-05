@@ -69,11 +69,12 @@ check_map_dots <- function(dots, why, call) {
 #' @examplesIf interactive()
 #' map
 #' @export
-level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
+level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NULL, target) {
   call <- rlang::current_env()
   checkmate::assert_data_frame(cards)
   checkmate::assert_data_frame(stages, null.ok = TRUE)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_map_dots(list(...), c(layout = "this function draws the levels layout"), call)
   if (missing(target) || is.null(target)) {
     sm_abort(
@@ -84,7 +85,10 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
   }
   assert_id_values(target, "target", len = 1L)
   # An error of stage_map() names level_map(), which the user called.
-  with_caller_call(stage_map(cards, stages, lanes, ..., layout = "levels", target = target), call)
+  with_caller_call(
+    stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "levels", target = target),
+    call
+  )
 }
 
 #' Draw cards by day in a table of lanes
@@ -127,9 +131,10 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., target) {
 #' @examplesIf interactive()
 #' map
 #' @export
-date_map <- function(cards, stages, lanes = NULL, ...) {
+date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
   call <- rlang::current_env()
   checkmate::assert_data_frame(cards)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   if (missing(stages) || is.null(stages)) {
     sm_abort(
       c("{.arg stages} is needed.", "i" = "Give one row for each day, with a {.field date} column."),
@@ -141,8 +146,10 @@ date_map <- function(cards, stages, lanes = NULL, ...) {
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   why <- c(layout = "this function draws the dates layout", target = "the dates layout has no target")
   check_map_dots(list(...), why, call)
-  date_map_check_stages(stages, call)
-  with_caller_call(stage_map(cards, stages, lanes, ..., layout = "dates"), call)
+  # The day of each stage is read under the map's name for it; stage_map() renames the tables itself.
+  named <- apply_column_names(list(stages = stages), column_names[intersect("stages", names(column_names))], call)
+  date_map_check_stages(named$stages, call)
+  with_caller_call(stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "dates"), call)
 }
 
 # Refuses stages that date_map() cannot lay out by day: they need a `date` column of `Date` values or text, with a real
@@ -233,6 +240,8 @@ date_map_day_problems <- function(date) {
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `statuses`, `theme` or `class`.
 #'   `stages`, `layout` and `target` cannot be given: this function makes the stages and draws a grid. A value with no
 #'   name, a name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
+#' @param column_names Your own column names, as in [stage_map()], for the tables `"cards"`, `"lanes"` and `"statuses"`;
+#'   the stages are made here. `NULL`, the default, renames nothing.
 #' @param lanes A data frame with one row per lane, or `NULL` to take the lanes from the `lane` column of `cards`, as
 #'   in [stage_map()]. It must be named.
 #' @param columns The status ids to draw as columns, in order, as text that is not blank or whole numbers, each once. It
@@ -260,9 +269,10 @@ date_map_day_problems <- function(date) {
 #' @examplesIf interactive()
 #' map
 #' @export
-board_map <- function(cards, ..., lanes = NULL, columns = NULL) {
+board_map <- function(cards, ..., column_names = NULL, lanes = NULL, columns = NULL) {
   call <- rlang::current_env()
   checkmate::assert_data_frame(cards)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   assert_id_values(columns, "columns", null_ok = TRUE)
   dots <- list(...)
@@ -272,7 +282,13 @@ board_map <- function(cards, ..., lanes = NULL, columns = NULL) {
     target = "a board has no target"
   )
   check_map_dots(dots, why, call)
-  statuses <- normalise_statuses(dots[["statuses"]])
+  own <- list(cards = cards, lanes = lanes, statuses = if (is.data.frame(dots[["statuses"]])) dots[["statuses"]])
+  named <- apply_column_names(own, column_names, call)
+  # The columns are made from the cards' statuses, so the cards and lanes are renamed here; stage_map() renames only
+  # the statuses, which it gets as they were given.
+  cards <- named$cards
+  lanes <- named$lanes
+  statuses <- normalise_statuses(named$statuses %||% dots[["statuses"]])
   found <- board_map_statuses(cards, call)
   status <- cards[["status"]]
   columns <- if (!is.null(columns)) {
@@ -285,7 +301,8 @@ board_map <- function(cards, ..., lanes = NULL, columns = NULL) {
   }
   cards$stage <- found
   stages <- data.frame(id = columns, label = board_map_words(columns, statuses))
-  with_caller_call(stage_map(cards, stages, lanes, ...), call)
+  rest <- column_names[intersect("statuses", names(column_names))]
+  with_caller_call(stage_map(cards, stages, lanes, ..., column_names = rest), call)
 }
 
 # The cards named for a message: their ids, or their row numbers when the table has no id column.

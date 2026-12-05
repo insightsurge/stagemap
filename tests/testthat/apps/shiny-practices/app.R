@@ -23,7 +23,7 @@ build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
   map <- stage_map(
     cards,
     title = title,
-    flow = rich,
+    flow = if (rich) "on" else "off",
     lens = if (rich) "owner",
     full_screen = TRUE,
     theme = theme

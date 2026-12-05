@@ -67,20 +67,36 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_null(d$pick)
     expect_identical(
       names(d$state),
-      c("selected", "stage", "step", "highlighted", "hidden", "disabled", "filter", "folded", "full_screen")
+      c(
+        "selected",
+        "lead",
+        "stage",
+        "step",
+        "highlighted",
+        "hidden",
+        "disabled",
+        "filter",
+        "folded",
+        "full_screen",
+        "paused"
+      )
     )
+    expect_identical(d$state$lead, list())
+    expect_identical(d$state$paused, list(FALSE))
     expect_identical(d$state$step, list(0L))
     expect_identical(d$state$stage, list())
     expect_identical(d$state$highlighted$links, list())
   })
 
-  it("puts the selected cards in input$map_selected and the reader's pick in input$map_pick, seven fields", {
+  it("puts the selected cards in input$map_selected and the reader's pick in input$map_pick, eight fields", {
     app <- open_app("stage-map-verbs")
     click_card(app, "b")
     wait_for_server(app, "d.picks === 1")
     d <- seen_by_server(app)
     expect_identical(ids(d$selected), "b")
-    expect_identical(names(d$pick), c("kind", "id", "ids", "from", "label", "still", "by"))
+    expect_identical(names(d$pick), c("kind", "id", "ids", "stage", "from", "label", "still", "by"))
+    expect_identical(d$pick$stage, list())
+    expect_identical(ids(d$state$lead), "b")
     expect_identical(ids(d$pick[c("kind", "id", "from", "by")]), c(kind = "card", id = "b", by = "reader"))
     expect_identical(ids(d$pick$ids), "b")
     expect_identical(ids(d$pick$label), "Review")
@@ -107,6 +123,11 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_null(d$pick$id)
     expect_null(d$pick$label)
     expect_identical(d$pick$ids, list())
+    # And the same card clicked again is picked again: a repeat click reaches the server each time
+    click_card(app, "c")
+    wait_for_server(app, "d.picks === 4")
+    expect_identical(ids(seen_by_server(app)$pick$ids), "c")
+    expect_null(seen_by_server(app)$pick$from)
   })
 
   it("sends the selection and the pick in one message even when the page holds the rest back", {
@@ -132,7 +153,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_identical(ids(seen_by_server(app)$seen), "b")
   })
 
-  it("reports a stage pick with the stage as its id, and gives the stage in the state", {
+  it("reports a stage pick with the stage as its id and in stage, no ids, and gives the stage in the state", {
     app <- open_app("stage-map-verbs")
     app$run_js(
       "document.querySelector('#map [data-stage=\"check\"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))"
@@ -141,7 +162,8 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     d <- seen_by_server(app)
     expect_identical(ids(d$pick$kind), "stage")
     expect_identical(ids(d$pick$id), "check")
-    expect_identical(ids(d$pick$ids), "check")
+    expect_identical(d$pick$ids, list())
+    expect_identical(ids(d$pick$stage), "check")
     expect_identical(ids(d$pick$label), "Check")
     expect_identical(ids(d$state$stage), "check")
     expect_identical(d$selected, list())
@@ -659,9 +681,12 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     click_in_map(app, "[data-k=pause]")
     wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Play animation'")
     expect_identical(app$get_js(dots), "paused")
+    # The server hears of the pause, which no event of the engine announces
+    wait_for_server(app, "d.state.paused[0] === true")
     click_in_map(app, "[data-k=pause]")
     wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Pause animation'")
     expect_identical(app$get_js(dots), "running")
+    wait_for_server(app, "d.state.paused[0] === false")
   })
 
   it("lists the lens column's values, fades the rest on a pick and tells the server", {
