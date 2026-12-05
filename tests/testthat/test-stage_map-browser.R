@@ -124,6 +124,90 @@ describe("stage_map() in a browser", {
   })
 })
 
+describe("stage_map(orientation = \"portrait\") in a browser", {
+  # The map in one orientation at 1200 px: its structure, and what the page's pick event says for a click on each card.
+  seen <- function(orientation) {
+    map <- full_map(element_id = "map", orientation = orientation)
+    page <- open_widget(map, viewport = c(1200, 900))
+    structure <- read_structure(page)
+    page_js(
+      page,
+      "window.__picks = []; document.getElementById('map').addEventListener('stagemap:select', (e) =>
+         window.__picks.push(JSON.stringify(['kind', 'id', 'ids', 'stage', 'from', 'label', 'still', 'by']
+           .map((key) => [key, e.detail[key] === undefined ? null : e.detail[key]]))))"
+    )
+    for (i in seq_len(4L)) {
+      spot <- wait_spot(page, sprintf("#map [data-card=\"%s\"] .v-sm-card", c("a", "b", "c", "d")[[i]]))
+      for (type in c("mousePressed", "mouseReleased")) {
+        page$session$Input$dispatchMouseEvent(
+          type = type,
+          x = spot[[1]],
+          y = spot[[2]],
+          button = "left",
+          clickCount = 1L
+        )
+      }
+      wait_page(page, sprintf("window.__picks.length === %d", i))
+    }
+    lanes <- jsonlite::fromJSON(page_js(
+      page,
+      "JSON.stringify([...document.querySelectorAll('#map .v-sm-lane')].map((lane) => {
+         const box = lane.getBoundingClientRect();
+         return { text: lane.textContent.trim(), x: Math.round(box.x), y: Math.round(box.y) };
+       }))"
+    ))
+    list(
+      structure = structure,
+      lanes = lanes,
+      picks = unlist(page_js(page, "window.__picks")),
+      messages = page$messages$seen
+    )
+  }
+
+  it("has the same cards, names, focus order and pick values as landscape, with the stages down the page", {
+    landscape <- seen("landscape")
+    portrait <- seen("portrait")
+    cards <- function(x) lapply(x$structure$cards, function(card) c(card$id, card$name))
+    stage_ids <- function(x) vapply(x$structure$stages, function(stage) stage$id, "")
+    expect_identical(cards(portrait), cards(landscape))
+    expect_identical(stage_ids(portrait), stage_ids(landscape))
+    expect_identical(portrait$structure$focus, landscape$structure$focus)
+    expect_identical(portrait$structure$links, landscape$structure$links)
+    expect_identical(portrait$structure$summary, landscape$structure$summary)
+    expect_identical(portrait$picks, landscape$picks)
+    expect_identical(portrait$messages, character())
+    # The first stage lies left of the last one in landscape, and above it in portrait
+    corner <- function(x, at) vapply(x$structure$stages, function(stage) stage$box[[at]], 0)
+    expect_true(all(diff(corner(landscape, 1L)) > 0))
+    expect_true(all(diff(corner(portrait, 2L)) > 0))
+    # The lanes lie one under the other in landscape, and left to right in portrait
+    expect_identical(landscape$lanes$text, c("Docs", "Code"))
+    expect_identical(portrait$lanes$text, c("Docs", "Code"))
+    expect_gt(diff(landscape$lanes$y), 0)
+    expect_gt(diff(portrait$lanes$x), 0)
+    expect_lte(abs(diff(portrait$lanes$y)), 1)
+  })
+
+  it("draws a board with its statuses as rows and its lanes left to right, with no error", {
+    cards <- data.frame(
+      id = c("a", "b", "c"),
+      label = c("Draft", "Review", "Publish"),
+      lane = c("docs", "code", "docs"),
+      status = c("done", "running", "waiting")
+    )
+    page <- open_widget(board_map(cards, orientation = "portrait", element_id = "map"), viewport = c(1200, 900))
+    structure <- read_structure(page)
+    expect_identical(vapply(structure$stages, function(stage) stage$id, ""), c("done", "running", "waiting"))
+    expect_true(all(diff(vapply(structure$stages, function(stage) stage$box[[2L]], 0)) > 0))
+    card <- function(id) Filter(function(one) one$id == id, structure$cards)[[1L]]$box
+    # Draft and Publish share a lane and lie one above the other; Review is in the lane to their right
+    expect_lte(abs(card("a")[[1L]] - card("c")[[1L]]), 1)
+    expect_gt(card("b")[[1L]], card("a")[[1L]])
+    expect_gt(card("c")[[2L]], card("a")[[2L]])
+    expect_identical(page$messages$seen, character())
+  })
+})
+
 describe("stage_map(class = ) in a browser", {
   cards <- data.frame(
     id = c("a", "b", "c"),

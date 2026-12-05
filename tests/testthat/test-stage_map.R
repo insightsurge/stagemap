@@ -63,6 +63,30 @@ describe("stage_map() arguments", {
     expect_match(conditionMessage(error), "The relay layout is not available yet.", fixed = TRUE)
   })
 
+  it("takes the orientations landscape, the default, and portrait, and sends each under the options", {
+    expect_identical(data_of(slim())$options$orientation, "landscape")
+    expect_identical(data_of(slim(orientation = "portrait"))$options$orientation, "portrait")
+    expect_identical(data_of(slim(orientation = "landscape", layout = "dates"))$options$orientation, "landscape")
+  })
+
+  it("refuses an orientation that is not one of its names", {
+    for (value in list("sideways", c("landscape", "portrait"), NA_character_, NULL, TRUE)) {
+      expect_error(do.call(slim, list(orientation = value)[1]), "orientation")
+    }
+  })
+
+  it("stops for portrait on the levels and dates layouts, which only grid maps draw so far", {
+    for (layout in c("levels", "dates")) {
+      error <- expect_error(
+        slim(layout = layout, orientation = "portrait"),
+        class = "stagemap_error_not_yet_available"
+      )
+      expect_match(conditionMessage(error), "orientation = \"portrait\"", fixed = TRUE)
+      expect_match(conditionMessage(error), layout, fixed = TRUE)
+      expect_match(conditionMessage(error), "Only grid maps draw portrait so far.", fixed = TRUE)
+    }
+  })
+
   it("refuses an option that is not TRUE or FALSE", {
     expect_error(slim(legend = NA), "legend")
     expect_error(slim(player = "no"), "player")
@@ -132,7 +156,7 @@ describe("stage_map() arguments", {
   })
 
   it("draws the values of motion, flow and bundle_links that the engine's contract lists, no more and no fewer", {
-    for (name in c("motion", "flow", "bundle_links")) {
+    for (name in c("orientation", "motion", "flow", "bundle_links")) {
       expect_setequal(
         setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
         sm_spec()$fields$options$fields[[name]]$values
@@ -248,6 +272,7 @@ describe("stage_map() mapping", {
       data_of(widget)$options,
       list(
         layout = "levels",
+        orientation = "landscape",
         title = "T",
         motion = "off",
         target = "a",
@@ -475,7 +500,17 @@ describe("stage_map() names", {
 describe("stage_map() defaults", {
   it("has the defaults of the engine's contract for the options with one", {
     options <- sm_spec()$fields$options$fields
-    for (name in c("layout", "motion", "legend", "cell_columns", "bundle_links", "flow", "density", "full_screen")) {
+    for (name in c(
+      "layout",
+      "orientation",
+      "motion",
+      "legend",
+      "cell_columns",
+      "bundle_links",
+      "flow",
+      "density",
+      "full_screen"
+    )) {
       expect_identical(
         as.character(formals(stage_map)[[name]]),
         as.character(options[[name]]$default),
@@ -485,7 +520,17 @@ describe("stage_map() defaults", {
   })
 
   it("takes no NULL for them", {
-    for (name in c("layout", "motion", "legend", "cell_columns", "bundle_links", "flow", "density", "full_screen")) {
+    for (name in c(
+      "layout",
+      "orientation",
+      "motion",
+      "legend",
+      "cell_columns",
+      "bundle_links",
+      "flow",
+      "density",
+      "full_screen"
+    )) {
       expect_error(do.call(slim, stats::setNames(list(NULL), name)), name)
     }
   })

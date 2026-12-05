@@ -427,3 +427,40 @@ describe("column_names on level_map(), date_map() and board_map()", {
     expect_error(date_map(cards, column_names = "x"), "column_names")
   })
 })
+
+describe("orientation on level_map(), date_map() and board_map()", {
+  cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "done")
+  stages <- data.frame(id = "s", label = "S", date = "2026-03-02")
+
+  it("draws a board in portrait or landscape, and writes portrait back in its code", {
+    map <- board_map(cards, orientation = "portrait")
+    expect_identical(data_of(map)$options$orientation, "portrait")
+    expect_code_rebuilds(map)
+    expect_identical(data_of(board_map(cards))$options$orientation, "landscape")
+  })
+
+  it("takes landscape on a levels map and a dates map", {
+    expect_identical(
+      data_of(level_map(cards, target = "a", orientation = "landscape"))$options$orientation,
+      "landscape"
+    )
+    expect_identical(data_of(date_map(cards, stages, orientation = "landscape"))$options$orientation, "landscape")
+  })
+
+  it("stops for portrait on levels and dates, naming the function the user called", {
+    error <- expect_error(
+      level_map(cards, target = "a", orientation = "portrait"),
+      class = "stagemap_error_not_yet_available"
+    )
+    expect_identical(error$call[[1]], quote(level_map))
+    expect_match(conditionMessage(error), "Only grid maps draw portrait so far.", fixed = TRUE)
+    error <- expect_error(date_map(cards, stages, orientation = "portrait"), class = "stagemap_error_not_yet_available")
+    expect_identical(error$call[[1]], quote(date_map))
+  })
+
+  it("refuses an orientation that is not one of its names", {
+    expect_error(board_map(cards, orientation = "sideways"), "orientation")
+    expect_error(level_map(cards, target = "a", orientation = "sideways"), "orientation")
+    expect_error(date_map(cards, stages, orientation = "sideways"), "orientation")
+  })
+})

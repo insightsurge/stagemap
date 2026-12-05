@@ -42,12 +42,13 @@
 #                                    (logical), value (the R text as written, or the default's text when not written),
 #                                    kind ("text", "choice", "flag", "count", "table", "kept"), choices (list column;
 #                                    character() when none), help (one line), levels_only (logical: only the levels
-#                                    layout uses it), why (the reason a "kept" argument is not edited here; NA
-#                                    otherwise). A layer's rows include its tables (`links`, `kinds`, ...) as kind
-#                                    "table", so a chip can add one. An argument is "written" when it is in
-#                                    `parts$args`: the code writes it even when it equals the default. The kept
-#                                    arguments (column_names, statuses, motion, dismiss, player, panels, width, height,
-#                                    element_id) belong to stage_map(); no layer takes them.
+#                                    layout uses it), grid_only (logical: only the grid layout takes every value of it;
+#                                    off the grid its choices are the ones that layout takes), why (the reason a "kept"
+#                                    argument is not edited here; NA otherwise). A layer's rows include its tables
+#                                    (`links`, `kinds`, ...) as kind "table", so a chip can add one. An argument is
+#                                    "written" when it is in `parts$args`: the code writes it even when it equals the
+#                                    default. The kept arguments (column_names, statuses, motion, dismiss, player,
+#                                    panels, width, height, element_id) belong to stage_map(); no layer takes them.
 # recipe_set_arg(parts, name, value, fn = "stage_map", keep_default = FALSE)
 #                                    parts with the argument `name` of the call `fn` set; `name` may also be a table,
 #                                    `intro` (needs add_steps() in the chain) or `highlight`. A value equal to the
@@ -2152,7 +2153,7 @@ recipe_calls <- function(parts) {
     present = present,
     key = ifelse(present, as.character(match(recipe_fns, chain)), NA_character_),
     about = c(
-      "Draws the map: cards placed in stages (columns) and lanes (rows), each with a status.",
+      "Draws the map: cards placed in stages and lanes, each with a status.",
       "Adds links between cards, each of a kind that the legend names.",
       "Outlines groups of cards under a label and a note, such as those that wait on one review.",
       "Adds steps to play through, with a caption for each and the changes it makes to cards.",
@@ -2480,6 +2481,7 @@ recipe_arg_notes <- function() {
   list(
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
     layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into a target, or dates."),
+    orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     target = list(kind = "choice", help = "The card the levels layout flows into."),
     variant = list(kind = "choice", help = "The variant the map starts on, once variants are added."),
     statuses = kept(
@@ -2540,9 +2542,9 @@ recipe_arg_notes <- function() {
   )
 }
 
-# The choices of the "choice" arguments: the layout, bundle_links and flow values stage_map() draws, the densities
-# and dismiss values it accepts, the recipe's cards for the target, their columns for the lens and its variants for the
-# variant.
+# The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
+# densities and dismiss values it accepts, the recipe's cards for the target, their columns for the lens and its
+# variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
@@ -2554,6 +2556,12 @@ recipe_arg_choices <- function(name, parts) {
     layout = ,
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
+    # Only a grid draws portrait, so another layout offers the default alone.
+    orientation = if (identical(parts$args$layout %||% "grid", "grid")) {
+      stage_map_choices$orientation
+    } else {
+      stage_map_choices$orientation[[1L]]
+    },
     lens = recipe_lens_choices(parts$tables$cards),
     target = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),
@@ -2629,6 +2637,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
     kind = note$kind,
     help = note$help,
     levels_only = identical(fn, "stage_map") && name %in% c("target", "variant"),
+    grid_only = identical(fn, "stage_map") && identical(name, "orientation"),
     why = if (identical(note$kind, "kept")) note$why else NA_character_,
     stringsAsFactors = FALSE
   )
@@ -2648,7 +2657,7 @@ recipe_args <- function(parts, fn = "stage_map") {
   out$choices <- lapply(seq_along(names), function(i) {
     if (identical(out$kind[[i]], "choice")) recipe_arg_choices(names[[i]], parts) else character()
   })
-  out[c("name", "written", "value", "kind", "choices", "help", "levels_only", "why")]
+  out[c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why")]
 }
 
 # The names `recipe_set_arg()` takes for the call `fn`: its arguments, and for stage_map() also its tables `stages`
@@ -2694,6 +2703,12 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
   }
   keep <- !is.null(value) && (keep_default || !recipe_is_default(name, value))
   parts$args[[name]] <- if (keep) value
+  # Only a grid draws portrait: another layout takes it out, so the map never turns into an error card.
+  if (identical(name, "layout") && !identical(parts$args$layout %||% "grid", "grid")) {
+    if (identical(parts$args$orientation, "portrait")) {
+      parts$args$orientation <- NULL
+    }
+  }
   parts
 }
 

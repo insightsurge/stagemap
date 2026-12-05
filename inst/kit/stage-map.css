@@ -1484,6 +1484,15 @@
   direction: ltr;
 }
 
+.v-sm .v-sm-frame.v-sm-portrait {
+  flex-direction: column;
+}
+
+.v-sm .v-sm-frame.v-sm-portrait .v-sm-lanes {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .v-sm .v-sm-stacked :is(.v-sm-link, .v-sm-rail) {
   opacity: 0.35;
 }

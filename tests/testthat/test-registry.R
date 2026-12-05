@@ -116,7 +116,7 @@ describe("the registry's arguments", {
 
   it("changes what the widget is sent for each value of a list that changes the drawing", {
     lists <- sm_value_lists()
-    for (name in c("motion", "bundle_links", "flow", "density")) {
+    for (name in c("orientation", "motion", "bundle_links", "flow", "density")) {
       sent <- lapply(lists[[sprintf("stage_map(%s)", name)]]$values, function(value) {
         data_of(do.call(slim, stats::setNames(list(value), name)))$options[[name]]
       })
@@ -129,6 +129,8 @@ describe("the registry's value lists", {
   it("holds the values stage_map() draws, and none it only names", {
     values <- lapply(sm_value_lists(), function(one) one$values)
     expect_identical(values[["stage_map(layout)"]], c("grid", "levels", "dates"))
+    expect_identical(values[["stage_map(orientation)"]], c("landscape", "portrait"))
+    expect_true(sm_value_lists()[["stage_map(orientation)"]]$may_grow)
     expect_identical(values[["stage_map(motion)"]], c("on", "off"))
     expect_identical(values[["stage_map(bundle_links)"]], c("none", "trunk"))
     expect_identical(values[["stage_map(flow)"]], c("off", "on"))

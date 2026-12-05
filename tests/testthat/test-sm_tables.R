@@ -42,6 +42,7 @@ describe("map_parts()", {
     given <- list(
       title = "T",
       layout = "levels",
+      orientation = "landscape",
       target = "a",
       variant = "v",
       statuses = c(done = "Pass"),
@@ -80,6 +81,7 @@ describe("map_parts()", {
   it("gives the defaults of a plain map, and NULL for the arguments left out", {
     args <- map_parts(slim())$args
     expect_identical(args$layout, "grid")
+    expect_identical(args$orientation, "landscape")
     expect_identical(args$cell_columns, 1)
     expect_true(args$panels)
     expect_null(args$title)
@@ -89,6 +91,10 @@ describe("map_parts()", {
     expect_null(args$intro)
     expect_null(args$highlight)
     expect_identical(map_parts(slim(cell_columns = "auto"))$args$cell_columns, "auto")
+  })
+
+  it("gives an orientation of portrait back", {
+    expect_identical(map_parts(slim(orientation = "portrait"))$args$orientation, "portrait")
   })
 
   it("gives player FALSE back, and keeps the player hidden after steps", {

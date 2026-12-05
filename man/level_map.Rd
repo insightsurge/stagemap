@@ -9,21 +9,22 @@ level_map(cards, stages = NULL, lanes = NULL, ..., column_names = NULL, target)
 \arguments{
 \item{cards}{A data frame with one row per card. Columns are listed under "Columns". It has no default.}
 
-\item{stages}{A data frame with one row per stage (a column of the picture). See "Columns". \code{NULL} takes the stages
-from the \code{stage} column of \code{cards}: a factor gives all its levels in their order, used or not, and any other column
-gives its values in order of first appearance; each stage's label is its id. Left out, a mistyped stage in \code{cards}
-is not caught, because it makes a stage of its own. Use a factor for the order; give the table for a label that
-differs from the id, or to check the spelling.}
+\item{stages}{A data frame with one row per stage (a column of the picture; a row in portrait). See "Columns". \code{NULL}
+takes the stages from the \code{stage} column of \code{cards}: a factor gives all its levels in their order, used or not, and
+any other column gives its values in order of first appearance; each stage's label is its id. Left out, a mistyped
+stage in \code{cards} is not caught, because it makes a stage of its own. Use a factor for the order; give the table for
+a label that differs from the id, or to check the spelling.}
 
-\item{lanes}{A data frame with one row per lane (a row of the picture). See "Columns". \code{NULL} takes the lanes from
-the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order, for a label that
-differs from the id, or to check the spelling. Links read best when they
-run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
-not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
+\item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
+takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
+for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
+choose lanes that follow the work's flow (a topic, a product, a team that hands work on), not lanes that most links
+have to cross; show who owns a card with its \code{sub} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant}, \code{theme} or \code{class}.
-\code{layout} is set by this function. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given twice and
-\code{layout} are errors of class \code{stagemap_error_dots}.}
+\code{layout} is set by this function. \code{orientation = "portrait"} is not drawn on levels yet: it stops with an error
+of class \code{stagemap_error_not_yet_available}. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given
+twice and \code{layout} are errors of class \code{stagemap_error_dots}.}
 
 \item{column_names}{Your own column names, so a table can keep them: a list named by table (\code{"cards"}, \code{"stages"},
 \code{"lanes"} or \code{"statuses"}), each item a character vector whose names are the map's columns (see "Columns") and

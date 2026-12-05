@@ -1,6 +1,7 @@
 #' Draw work moving through stages and lanes
 #'
-#' A stage map shows pieces of work (cards) placed in stages (columns) and lanes (rows), with a status on each card.
+#' A stage map shows pieces of work (cards) placed in stages and lanes, with a status on each card. The stages are
+#' columns and the lanes rows; `orientation = "portrait"` draws the stages as rows and the lanes as columns.
 #' `stage_map()` draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
 #' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
 #' it has steps. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], steps to play through
@@ -34,10 +35,10 @@
 #' * `stages`: `id*`, `label*`, `kicker`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
 #'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `file`, `code` (a file's text, shown in the
 #'   side panel under `file`), `code_lines` (the lines of `code` to mark, such as `"3, 5-7"`), `width` (the width in
-#'   pixels of the stage's card columns; left out, the engine chooses), `folded` (`TRUE` starts the stage folded to
-#'   counts of its cards; left out, it is `r sm_default("stages", "folded")`).
+#'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
+#'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`).
 #' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
-#'   chooses), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
+#'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
 #'   `r sm_default("lanes", "folded")`).
 #'
 #' The column that the `lens` argument of [stage_map()] names is sent too, from `cards` and, when it has it, from
@@ -77,22 +78,28 @@
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 #' that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
-#' stage (a box under 500 pixels wide), only the stage headings stay in view.
+#' stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a step that
+#' names one, scrolls the map sideways to it.
+#'
+#' With `orientation = "portrait"`, in a box of 500 pixels or more, neither the stage names down the left nor the lane
+#' names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
+#' names move sideways with the picture, out of view. Choosing a stage, or reaching a step that names one, does not
+#' scroll the map to it.
 #'
 #' When a step of [add_steps()] moves a card to another stage, the card glides there, and a card that appears fades
 #' in. The glide follows the reader's reduced-motion setting. `motion = "off"` turns it off.
 #'
 #' @param cards A data frame with one row per card. Columns are listed under "Columns". It has no default.
-#' @param stages A data frame with one row per stage (a column of the picture). See "Columns". `NULL` takes the stages
-#'   from the `stage` column of `cards`: a factor gives all its levels in their order, used or not, and any other column
-#'   gives its values in order of first appearance; each stage's label is its id. Left out, a mistyped stage in `cards`
-#'   is not caught, because it makes a stage of its own. Use a factor for the order; give the table for a label that
-#'   differs from the id, or to check the spelling.
-#' @param lanes A data frame with one row per lane (a row of the picture). See "Columns". `NULL` takes the lanes from
-#'   the `lane` column of `cards`, in the same way as `stages`; give the table for another order, for a label that
-#'   differs from the id, or to check the spelling. Links read best when they
-#'   run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
-#'   not lanes that most links have to cross; show who owns a card with its `sub` column instead.
+#' @param stages A data frame with one row per stage (a column of the picture; a row in portrait). See "Columns". `NULL`
+#'   takes the stages from the `stage` column of `cards`: a factor gives all its levels in their order, used or not, and
+#'   any other column gives its values in order of first appearance; each stage's label is its id. Left out, a mistyped
+#'   stage in `cards` is not caught, because it makes a stage of its own. Use a factor for the order; give the table for
+#'   a label that differs from the id, or to check the spelling.
+#' @param lanes A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". `NULL`
+#'   takes the lanes from the `lane` column of `cards`, in the same way as `stages`; give the table for another order,
+#'   for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
+#'   choose lanes that follow the work's flow (a topic, a product, a team that hands work on), not lanes that most links
+#'   have to cross; show who owns a card with its `sub` column instead.
 #' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 #'   error that names it.
 #' @param column_names Your own column names, so a table can keep them: a list named by table (`"cards"`, `"stages"`,
@@ -104,12 +111,20 @@
 #'   the map's own names. `NULL`, the default, renames nothing.
 #' @param title The map's title, as one string, drawn above it. `NULL` draws no title; the drawing is then named "Stage
 #'   map" for screen readers.
-#' @param layout `"grid"` (the default), `"levels"` or `"dates"`. The grid puts stages in columns and lanes in rows;
-#'   `"levels"` draws each lane as a band flowing into `target`; `"dates"` draws a table of lanes by stages with one
-#'   stage per day and no links. [level_map()] and [date_map()] make those two and ask for what each needs, and
-#'   [board_map()] makes a grid with a column for each status. `r lifecycle::badge("experimental")` The `"levels"` and
-#'   `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
-#'   The relay layout is not available yet: `"relay"` stops with an error of class `stagemap_error_not_yet_available`.
+#' @param layout `"grid"` (the default), `"levels"` or `"dates"`. The grid places cards by stage and lane (see
+#'   `orientation`); `"levels"` draws each lane as a band flowing into `target`; `"dates"` draws a table of lanes by
+#'   stages with one stage per day and no links. [level_map()] and [date_map()] make those two and ask for what each
+#'   needs, and [board_map()] makes a grid with a column for each status (a row in portrait).
+#'   `r lifecycle::badge("experimental")` The `"levels"` and `"dates"` layouts, and `target` and `variant` that go with
+#'   them, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
+#'   error of class `stagemap_error_not_yet_available`.
+#' @param orientation Which way the stages run. `"landscape"`, the default, draws the stages as columns from left to
+#'   right and the lanes as rows. `"portrait"` draws the stages as rows from top to bottom and the lanes as columns,
+#'   with the text upright. Only the `"grid"` layout draws portrait so far: `"portrait"` with the `"levels"` or
+#'   `"dates"` layout stops with an error of class `stagemap_error_not_yet_available`. A box under 500 pixels wide
+#'   keeps the stacked drawing, stage by stage. A portrait map reads no stage `width` and no lane `height`, and says so
+#'   in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
+#'   scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
 #' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as
@@ -130,7 +145,9 @@
 #'   number from 1 to 6, or `"auto"` to let the map's width decide (up to 6). The default is `1`. Six is the most
 #'   because six cards side by side are wider than a screen and would scroll. It is one number for the whole map, and a
 #'   stage with several columns is wider than the others. Only the `"grid"` layout uses it, and a box under 500
-#'   pixels wide, which stacks stage by stage, ignores it.
+#'   pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
+#'   fit the box, `"auto"` takes columns away, a lane at a time, until they do or every lane has one, and a number falls
+#'   back to one column in every lane.
 #' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
 #'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
 #'   label; other links are drawn as usual. Only the `"grid"` layout uses it, and a box under 500 pixels wide ignores
@@ -154,7 +171,9 @@
 #' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
 #'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
 #'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a
-#'   stage's own `width` wins). A box under 500 pixels wide changes only the cards' height and the gaps, and the
+#'   stage's own `width` wins; in portrait it is each lane's column that takes the width its longest card label needs,
+#'   when they all fit the box, the lanes share one card width when they do not, and a stage's `width` is not read).
+#'   A box under 500 pixels wide changes only the cards' height and the gaps, and the
 #'   `"levels"` and `"dates"` layouts ignore it. The list of values may grow.
 #' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
 #'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
@@ -216,6 +235,7 @@ stage_map <- function(
   column_names = NULL,
   title = NULL,
   layout = "grid",
+  orientation = "landscape",
   target = NULL,
   variant = NULL,
   statuses = NULL,
@@ -242,6 +262,7 @@ stage_map <- function(
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   checkmate::assert_string(title, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_choice(layout, stage_map_choices$layout)
+  checkmate::assert_choice(orientation, stage_map_choices$orientation)
   assert_id_values(target, "target", len = 1L, null_ok = TRUE)
   assert_id_values(variant, "variant", len = 1L, null_ok = TRUE)
   checkmate::assert(
@@ -269,7 +290,10 @@ stage_map <- function(
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
-  stage_map_check_available(list(layout = layout, motion = motion, bundle_links = bundle_links, flow = flow), call)
+  stage_map_check_available(
+    list(layout = layout, orientation = orientation, motion = motion, bundle_links = bundle_links, flow = flow),
+    call
+  )
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
   renamed <- apply_column_names(own, column_names, call)
   cards <- renamed$cards
@@ -291,6 +315,7 @@ stage_map <- function(
   rows <- if (is.data.frame(statuses) && nrow(statuses) > 0L) statuses
   options <- list(
     layout = layout,
+    orientation = orientation,
     title = title,
     motion = motion,
     target = target,
@@ -343,6 +368,14 @@ stage_map_check_available <- function(given, call) {
       }
       abort_not_yet_available(feature, call)
     }
+  }
+  # Both are known values here; the layout alone says whether the map can be drawn in portrait.
+  if (identical(given$orientation, "portrait") && !identical(given$layout, "grid")) {
+    abort_not_yet_available(
+      cli::format_inline("{.code orientation = \"portrait\"} on the {.val {given$layout}} layout"),
+      call,
+      hint = "Only grid maps draw portrait so far."
+    )
   }
   invisible(NULL)
 }

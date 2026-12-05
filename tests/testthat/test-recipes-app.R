@@ -471,6 +471,15 @@ describe("rc_inspector_ui()", {
     expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
 
+  it("says portrait is not offered off the grid, naming the layout", {
+    written <- list(orientation = "landscape")
+    expect_match(ui("1:orientation", "validation", written), "the layout is levels, so portrait is not offered")
+    expect_no_match(ui("1:orientation", "validation", written), 'value="portrait"', fixed = TRUE)
+    grid <- ui("1:orientation", "submission", written)
+    expect_match(grid, 'value="portrait"', fixed = TRUE)
+    expect_no_match(grid, "portrait is not offered", fixed = TRUE)
+  })
+
   it("fails with a clear message for a drawing that is not a positive count", {
     parts <- parts_of("submission")
     expect_error(app$rc_inspector_ui(list(type = "none"), parts, app$rc_args_of(parts), 0L), "drawing")
@@ -523,6 +532,28 @@ describe("chips that can take no value", {
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
     expect_null(app$rc_add_arg(levels, calls, "1:variant", app$rc_args_of(levels)))
     expect_false(is.null(app$rc_add_arg(levels, calls, "1:target", app$rc_args_of(levels))))
+  })
+})
+
+describe("the orientation of a recipe", {
+  chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
+
+  it("has a chip on a grid only", {
+    sample <- parts_of("sample")
+    expect_true("orientation" %in% chips_of(sample)[["1"]])
+    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
+    expect_false("orientation" %in% chips_of(levels)[["1"]])
+    calls <- app$recipes$recipe_calls(levels)
+    expect_null(app$rc_add_arg(levels, calls, "1:orientation", app$rc_args_of(levels)))
+  })
+
+  it("takes portrait on a grid, drops it when the layout leaves the grid and refuses it there", {
+    sample <- parts_of("sample")
+    portrait <- app$rc_edit(sample, "orientation", "portrait")
+    expect_identical(portrait$args$orientation, "portrait")
+    dates <- app$rc_edit(portrait, "layout", "dates")
+    expect_false("orientation" %in% names(dates$args))
+    expect_null(app$rc_edit(dates, "orientation", "portrait"))
   })
 })
 

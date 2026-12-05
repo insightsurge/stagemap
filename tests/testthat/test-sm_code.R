@@ -49,6 +49,13 @@ describe("sm_code()", {
     expect_false(any(grepl("flow|lens|density|full_screen", sm_code(slim()))))
   })
 
+  it("writes orientation only when it is not the default", {
+    map <- slim(orientation = "portrait")
+    expect_code_rebuilds(map)
+    expect_match(paste(sm_code(map), collapse = "\n"), "orientation = \"portrait\"", fixed = TRUE)
+    expect_false(any(grepl("orientation", sm_code(slim(orientation = "landscape")))))
+  })
+
   it("keeps a lens column that holds only NA, in the cards and the links, so the code runs", {
     for (empty in list(NA, NA_character_, NA_real_)) {
       map <- stage_map(

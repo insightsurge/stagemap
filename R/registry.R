@@ -5,10 +5,11 @@
 
 # --- Named values ------------------------------------------------------------------------------------------------
 
-# The values `layout`, `motion`, `bundle_links` and `flow` take, the default first. The layouts are listed here and not
-# read from the engine's contract: a layout of the engine needs its tables read in R too.
+# The values `layout`, `orientation`, `motion`, `bundle_links` and `flow` take, the default first. The layouts are
+# listed here and not read from the engine's contract: a layout of the engine needs its tables read in R too.
 stage_map_choices <- list(
   layout = c("grid", "levels", "dates", "relay"),
+  orientation = c("landscape", "portrait"),
   motion = c("on", "off", "once"),
   bundle_links = c("none", "trunk", "pair"),
   flow = c("off", "on", "once", "picked")
@@ -68,6 +69,7 @@ argument_draws <- list(
     column_names = FALSE,
     title = TRUE,
     layout = TRUE,
+    orientation = TRUE,
     target = TRUE,
     variant = TRUE,
     statuses = TRUE,
