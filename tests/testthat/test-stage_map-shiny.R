@@ -541,6 +541,16 @@ describe("sm_show(), sm_hide() and sm_enable()", {
   })
 })
 
+describe("the ... of sm_select() and sm_disable()", {
+  it("must stay empty, after ids and after reason", {
+    p <- fake_proxy()
+    expect_error(sm_select(p$proxy, "a", "b"), class = "stagemap_error_dots")
+    expect_error(sm_select(p$proxy, "a", lead = "a"), "lead", class = "stagemap_error_dots")
+    expect_error(sm_disable(p$proxy, "a", "No", "more"), class = "stagemap_error_dots")
+    expect_error(sm_disable(p$proxy, "a", "No", why = "x"), "why", class = "stagemap_error_dots")
+  })
+})
+
 describe("sm_disable()", {
   it("sends one command for each id with the reason, and returns the proxy invisibly", {
     p <- fake_proxy()

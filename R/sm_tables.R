@@ -57,32 +57,33 @@ map_parts <- function(map, call = rlang::caller_env()) {
   map_check_hosted(hosted, panels, player, !is.null(tables$steps), call)
   highlight <- options[["highlight"]]
   cell_columns <- options[["cell_columns"]]
-  args <- list(
-    title = options[["title"]],
-    layout = options[["layout"]],
-    target = options[["target"]],
-    variant = options[["variant"]],
+  # An argument of stage_map() is the option of its name, but for these, which the widget keeps elsewhere or in another
+  # shape. `column_names` is not kept: the tables are held under the map's own names.
+  elsewhere <- list(
+    column_names = NULL,
     statuses = if (is.character(options[["statuses"]])) options[["statuses"]],
-    motion = options[["motion"]],
-    legend = options[["legend"]],
     cell_columns = if (is.numeric(cell_columns)) as.numeric(cell_columns) else cell_columns,
-    bundle_links = options[["bundle_links"]],
-    flow = options[["flow"]],
-    lens = options[["lens"]],
-    density = options[["density"]],
-    full_screen = options[["full_screen"]],
-    dismiss = options[["dismiss"]],
     player = player,
     panels = panels,
     theme = map$stagemap$keep$theme,
     class = map$stagemap$keep$class,
     width = map$width,
     height = map$height,
-    element_id = map$elementId,
-    intro = options[["intro"]],
-    highlight = if (!is.null(highlight)) {
-      list(ids = as.character(unclass(highlight$ids)), links = highlight$links)
-    }
+    element_id = map$elementId
+  )
+  # Read from the function itself, so no argument is left out.
+  given <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  args <- lapply(stats::setNames(nm = given), function(name) {
+    if (name %in% names(elsewhere)) elsewhere[[name]] else options[[name]]
+  })
+  args <- c(
+    args,
+    list(
+      intro = options[["intro"]],
+      highlight = if (!is.null(highlight)) {
+        list(ids = as.character(unclass(highlight$ids)), links = highlight$links)
+      }
+    )
   )
   list(tables = tables, args = args)
 }

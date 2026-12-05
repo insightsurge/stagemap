@@ -4,7 +4,7 @@
 \alias{board_map}
 \title{Draw cards in one column for each status}
 \usage{
-board_map(cards, ..., lanes = NULL, columns = NULL)
+board_map(cards, ..., column_names = NULL, lanes = NULL, columns = NULL)
 }
 \arguments{
 \item{cards}{A data frame with one row per card, with the columns of "Columns" in \code{\link[=stage_map]{stage_map()}}. Every card needs a
@@ -13,6 +13,9 @@ board_map(cards, ..., lanes = NULL, columns = NULL)
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{theme} or \code{class}.
 \code{stages}, \code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value with no
 name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}, for the tables \code{"cards"}, \code{"lanes"} and \code{"statuses"};
+the stages are made here. \code{NULL}, the default, renames nothing.}
 
 \item{lanes}{A data frame with one row per lane, or \code{NULL} to take the lanes from the \code{lane} column of \code{cards}, as
 in \code{\link[=stage_map]{stage_map()}}. It must be named.}

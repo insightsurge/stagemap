@@ -29,8 +29,11 @@ describe("sm_spec()", {
     options <- sm_spec()$fields$options
     expect_identical(options$type, "object")
     expect_false(options$required)
-    expect_identical(options$fields$motion$type, "boolean")
-    expect_null(options$fields$motion$values)
+    expect_identical(options$fields$legend$type, "boolean")
+    expect_null(options$fields$legend$values)
+    expect_identical(options$fields$motion$type, "enum")
+    expect_identical(options$fields$motion$values, c("on", "off"))
+    expect_identical(options$fields$motion$default, "on")
     expect_identical(options$fields$layout$type, "enum")
     expect_identical(options$fields$layout$default, "grid")
     expect_identical(options$fields$hosted$type, "words")

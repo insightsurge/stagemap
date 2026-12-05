@@ -160,25 +160,27 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' * `input$map_hovered` `r lifecycle::badge("experimental")`: the id of the card under the pointer, or `character(0)`
 #'   when there is none. A stage under the pointer is not reported.
 #' * `input$map_pick`: the reader's last pick, as a list of `kind` (`"card"`, `"stage"` or `"all"` when the reader let
-#'   go of everything; more values may be added later), `id` (the lead card, or the stage), `ids` (the picked cards, the
-#'   lead last, or the stage's id), `from` (the id that was picked before), `label`, `still` and `by` (`"reader"`, or
-#'   `"data"` when new data changed the pick). A field with nothing to say is `NULL`, and `ids` is `character(0)`;
-#'   `still` is `NULL`, or a list of `kind`, `id` and `ids` for the pick that stays when the reader lets go of the other
-#'   kind (a card stays picked when the stage is let go). It changes when the reader picks or lets go, and when new data
-#'   changes the pick, never for a verb. Fields may be added later and none will be removed. `ids` belongs with `kind`:
-#'   for a stage pick it holds the stage's id, so read the selected cards from `input$map_selected`.
-#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
-#'   (the chosen stage's id, or `character(0)`), `step` (the step the player shows, counting from 1; `0` at the start or
-#'   without a player), `highlighted` (a list of `ids` and `links`, a data frame with the columns `from`, `to` and
-#'   `kind`, with no rows when none), `hidden` and `disabled` (card ids), and, experimental
-#'   (`r lifecycle::badge("experimental")`), `filter` (a list of `kinds`, `statuses`, `values` and `by`, the column the
-#'   values are read in, as the legend, the `lens` list or [sm_filter()] left it; `character(0)` for what is not
-#'   filtered), `folded` (a list of `stages` and `lanes`, the ids folded now) and `full_screen` (`TRUE` while the map is
-#'   over the whole window). It changes when any of them changes, whether the reader or a verb changed it. Fields may be
-#'   added later and, but for the experimental ones, none will be removed. `sm_highlight(proxy,
-#'   state$highlighted$ids, links = state$highlighted$links)` puts back the lit cards, and `sm_filter(proxy,
-#'   kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)`
-#'   puts back the filter.
+#'   go of everything; more values may be added later), `id` (the lead card), `ids` (the picked cards, the lead last),
+#'   `stage` (the picked stage's id), `from` (the id that was picked before), `label`, `still` and `by` (`"reader"`, or
+#'   `"data"` when new data changed the pick). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage
+#'   pick has no `id` and no `ids`: read the stage from `stage` and the selected cards from `input$map_selected`. `ids`
+#'   and `stage` are `character(0)` when there is none, and any other field with nothing to say is `NULL`. `still` is
+#'   `NULL`, or, when the reader lets go of one kind while the other stays picked (a card stays picked when the stage is
+#'   let go), a list of `kind`, `id`, `ids` and `stage` for what stays, filled as above. The pick changes when the
+#'   reader picks or lets go, and when new data changes it, never for a verb. Fields may be added later and none will be
+#'   removed.
+#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `lead`
+#'   (the lead card's id, or `character(0)`), `stage` (the chosen stage's id, or `character(0)`), `step` (the step the
+#'   player shows, counting from 1; `0` at the start or without a player), `highlighted` (a list of `ids` and `links`, a
+#'   data frame with the columns `from`, `to` and `kind`, with no rows when none), `hidden` and `disabled` (card ids),
+#'   and, experimental (`r lifecycle::badge("experimental")`), `filter` (a list of `kinds`, `statuses`, `values` and
+#'   `by`, the column the values are read in, as the legend, the `lens` list or [sm_filter()] left it; `character(0)`
+#'   for what is not filtered), `folded` (a list of `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE`
+#'   while the map is over the whole window) and `paused` (`TRUE` while the reader has the dots of `flow` paused). It
+#'   changes when any of them changes, whether the reader or a verb changed it. Fields may be added later and, but for
+#'   the experimental ones, none will be removed. `sm_highlight(proxy, state$highlighted$ids,
+#'   links = state$highlighted$links)` puts back the lit cards, and `sm_filter(proxy, kinds = state$filter$kinds,
+#'   statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)` puts back the filter.
 #'
 #' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
 #' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored.
@@ -358,9 +360,10 @@ sm_proxy <- function(
 #' shinyApp(ui, server)
 #' @name sm_select
 #' @export
-sm_select <- function(map, ids) {
+sm_select <- function(map, ids, ...) {
   call <- rlang::current_env()
   sm_map_kind(map, widget_ok = FALSE, call = call)
+  check_dots(...)
   ids <- sm_ids(ids)
   sm_send(map, "select", data = if (length(ids) > 0L) list(kind = "card", ids = I(ids)), call = call)
   invisible(map)
@@ -409,9 +412,10 @@ sm_enable <- function(map, ids) {
 
 #' @rdname sm_select
 #' @export
-sm_disable <- function(map, ids, reason) {
+sm_disable <- function(map, ids, reason, ...) {
   call <- rlang::current_env()
   sm_map_kind(map, widget_ok = FALSE, call = call)
+  check_dots(...)
   ids <- sm_ids(ids, unique = FALSE)
   # One reason for all the ids, or one for each (counted before a repeated id is dropped); blank means only spaces.
   checkmate::assert_character(reason, any.missing = FALSE, min.len = 1L, len = if (length(reason) > 1L) length(ids))

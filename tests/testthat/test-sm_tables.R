@@ -45,13 +45,18 @@ describe("map_parts()", {
       target = "a",
       variant = "v",
       statuses = c(done = "Pass"),
-      motion = FALSE,
+      motion = "off",
       legend = FALSE,
       cell_columns = 3,
-      bundle_links = TRUE,
+      bundle_links = "trunk",
+      flow = "on",
+      lens = "label",
+      density = "compact",
+      full_screen = TRUE,
       dismiss = "any",
       player = TRUE,
       panels = FALSE,
+      theme = map_theme(accent = "#006400"),
       class = "release-map",
       width = "50%",
       height = 300,
@@ -60,6 +65,12 @@ describe("map_parts()", {
     map <- do.call(slim, given)
     args <- map_parts(map)$args
     expect_identical(args[names(given)], given)
+    # Every argument is given above but column_names, which is not kept: a new argument joins the list.
+    expect_identical(
+      setdiff(names(formals(stage_map)), c(names(given), "cards", "stages", "lanes", "...")),
+      "column_names"
+    )
+    expect_null(args$column_names)
     expect_identical(
       names(args),
       c(setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")), "intro", "highlight")

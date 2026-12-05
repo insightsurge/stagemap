@@ -33,7 +33,7 @@ describe("sm_code()", {
     # Given a map with each of them, and a lens column on the cards and the links
     map <- stage_map(
       data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = c("Ann", "Bo")),
-      flow = TRUE,
+      flow = "on",
       lens = "owner",
       density = "compact",
       full_screen = TRUE
@@ -42,7 +42,7 @@ describe("sm_code()", {
     # Then the code builds the same map again, and says each
     expect_code_rebuilds(map)
     code <- paste(sm_code(map), collapse = "\n")
-    for (words in c("flow = TRUE", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
+    for (words in c("flow = \"on\"", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
       expect_match(code, words, fixed = TRUE)
     }
     # And a map at the defaults says none of them
@@ -166,7 +166,7 @@ describe("sm_code()", {
       data.frame(id = "l", label = "l"),
       layout = "grid",
       cell_columns = 1L,
-      motion = TRUE
+      motion = "on"
     )
     code <- paste(sm_code(map), collapse = "\n")
     expect_no_match(code, "stages|lanes|layout|cell_columns|motion")
@@ -236,7 +236,7 @@ describe("sm_code()", {
 
   it("rebuilds a factor with NA as a level", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
-    cards$group <- factor(c("x", NA), levels = c("x", NA), exclude = NULL)
+    cards$cohort <- factor(c("x", NA), levels = c("x", NA), exclude = NULL)
     code <- expect_code_rebuilds(stage_map(cards))
     expect_match(paste(code, collapse = "\n"), "exclude = NULL", fixed = TRUE)
   })

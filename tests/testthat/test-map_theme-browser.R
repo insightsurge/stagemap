@@ -91,6 +91,19 @@ describe("map_theme() in a browser", {
     }
   }
 
+  it("draws the title and the stage headers in display_font, and the cards in font", {
+    theme <- map_theme(font = "Georgia", display_font = "Courier New")
+    page <- open_widget(stage_map(themed_cards, title = "Work", theme = theme, element_id = "map"))
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    family <- function(selector) {
+      page_js(page, sprintf("getComputedStyle(document.querySelector('#map %s')).fontFamily", selector))
+    }
+    expect_match(family(".v-sm-title"), "Courier New", fixed = TRUE)
+    # The name in a stage header, an element of the header group
+    expect_match(family(".v-sm-head .v-sm-stage"), "Courier New", fixed = TRUE)
+    expect_match(family("[data-card]"), "Georgia", fixed = TRUE)
+  })
+
   it("draws a colour set by role as written, the map's own roles too, and warns once in the console when it reads badly", {
     # Given a map whose words are pinned to a light grey in light mode (about 1.9:1 on a light page) and whose cards'
     # edge is pinned to a colour of its own

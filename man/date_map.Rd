@@ -4,7 +4,7 @@
 \alias{date_map}
 \title{Draw cards by day in a table of lanes}
 \usage{
-date_map(cards, stages, lanes = NULL, ...)
+date_map(cards, stages, lanes = NULL, ..., column_names = NULL)
 }
 \arguments{
 \item{cards}{A data frame with one row per card. Columns are listed under "Columns". It has no default.}
@@ -23,6 +23,14 @@ not lanes that most links have to cross; show who owns a card with its \code{sub
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
 \code{target} cannot be given: this function sets the layout, and the dates layout has no target. A value with no name,
 a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
+
+\item{column_names}{Your own column names, so a table can keep them: a list named by table (\code{"cards"}, \code{"stages"},
+\code{"lanes"} or \code{"statuses"}), each item a character vector whose names are the map's columns (see "Columns") and
+whose values are yours, such as \code{list(cards = c(id = "task_id"))}. The columns are renamed before the tables are
+checked, and the widget keeps them under the map's names, so \code{\link[=sm_tables]{sm_tables()}} and \code{\link[=sm_code]{sm_code()}} give them so. A table
+that was not given, a name that is not a column of that table, a column the table lacks and a name the table
+already holds are errors of class \code{stagemap_error_data} that name both. The tables of the \verb{add_*()} functions take
+the map's own names. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column (or with one

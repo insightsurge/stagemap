@@ -4,7 +4,7 @@
  * and the engine's events, which it passes to Shiny. For an element with the id <id> it writes these inputs, which R
  * shapes (R/shiny.R): <id>_selected (the selected card ids, from the map's state), <id>_hovered (the card under the
  * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state, asked again after a selection, a filter,
- * a fold or full screen), and a private <id>_stagemap_revision
+ * a fold, full screen, a step or a pause of the dots), and a private <id>_stagemap_revision
  * (how many choices the reader has made, which the stale-select rule reads). `x` is { v: 1, engine: { global, prefix, visual }, data, look, class, stamp }: the names of the engine's global, of its
  * events (`<prefix>:select`) and of the visual come from R, which reads them from the engine's contract; `stamp` is for
  * Shiny only. htmlwidgets loads this file before the widget's dependencies, so the engine is touched only inside the
@@ -80,6 +80,7 @@
     kind: detail.kind,
     id: detail.id,
     ids: detail.ids,
+    stage: detail.stage,
     from: detail.from,
     label: detail.label,
     still: detail.still ? { kind: detail.still.kind, id: detail.still.id, ids: detail.still.ids } : null,
@@ -133,9 +134,9 @@
       let pushTimer = 0;
       let lastState = null; /* the state last sent, as text, so only a change is sent */
       let pendingPick = null; /* the reader's last pick, sent with the next push of the state */
-      /* The step player moves without an event of the engine, and only the step that is current says so (aria-current),
-         so a change of it is what asks for the state again. */
-      let stepWatch = null;
+      /* The step player moves and the dots pause without an event of the engine, and only the attributes say so: the
+         current step (aria-current) and the pause button (aria-pressed). A change of either asks for the state again. */
+      let attributeWatch = null;
       /* A map drawn in a hidden element cannot answer `state` until it is shown: a change of its size asks again. */
       let sizeWatch = null;
       /* Whether the last answer to `state` was null (not drawn yet): each such ask makes the engine hold one more
@@ -228,8 +229,8 @@
           }
           for (const type of listening) el.removeEventListener(type, onEvent);
           listening = [];
-          stepWatch?.disconnect();
-          stepWatch = null;
+          attributeWatch?.disconnect();
+          attributeWatch = null;
           window.jQuery?.(el).off('shiny:recalculating', markBusy);
           window.jQuery?.(el).off('shiny:error shiny:value', clearBusyUnlessValue);
           watching = false;
@@ -289,8 +290,12 @@
         for (const type of listening) el.addEventListener(type, onEvent);
         sizeWatch = new ResizeObserver(ready);
         sizeWatch.observe(el);
-        stepWatch = new MutationObserver(scheduleState);
-        stepWatch.observe(el, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+        attributeWatch = new MutationObserver(scheduleState);
+        attributeWatch.observe(el, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['aria-current', 'aria-pressed'],
+        });
         window.jQuery?.(el).on('shiny:recalculating', markBusy);
         window.jQuery?.(el).on('shiny:error shiny:value', clearBusyUnlessValue);
         watch(widget);

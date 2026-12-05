@@ -90,7 +90,7 @@ describe("stage_map() in a browser", {
         icon = c(NA, "lock")
       ),
       cell_columns = 3,
-      bundle_links = TRUE,
+      bundle_links = "trunk",
       element_id = "map"
     ) |>
       add_links(data.frame(from = "a", to = "d")) |>

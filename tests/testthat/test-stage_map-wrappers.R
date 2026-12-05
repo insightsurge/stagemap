@@ -381,3 +381,49 @@ describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and da
     }
   })
 })
+
+describe("column_names on level_map(), date_map() and board_map()", {
+  tasks <- data.frame(task_id = c("a", "c"), label = c("A", "C"), phase = c("s", "t"), lane = "l")
+  names_of <- c(id = "task_id", stage = "phase")
+
+  it("is an argument of every map function, after ...", {
+    for (fn in list(stage_map, level_map, date_map, board_map)) {
+      args <- names(formals(fn))
+      expect_gt(match("column_names", args), match("...", args))
+    }
+  })
+
+  it("renames the cards of a levels map", {
+    map <- level_map(tasks, column_names = list(cards = names_of), target = "c")
+    expect_identical(sm_tables(map)$cards$id, c("a", "c"))
+  })
+
+  it("reads the days of a dates map under their own name", {
+    days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), day = c("2026-03-02", "2026-03-03"))
+    map <- date_map(tasks, days, column_names = list(cards = names_of, stages = c(date = "day")))
+    expect_identical(sm_tables(map)$stages$date, days$day)
+    error <- expect_error(date_map(tasks, days, column_names = list(stages = c(date = "when"))), "when")
+    expect_identical(error$call[[1]], quote(date_map))
+  })
+
+  it("makes the columns of a board from a status under another name, and renames the statuses", {
+    cards <- data.frame(id = c("a", "b"), label = c("A", "B"), team = "l", state = c("held", "done"))
+    map <- board_map(
+      cards,
+      statuses = data.frame(code = "held", label = "Held"),
+      column_names = list(cards = c(status = "state", lane = "team"), statuses = c(id = "code"))
+    )
+    expect_identical(sm_tables(map)$stages, data.frame(id = c("held", "done"), label = c("Held", "done")))
+    expect_identical(sm_tables(map)$cards$status, c("held", "done"))
+  })
+
+  it("refuses a table a board does not take, and a column the cards lack, naming board_map()", {
+    cards <- data.frame(id = "a", label = "A", lane = "l", status = "done")
+    expect_error(board_map(cards, column_names = list(stages = c(id = "x"))), "stages", class = "stagemap_error_data")
+    error <- expect_error(board_map(cards, column_names = list(cards = c(status = "state"))), "state")
+    expect_identical(error$call[[1]], quote(board_map))
+    expect_error(board_map(cards, column_names = "x"), "column_names")
+    expect_error(level_map(cards, column_names = "x", target = "a"), "column_names")
+    expect_error(date_map(cards, column_names = "x"), "column_names")
+  })
+})

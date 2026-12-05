@@ -1,6 +1,6 @@
 {
   "product": "stagemap",
-  "version": "0.61.0",
+  "version": "0.62.0",
   "visual": "stage-map",
   "global": "stagemap",
   "prefix": "stagemap",
@@ -106,6 +106,9 @@
     "lanes": {
       "type": "list",
       "required": true,
+      "required_unless": {
+        "layout": "relay"
+      },
       "fields": {
         "id": {
           "type": "id",
@@ -176,6 +179,9 @@
         "lane": {
           "type": "id",
           "required": true,
+          "required_unless": {
+            "layout": "relay"
+          },
           "example": "core"
         },
         "sub": {
@@ -265,6 +271,9 @@
         "lane": {
           "type": "id",
           "required": true,
+          "required_unless": {
+            "layout": "relay"
+          },
           "example": "core"
         },
         "sub": {
@@ -365,6 +374,11 @@
           "type": "string",
           "required": false,
           "example": "full"
+        },
+        "item": {
+          "type": "id",
+          "required": false,
+          "example": "T14.1.1"
         }
       }
     },
@@ -389,7 +403,8 @@
             "solid",
             "dashed",
             "dotted",
-            "dashdot"
+            "dashdot",
+            "double"
           ]
         },
         "end": {
@@ -398,6 +413,7 @@
           "values": [
             "arrow",
             "ring",
+            "cross",
             "none"
           ]
         },
@@ -617,6 +633,32 @@
           "example": "Full release"
         }
       }
+    },
+    "items": {
+      "type": "list",
+      "required": false,
+      "fields": {
+        "id": {
+          "type": "id",
+          "required": true,
+          "example": "T14.1.1"
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "example": "Demographics table"
+        },
+        "group": {
+          "type": "string",
+          "required": false,
+          "example": "Baseline"
+        },
+        "text": {
+          "type": "markdown",
+          "required": false,
+          "example": "Matched at the first QC."
+        }
+      }
     }
   },
   "options": {
@@ -629,7 +671,8 @@
         "values": [
           "grid",
           "levels",
-          "dates"
+          "dates",
+          "relay"
         ],
         "default": "grid"
       },
@@ -656,9 +699,14 @@
         "inline": true
       },
       "motion": {
-        "type": "boolean",
+        "type": "enum",
         "required": false,
-        "default": true
+        "values": [
+          "on",
+          "off"
+        ],
+        "default": "on",
+        "description": "\"on\" (the default): steps send travelling dots and cards glide; \"off\": steps change with nothing moving, and no flow dots. Reduced motion is honoured either way. The map still reads true and false, the option's earlier values, as \"on\" and \"off\" when it draws, for this version; the type takes the words only."
       },
       "target": {
         "type": "id",
@@ -724,10 +772,15 @@
         "default": 1
       },
       "bundle_links": {
-        "type": "boolean",
+        "type": "enum",
         "required": false,
-        "example": true,
-        "default": false
+        "values": [
+          "none",
+          "trunk"
+        ],
+        "example": "trunk",
+        "default": "none",
+        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only). The map still reads false and true, the option's earlier values, as \"none\" and \"trunk\" when it draws, for this version; the type takes the words only."
       },
       "full_screen": {
         "type": "boolean",
@@ -737,11 +790,15 @@
         "description": "Shows a Full screen button in the map's head. It puts the map over the whole window, draws it again at that size (the details panel and the stage panel come along) and takes the page behind out of reach: Tab stays inside the map, and Escape lets go of a card's details first, then the chosen stage, then full screen. Closing draws the map at its own size again and puts the focus back on the button. Announced as stagemap:open and stagemap:close (kind full_screen); `state` answers full_screen."
       },
       "flow": {
-        "type": "boolean",
+        "type": "enum",
         "required": false,
-        "example": true,
-        "default": false,
-        "description": "Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid layout only: none in the levels, dates and stacked layouts (a box under 500 px), with `motion` false, or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on, and the links of the step while the steps play. A link that fades (a filter, a lens, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the steps' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`."
+        "values": [
+          "off",
+          "on"
+        ],
+        "example": "on",
+        "default": "off",
+        "description": "\"on\" runs the dots; \"off\" is the default. The map still reads false and true, the option's earlier values, as \"off\" and \"on\" when it draws, for this version; the type takes the words only. Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid and relay layouts (the relay from kit 0.62.0): none in the levels, dates and stacked layouts and the relay's list (a box under 500 px), with `motion` \"off\", or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on (in the relay, every link of that card's items), and the links of the step while the steps play. A link that fades (a filter, a lens, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the steps' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`."
       },
       "density": {
         "type": "enum",
@@ -812,9 +869,16 @@
                 "example": "planned"
               }
             }
+          },
+          "item_ids": {
+            "type": "ids",
+            "required": false,
+            "example": [
+              "T14.1.1"
+            ]
           }
         },
-        "description": "Cards (ids) and the links between them to keep clear from the first draw, with every other card and link faded, as a dimmed mark is (its words stay readable): a traced path. links left out lights every link between two of the cards; given, exactly those links, and a link with no kind every link of that pair. A hidden card stays hidden. The highlight command overrides it."
+        "description": "Cards (ids) and the links between them to keep clear from the first draw, with every other card and link faded, as a dimmed mark is (its words stay readable): a traced path. links left out lights every link between two of the cards; given, exactly those links, and a link with no kind every link of that pair. item_ids (kit 0.62.0) also lights every link whose own item is listed, and its cards, so two items that share a from, a to and a kind stay apart; an item the map has not got is refused. A hidden card stays hidden. The highlight command overrides it."
       },
       "lens": {
         "type": "string",
@@ -865,7 +929,7 @@
       },
       "required": false,
       "answer": "boolean",
-      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), or one stage (`kind: \"stage\"`, `id`). No data, or `kind: \"all\"`, lets go of everything. A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got."
+      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), or one stage (`kind: \"stage\"`, `id`). No data, or `kind: \"all\"`, lets go of everything. In the relay's list under 500 px (kit 0.62.0) a card id picks the block of the card's first item (false for a card on no item). A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got."
     },
     "highlight": {
       "data": {
@@ -880,12 +944,17 @@
             "type": "json",
             "required": false,
             "about": "Rows of `from`, `to` and, if wanted, `kind` (one row alone is a list of one): exactly the links to keep clear."
+          },
+          "item_ids": {
+            "type": "ids",
+            "required": false,
+            "about": "Items (kit 0.62.0) whose links to keep clear, with their cards; one id alone is a list of one."
           }
         }
       },
       "required": false,
       "answer": "boolean",
-      "about": "Keeps the cards in `ids` and the links between two of them clear and fades every other card and link, as a dimmed mark is (its words stay readable): a traced path. `links` (rows of `from`, `to` and, if wanted, `kind`) lights exactly those links instead; a link with no `kind` lights every link of that pair. A highlighted link of a quiet kind shows; a hidden card stays hidden. While a highlight names cards it decides the fading: a card picked with `select` keeps its ring and details and stays clear. No data, or no `ids`, lets go (of the `highlight` option too). Fires no event. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for an id it has not got, a link naming a card not in `ids`, or a link the data does not have."
+      "about": "Keeps the cards in `ids` and the links between two of them clear and fades every other card and link, as a dimmed mark is (its words stay readable): a traced path. `links` (rows of `from`, `to` and, if wanted, `kind`) lights exactly those links instead; a link with no `kind` lights every link of that pair. `item_ids` (kit 0.62.0) also keeps clear every link whose own `item` is listed, and the cards it joins, so two items that share a `from`, a `to` and a `kind` stay apart. A highlighted link of a quiet kind shows; a hidden card stays hidden. While a highlight names cards or items it decides the fading: a card picked with `select` keeps its ring and details and stays clear. No data, or no `ids` and no `item_ids`, lets go (of the `highlight` option too). Fires no event. Answers true (also when nothing changed), or false (with a console warning, changing nothing) for an id or item it has not got, a link naming a card not in `ids`, or a link the data does not have."
     },
     "hosted": {
       "data": {
@@ -908,7 +977,7 @@
       },
       "required": false,
       "answer": "record",
-      "about": "Gives back `{ needs, stack_below }`, the width in pixels the map needs and the width below which it stacks; from kit 0.37.0 until a later release also `stacksBelow`, the old name of `stack_below` (sent until a later release)."
+      "about": "Gives back `{ needs, stack_below }`, the width in pixels the map needs and the width below which it stacks (a relay: below which it draws its list); from kit 0.37.0 until a later release also `stacksBelow`, the old name of `stack_below` (sent until a later release)."
     },
     "history": {
       "data": {
@@ -984,7 +1053,7 @@
       },
       "required": false,
       "answer": "record",
-      "about": "Gives back what the part shows now: `selected` (the lead card's id, else null), `selected_ids` (every card picked, the lead last), `stage` (the stage chosen, else null), `step` (the player's index, -1 at Start or without a player), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlighted` (`{ ids, links }`, the highlight as given, links as `{ from, to, kind }`; empty lists when none), `filter` (`{ kinds, statuses, field, values }`, as the legend, the lens and the `filter` command left it; empty lists and a null `field` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`."
+      "about": "Gives back what the part shows now: `selected` (the lead card's id, else null), `selected_ids` (every card picked, the lead last; while the relay's list shows under 500 px, kit 0.62.0, `selected` is the picked item's id and `selected_ids` the item's cards in the order its steps meet them), `stage` (the stage chosen, else null), `step` (the player's index, -1 at Start or without a player), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlighted` (`{ ids, links, item_ids }`, the highlight as given, links as `{ from, to, kind }`, items as text; empty lists when none), `filter` (`{ kinds, statuses, field, values }`, as the legend, the lens and the `filter` command left it; empty lists and a null `field` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`."
     },
     "filter": {
       "data": {
@@ -1078,19 +1147,35 @@
         "values": [
           "card",
           "stage",
-          "all"
+          "all",
+          "item"
         ],
-        "about": "What changed selection: \"card\", \"stage\", or \"all\" (when both a card and a stage were let go together)."
+        "about": "What changed selection: \"card\", \"stage\", \"all\" (when both a card and a stage were let go together), or \"item\" (kit 0.62.0: a block of the relay's list under 500 px, picked or let go)."
       },
       "id": {
         "type": "id",
         "required": true,
-        "about": "The lead card's or chosen stage's id; null when let go."
+        "about": "The lead card's id, or the picked item's for kind \"item\"; null for a stage pick (its stage is in \"stage\") and when let go."
       },
       "ids": {
         "type": "json",
         "required": true,
-        "about": "List of picked card ids with the lead last, or the chosen stage's id in a one-item list; empty when let go."
+        "about": "List of picked card ids with the lead last; for kind \"item\", the item's cards in the order its steps meet them; empty for a stage pick and when let go."
+      },
+      "stage": {
+        "type": "id",
+        "required": true,
+        "about": "The chosen stage's id for kind \"stage\"; null for a card or item pick, for kind \"all\" and when let go."
+      },
+      "item_ids": {
+        "type": "json",
+        "required": true,
+        "about": "In the relay layout (kit 0.62.0), the items behind the picked cards: their ids as text, in the items' order; for kind \"item\", and for its cards picked in the map after a 500 px crossing, that item alone (kit 0.62.0); an empty list in the other layouts, for a stage and when let go."
+      },
+      "group": {
+        "type": "string",
+        "required": true,
+        "about": "The group of those items when they share one (the items list's group), else null."
       },
       "from": {
         "type": "id",
@@ -1100,12 +1185,12 @@
       "label": {
         "type": "string",
         "required": true,
-        "about": "The lead card's or chosen stage's title; null when let go."
+        "about": "The lead card's or chosen stage's title, or the item's label for kind \"item\"; null when let go."
       },
       "details": {
         "type": "json",
         "required": true,
-        "about": "The card's or stage's details record for a host panel; null when let go."
+        "about": "The card's or stage's details record for a host panel; for kind \"item\", the item's record (its label as the title, its group and card count, its text, and its steps as one line); null when let go."
       },
       "about": {
         "type": "json",
@@ -1167,7 +1252,7 @@
       "stack_below": {
         "type": "integer",
         "required": true,
-        "about": "Width in pixels below which the grid stacks stage by stage (500); null for levels and dates layouts, which never stack. Same name as columns' option."
+        "about": "Width in pixels below which the grid stacks stage by stage, or a relay draws its list (500, kit 0.62.0); null for levels and dates layouts, which never stack, and for a relay with no item rows. Same name as columns' option."
       },
       "stacksBelow": {
         "type": "integer",
@@ -1199,7 +1284,7 @@
       "kind": {
         "type": "string",
         "required": true,
-        "about": "What kind of mark the pointer rests on: \"card\" or \"stage\"."
+        "about": "What kind of mark the pointer rests on: \"card\" or \"stage\". A block of the relay's list under 500 px sends nothing."
       },
       "id": {
         "type": "id",
@@ -1474,6 +1559,7 @@
     }
   },
   "tokens": {
+    "--stagemap-font-title": "The face of the map's title (default: the display face). The stage headers' names are drawn in --stagemap-font-display, and where a build declares none both follow the body face.",
     "--stagemap-stage-map-target": "The target card's outline (default: the page's accent).",
     "--stagemap-stage-map-card-line": "Every card's outline (default: the page's line-strong).",
     "--stagemap-stage-map-card-fill": "Every card's and target's fill (default: the page's panel). The words on them stay ink and muted, so a fill must keep 4.5:1 with both, in light and dark. The dates layout's chips keep their status fill.",
@@ -1495,7 +1581,8 @@
       "values": [
         "grid",
         "levels",
-        "dates"
+        "dates",
+        "relay"
       ],
       "required": false,
       "default": "grid"
@@ -1551,11 +1638,14 @@
       "field": "motion",
       "r_name": "motion",
       "segments": [],
-      "kit_type": "boolean",
-      "r_type": "logical",
-      "values": null,
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "on",
+        "off"
+      ],
       "required": false,
-      "default": true
+      "default": "on"
     },
     {
       "block": "options",
@@ -1693,11 +1783,14 @@
       "field": "bundle_links",
       "r_name": "bundle_links",
       "segments": [],
-      "kit_type": "boolean",
-      "r_type": "logical",
-      "values": null,
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "none",
+        "trunk"
+      ],
       "required": false,
-      "default": false
+      "default": "none"
     },
     {
       "block": "options",
@@ -1715,11 +1808,14 @@
       "field": "flow",
       "r_name": "flow",
       "segments": [],
-      "kit_type": "boolean",
-      "r_type": "logical",
-      "values": null,
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "off",
+        "on"
+      ],
       "required": false,
-      "default": false
+      "default": "off"
     },
     {
       "block": "options",
@@ -1842,6 +1938,19 @@
         "records"
       ],
       "kit_type": "id",
+      "r_type": "character|double",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "options",
+      "field": "highlight.item_ids",
+      "r_name": "item_ids",
+      "segments": [
+        "object"
+      ],
+      "kit_type": "ids",
       "r_type": "character|double",
       "values": null,
       "required": false,
@@ -2061,7 +2170,10 @@
       "r_type": "data.frame",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "required_unless": {
+        "layout": "relay"
+      }
     },
     {
       "block": "data",
@@ -2215,7 +2327,10 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "required_unless": {
+        "layout": "relay"
+      }
     },
     {
       "block": "data",
@@ -2422,7 +2537,10 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "required_unless": {
+        "layout": "relay"
+      }
     },
     {
       "block": "data",
@@ -2658,6 +2776,19 @@
     },
     {
       "block": "data",
+      "field": "links.item",
+      "r_name": "item",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "id",
+      "r_type": "character|double",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "data",
       "field": "kinds",
       "r_name": "kinds",
       "segments": [],
@@ -2706,7 +2837,8 @@
         "solid",
         "dashed",
         "dotted",
-        "dashdot"
+        "dashdot",
+        "double"
       ],
       "required": false,
       "default": null
@@ -2723,6 +2855,7 @@
       "values": [
         "arrow",
         "ring",
+        "cross",
         "none"
       ],
       "required": false,
@@ -3189,6 +3322,70 @@
       "values": null,
       "required": true,
       "default": null
+    },
+    {
+      "block": "data",
+      "field": "items",
+      "r_name": "items",
+      "segments": [],
+      "kit_type": "list",
+      "r_type": "data.frame",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "data",
+      "field": "items.id",
+      "r_name": "id",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "id",
+      "r_type": "character|double",
+      "values": null,
+      "required": true,
+      "default": null
+    },
+    {
+      "block": "data",
+      "field": "items.label",
+      "r_name": "label",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "string",
+      "r_type": "character",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "data",
+      "field": "items.group",
+      "r_name": "group",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "string",
+      "r_type": "character",
+      "values": null,
+      "required": false,
+      "default": null
+    },
+    {
+      "block": "data",
+      "field": "items.text",
+      "r_name": "text",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "markdown",
+      "r_type": "character",
+      "values": null,
+      "required": false,
+      "default": null,
+      "markdown": "block"
     }
   ]
 }

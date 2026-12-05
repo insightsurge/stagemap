@@ -90,3 +90,17 @@ describe("bullets()", {
     expect_identical(bullets(c("a", "b"), "x"), c(x = "a", x = "b"))
   })
 })
+
+describe("sm_inform()", {
+  it("gives a message with its own class and the package's", {
+    thing <- "a column"
+    message <- expect_message(sm_inform("About {thing}.", class = "stagemap_message_test"), "About a column.")
+    expect_s3_class(message, c("stagemap_message_test", "stagemap_message"), exact = FALSE)
+  })
+
+  it("checks its arguments", {
+    expect_error(sm_inform(1, class = "x"), "message")
+    expect_error(sm_inform("m", class = ""), "class")
+    expect_error(sm_inform("m", class = "x", .envir = "e"), ".envir")
+  })
+})

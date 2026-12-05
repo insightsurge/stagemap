@@ -50,23 +50,20 @@ describe("stage_map() arguments", {
     expect_match(conditionMessage(error), "dismiss", fixed = TRUE)
   })
 
-  it("takes the layout from the engine's list in its contract, not from a list of its own", {
+  it("takes the layouts grid, levels and dates, each one the engine's contract lists", {
     expect_error(slim(layout = "circle"), "layout")
-    for (layout in sm_spec()$fields$options$fields$layout$values) {
+    for (layout in c("grid", "levels", "dates")) {
       expect_identical(data_of(slim(layout = layout))$options$layout, layout)
+      expect_true(layout %in% sm_spec()$fields$options$fields$layout$values, info = layout)
     }
   })
 
-  it("takes a layout that a later copy of the engine lists, with no change to the package", {
-    fields <- sm_spec()$fields
-    fields$options$fields$layout$values <- c("grid", "snake")
-    local_spec(list(fields = fields))
-    expect_identical(data_of(slim(layout = "snake"))$options$layout, "snake")
-    expect_error(slim(layout = "dates"), "layout")
+  it("stops for the relay layout, which is not available yet", {
+    error <- expect_error(slim(layout = "relay"), class = "stagemap_error_not_yet_available")
+    expect_match(conditionMessage(error), "The relay layout is not available yet.", fixed = TRUE)
   })
 
   it("refuses an option that is not TRUE or FALSE", {
-    expect_error(slim(motion = "yes"), "motion")
     expect_error(slim(legend = NA), "legend")
     expect_error(slim(player = "no"), "player")
     expect_error(slim(panels = NULL), "panels")
@@ -126,10 +123,38 @@ describe("stage_map() arguments", {
     expect_error(slim(cell_columns = NA), "cell_columns")
   })
 
-  it("refuses a bundle_links that is not TRUE or FALSE", {
-    expect_error(slim(bundle_links = "yes"), "bundle_links")
-    expect_error(slim(bundle_links = NA), "bundle_links")
-    expect_error(slim(bundle_links = c(TRUE, FALSE)), "bundle_links")
+  it("refuses a bundle_links, flow or motion that is not one of its names, TRUE and FALSE among them", {
+    for (name in c("bundle_links", "flow", "motion")) {
+      for (value in list(TRUE, FALSE, "yes", NA, c("on", "off"), NULL)) {
+        expect_error(do.call(slim, stats::setNames(list(value), name)), name, info = name)
+      }
+    }
+  })
+
+  it("draws the values of motion, flow and bundle_links that the engine's contract lists, no more and no fewer", {
+    for (name in c("motion", "flow", "bundle_links")) {
+      expect_setequal(
+        setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
+        sm_spec()$fields$options$fields[[name]]$values
+      )
+    }
+  })
+
+  it("stops for a value that is named but not drawn yet, with a class of its own", {
+    later <- list(bundle_links = "pair", flow = "once", flow = "picked", motion = "once")
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+    for (i in seq_along(later)) {
+      given <- c(list(cards), later[i])
+      error <- expect_error(do.call("stage_map", given), class = "stagemap_error_not_yet_available")
+      expect_s3_class(error, "stagemap_error")
+      expect_match(conditionMessage(error), sprintf("%s = \"%s\"", names(later)[[i]], later[[i]]), fixed = TRUE)
+      expect_identical(error$call[[1]], quote(stage_map))
+    }
+    error <- expect_error(
+      board_map(data.frame(id = "a", label = "A", lane = "l", status = "done"), flow = "once"),
+      class = "stagemap_error_not_yet_available"
+    )
+    expect_identical(error$call[[1]], quote(board_map))
   })
 
   it("checks the size arguments", {
@@ -218,19 +243,19 @@ describe("stage_map() and the columns the engine has no field for", {
 
 describe("stage_map() mapping", {
   it("puts the options under options as the engine wants them, with the defaults sent too and the unset left out", {
-    widget <- slim(layout = "levels", target = "a", motion = FALSE, legend = TRUE, variant = "v", title = "T")
+    widget <- slim(layout = "levels", target = "a", motion = "off", legend = TRUE, variant = "v", title = "T")
     expect_identical(
       data_of(widget)$options,
       list(
         layout = "levels",
         title = "T",
-        motion = FALSE,
+        motion = "off",
         target = "a",
         variant = "v",
         legend = TRUE,
         cell_columns = "1",
-        bundle_links = FALSE,
-        flow = FALSE,
+        bundle_links = "none",
+        flow = "off",
         density = "auto",
         full_screen = FALSE,
         dismiss = "no_outside",
@@ -359,14 +384,14 @@ describe("stage_map() mapping", {
     expect_match(conditionMessage(error), "\"blocked\"", fixed = TRUE)
   })
 
-  it("sends cell_columns as a number or \"auto\", and bundle_links as a flag, under the options", {
-    options <- data_of(slim(cell_columns = 3, bundle_links = TRUE))$options
+  it("sends cell_columns as a number or \"auto\", and bundle_links by its name, under the options", {
+    options <- data_of(slim(cell_columns = 3, bundle_links = "trunk"))$options
     expect_identical(options$cell_columns, "3")
-    expect_true(options$bundle_links)
+    expect_identical(options$bundle_links, "trunk")
     expect_identical(data_of(slim(cell_columns = "auto"))$options$cell_columns, "auto")
-    expect_false(data_of(slim(bundle_links = FALSE))$options$bundle_links)
+    expect_identical(data_of(slim(bundle_links = "none"))$options$bundle_links, "none")
     expect_identical(data_of(slim())$options$cell_columns, "1")
-    expect_false(data_of(slim())$options$bundle_links)
+    expect_identical(data_of(slim())$options$bundle_links, "none")
   })
 
   it("sends numeric ids as text, so a card's stage still names its stage", {
@@ -605,12 +630,13 @@ describe("stage_map() with a table that warns about a column it lacks", {
 describe("stage_map() flow, density and full_screen", {
   it("sends their defaults, and what is given", {
     options <- data_of(slim())$options
-    expect_false(options$flow)
+    expect_identical(options$flow, "off")
+    expect_identical(options$motion, "on")
     expect_false(options$full_screen)
     expect_identical(options$density, "auto")
     expect_null(options$lens)
-    options <- data_of(slim(flow = TRUE, density = "compact", full_screen = TRUE))$options
-    expect_true(options$flow)
+    options <- data_of(slim(flow = "on", density = "compact", full_screen = TRUE))$options
+    expect_identical(options$flow, "on")
     expect_true(options$full_screen)
     expect_identical(options$density, "compact")
   })
@@ -822,5 +848,96 @@ describe("the rule that every kind of map takes class", {
       map <- do.call(getExportedValue("stagemap", fn), c(args[[fn]], list(class = "release-map wide")))
       expect_identical(map$x$class, c("release-map", "wide"), info = fn)
     }
+  })
+})
+
+describe("stage_map() column_names", {
+  tasks <- data.frame(task_id = c("a", "b"), title = c("A", "B"), phase = "s", team = "l")
+  names_of <- list(cards = c(id = "task_id", label = "title", stage = "phase", lane = "team"))
+
+  it("reads a table under its own column names, and keeps it under the map's", {
+    # Given cards under other names, and no stages or lanes
+    map <- stage_map(tasks, column_names = names_of)
+    # Then the map has them under its own names, and takes the stages and lanes from them
+    expect_identical(names(sm_widget_data(map)$cards), c("id", "label", "stage", "lane"))
+    expect_identical(data_of(map)$cards[[1]], list(id = "a", label = "A", stage = "s", lane = "l"))
+    expect_identical(sm_tables(map)$stages$id, "s")
+    expect_null(map_parts(map)$args$column_names)
+    expect_code_rebuilds(map)
+  })
+
+  it("renames the stages, lanes and statuses too, and a lens names the map's name or a column left as it is", {
+    map <- stage_map(
+      data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "held", owner = "Ann"),
+      data.frame(key = "s", label = "S"),
+      data.frame(key = "l", label = "L"),
+      statuses = data.frame(code = "held", label = "Held"),
+      lens = "owner",
+      column_names = list(stages = c(id = "key"), lanes = c(id = "key"), statuses = c(id = "code"))
+    )
+    expect_identical(sm_tables(map)$stages$id, "s")
+    expect_identical(sm_tables(map)$lanes$id, "l")
+    expect_identical(sm_tables(map)$statuses$id, "held")
+  })
+
+  it("swaps two names at once", {
+    cards <- data.frame(label = "a", id = "A", stage = "s", lane = "l")
+    map <- stage_map(cards, column_names = list(cards = c(id = "label", label = "id")))
+    expect_identical(data_of(map)$cards[[1]][c("id", "label")], list(id = "a", label = "A"))
+  })
+
+  it("takes an empty list as no renaming", {
+    expect_identical(sm_tables(slim(column_names = list()))$cards$id, "a")
+  })
+
+  it("refuses a name the map does not have and a column the table lacks, naming both", {
+    refused <- function(column_names) {
+      error <- expect_error(slim(column_names = column_names), class = "stagemap_error_data")
+      conditionMessage(error)
+    }
+    message <- refused(list(cards = c(ident = "label")))
+    expect_match(message, "ident")
+    expect_match(message, "label")
+    # A reserved name is not a column of the map
+    expect_match(refused(list(cards = c(group = "label"))), "group")
+    message <- refused(list(cards = c(sub = "owner")))
+    expect_match(message, "sub")
+    expect_match(message, "owner")
+    message <- refused(list(cards = c(label = "id")))
+    expect_match(message, "label")
+    expect_match(message, "id")
+    message <- refused(list(cards = c(label = "label", sub = "label")))
+    expect_match(message, "sub")
+    expect_match(refused(list(links = c(from = "a"))), "links")
+    expect_match(refused(list(statuses = c(id = "code"))), "statuses")
+  })
+
+  it("checks the shape of column_names", {
+    expect_error(slim(column_names = "task_id"), "column_names")
+    expect_error(slim(column_names = list(c(id = "a"))), "column_names")
+    expect_error(slim(column_names = list(cards = "task_id")), "column_names")
+    expect_error(slim(column_names = list(cards = c(id = NA_character_))), "column_names")
+    expect_error(slim(column_names = list(cards = c(id = ""))), "column_names")
+  })
+})
+
+describe("the helpers of stage_map()'s named values and column names", {
+  it("checks the arguments of stage_map_check_available()", {
+    expect_error(stage_map_check_available("on", environment()), "given")
+    expect_error(stage_map_check_available(list("on"), environment()), "given")
+    expect_error(stage_map_check_available(list(motion = "on"), "call"), "call")
+  })
+
+  it("checks the arguments of apply_column_names()", {
+    expect_error(apply_column_names("cards", NULL), "tables")
+    expect_error(apply_column_names(list(), "id"), "column_names")
+    expect_error(apply_column_names(list(), NULL, "call"), "call")
+  })
+
+  it("checks the arguments of column_names_problems()", {
+    cards <- data.frame(task = "a")
+    expect_error(column_names_problems("cards", "cards", c(id = "task")), "data")
+    expect_error(column_names_problems(cards, "", c(id = "task")), "table")
+    expect_error(column_names_problems(cards, "cards", "task"), "wanted")
   })
 })

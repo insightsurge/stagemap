@@ -48,7 +48,19 @@ span_text <- function(code) {
 }
 
 # The arguments of stage_map() that the app sets itself.
-kept_args <- c("statuses", "motion", "dismiss", "player", "panels", "theme", "class", "width", "height", "element_id")
+kept_args <- c(
+  "column_names",
+  "statuses",
+  "motion",
+  "dismiss",
+  "player",
+  "panels",
+  "theme",
+  "class",
+  "width",
+  "height",
+  "element_id"
+)
 
 # The layers that are in the chain of `parts`.
 layers_in <- function(parts) {
@@ -309,7 +321,7 @@ describe("the story recipes", {
     expect_true(all(c("arrow", "ring", "none") %in% tables$kinds$end))
     expect_true(all(c("done", "running", "waiting", "failed", "skipped", "blocked") %in% tables$cards$status))
     expect_false(any(c("variants", "variant") %in% c(names(tables), names(tables$cards), names(tables$links))))
-    expect_true(all_recipes$scheduler$parts$args$bundle_links)
+    expect_identical(all_recipes$scheduler$parts$args$bundle_links, "trunk")
   })
 })
 
@@ -405,7 +417,7 @@ describe("recipe_build()", {
     expect_identical(sm_widget_data(map)$options$variant, "high")
     map <- recipes$recipe_build(all_recipes$learn_11$parts)
     expect_identical(sm_widget_data(map)$options$cell_columns, 2L)
-    expect_true(sm_widget_data(map)$options$bundle_links)
+    expect_identical(sm_widget_data(map)$options$bundle_links, "trunk")
   })
 
   it("takes the highlight of the parts", {
@@ -689,8 +701,8 @@ describe("recipe_args()", {
     kind <- stats::setNames(args$kind, args$name)
     expect_identical(unname(kind[c("title")]), "text")
     expect_identical(unname(kind[c("layout", "target", "variant")]), rep("choice", 3L))
-    expect_identical(unname(kind[c("legend", "bundle_links", "flow", "full_screen")]), rep("flag", 4L))
-    expect_identical(unname(kind[c("lens", "density")]), rep("choice", 2L))
+    expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
+    expect_identical(unname(kind[c("bundle_links", "flow", "lens", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
     expect_identical(sort(names(kind)[kind == "kept"]), sort(kept_args))
   })
@@ -724,9 +736,13 @@ describe("recipe_args()", {
   it("gives the choices the function accepts and the recipe's own cards and variants", {
     args <- recipes$recipe_args(all_recipes$validation$parts)
     choices <- stats::setNames(args$choices, args$name)
+    # The layouts stage_map() draws, not every one the engine's contract lists
     expect_identical(choices$layout, c("grid", "levels", "dates"))
     expect_identical(choices$dismiss, character(0))
     expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
+    # Only the values the map draws
+    expect_identical(choices$bundle_links, c("none", "trunk"))
+    expect_identical(choices$flow, c("off", "on"))
     cards <- all_recipes$validation$parts$tables$cards
     expect_true(all(choices$lens %in% setdiff(names(cards), "id")))
     expect_true("lane" %in% choices$lens)
@@ -851,7 +867,7 @@ describe("recipe_set_arg()", {
     parts <- all_recipes$sample$parts
     parts <- recipes$recipe_set_arg(parts, "cell_columns", 1, keep_default = TRUE)
     parts <- recipes$recipe_set_arg(parts, "layout", "grid", keep_default = TRUE)
-    parts <- recipes$recipe_set_arg(parts, "bundle_links", FALSE, keep_default = TRUE)
+    parts <- recipes$recipe_set_arg(parts, "bundle_links", "none", keep_default = TRUE)
     code <- recipes$recipe_code(parts)
     expect_identical(
       code$lines,
@@ -861,7 +877,7 @@ describe("recipe_set_arg()", {
         "  title = \"A lab sample's journey\",",
         "  layout = \"grid\",",
         "  cell_columns = 1,",
-        "  bundle_links = FALSE",
+        "  bundle_links = \"none\"",
         ")"
       )
     )

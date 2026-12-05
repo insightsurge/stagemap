@@ -5,16 +5,21 @@
 \title{Set a map's colours and font}
 \usage{
 map_theme(
+  preset = NULL,
   ...,
   accent = NULL,
   bg = NULL,
   text = NULL,
   font = NULL,
+  display_font = NULL,
   roles = NULL
 )
 }
 \arguments{
-\item{...}{Must stay empty. Every argument is given by name.}
+\item{preset}{The name of a ready-made theme, or \code{NULL}, the default. There are no presets yet: any name stops with
+an error of class \code{stagemap_error_not_yet_available}. Every other argument is given by name.}
+
+\item{...}{Must stay empty. It makes every argument after it a named argument.}
 
 \item{accent}{The main colour, used for the chosen card, the focus ring, buttons and the first link kind. One
 colour: a hex code such as \code{"#b03a2e"} or \code{"#b3e"}, or a name R knows, such as \code{"firebrick"}. \code{NULL}, the default,
@@ -26,6 +31,9 @@ keeps the page's.}
 
 \item{font}{The name of one font family for the map's words, such as \code{"Inter"}, without quotes. \code{NULL} keeps the
 page's font.}
+
+\item{display_font}{The name of one font family for the map's title and stage headers, written like \code{font}. \code{NULL},
+the default, uses \code{font}.}
 
 \item{roles}{Single colours, as a named list: each name is a colour role (\code{good} or \code{card_line}; \verb{_} and \code{-} both
 work; the names are listed above) and each value is one colour for light and dark, or a character vector

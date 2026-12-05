@@ -47,15 +47,28 @@ kit_relied_on <- list(
     "density",
     "full_screen"
   ),
-  # The fields of an event the page hands to R, as the contract names them: the seven of `input$<id>_pick`, the three
+  # The fields of an event the page hands to R, as the contract names them: the eight of `input$<id>_pick`, the three
   # that the browser tests check are empty on a lone map (`via`, `at` and `seq`), and the two of a hover that
   # `input$<id>_hovered` reads.
   event_fields = list(
-    select = c("kind", "id", "ids", "from", "label", "still", "by", "via", "at", "seq"),
+    select = c("kind", "id", "ids", "stage", "from", "label", "still", "by", "via", "at", "seq"),
     hover = c("kind", "id")
   ),
   # The other fields of the state R reads, with the filter's own.
-  state_other = c("filter", "folded", "full_screen", "kinds", "statuses", "field", "values", "stages", "lanes"),
+  state_other = c(
+    "`selected`",
+    "flow",
+    "\"paused\"",
+    "filter",
+    "folded",
+    "full_screen",
+    "kinds",
+    "statuses",
+    "field",
+    "values",
+    "stages",
+    "lanes"
+  ),
   # The fields of the state that hold ids, and the others R reads (`selected_ids`, `stage`, `step`, `highlighted`,
   # `hidden`, `disabled`): the contract says "lists of ids" in the words of the `state` command.
   state_id_lists = c("selected_ids", "hidden", "disabled", "highlighted"),
