@@ -183,7 +183,8 @@ sm_pick_value <- function(value, shinysession, name) {
   kind <- pick_text(value$kind)
   list(
     kind = kind,
-    id = if (!identical(kind, "stage")) pick_text(value$id),
+    # `[[`: `$` would give `ids` for an `id` the page left out.
+    id = if (!identical(kind, "stage")) pick_text(value[["id"]]),
     ids = if (identical(kind, "stage")) character() else as_id_vector(value$ids),
     stage = as_id_vector(value$stage),
     from = pick_text(value$from),
@@ -191,9 +192,9 @@ sm_pick_value <- function(value, shinysession, name) {
     still = if (!is.null(still)) {
       list(
         kind = pick_text(still$kind),
-        id = if (!still_stage) pick_text(still$id),
+        id = if (!still_stage) pick_text(still[["id"]]),
         ids = if (still_stage) character() else as_id_vector(still$ids),
-        stage = if (still_stage) as_id_vector(still$id) else character()
+        stage = if (still_stage) as_id_vector(still[["id"]]) else character()
       )
     },
     by = pick_text(value$by)
@@ -221,7 +222,8 @@ sm_state_value <- function(value, shinysession, name) {
   }
   list(
     selected = as_id_vector(value$selected_ids),
-    lead = as_id_vector(value$selected),
+    # `[[`: `$` would give `selected_ids` for a `selected` the page left out.
+    lead = as_id_vector(value[["selected"]]),
     stage = as_id_vector(value$stage),
     step = as.integer(value$step %||% -1L) + 1L,
     highlighted = list(
