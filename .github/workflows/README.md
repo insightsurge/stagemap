@@ -10,10 +10,13 @@ and where it runs, so it stays short. Nothing needs installing: GitHub runs thes
 | `no-suggests.yaml` | Check the package works without its optional packages | pull requests, pushes, by hand |
 | `secret-scan.yaml` | Catch passwords and tokens committed by mistake | pull requests, pushes |
 | `coverage.yaml` | Measure how much code your tests run | pull requests, pushes, by hand |
-| `full-tests.yaml` | Run every test, including the browser, snapshot and extended tests CRAN skips, with Chrome for browser tests | pull requests, pushes, Mondays at 05:17 UTC, by hand |
+| `full-tests.yaml` | Run every test, including the browser, snapshot and extended tests CRAN skips, with Chrome for browser tests | pull requests (Ubuntu only); pushes, Mondays at 05:17 UTC and by hand (Ubuntu, macOS and Windows) |
 | `r-cmd-check-extended.yaml` | Run R CMD check on more systems, with the extended tests | Mondays at 05:17 UTC, by hand |
 | `github-setup.yaml` | Create the labels and the stage checklists named in `DESCRIPTION` (`Config/launchR/checklists`) | a dry run when the file changes on `main`, by hand |
 | `pkgdown.yaml` | `pkgdown::check_pkgdown()` and the website build, deployed to GitHub Pages; stagemap's own, not launchR's (locally: `Rscript tools/build-site.R`) | pushes to `main`, by hand |
+
+Pull requests and pushes here mean those into `main` or `foundations-interim`, the integration branch whose work
+reaches `main` in one pull request. `pkgdown.yaml` and `github-setup.yaml` run for `main` only.
 
 These are the checks chosen when the package was set up. To add another later, come back to the site and choose only
 that check.
