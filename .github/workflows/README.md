@@ -15,8 +15,8 @@ and where it runs, so it stays short. Nothing needs installing: GitHub runs thes
 | `github-setup.yaml` | Create the labels and the stage checklists named in `DESCRIPTION` (`Config/launchR/checklists`) | a dry run when the file changes on `main`, by hand |
 | `pkgdown.yaml` | `pkgdown::check_pkgdown()` and the website build, deployed to GitHub Pages; stagemap's own, not launchR's (locally: `Rscript tools/build-site.R`) | pushes to `main`, by hand |
 
-Pull requests and pushes here mean those into `main` or `foundations`, the integration branch whose work reaches
-`main` in one pull request. `pkgdown.yaml` and `github-setup.yaml` run for `main` only.
+Pull requests and pushes here mean those into `main` or `foundations-interim`, the integration branch whose work
+reaches `main` in one pull request. `pkgdown.yaml` and `github-setup.yaml` run for `main` only.
 
 These are the checks chosen when the package was set up. To add another later, come back to the site and choose only
 that check.

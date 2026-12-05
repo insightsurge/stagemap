@@ -348,7 +348,7 @@ gate and the checks in launchR. Three layers run it:
 |---|---|---|
 | Editor settings (`.claude/settings.json`) | While an assistant works in the repo: permission rules deny force-push, pushes to `main`, `--no-verify` and hand edits to `NAMESPACE`, `man/`, `renv/`, `LICENSE`; merging a PR (`gh pr merge`) asks for confirmation each time; attribution lines are off. Formatting is a one-line instruction (`air format .`) | In place |
 | The gate (launchR's quality gate, section 7.2) | On demand, before a commit or PR | In place |
-| CI | On every PR into `main` or `foundations` (the integration branch) and push to either: R CMD check, lint, the no-Suggests check, the secret scan, coverage and every test CRAN skips; Mondays and on demand add R CMD check with the extended tests (`.github/workflows/README.md`); it cannot be skipped | In place |
+| CI | On every PR into `main` or `foundations-interim` (the integration branch) and push to either: R CMD check, lint, the no-Suggests check, the secret scan, coverage and every test CRAN skips; Mondays and on demand add R CMD check with the extended tests (`.github/workflows/README.md`); it cannot be skipped | In place |
 
 Editor permission guards do not replace checks. See the
 [contributor workflow](https://github.com/insightsurge/stagemap/blob/main/.github/CONTRIBUTING.md#workflow) for
