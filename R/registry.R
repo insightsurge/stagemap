@@ -46,6 +46,7 @@ sm_value_lists <- function() {
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "map_theme(roles)" = theme_role_names(),
       "statuses (built in)" = names(options$statuses$fields),
+      "statuses$icon" = sm_icon_names(),
       "input$<id>_pick$kind" = names(shiny_pick_kinds),
       # "host" is a verb's own choice, which never reaches the pick.
       "input$<id>_pick$by" = setdiff(unlist(sm_spec()$event_data[["stagemap:select"]]$by$values), "host")
@@ -93,10 +94,10 @@ argument_draws <- list(
   level_map = c(column_names = FALSE, target = TRUE),
   date_map = c(column_names = FALSE),
   board_map = c(column_names = FALSE, columns = TRUE),
-  add_links = logical(),
-  add_zones = logical(),
-  add_steps = c(intro = TRUE),
-  add_variants = logical(),
+  add_links = c(column_names = FALSE),
+  add_zones = c(column_names = FALSE),
+  add_steps = c(intro = TRUE, column_names = FALSE),
+  add_variants = c(column_names = FALSE),
   map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, text = TRUE, font = TRUE, display_font = TRUE, roles = TRUE)
 )
 

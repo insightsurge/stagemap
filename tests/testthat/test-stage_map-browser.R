@@ -244,11 +244,15 @@ describe("stage_map(class = ) in a browser", {
       styled <- stage_map(cards, class = "release-map", element_id = "map")
       styled$x$look$mode <- mode
       styled$prepend <- list(htmltools::tags$style(
-        ".release-map [data-stagemap-visual] { --stagemap-radius-m: 0px; --stagemap-font-body: \"Inter\", sans-serif; }"
+        paste0(
+          ".release-map [data-stagemap-visual] { --stagemap-stage-map-card-radius: 0px; ",
+          "--stagemap-font-body: \"Inter\", sans-serif; }"
+        )
       ))
       page <- open_widget(styled)
       wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
-      expect_identical(page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).borderRadius"), "0px")
+      # The cards, drawn as rectangles, are square
+      expect_identical(page_js(page, "getComputedStyle(document.querySelector('#map rect.v-sm-card')).rx"), "0px")
       expect_match(
         page_js(page, "getComputedStyle(document.querySelector('#map .v-sm')).fontFamily"),
         "Inter",

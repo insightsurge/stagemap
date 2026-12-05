@@ -669,7 +669,7 @@ describe("recipe_args()", {
     parts <- all_recipes$sample$parts
     for (fn in recipes$recipe_fns[-1L]) {
       args <- recipes$recipe_args(parts, fn)
-      expect_identical(args$name, setdiff(names(formals(match.fun(fn))), c("map", "...")), info = fn)
+      expect_identical(args$name, setdiff(names(formals(match.fun(fn))), c("map", "...", "column_names")), info = fn)
       expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
       expect_false(any(args$written), info = fn)
       expect_true(all(args$value == "NULL"), info = fn)

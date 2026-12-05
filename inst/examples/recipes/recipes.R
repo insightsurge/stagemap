@@ -2601,7 +2601,8 @@ recipe_is_default <- function(name, value) {
 recipe_fn_args <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
   # Read from the function itself, so a new argument appears here until it is described.
-  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else "map"
+  # A layer's `column_names` is left out: the app's tables already use the map's column names.
+  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else c("map", "column_names")
   setdiff(names(formals(match.fun(fn))), c(tables, "..."))
 }
 

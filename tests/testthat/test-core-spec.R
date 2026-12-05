@@ -97,3 +97,13 @@ describe("local_spec()", {
     expect_identical(sm_spec()$commands, before)
   })
 })
+
+describe("sm_icon_names()", {
+  it("reads the names of the engine's icons from its script, each once", {
+    names <- sm_icon_names()
+    expect_gt(length(names), 20L)
+    expect_identical(anyDuplicated(names), 0L)
+    expect_true(all(c("lock", "check", "x", "file-text", "triangle-alert") %in% names))
+    expect_true(all(grepl("^[a-z0-9-]+$", names)))
+  })
+})
