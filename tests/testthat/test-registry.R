@@ -32,6 +32,18 @@ describe("the reserved column names", {
     expect_identical(reserved_in("zones"), character())
   })
 
+  it("are listed for the help of stage_map() by table, those no function takes yet apart", {
+    help <- reserved_names_help()
+    expect_identical(
+      help$taken,
+      paste0(
+        "`cards` (`actor`, `planned_stage`, `value`), `stages` (`parent`, `gate`), `lanes` (`parent`, `gate`), ",
+        "`statuses` (`severity`), `links` (`value`, `id`, `text`, `item`, `group`), `kinds` (`effect`)"
+      )
+    )
+    expect_identical(help$later, "`visits` (`item`, `card`, `start`, `end`, `state`), `groups` (`need`)")
+  })
+
   it("says so once for each table and name, and keeps the column in R without sending it", {
     # Given cards with two reserved names and a lane table with one of them
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x", value = 1:2, owner = "y")
