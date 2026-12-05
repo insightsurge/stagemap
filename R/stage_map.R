@@ -35,10 +35,10 @@
 #' * `stages`: `id*`, `label*`, `kicker`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
 #'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `file`, `code` (a file's text, shown in the
 #'   side panel under `file`), `code_lines` (the lines of `code` to mark, such as `"3, 5-7"`), `width` (the width in
-#'   pixels of the stage's card columns; left out, the engine chooses), `folded` (`TRUE` starts the stage folded to
+#'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts the stage folded to
 #'   counts of its cards; left out, it is `r sm_default("stages", "folded")`).
 #' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
-#'   chooses), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
+#'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
 #'   `r sm_default("lanes", "folded")`).
 #'
 #' The column that the `lens` argument of [stage_map()] names is sent too, from `cards` and, when it has it, from
@@ -116,8 +116,10 @@
 #'   right and the lanes as rows. `"portrait"` draws the stages as rows from top to bottom and the lanes as columns,
 #'   with the text upright. Only the `"grid"` layout draws portrait so far: `"portrait"` with the `"levels"` or
 #'   `"dates"` layout stops with an error of class `stagemap_error_not_yet_available`. A box under 500 pixels wide
-#'   keeps the stacked drawing, stage by stage. In portrait, stage headings may not stay in view while the box scrolls,
-#'   and the map may not scroll by itself to bring a card into view. The list of values may grow.
+#'   keeps the stacked drawing, stage by stage. A portrait map reads no stage `width` and no lane `height`, and says so
+#'   in a note above the picture. One wider than its box scrolls sideways inside it. In portrait, stage headings may not
+#'   stay in view while the box scrolls, and the map may not scroll by itself to bring a card into view. The list of
+#'   values may grow.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
 #' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as

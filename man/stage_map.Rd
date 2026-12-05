@@ -74,8 +74,10 @@ The relay layout is not available yet: \code{"relay"} stops with an error of cla
 right and the lanes as rows. \code{"portrait"} draws the stages as rows from top to bottom and the lanes as columns,
 with the text upright. Only the \code{"grid"} layout draws portrait so far: \code{"portrait"} with the \code{"levels"} or
 \code{"dates"} layout stops with an error of class \code{stagemap_error_not_yet_available}. A box under 500 pixels wide
-keeps the stacked drawing, stage by stage. In portrait, stage headings may not stay in view while the box scrolls,
-and the map may not scroll by itself to bring a card into view. The list of values may grow.}
+keeps the stacked drawing, stage by stage. A portrait map reads no stage \code{width} and no lane \code{height}, and says so
+in a note above the picture. One wider than its box scrolls sideways inside it. In portrait, stage headings may not
+stay in view while the box scrolls, and the map may not scroll by itself to bring a card into view. The list of
+values may grow.}
 
 \item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}
@@ -212,10 +214,10 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{kicker}, \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown
 on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{file}, \code{code} (a file's text, shown in the
 side panel under \code{file}), \code{code_lines} (the lines of \code{code} to mark, such as \code{"3, 5-7"}), \code{width} (the width in
-pixels of the stage's card columns; left out, the engine chooses), \code{folded} (\code{TRUE} starts the stage folded to
+pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts the stage folded to
 counts of its cards; left out, it is \code{FALSE}).
 \item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
-chooses), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
+chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
 \code{FALSE}).
 }
 
