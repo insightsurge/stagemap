@@ -174,10 +174,12 @@ pick_text <- function(x) if (is.null(x)) NULL else as.character(x)
 sm_ids_value <- function(value, shinysession, name) as_id_vector(value)
 
 # The input handler for `input$<id>_pick`: the eight fields of `pick_fields`, whatever else the page sent. A field with
-# nothing to say is NULL (not NA), `ids` (card ids only, so none for a stage pick) and `stage` are `character(0)`, and
-# `still` is NULL or a list of `kind`, `id` and `ids`.
+# nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold card ids only and
+# `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the pick itself: the
+# engine gives a stage that stays picked in `id` and no `stage`, so it is read from there.
 sm_pick_value <- function(value, shinysession, name) {
   still <- value$still
+  still_stage <- identical(pick_text(still$kind), "stage")
   kind <- pick_text(value$kind)
   list(
     kind = kind,
@@ -187,7 +189,12 @@ sm_pick_value <- function(value, shinysession, name) {
     from = pick_text(value$from),
     label = pick_text(value$label),
     still = if (!is.null(still)) {
-      list(kind = pick_text(still$kind), id = pick_text(still$id), ids = as_id_vector(still$ids))
+      list(
+        kind = pick_text(still$kind),
+        id = if (!still_stage) pick_text(still$id),
+        ids = if (still_stage) character() else as_id_vector(still$ids),
+        stage = if (still_stage) as_id_vector(still$id) else character()
+      )
     },
     by = pick_text(value$by)
   )

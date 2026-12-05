@@ -17,12 +17,12 @@ none_if_empty <- function(x) {
 #' Required columns are marked with an asterisk.
 #' * `links`: `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `step` (the id of the step the link plays
 #'   at, see [add_steps()]), `variants` (variant ids separated by commas, see [add_variants()]).
-#' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"` or `"dashdot"`), `end` (`"arrow"`,
-#'   `"ring"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader hovers over,
-#'   focuses or picks them, or a step plays them; in print and in forced colours they are full strength; left out, it
-#'   is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture. `colour_from`
-#'   (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take the colour of
-#'   their kind.
+#' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
+#'   `"ring"`, `"cross"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader
+#'   hovers over, focuses or picks them, or a step plays them; in print and in forced colours they are full strength;
+#'   left out, it is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture.
+#'   `colour_from` (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take
+#'   the colour of their kind.
 #'
 #' A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
 #'

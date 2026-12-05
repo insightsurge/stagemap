@@ -62,12 +62,13 @@ the map's own names. \code{NULL}, the default, renames nothing.}
 \item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title; the drawing is then named "Stage
 map" for screen readers.}
 
-\item{layout}{One of the layouts the engine lists: \code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid puts
-stages in columns and lanes in rows; \code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a
-table of lanes by stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask
-for what each needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status.
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"}
-and \code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may grow.}
+\item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid puts stages in columns and lanes in rows;
+\code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a table of lanes by stages with one
+stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each needs, and
+\code{\link[=board_map]{board_map()}} makes a grid with a column for each status. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and
+\code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may grow.
+\code{"relay"}, the layout of a \code{relay_map()}, is not available yet: it stops with an error of class
+\code{stagemap_error_not_yet_available}.}
 
 \item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}

@@ -99,7 +99,8 @@ describe("map_theme() in a browser", {
       page_js(page, sprintf("getComputedStyle(document.querySelector('#map %s')).fontFamily", selector))
     }
     expect_match(family(".v-sm-title"), "Courier New", fixed = TRUE)
-    expect_match(family(".v-sm-head"), "Courier New", fixed = TRUE)
+    # The name in a stage header, an element of the header group
+    expect_match(family(".v-sm-head .v-sm-stage"), "Courier New", fixed = TRUE)
     expect_match(family("[data-card]"), "Georgia", fixed = TRUE)
   })
 

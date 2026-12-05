@@ -736,6 +736,7 @@ describe("recipe_args()", {
   it("gives the choices the function accepts and the recipe's own cards and variants", {
     args <- recipes$recipe_args(all_recipes$validation$parts)
     choices <- stats::setNames(args$choices, args$name)
+    # The layouts stage_map() draws, not every one the engine's contract lists
     expect_identical(choices$layout, c("grid", "levels", "dates"))
     expect_identical(choices$dismiss, character(0))
     expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))

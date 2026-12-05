@@ -153,7 +153,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_identical(ids(seen_by_server(app)$seen), "b")
   })
 
-  it("reports a stage pick with the stage as its id and in stage, no ids, and gives the stage in the state", {
+  it("reports a stage pick in stage, with no id or ids, and gives the stage in the state", {
     app <- open_app("stage-map-verbs")
     app$run_js(
       "document.querySelector('#map [data-stage=\"check\"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))"
@@ -161,12 +161,25 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     wait_for_server(app, "d.picks === 1")
     d <- seen_by_server(app)
     expect_identical(ids(d$pick$kind), "stage")
-    expect_identical(ids(d$pick$id), "check")
+    expect_null(d$pick$id)
     expect_identical(d$pick$ids, list())
     expect_identical(ids(d$pick$stage), "check")
     expect_identical(ids(d$pick$label), "Check")
     expect_identical(ids(d$state$stage), "check")
     expect_identical(d$selected, list())
+    # A card picked and let go again leaves the stage picked: still holds it, in stage and not in ids
+    click_card(app, "a")
+    wait_for_server(app, "d.picks === 2")
+    click_card(app, "a")
+    wait_for_server(app, "d.picks === 3")
+    d <- seen_by_server(app)
+    expect_identical(ids(d$pick$kind), "card")
+    expect_identical(d$pick$ids, list())
+    expect_identical(d$pick$stage, list())
+    expect_identical(ids(d$pick$still$kind), "stage")
+    expect_null(d$pick$still$id)
+    expect_identical(ids(d$pick$still$stage), "check")
+    expect_identical(d$pick$still$ids, list())
   })
 
   it("lets go of the selected cards when the reader picks a stage, and says so in input$map_selected", {

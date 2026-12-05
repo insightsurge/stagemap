@@ -50,19 +50,18 @@ describe("stage_map() arguments", {
     expect_match(conditionMessage(error), "dismiss", fixed = TRUE)
   })
 
-  it("takes the layout from the engine's list in its contract, not from a list of its own", {
+  it("takes the layouts grid, levels and dates, each one the engine's contract lists", {
     expect_error(slim(layout = "circle"), "layout")
-    for (layout in sm_spec()$fields$options$fields$layout$values) {
+    for (layout in c("grid", "levels", "dates")) {
       expect_identical(data_of(slim(layout = layout))$options$layout, layout)
+      expect_true(layout %in% sm_spec()$fields$options$fields$layout$values, info = layout)
     }
   })
 
-  it("takes a layout that a later copy of the engine lists, with no change to the package", {
-    fields <- sm_spec()$fields
-    fields$options$fields$layout$values <- c("grid", "snake")
-    local_spec(list(fields = fields))
-    expect_identical(data_of(slim(layout = "snake"))$options$layout, "snake")
-    expect_error(slim(layout = "dates"), "layout")
+  it("stops for the relay layout, which is not available yet, naming relay_map()", {
+    error <- expect_error(slim(layout = "relay"), class = "stagemap_error_not_yet_available")
+    expect_match(conditionMessage(error), "layout = \"relay\"", fixed = TRUE)
+    expect_match(conditionMessage(error), "relay_map()", fixed = TRUE)
   })
 
   it("refuses an option that is not TRUE or FALSE", {
@@ -134,7 +133,7 @@ describe("stage_map() arguments", {
   })
 
   it("stops for a value that is named but not drawn yet, with a class of its own", {
-    later <- list(bundle_links = "pair", flow = "once", flow = "picked", motion = "once")
+    later <- list(layout = "relay", bundle_links = "pair", flow = "once", flow = "picked", motion = "once")
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
     for (i in seq_along(later)) {
       given <- c(list(cards), later[i])

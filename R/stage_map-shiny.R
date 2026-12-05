@@ -160,14 +160,15 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' * `input$map_hovered` `r lifecycle::badge("experimental")`: the id of the card under the pointer, or `character(0)`
 #'   when there is none. A stage under the pointer is not reported.
 #' * `input$map_pick`: the reader's last pick, as a list of `kind` (`"card"`, `"stage"` or `"all"` when the reader let
-#'   go of everything; more values may be added later), `id` (the lead card, or the stage), `ids` (the picked cards, the
-#'   lead last), `stage` (the picked stage's id), `from` (the id that was picked before), `label`, `still` and `by`
-#'   (`"reader"`, or `"data"` when new data changed the pick). `ids` holds card ids only and `stage` a stage id only,
-#'   and each is `character(0)` when there is none, so a stage pick has no `ids`: read the selected cards from
-#'   `input$map_selected`. Any other field with nothing to say is `NULL`; `still` is `NULL`, or a list of `kind`, `id`
-#'   and `ids` for the pick that stays when the reader lets go of the other kind (a card stays picked when the stage is
-#'   let go). It changes when the reader picks or lets go, and when new data changes the pick, never for a verb. Fields
-#'   may be added later and none will be removed.
+#'   go of everything; more values may be added later), `id` (the lead card), `ids` (the picked cards, the lead last),
+#'   `stage` (the picked stage's id), `from` (the id that was picked before), `label`, `still` and `by` (`"reader"`, or
+#'   `"data"` when new data changed the pick). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage
+#'   pick has no `id` and no `ids`: read the stage from `stage` and the selected cards from `input$map_selected`. `ids`
+#'   and `stage` are `character(0)` when there is none, and any other field with nothing to say is `NULL`. `still` is
+#'   `NULL`, or, when the reader lets go of one kind while the other stays picked (a card stays picked when the stage is
+#'   let go), a list of `kind`, `id`, `ids` and `stage` for what stays, filled as above. The pick changes when the
+#'   reader picks or lets go, and when new data changes it, never for a verb. Fields may be added later and none will be
+#'   removed.
 #' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `lead`
 #'   (the lead card's id, or `character(0)`), `stage` (the chosen stage's id, or `character(0)`), `step` (the step the
 #'   player shows, counting from 1; `0` at the start or without a player), `highlighted` (a list of `ids` and `links`, a

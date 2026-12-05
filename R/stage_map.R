@@ -104,12 +104,13 @@
 #'   the map's own names. `NULL`, the default, renames nothing.
 #' @param title The map's title, as one string, drawn above it. `NULL` draws no title; the drawing is then named "Stage
 #'   map" for screen readers.
-#' @param layout One of the layouts the engine lists: `"grid"` (the default), `"levels"` or `"dates"`. The grid puts
-#'   stages in columns and lanes in rows; `"levels"` draws each lane as a band flowing into `target`; `"dates"` draws a
-#'   table of lanes by stages with one stage per day and no links. [level_map()] and [date_map()] make those two and ask
-#'   for what each needs, and [board_map()] makes a grid with a column for each status.
-#'   `r lifecycle::badge("experimental")` The `"levels"`
-#'   and `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
+#' @param layout `"grid"` (the default), `"levels"` or `"dates"`. The grid puts stages in columns and lanes in rows;
+#'   `"levels"` draws each lane as a band flowing into `target`; `"dates"` draws a table of lanes by stages with one
+#'   stage per day and no links. [level_map()] and [date_map()] make those two and ask for what each needs, and
+#'   [board_map()] makes a grid with a column for each status. `r lifecycle::badge("experimental")` The `"levels"` and
+#'   `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
+#'   `"relay"`, the layout of a `relay_map()`, is not available yet: it stops with an error of class
+#'   `stagemap_error_not_yet_available`.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
 #' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as
@@ -241,7 +242,7 @@ stage_map <- function(
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   checkmate::assert_string(title, min.chars = 1L, null.ok = TRUE)
-  checkmate::assert_choice(layout, sm_spec()$fields$options$fields$layout$values)
+  checkmate::assert_choice(layout, stage_map_choices$layout)
   assert_id_values(target, "target", len = 1L, null_ok = TRUE)
   assert_id_values(variant, "variant", len = 1L, null_ok = TRUE)
   checkmate::assert(
@@ -269,7 +270,7 @@ stage_map <- function(
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
-  stage_map_check_available(list(motion = motion, bundle_links = bundle_links, flow = flow), call)
+  stage_map_check_available(list(layout = layout, motion = motion, bundle_links = bundle_links, flow = flow), call)
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
   renamed <- apply_column_names(own, column_names, call)
   cards <- renamed$cards
@@ -328,15 +329,17 @@ stage_map <- function(
   widget
 }
 
-# The values `motion`, `bundle_links` and `flow` take, the default first.
+# The values `layout`, `motion`, `bundle_links` and `flow` take, the default first. The layouts are listed here and not
+# read from the engine's contract: a layout of the engine needs its tables read in R too.
 stage_map_choices <- list(
+  layout = c("grid", "levels", "dates", "relay"),
   motion = c("on", "off", "once"),
   bundle_links = c("none", "trunk", "pair"),
   flow = c("off", "on", "once", "picked")
 )
 
 # Those of `stage_map_choices` that the map cannot draw yet.
-stage_map_later <- list(motion = "once", bundle_links = "pair", flow = c("once", "picked"))
+stage_map_later <- list(layout = "relay", motion = "once", bundle_links = "pair", flow = c("once", "picked"))
 
 # Refuses a value the map cannot draw yet. `given` is a list of arguments of stage_map() by name, each already one of
 # its choices.
@@ -346,7 +349,8 @@ stage_map_check_available <- function(given, call) {
   for (name in names(given)) {
     value <- given[[name]]
     if (value %in% stage_map_later[[name]]) {
-      abort_not_yet_available(cli::format_inline("{.code {name} = \"{value}\"}"), call)
+      of <- if (identical(value, "relay")) ", the layout of {.code relay_map()}," else ""
+      abort_not_yet_available(cli::format_inline(paste0("{.code {name} = \"{value}\"}", of)), call)
     }
   }
   invisible(NULL)

@@ -511,7 +511,7 @@ describe("the stagemap.pick input type", {
     expect_identical(c(out$kind, out$id, out$from, out$label, out$by), c("card", "a", "b", "Card A", "reader"))
     expect_identical(out$ids, c("b", "a"))
     expect_identical(out$stage, character())
-    expect_identical(out$still, list(kind = "stage", id = "s", ids = "s"))
+    expect_identical(out$still, list(kind = "stage", id = NULL, ids = character(), stage = "s"))
   })
 
   it("gives NULL, not NA, for a field with nothing to say, and character(0) for no ids", {
@@ -534,10 +534,25 @@ describe("the stagemap.pick input type", {
   })
 
   it("gives a stage pick its stage in stage, and no ids: ids holds card ids only", {
-    out <- sm_pick_value(picked(kind = "stage", id = "s", ids = list("s"), stage = "s", still = NULL), NULL, "p")
+    out <- sm_pick_value(picked(kind = "stage", id = NULL, ids = list(), stage = "s", still = NULL), NULL, "p")
     expect_identical(out$stage, "s")
     expect_identical(out$ids, character())
-    expect_identical(out$id, "s")
+    expect_null(out$id)
+  })
+
+  it("gives what stays picked like the pick itself: card ids in ids, a stage in stage", {
+    still <- function(...) sm_pick_value(picked(still = list(...)), NULL, "p")$still
+    expect_identical(
+      still(kind = "card", id = "b", ids = list("a", "b")),
+      list(kind = "card", id = "b", ids = c("a", "b"), stage = character())
+    )
+    # The engine gives a stage that stays no ids, or its own id: either way it is not a card id
+    for (ids in list(list(), list("s"))) {
+      expect_identical(
+        still(kind = "stage", id = "s", ids = ids),
+        list(kind = "stage", id = NULL, ids = character(), stage = "s")
+      )
+    }
   })
 
   it("passes the stage that stays picked beside a card", {
@@ -552,7 +567,7 @@ describe("the stagemap.pick input type", {
 
   it("gives a still with no ids as character(0)", {
     out <- sm_pick_value(picked(still = list(kind = "card", id = "x")), NULL, "p")
-    expect_identical(out$still, list(kind = "card", id = "x", ids = character()))
+    expect_identical(out$still, list(kind = "card", id = "x", ids = character(), stage = character()))
   })
 
   it("reads only fields the engine's contract lists for a select", {
