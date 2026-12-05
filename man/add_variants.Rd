@@ -14,10 +14,9 @@ as \code{data.frame()}), adds no variants.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
-\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"variants"}), each item
-a character vector whose names are the map's columns and whose values are yours, such as
-\code{list(variants = c(id = "variant_id"))}. A table with no rows is not renamed. \code{NULL}, the default,
-renames nothing.}
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"variants"}), each item a
+character vector whose names are the map's columns and whose values are yours, such as \code{list(variants = c(id = "variant_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the tables and
+the map's column names are checked all the same. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget, with the variants added. A widget that has variants already is an error of class

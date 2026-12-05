@@ -19,12 +19,14 @@ Every \code{changes$step} must be an id in \code{steps$id}, every \code{changes$
 \code{changes$stage} an id in its \code{stages$id} and every \code{changes$status} a status of the map; a card can change once
 at a step. An id that does not match, or a card changed twice at a step, is an error of class
 \code{stagemap_error_data} that names the ids or rows. \code{changes} without \code{steps} is an error of class
-\code{stagemap_error_layer}. See "Columns".}
+\code{stagemap_error_layer}. See "Columns". A column of \code{changes} that the map does not read is named in a message of
+class \code{stagemap_message_unsent_column}.}
 
 \item{intro}{The caption shown before the first step, as one string, or \code{NULL} for none. Added only with \code{steps}.}
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"steps"} or \code{"changes"}),
-each item a character vector whose names are the map's columns and whose values are yours, such as \code{list(changes = c(card = "card_id"))}. A table with no rows is not renamed. \code{NULL}, the default, renames nothing.}
+each item a character vector whose names are the map's columns and whose values are yours, such as \code{list(changes = c(card = "card_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the
+tables and the map's column names are checked all the same. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget, with the steps added. A widget that has steps already is an error of class

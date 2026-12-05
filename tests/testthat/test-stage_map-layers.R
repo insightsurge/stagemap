@@ -385,18 +385,36 @@ describe("column_names on the add_*() functions", {
     expect_code_rebuilds(varied)
   })
 
-  it("renames nothing of a table with no rows, which adds nothing", {
+  it("treats a table that adds nothing alike, whether NULL, without rows, without columns or not added", {
+    wanted <- list(links = c(from = "source", to = "target"), kinds = c(id = "key"))
+    kinds <- data.frame(key = "k", label = "K")
     empty <- data.frame(source = character(), target = character())
-    out <- add_links(map(), empty, column_names = list(links = c(from = "source", to = "target")))
-    expect_null(data_of(out)$links)
+    for (links in list(NULL, data.frame(), empty)) {
+      out <- add_links(map(), links, column_names = wanted)
+      expect_null(data_of(out)$links)
+      out <- add_links(map(), links, kinds = kinds, column_names = wanted)
+      expect_null(data_of(out)$kinds)
+    }
     expect_null(data_of(add_zones(map(), data.frame(), column_names = list(zones = c(id = "z"))))$zones)
+    expect_null(data_of(add_zones(map(), NULL, column_names = list(zones = c(id = "z"))))$zones)
+    expect_null(data_of(add_steps(map(), NULL, column_names = list(changes = c(card = "who"))))$changes)
+  })
+
+  it("checks what it can without rows: the table, the map's column and the shape", {
+    for (links in list(NULL, data.frame())) {
+      add <- function(wanted) add_links(map(), links, column_names = wanted)
+      expect_error(add(list(zones = c(id = "z"))), "zones", class = "stagemap_error_data")
+      expect_error(add(list(links = c(nonsense = "x"))), "nonsense", class = "stagemap_error_data")
+      expect_error(add(list(kinds = c(nonsense = "x"))), "nonsense", class = "stagemap_error_data")
+      expect_error(add(list(links = "x")), "column_names")
+    }
   })
 
   it("refuses a table the call does not take, a column that is not there and a shape that is wrong", {
     links <- data.frame(from = "a", to = "b")
     expect_error(
       add_links(map(), links, column_names = list(zones = c(id = "z"))),
-      "Each function renames only the tables it takes",
+      "renames only the tables it takes",
       class = "stagemap_error_data"
     )
     expect_error(add_links(map(), links, column_names = list(links = c(from = "src"))), class = "stagemap_error_data")

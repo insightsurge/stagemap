@@ -17,9 +17,11 @@ plain_name <- function(x) {
   tolower(gsub("[ _.-]", "", x))
 }
 
-# TRUE when `name` is nearly the column `target`: the same but for case, spaces, `_`, `-` and `.`, or for a plural "s",
-# or, for a target of five letters or more, with one letter missing, extra or swapped with its neighbour. A changed
-# letter does not count, so that a column `season` is not read as `reason`.
+# TRUE when `name` is nearly the column `target`: the same but for case, spaces, `_`, `-` and `.`, or for a plural "s";
+# or, for a target of five letters or more, with two neighbours swapped or one letter of a pair doubled or dropped; or,
+# for a target of seven letters or more with the same first letter, with any one letter missing or extra. A changed
+# letter never counts, and a shorter name with a letter missing is left alone: "stats", "with" and "eight" are words of
+# their own, not "status", "width" and "height".
 near_name <- function(name, target) {
   checkmate::assert_string(name)
   checkmate::assert_string(target, min.chars = 1L)
@@ -31,7 +33,19 @@ near_name <- function(name, target) {
   if (a == b || paste0(a, "s") == b || a == paste0(b, "s")) {
     return(TRUE)
   }
-  nchar(b) >= 5L && one_letter_off(a, b)
+  if (nchar(b) < 5L) {
+    return(FALSE)
+  }
+  if (swapped_neighbours(a, b)) {
+    return(TRUE)
+  }
+  at <- one_letter_extra(a, b)
+  if (is.null(at)) {
+    return(FALSE)
+  }
+  long <- strsplit(if (nchar(a) > nchar(b)) a else b, "")[[1L]]
+  paired <- long[[at]] %in% long[intersect(c(at - 1L, at + 1L), seq_along(long))]
+  paired || (nchar(b) >= 7L && substr(a, 1L, 1L) == substr(b, 1L, 1L))
 }
 
 # The name among `known` with the fewest letters to change to make it `name`.
@@ -41,22 +55,31 @@ nearest_name <- function(name, known) {
   known[[which.min(utils::adist(name, known, ignore.case = TRUE)[1L, ])]]
 }
 
-# TRUE when the strings `a` and `b` differ by one letter missing or extra, or by two neighbours swapped.
-one_letter_off <- function(a, b) {
+# TRUE when the strings `a` and `b` are the same but for two neighbouring letters in each other's place.
+swapped_neighbours <- function(a, b) {
   checkmate::assert_string(a)
   checkmate::assert_string(b)
   x <- strsplit(a, "")[[1L]]
   y <- strsplit(b, "")[[1L]]
-  if (abs(length(x) - length(y)) == 1L) {
-    long <- if (length(x) > length(y)) x else y
-    short <- paste(if (length(x) > length(y)) y else x, collapse = "")
-    return(any(vapply(seq_along(long), function(i) paste(long[-i], collapse = "") == short, NA)))
-  }
   if (length(x) != length(y)) {
     return(FALSE)
   }
   at <- which(x != y)
   length(at) == 2L && at[[2L]] == at[[1L]] + 1L && x[[at[[1L]]]] == y[[at[[2L]]]] && x[[at[[2L]]]] == y[[at[[1L]]]]
+}
+
+# Where the longer of the strings `a` and `b` holds the one letter the other lacks (the last such place), or NULL when
+# they do not differ by one letter alone.
+one_letter_extra <- function(a, b) {
+  checkmate::assert_string(a)
+  checkmate::assert_string(b)
+  if (abs(nchar(a) - nchar(b)) != 1L) {
+    return(NULL)
+  }
+  long <- strsplit(if (nchar(a) > nchar(b)) a else b, "")[[1L]]
+  short <- if (nchar(a) > nchar(b)) b else a
+  found <- which(vapply(seq_along(long), function(i) paste(long[-i], collapse = "") == short, NA))
+  if (length(found) > 0L) found[[length(found)]]
 }
 
 # The column among `columns` that is likely meant as the column `target` of the table `table`, or NULL: a near name
@@ -129,8 +152,9 @@ column_rename_hint <- function(data, fields) {
 # Says which columns of the tables one call was given are not sent although they look meant to be, once for each table:
 # a column whose name is nearly one of the table's columns that the table lacks, and every column of `changes` that the
 # map does not read, since that table only changes cards. Any other column the map has no field for is kept in R without
-# a word. A column `lens` names and a reserved name (see inform_reserved_columns()) are passed over. `tables` is a named
-# list; an item that is not a data frame is passed over.
+# a word. A column `lens` names is passed over in the tables it is sent from (see lens_tables()), and a reserved name
+# has its own message (see inform_reserved_columns()). `tables` is a named list; an item that is not a data frame is
+# passed over.
 inform_unsent_columns <- function(tables, lens = NULL) {
   checkmate::assert_list(tables, names = "unique")
   checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
@@ -140,7 +164,8 @@ inform_unsent_columns <- function(tables, lens = NULL) {
     }
     columns <- names(tables[[table]])
     known <- used_columns(table)
-    free <- setdiff(columns, c(known, reserved_in(table), lens))
+    sent <- if (table %in% lens_tables(lens)) lens
+    free <- setdiff(columns, c(known, reserved_in(table), sent))
     missing <- setdiff(known, columns)
     meant <- vapply(
       free,

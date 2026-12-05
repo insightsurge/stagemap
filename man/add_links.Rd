@@ -18,7 +18,9 @@ add_links(map, links, ..., kinds = NULL, column_names = NULL)
 plain arrow. Added only with \code{links}: when \code{links} adds none, so do the kinds.}
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"links"} or \code{"kinds"}), each
-item a character vector whose names are the map's columns and whose values are yours, such as \code{list(links = c(from = "source", to = "target"))}. A table with no rows is not renamed. \code{NULL}, the default, renames nothing.}
+item a character vector whose names are the map's columns and whose values are yours, such as \code{list(links = c(from = "source", to = "target"))}. In a table that adds nothing (\code{NULL} or no rows, and the kinds when there are no
+links) your columns are not looked for; the tables and the map's column names are checked all the same. \code{NULL},
+the default, renames nothing.}
 }
 \value{
 The widget, with the links added. A widget that has links already is an error of class

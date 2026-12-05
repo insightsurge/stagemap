@@ -31,8 +31,14 @@ describe("near_name()", {
 
   it("reads one letter missing, extra or swapped in a longer name, and no changed letter", {
     expect_true(near_name("lable", "label"))
-    expect_true(near_name("statu", "status"))
+    expect_true(near_name("hiden", "hidden"))
+    expect_true(near_name("milestne", "milestone"))
     expect_true(near_name("statuss", "status"))
+    # One letter missing from a short name is a word of its own too often, unless it was one of a pair
+    expect_false(near_name("stats", "status"))
+    expect_false(near_name("with", "width"))
+    expect_false(near_name("quit", "quiet"))
+    expect_false(near_name("eight", "height"))
     expect_false(near_name("season", "reason"))
     expect_false(near_name("state", "stage"))
     expect_false(near_name("ton", "tone"))
@@ -50,8 +56,57 @@ describe("near_name()", {
   it("checks its arguments", {
     expect_error(near_name(1, "a"), "name")
     expect_error(near_name("a", ""), "target")
-    expect_error(one_letter_off(1, "a"), "a")
+    expect_error(swapped_neighbours(1, "a"), "a")
+    expect_error(one_letter_extra("a", 1), "b")
+    expect_null(one_letter_extra("abc", "abc"))
+    expect_null(one_letter_extra("abcd", "xyz"))
     expect_error(plain_name(1), "x")
+  })
+})
+
+# Column names a developer's own tables might hold, from clinical, shipping, software, school and office data.
+ordinary_names <- strsplit(
+  paste(
+    "owner team region stats with quit eight season state folder note1 created updated priority assignee due count",
+    "total score weight price qty cost amount unit site ward bed patient arrival discharge origin destination farm",
+    "grade kg port vessel sponsor committee chamber vote bill schema database rows runtime module credits semester",
+    "teacher room course level coder line test data day month year type form within wide high weigh hide hider sage",
+    "stag panel lines_of_code table value_usd status_code label_en user comment colour size sort order index hash",
+    "stats_url quiet_hours reasoning mile stone heights_cm folds title_en kicked dated linked staff started",
+    "ended source_system target_system from_date to_date filed filer texture context sub_total tones_used",
+    "milestone_date variant_count disabled_by hidden_by"
+  ),
+  " "
+)[[1L]]
+
+describe("near_name() on ordinary column names", {
+  it("takes none of them for a column of any table", {
+    for (table in map_table_names) {
+      known <- used_columns(table)
+      meant <- Filter(function(name) any(vapply(known, near_name, NA, name = name)), setdiff(ordinary_names, known))
+      expect_identical(meant, character(), info = table)
+    }
+  })
+
+  it("still takes real typos for the column meant", {
+    typos <- list(
+      label = c("lable", "Label", "labels", "labell", "llabel"),
+      status = c("stauts", "Status", "statsu", "sttatus", "statuss"),
+      hidden = c("hiden", "hiddden", "hidde_n", "hidedn"),
+      width = c("widht", "widdth", "Width"),
+      height = c("heigth", "hieght"),
+      stage = c("satge", "stagge", "Stages"),
+      milestone = c("milestne", "milstone", "mileston"),
+      disabled = c("disabed", "disable", "diasbled"),
+      variants = c("varants", "varaints", "variant"),
+      colour_from = c("color_from", "colourfrom"),
+      code_lines = c("code_lins", "Code Lines")
+    )
+    for (target in names(typos)) {
+      for (name in typos[[target]]) {
+        expect_true(near_name(name, target), info = paste(name, target))
+      }
+    }
   })
 })
 
@@ -101,6 +156,30 @@ describe("an error about a missing column", {
     cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
     stages <- data.frame(id = "s", label = "S", day = "2026-03-02")
     expect_match(refusal(date_map(cards, stages)), "list(stages = c(date = \"day\"))", fixed = TRUE)
+  })
+
+  it("is still the data error when a column holds a brace, offered for a rename or not", {
+    # Columns that the hint offers, braces and all
+    cards <- data.frame(label = "A", lane = "l", check.names = FALSE, "{task_id" = "a", state = "done")
+    expect_match(refusal(board_map(cards)), "{task_id", fixed = TRUE)
+    cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
+    stages <- data.frame(label = "S", check.names = FALSE, "run}_id" = "s", day = "2026-03-02")
+    expect_match(refusal(date_map(cards, stages)), "run}_id", fixed = TRUE)
+    cards <- data.frame(label = "A", stage = "s", lane = "l", check.names = FALSE, "{task_id" = "a")
+    expect_match(refusal(stage_map(cards)), "{task_id", fixed = TRUE)
+    # And one it does not offer
+    cards <- data.frame(id = "a", label = "A", lane = "l", check.names = FALSE, "status{" = "done")
+    expect_match(refusal(board_map(cards)), "needs a status", fixed = TRUE)
+  })
+
+  it("names every required column a board or a dates map lacks that has a likely rename", {
+    cards <- data.frame(key = "a", card_id = "a", Name = "A", team_lane = "l", Lane = "l", state = "done")
+    code <- "list(cards = c(id = \"card_id\", label = \"Name\", lane = \"Lane\", status = \"state\"))"
+    expect_match(refusal(board_map(cards)), code, fixed = TRUE)
+    cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
+    stages <- data.frame(stage_id = "s", title = "S", Day = "2026-03-02")
+    code <- "list(stages = c(id = \"stage_id\", label = \"title\", date = \"Day\"))"
+    expect_match(refusal(date_map(cards, stages)), code, fixed = TRUE)
   })
 
   it("says nothing of renaming when no column is likely", {
@@ -163,18 +242,33 @@ describe("a column that is not sent", {
     expect_identical(names(data_of(out$value)$changes[[1]]), c("step", "card"))
   })
 
-  it("is never the column lens asked for, and a reserved name keeps its own message", {
+  it("passes over the column lens asked for where it is sent, and nowhere else", {
     expect_length(unsent(two(Status = "x"))$messages, 1L)
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", Status = "x")
     expect_length(unsent(stage_map(cards, lens = "Status"))$messages, 0L)
     map <- stage_map(cards, lens = "Status")
+    expect_length(unsent(add_links(map, data.frame(from = "a", to = "a", Status = "y")))$messages, 0L)
+    # changes and zones are not sent the lens column, so it is mentioned there as any other
     steps <- data.frame(id = "p", label = "P")
-    expect_length(
-      unsent(add_steps(map, steps, changes = data.frame(step = "p", card = "a", Status = "y")))$messages,
-      0L
+    out <- unsent(add_steps(map, steps, changes = data.frame(step = "p", card = "a", Status = "y")))
+    expect_match(out$messages, "This column of changes is not sent to the map: Status.", fixed = TRUE)
+    toned <- stage_map(
+      data.frame(id = "a", label = "A", stage = "s", lane = "l", Tone = "x", zone = "z"),
+      lens = "Tone"
     )
-    reserved <- data.frame(id = "a", label = "A", stage = "s", lane = "l", values = 1)
-    expect_length(unsent(stage_map(reserved))$messages, 0L)
+    out <- unsent(add_zones(toned, data.frame(id = "z", label = "Z", Tone = "y")))
+    expect_match(out$messages, "of zones is not sent", fixed = TRUE)
+  })
+
+  it("leaves a reserved name to its own message, whatever table it is in", {
+    # Given a registry that reserves a name of changes, where every unread column is otherwise mentioned
+    local_mocked_bindings(reserved_in = function(table) if (identical(table, "changes")) "note" else character())
+    changes <- data.frame(step = "p", card = "a", note = "n", extra = "e")
+    out <- suppressMessages(
+      unsent(add_steps(two(), data.frame(id = "p", label = "P"), changes = changes)),
+      classes = "stagemap_message_reserved_column"
+    )
+    expect_match(out$messages, "This column of changes is not sent to the map: extra.", fixed = TRUE)
   })
 
   it("is a message of the package's class", {

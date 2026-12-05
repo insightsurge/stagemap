@@ -15,17 +15,18 @@
 #' tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 #' the engine to show the problem inside the widget.
 #'
-#' Column names are the engine's field names; `column_names` lets a table keep its own. A column the engine has no
-#' field for is not sent to it (but for the one `lens` names, see "Columns"): it stays in the data the widget keeps in
-#' R, so a table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of
-#' column that is not sent do get a message, of class `stagemap_message_unsent_column`, once for each table of a call: a
-#' column whose name is nearly one of the table's columns the table lacks (another case, a `_`, `-`, `.` or space, a
-#' plural "s", or, in a name of five letters or more, a letter missing, extra or swapped), such as `Status` for
-#' `status`; and any column of the `changes` of [add_steps()], since that table only changes cards. A name with no field
-#' inside an option, such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names
-#' it. An `NA` in an optional column counts as left out. Ids are written as text, so `7` and `"7"` are the same id; an
-#' id is text that is not blank, or a whole number of any size, and an empty or blank id is an error of class
-#' `stagemap_error_data` that names it.
+#' Column names are the engine's field names; `column_names` lets a table keep its own. A column the engine has no field
+#' for is not sent to it (but for the one `lens` names, see "Columns"): it stays in the data the widget keeps in R, so a
+#' table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of column that
+#' is not sent do get a message, of class `stagemap_message_unsent_column`, once for each table of a call: a column
+#' whose name is nearly one of the table's columns the table lacks (another case, a `_`, `-`, `.` or space, a plural
+#' "s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a name of
+#' seven or more with the same first letter, any one letter missing or extra), such as `Status` for `status`; and any
+#' column of the `changes` of [add_steps()], since that table only changes cards. A name with no field inside an option,
+#' such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names it. An `NA` in an
+#' optional column counts as left out. Ids are written as text, so `7` and `"7"` are the same id; an id is text that is
+#' not blank, or a whole number of any size, and an empty or blank id is an error of class `stagemap_error_data` that
+#' names it.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -73,11 +74,13 @@
 #'
 #' * A named character vector, such as `c(done = "Pass", failed = "Not passed")`, gives your word for a built-in status
 #'   (the short form). The names are built-in ids; any other name is dropped with a warning.
-#' * A data frame has one row per status, with the columns `id*`, `label`, `tone` and `icon` (the name of one of the
-#'   engine's icons: `r paste0("\x60", sm_icon_names(), "\x60", collapse = ", ")`; any other name is an error of class
-#'   `stagemap_error_data` that suggests the nearest). A row whose `id` is a built-in id restyles that status (its
-#'   label, colour and icon), and does not add a sixth. A row with any other id adds a status of your own, such as
-#'   `"blocked"`.
+#' * A data frame has one row per status, with the columns `id*`, `label`, `tone` and `icon` (the name of an icon:
+#'   one of the engine's own, `r paste0("\x60", sm_icon_names(), "\x60", collapse = ", ")`, or one the page adds with
+#'   the engine's `stagemap.addIcon()`. R cannot see those, so any other name is a warning of class
+#'   `stagemap_warning_unknown_icon` that suggests the nearest of the engine's; a value that cannot be a name at all,
+#'   which is lower-case words joined with `-`, is an error of class `stagemap_error_data`). A row whose `id` is a
+#'   built-in id restyles that status (its label, colour and icon), and does not add a sixth. A row with any other id
+#'   adds a status of your own, such as `"blocked"`.
 #'
 #' `cards$status` (and the `status` of [add_steps()]'s `changes`) may then use any id from `statuses`; any other id is
 #' an error of class `stagemap_error_data` that names it, lists the ids allowed and says to add it to `statuses`. An id
@@ -361,6 +364,7 @@ stage_map <- function(
   # After the converter, so a missing column or a bad tone is reported first, with the rest of the data's problems.
   stage_map_check_statuses(drop_nulls(data), call)
   stage_map_check_data(drop_nulls(data), call)
+  stage_map_warn_icons(rows, call)
   given <- list(cards = cards, stages = stages, lanes = lanes, statuses = rows)
   inform_reserved_columns(given, lens)
   inform_unsent_columns(given, lens)
@@ -708,32 +712,72 @@ stage_map_check_lens_column <- function(column, lens, table, call) {
   invisible(NULL)
 }
 
-# The error lines for names in the `icon` column of the `statuses` data frame that are not icons of the engine, which
-# draws no icon for them; NULL when there are none. An NA or blank icon is no icon. Caller:
-# stage_map_check_statuses().
-stage_map_icon_problems <- function(statuses) {
+# The names the engine takes for an icon, its own and those a page adds with stagemap.addIcon(): lower-case words
+# joined with "-".
+stage_map_icon_name <- "^[a-z0-9]+(-[a-z0-9]+)*$"
+
+# The names in the `icon` column of the `statuses` data frame, without the spaces around them, each once; an NA or blank
+# icon is no icon.
+stage_map_icons_of <- function(statuses) {
   checkmate::assert_data_frame(statuses, null.ok = TRUE)
   if (!is.data.frame(statuses) || is.null(statuses[["icon"]])) {
-    return(NULL)
+    return(character())
   }
   found <- trimws(as_text(statuses[["icon"]]))
-  known <- sm_icon_names()
-  unknown <- unique(found[!is.na(found) & nzchar(found) & !found %in% known])
-  if (length(unknown) == 0L) {
+  unique(found[!is.na(found) & nzchar(found)])
+}
+
+# The error lines for values in the `icon` column of the `statuses` data frame that cannot be the name of an icon at all
+# (see stage_map_icon_name); NULL when there are none. Caller: stage_map_check_statuses().
+stage_map_icon_problems <- function(statuses) {
+  checkmate::assert_data_frame(statuses, null.ok = TRUE)
+  wrong <- stage_map_icons_of(statuses)
+  wrong <- wrong[!grepl(stage_map_icon_name, wrong)]
+  if (length(wrong) == 0L) {
     return(NULL)
   }
   lines <- vapply(
-    unknown,
+    wrong,
     function(name) {
       cli::format_inline(
-        "{.field statuses$icon}: {.val {name}} is not an icon. Did you mean {.val {nearest_name(name, known)}}?"
+        "{.field statuses$icon}: {.val {name}} cannot be the name of an icon. ",
+        "Did you mean {.val {nearest_name(name, sm_icon_names())}}?"
       )
     },
     character(1)
   )
   c(
     stats::setNames(cli_escape(unname(lines)), rep("x", length(lines))),
-    "i" = cli_escape(cli::format_inline("The icons are {.val {cli::cli_vec(known, list('vec-trunc' = 100L))}}."))
+    "i" = "An icon name is lower-case words joined with {.val -}."
+  )
+}
+
+# Warns of each name in the `icon` column of the `statuses` data frame that is not one of the engine's own icons: the
+# map draws it only on a page that adds it, which R cannot see. `call` is stage_map().
+stage_map_warn_icons <- function(statuses, call) {
+  checkmate::assert_data_frame(statuses, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  unknown <- setdiff(stage_map_icons_of(statuses), sm_icon_names())
+  if (length(unknown) == 0L) {
+    return(invisible(NULL))
+  }
+  lines <- vapply(
+    unknown,
+    function(name) {
+      cli::format_inline(
+        "{.field statuses$icon}: {.val {name}} is not an icon of the engine. ",
+        "Did you mean {.val {nearest_name(name, sm_icon_names())}}?"
+      )
+    },
+    character(1)
+  )
+  sm_warn(
+    c(
+      cli_escape(unname(lines)),
+      "i" = "A page that adds the icon itself, with {.code stagemap.addIcon()}, draws it; any other page draws none."
+    ),
+    class = "stagemap_warning_unknown_icon",
+    call = call
   )
 }
 
