@@ -16,12 +16,12 @@
 #' the engine to show the problem inside the widget.
 #'
 #' Column names are the engine's field names; `column_names` lets a table keep its own. A column the engine has no
-#' field for is not sent to it (but for the one `lens` names) and gives no warning: it stays in the data the widget
-#' keeps in R, so a table that carries more columns than the map needs can be passed as it is. A name with no field
-#' inside an option, such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names
-#' it. An `NA` in an optional column counts as left out.
-#' Ids are written as text, so `7` and `"7"` are the same id; an id is text that is not blank, or a whole number of any
-#' size, and an empty or blank id is an error of class `stagemap_error_data` that names it.
+#' field for is not sent to it (but for the one `lens` names, see "Columns") and gives no warning: it stays in the data
+#' the widget keeps in R, so a table that carries more columns than the map needs can be passed as it is. A name with no
+#' field inside an option, such as an entry of `statuses` that is not a built-in status, is dropped with a warning that
+#' names it. An `NA` in an optional column counts as left out. Ids are written as text, so `7` and `"7"` are the same
+#' id; an id is text that is not blank, or a whole number of any size, and an empty or blank id is an error of class
+#' `stagemap_error_data` that names it.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -41,8 +41,9 @@
 #'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
 #'   `r sm_default("lanes", "folded")`).
 #'
-#' The column that the `lens` argument of [stage_map()] names is sent too, from `cards` and, when it has it, from
-#' `links` of [add_links()]. It holds text or numbers; `NA` is no value.
+#' The column that the `lens` argument of [stage_map()] names is sent too, from `cards` and, when they have it and the
+#' name is not reserved in `links` (see below), from the links of [add_links()]. It holds text or numbers; `NA` is no
+#' value.
 #'
 #' A `cards` row can also have `hidden` (`TRUE` leaves the card out of the picture), `disabled` (`TRUE` dims it and
 #' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
@@ -52,10 +53,12 @@
 #' Markdown, so `*word*`, backticks and `[words](https://example.org)` draw as formatting. A zone's `text` and `note`
 #' are one line.
 #'
-#' The column names `r paste0("\x60", reserved_columns, "\x60", collapse = ", ")` are reserved in every table, also in
-#' the tables of the `add_*()` functions. A column with such a name stays in R and is not sent to the engine, and the
-#' call that gives the table says so once for each such column, in a message of class
-#' `stagemap_message_reserved_column`. The column `lens` names is sent whatever its name.
+#' Some column names are reserved, each only in certain tables, those of the `add_*()` functions among them:
+#' `r reserved_names_help()$taken`. In any other table such a name is free. A column with a reserved name stays in R and
+#' is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
+#' `stagemap_message_reserved_column` that says what the name is set aside for. `lens` sends the column it names from
+#' `cards` whatever its name; a links column of that name is sent only when the name is not reserved in `links`. Names
+#' are also reserved for tables that no function takes yet: `r reserved_names_help()$later`.
 #'
 #' A `tone` is one of `"teal"`, `"good"`, `"warn"`, `"bad"`, `"muted"`, `"orange"`, `"blue"`, `"violet"`, `"pink"`,
 #' `"gold"` or `"grey"`.
@@ -163,11 +166,13 @@
 #' @param lens `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
 #'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 #'   a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
-#'   own row of [add_links()] holds the value or, when it has none, when both its cards do. The column holds text or
-#'   numbers. A name that is not a column of `cards`, a column of another type (in `cards` or in the links), and a name
-#'   the engine uses for its own drawing (`r paste0("\x60", stage_map_lens_reserved, "\x60", collapse = ", ")`; rename
-#'   such a column) are errors of class `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny,
-#'   [sm_filter()] picks values from the server.
+#'   own row of [add_links()] holds the value or, when it has none, when both its cards do. Where the name is reserved
+#'   in `links`, such as `"value"` (see "Columns"), the links' column is not sent, so every link follows its cards. The
+#'   column holds text or numbers. A name that is not a column of `cards`, a column of another type (in `cards`, or in
+#'   links where it is sent), and a name the engine uses for its own drawing
+#'   (`r paste0("\x60", stage_map_lens_reserved, "\x60", collapse = ", ")`; rename such a column) are errors of class
+#'   `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny, [sm_filter()] picks values from the
+#'   server.
 #' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
 #'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
 #'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a
@@ -382,7 +387,7 @@ stage_map_check_available <- function(given, call) {
 
 # `tables` with the columns that `column_names` names given the map's own names. `tables` is a list, named by table, of
 # the tables the call was given (NULL for one left out); `column_names` is the argument of the map functions, or NULL.
-# A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved,
+# A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved in it,
 # a column that is missing and a name that two columns would hold are one error of class `stagemap_error_data`.
 apply_column_names <- function(tables, column_names, call = rlang::caller_env()) {
   checkmate::assert_list(tables, names = "unique")

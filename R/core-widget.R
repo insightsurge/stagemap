@@ -30,15 +30,15 @@ assert_sm_data <- function(data, fields, call) {
 }
 
 # The fields of a map's data when its `lens` option names a column: the engine reads that column on every card and link
-# row, though its own lists need not name it, so it is added to both, as text or numbers, and sent. A column the engine
-# has a field for keeps that field.
+# row, though its own lists need not name it, so it is added to both, as text or numbers, and sent; to the links only
+# where the name is not reserved in them (see lens_tables()). A column the engine has a field for keeps that field.
 sm_lens_fields <- function(fields, lens) {
   checkmate::assert_list(fields, names = "named")
   checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
   if (is.null(lens)) {
     return(fields)
   }
-  for (table in c("cards", "links")) {
+  for (table in lens_tables(lens)) {
     if (is.null(fields[[table]]$fields[[lens]])) {
       fields[[table]]$fields[[lens]] <- list(type = "scalar", required = FALSE)
     }

@@ -33,7 +33,7 @@ sm_value_lists <- function() {
   columns <- unlist(
     lapply(map_table_names, function(table) {
       listed <- Filter(function(field) !is.null(field$values), fields[[table]]$fields)
-      listed <- listed[unreserved_names(as.character(names(listed)))]
+      listed <- listed[unreserved_names(as.character(names(listed)), table)]
       stats::setNames(lapply(listed, function(field) field$values), sprintf("%s$%s", table, names(listed)))
     }),
     recursive = FALSE
@@ -115,51 +115,94 @@ sm_arguments <- function() {
 
 # --- Columns -----------------------------------------------------------------------------------------------------
 
-# Column names that are set aside, each with the feature that will read it: the map reads nothing from a column with one
-# of these names yet, in any table, so such a column is not sent to the engine.
-reserved_features <- c(
-  parent = "nested stages and lanes",
-  gate = "gates and queues",
-  item = "items that travel between cards",
-  group = "the relay layout",
-  order = "the relay layout",
-  actor = "the relay layout",
-  planned_stage = "plan against actual",
-  state = "items that travel between cards",
-  effect = "the relay layout",
-  need = "the relay layout"
+# Column names that are set aside, each `list(tables, feature)`: the tables that set the name aside and the feature that
+# will read it there. The map reads nothing from such a column yet, so it is not sent to the engine; in any other table
+# the name is free. A table that is not in `map_table_names` is one no function takes yet.
+reserved_names <- list(
+  actor = list(tables = "cards", feature = "the relay layout"),
+  planned_stage = list(tables = "cards", feature = "plan against actual"),
+  value = list(tables = c("cards", "links"), feature = "quantities on cards and links"),
+  parent = list(tables = c("stages", "lanes"), feature = "nested stages and lanes"),
+  gate = list(tables = c("stages", "lanes"), feature = "gates and queues"),
+  severity = list(tables = "statuses", feature = "the worst status shown for a group of cards"),
+  id = list(tables = "links", feature = "links that can be told apart and picked"),
+  text = list(tables = "links", feature = "the details of a link"),
+  item = list(tables = c("links", "visits"), feature = "items that travel between cards"),
+  group = list(tables = "links", feature = "branch groups of links"),
+  effect = list(tables = "kinds", feature = "what a kind of link means for an item, such as a move or an ask"),
+  need = list(tables = "groups", feature = "how many branches of a group are needed"),
+  card = list(tables = "visits", feature = "items that travel between cards"),
+  start = list(tables = "visits", feature = "items that travel between cards"),
+  end = list(tables = "visits", feature = "items that travel between cards"),
+  state = list(tables = "visits", feature = "items that travel between cards")
 )
 
-reserved_columns <- names(reserved_features)
-
-# `names` without the reserved ones.
-unreserved_names <- function(names) {
-  checkmate::assert_character(names, any.missing = FALSE)
-  setdiff(names, reserved_columns)
+# The names reserved in the table `table`, in the order of `reserved_names`.
+reserved_in <- function(table) {
+  checkmate::assert_string(table, min.chars = 1L)
+  as.character(names(Filter(function(name) table %in% name$tables, reserved_names)))
 }
 
-# The columns of the map's table `table` that are in use: the fields the engine's contract gives it, less the reserved
-# names.
+# The tables that reserve names but that no function takes yet.
+later_tables <- function() {
+  setdiff(unique(unlist(lapply(reserved_names, function(name) name$tables), use.names = FALSE)), map_table_names)
+}
+
+# `names`, columns of the table `table`, without those reserved in it.
+unreserved_names <- function(names, table) {
+  checkmate::assert_character(names, any.missing = FALSE)
+  checkmate::assert_string(table, min.chars = 1L)
+  setdiff(names, reserved_in(table))
+}
+
+# The columns of the map's table `table` that are in use: the fields the engine's contract gives it, less the names
+# reserved in it.
 used_columns <- function(table) {
   checkmate::assert_choice(table, map_table_names)
-  unreserved_names(names(sm_spec()$fields[[table]]$fields))
+  unreserved_names(as.character(names(sm_spec()$fields[[table]]$fields)), table)
 }
 
 # The state of every column that has one, as a list by table of character vectors named by column: "in use" or
-# "reserved". Any other name is free: the map keeps such a column in R.
+# "reserved". Any other name is free: the map keeps such a column in R. A table no function takes yet holds only
+# reserved names.
 sm_column_states <- function() {
-  lapply(stats::setNames(nm = map_table_names), function(table) {
-    used <- used_columns(table)
+  lapply(stats::setNames(nm = c(map_table_names, later_tables())), function(table) {
+    used <- if (table %in% map_table_names) used_columns(table) else character()
+    reserved <- reserved_in(table)
     c(
       stats::setNames(rep("in use", length(used)), used),
-      stats::setNames(rep("reserved", length(reserved_columns)), reserved_columns)
+      stats::setNames(rep("reserved", length(reserved)), reserved)
     )
   })
 }
 
-# Says, once for each table and name, that a column of a table has a reserved name and is not sent. `tables` is a named
-# list of the tables one call was given (an item that is not a data frame is passed over). The column `lens` names is
-# sent, so it gets no message.
+# The reserved names by table, as the help of stage_map() lists them: the map's tables first, then those no function
+# takes yet.
+reserved_names_help <- function() {
+  listed <- function(tables) {
+    tables <- tables[lengths(lapply(tables, reserved_in)) > 0L]
+    each <- vapply(
+      tables,
+      function(table) paste0("`", table, "` (", paste0("`", reserved_in(table), "`", collapse = ", "), ")"),
+      character(1)
+    )
+    paste(each, collapse = ", ")
+  }
+  list(taken = listed(map_table_names), later = listed(later_tables()))
+}
+
+# The tables whose column `lens` names is sent: the cards always, and the links unless the name is reserved in them.
+lens_tables <- function(lens) {
+  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  if (is.null(lens)) {
+    return(character())
+  }
+  c("cards", if (!lens %in% reserved_in("links")) "links")
+}
+
+# Says, once for each table and name, that a column of a table has a reserved name and is not sent, and what the name is
+# set aside for. `tables` is a named list of the tables one call was given (an item that is not a data frame is passed
+# over). A column that `lens` names and sends (see lens_tables()) gets no message.
 inform_reserved_columns <- function(tables, lens = NULL) {
   checkmate::assert_list(tables, names = "unique")
   checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
@@ -167,18 +210,21 @@ inform_reserved_columns <- function(tables, lens = NULL) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
-    # `lens` can name a column of the cards and the links only.
-    by_lens <- table %in% c("cards", "links")
-    sent <- if (by_lens) lens
-    hint <- if (by_lens) {
-      "Name it in {.arg lens} to send it, or give it another name."
-    } else {
+    sent <- if (table %in% lens_tables(lens)) lens
+    # Only a column of the cards can be named in `lens`.
+    hint <- switch(
+      table,
+      cards = "Name it in {.arg lens} to send it, or give it another name.",
+      links = "Give it another name; a {.arg lens} is a column of the cards.",
       "It stays in the table in R."
-    }
-    for (column in setdiff(intersect(names(tables[[table]]), reserved_columns), sent)) {
+    )
+    for (column in setdiff(intersect(names(tables[[table]]), reserved_in(table)), sent)) {
       sm_inform(
         c(
-          "The column {.field {table}${column}} is not sent to the map: the name {.val {column}} is reserved.",
+          paste(
+            "The column {.field {table}${column}} is not sent to the map:",
+            "the name {.val {column}} is reserved for {reserved_names[[column]]$feature}."
+          ),
           "i" = hint
         ),
         class = "stagemap_message_reserved_column"
@@ -188,14 +234,14 @@ inform_reserved_columns <- function(tables, lens = NULL) {
   invisible(NULL)
 }
 
-# `fields` (the fields of a map's data) without the reserved names in any table, so the converter leaves those columns
+# `fields` (the fields of a map's data) without the names reserved in each table, so the converter leaves those columns
 # out even when the engine's contract lists one.
 sm_unreserved_fields <- function(fields) {
   checkmate::assert_list(fields, names = "named")
   for (table in intersect(names(fields), map_table_names)) {
     inner <- fields[[table]]$fields
     if (!is.null(inner)) {
-      fields[[table]]$fields <- inner[unreserved_names(names(inner))]
+      fields[[table]]$fields <- inner[unreserved_names(names(inner), table)]
     }
   }
   fields
