@@ -1,19 +1,159 @@
-# The names the package keeps for itself. Callers: stage_map(), the layer functions (sm_add_data()) and sm_widget().
+# The registry: what a developer's code can depend on that the engine's contract does not say. What the contract
+# already says (field names, types, allowed values, defaults) is read through sm_spec() and not repeated here; whatever
+# reads it is a function, so nothing is read while the package installs. Readers: the checks of stage_map(), the layer
+# functions and sm_widget(), the pick handler's tests, and the surface test (tests/testthat/helper-surface.R).
 
-# Column names that are set aside: the map reads nothing from a column with one of these names yet, so such a column is
-# not sent to the engine.
-reserved_columns <- c(
-  "parent",
-  "gate",
-  "item",
-  "group",
-  "order",
-  "actor",
-  "planned_stage",
-  "state",
-  "effect",
-  "need"
+# --- Named values ------------------------------------------------------------------------------------------------
+
+# The values `layout`, `motion`, `bundle_links` and `flow` take, the default first. The layouts are listed here and not
+# read from the engine's contract: a layout of the engine needs its tables read in R too.
+stage_map_choices <- list(
+  layout = c("grid", "levels", "dates", "relay"),
+  motion = c("on", "off", "once"),
+  bundle_links = c("none", "trunk", "pair"),
+  flow = c("off", "on", "once", "picked")
 )
+
+# Those of `stage_map_choices` that the map cannot draw yet.
+stage_map_later <- list(layout = "relay", motion = "once", bundle_links = "pair", flow = c("once", "picked"))
+
+# The lists of values that stay as they are. Every other list may gain values.
+closed_value_lists <- c("sm_trace(direction)", "kinds$colour_from", "input$<id>_pick$by")
+
+# Every list of named values a developer's code can use, named by where it is used: each `list(values, may_grow)`. An
+# argument is written `fn(arg)` and a column `table$column`. A value the map cannot draw yet is not listed: it promises
+# nothing.
+sm_value_lists <- function() {
+  fields <- sm_spec()$fields
+  options <- fields$options$fields
+  drawn <- lapply(stats::setNames(nm = names(stage_map_choices)), function(name) {
+    setdiff(stage_map_choices[[name]], stage_map_later[[name]])
+  })
+  columns <- unlist(
+    lapply(map_table_names, function(table) {
+      listed <- Filter(function(field) !is.null(field$values), fields[[table]]$fields)
+      listed <- listed[unreserved_names(as.character(names(listed)))]
+      stats::setNames(lapply(listed, function(field) field$values), sprintf("%s$%s", table, names(listed)))
+    }),
+    recursive = FALSE
+  )
+  lists <- c(
+    stats::setNames(drawn, sprintf("stage_map(%s)", names(drawn))),
+    list(
+      "stage_map(density)" = options$density$values,
+      "stage_map(dismiss)" = options$dismiss$values,
+      "sm_trace(direction)" = eval(formals(sm_trace)$direction),
+      "map_theme(roles)" = theme_role_names(),
+      "statuses (built in)" = names(options$statuses$fields),
+      "input$<id>_pick$kind" = names(shiny_pick_kinds),
+      # "host" is a verb's own choice, which never reaches the pick.
+      "input$<id>_pick$by" = setdiff(unlist(sm_spec()$event_data[["stagemap:select"]]$by$values), "host")
+    ),
+    columns
+  )
+  lapply(stats::setNames(nm = names(lists)), function(name) {
+    list(values = as.character(unlist(lists[[name]])), may_grow = !name %in% closed_value_lists)
+  })
+}
+
+# --- Arguments ---------------------------------------------------------------------------------------------------
+
+# The arguments that take the map or a table of its data.
+table_arguments <- c("map", "cards", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
+
+# For each argument of the functions that make, extend or theme a map, but for the tables and `...`: whether another
+# value changes the drawing.
+argument_draws <- list(
+  stage_map = c(
+    column_names = FALSE,
+    title = TRUE,
+    layout = TRUE,
+    target = TRUE,
+    variant = TRUE,
+    statuses = TRUE,
+    motion = TRUE,
+    legend = TRUE,
+    cell_columns = TRUE,
+    bundle_links = TRUE,
+    flow = TRUE,
+    lens = TRUE,
+    density = TRUE,
+    full_screen = TRUE,
+    dismiss = FALSE,
+    player = TRUE,
+    panels = TRUE,
+    theme = TRUE,
+    class = FALSE,
+    width = TRUE,
+    height = TRUE,
+    element_id = FALSE
+  ),
+  level_map = c(column_names = FALSE, target = TRUE),
+  date_map = c(column_names = FALSE),
+  board_map = c(column_names = FALSE, columns = TRUE),
+  add_links = logical(),
+  add_zones = logical(),
+  add_steps = c(intro = TRUE),
+  add_variants = logical(),
+  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, text = TRUE, font = TRUE, display_font = TRUE, roles = TRUE)
+)
+
+# The arguments of `argument_draws` as a data frame with a row each: `fn`, `argument`, `draws`, and `may_grow`, which
+# is NA for an argument with no list of named values.
+sm_arguments <- function() {
+  lists <- sm_value_lists()
+  rows <- lapply(names(argument_draws), function(fn) {
+    draws <- argument_draws[[fn]]
+    argument <- as.character(names(draws))
+    may_grow <- vapply(sprintf("%s(%s)", fn, argument), function(key) lists[[key]]$may_grow %||% NA, logical(1))
+    data.frame(fn = rep(fn, length(argument)), argument = argument, draws = unname(draws), may_grow = unname(may_grow))
+  })
+  do.call(rbind, rows)
+}
+
+# --- Columns -----------------------------------------------------------------------------------------------------
+
+# Column names that are set aside, each with the feature that will read it: the map reads nothing from a column with one
+# of these names yet, in any table, so such a column is not sent to the engine.
+reserved_features <- c(
+  parent = "nested stages and lanes",
+  gate = "gates and queues",
+  item = "items that travel between cards",
+  group = "the relay layout",
+  order = "the relay layout",
+  actor = "the relay layout",
+  planned_stage = "plan against actual",
+  state = "items that travel between cards",
+  effect = "the relay layout",
+  need = "the relay layout"
+)
+
+reserved_columns <- names(reserved_features)
+
+# `names` without the reserved ones.
+unreserved_names <- function(names) {
+  checkmate::assert_character(names, any.missing = FALSE)
+  setdiff(names, reserved_columns)
+}
+
+# The columns of the map's table `table` that are in use: the fields the engine's contract gives it, less the reserved
+# names.
+used_columns <- function(table) {
+  checkmate::assert_choice(table, map_table_names)
+  unreserved_names(names(sm_spec()$fields[[table]]$fields))
+}
+
+# The state of every column that has one, as a list by table of character vectors named by column: "in use" or
+# "reserved". Any other name is free: the map keeps such a column in R.
+sm_column_states <- function() {
+  lapply(stats::setNames(nm = map_table_names), function(table) {
+    used <- used_columns(table)
+    c(
+      stats::setNames(rep("in use", length(used)), used),
+      stats::setNames(rep("reserved", length(reserved_columns)), reserved_columns)
+    )
+  })
+}
 
 # Says, once for each table and name, that a column of a table has a reserved name and is not sent. `tables` is a named
 # list of the tables one call was given (an item that is not a data frame is passed over). The column `lens` names is
@@ -53,8 +193,82 @@ sm_unreserved_fields <- function(fields) {
   for (table in intersect(names(fields), map_table_names)) {
     inner <- fields[[table]]$fields
     if (!is.null(inner)) {
-      fields[[table]]$fields <- inner[setdiff(names(inner), reserved_columns)]
+      fields[[table]]$fields <- inner[unreserved_names(names(inner))]
     }
   }
   fields
+}
+
+# --- Shiny inputs ------------------------------------------------------------------------------------------------
+
+# The kinds of Shiny field, each `list(type, empty)`, where `empty` is the value of a field with nothing to say. A
+# "record" is always there and holds fields of its own.
+text_field <- list(type = "text", empty = NULL)
+ids_field <- list(type = "ids", empty = character())
+list_field <- list(type = "list", empty = NULL)
+record_field <- list(type = "record", empty = NULL)
+count_field <- list(type = "count", empty = 0L)
+flag_field <- list(type = "flag", empty = FALSE)
+links_field <- list(type = "data frame", empty = data.frame(from = character(), to = character(), kind = character()))
+
+# The fields of each input a map gives a Shiny server, by the suffix of `input$<id>_<suffix>`, in order. A field inside
+# another is written `outer$inner`; `value` is an input that is one value.
+shiny_inputs <- list(
+  selected = list(value = ids_field),
+  hovered = list(value = ids_field),
+  pick = list(
+    kind = text_field,
+    id = text_field,
+    ids = ids_field,
+    stage = ids_field,
+    from = text_field,
+    label = text_field,
+    still = list_field,
+    "still$kind" = text_field,
+    "still$id" = text_field,
+    "still$ids" = ids_field,
+    "still$stage" = ids_field,
+    by = text_field
+  ),
+  state = list(
+    selected = ids_field,
+    lead = ids_field,
+    stage = ids_field,
+    step = count_field,
+    highlighted = record_field,
+    "highlighted$ids" = ids_field,
+    "highlighted$links" = links_field,
+    hidden = ids_field,
+    disabled = ids_field,
+    filter = record_field,
+    "filter$kinds" = ids_field,
+    "filter$statuses" = ids_field,
+    "filter$values" = ids_field,
+    "filter$by" = ids_field,
+    folded = record_field,
+    "folded$stages" = ids_field,
+    "folded$lanes" = ids_field,
+    full_screen = flag_field,
+    paused = flag_field
+  )
+)
+
+# The fields of a pick (`input$<id>_pick`), in order. The engine's `select` event holds more (`details`, `about`, `via`,
+# `at`, `seq`, `part` and `name`); they are not passed, and fields may be added here later but none removed.
+pick_fields <- grep("$", names(shiny_inputs$pick), fixed = TRUE, value = TRUE, invert = TRUE)
+
+# The fields of a pick, beside `kind`, that each kind of pick can fill; every other field is empty.
+shiny_pick_kinds <- list(
+  card = c("id", "ids", "from", "label", "still", "by"),
+  stage = c("stage", "from", "label", "still", "by"),
+  all = c("from", "by")
+)
+
+# --- Style hooks -------------------------------------------------------------------------------------------------
+
+# The public names a style can reach, names only: the colour roles map_theme() takes, the CSS variables the engine's
+# contract lists and the attribute on the element a map is drawn in.
+sm_style_hooks <- function() {
+  contract <- sm_read("stage-map.json")
+  list(colour_roles = theme_role_names(), tokens = names(contract$tokens), root_attribute = contract$root$attribute)
 }

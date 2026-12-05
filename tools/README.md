@@ -7,6 +7,7 @@ Scripts for working on stagemap. None of them ship with the package (`tools/` is
 | `build-site.R` | Builds the pkgdown site into `site/` |
 | `check-release.R` | The by-hand release check (see below) |
 | `copy-kit.R` | Copies the stage-map engine into `inst/kit/` (see below) |
+| `surface-accept.R` | Writes the baseline of the surface (see below) |
 
 Run every script from the package root, for example `Rscript tools/build-site.R`.
 
@@ -30,6 +31,26 @@ still has every command, event and name the package relies on (the list is in `t
 when stagemap starts to use another). A new copy also needs a look at `inst/COPYRIGHTS` when the engine takes in third-party
 files. `biome.json` leaves `inst/kit/` as built: its override turns the formatter and the lint rules off for the folder instead
 of excluding it, because Biome exits 1 ("No files were processed") when every file under `inst/` is excluded.
+
+## The surface baseline
+
+The surface is what a developer's code can depend on: each export's arguments and defaults, the lists of named values,
+the columns of the map's tables and the fields of the Shiny inputs. `R/registry.R` holds what the engine's contract does
+not say, and `tests/testthat/test-surface.R` compares the package with `tests/testthat/_surface/baseline.json`. It
+passes additions (a new function; a new argument after `...`, or at the end of a function without `...`; a new value in
+a list that may grow; a new Shiny field; a free column becoming reserved; a reserved column coming into use) and fails
+anything else. A column comes into use only after its name has been reserved, so an engine copy that reads a new column
+of a table fails until then.
+
+```
+Rscript tools/surface-accept.R
+Rscript tools/surface-accept.R --break "<reason>"
+```
+
+The first form writes the baseline after additions; run it in the pull request that adds something, or the addition is
+not yet protected. It refuses anything else. The second records a deliberate break: it writes the baseline, adds the
+reason and what changed to `tests/testthat/_surface/breaks.md`, and the change needs a NEWS entry. Never edit either
+file by hand. The script installs the package into a temporary library first.
 
 ## The release check
 

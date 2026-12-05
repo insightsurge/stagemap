@@ -153,11 +153,6 @@ print.stagemap_proxy <- function(x, ...) {
 
 # --- What the page tells R ---------------------------------------------------------------------------------------
 
-# The fields of a pick (`input$<id>_pick`), in order. The engine's `select` event holds more (`details`, `about`, `via`,
-# `at`, `seq`, `part` and `name`); they are not passed, and fields may be added here later but none removed. test-kit.R
-# checks that the contract still lists each.
-pick_fields <- c("kind", "id", "ids", "stage", "from", "label", "still", "by")
-
 # The fields of the state that hold ids. The contract describes them in words ("lists of ids"), so the names are kept
 # here, and test-kit.R checks that the contract still says so.
 state_id_lists <- c("selected_ids", "hidden", "disabled")
@@ -173,17 +168,18 @@ pick_text <- function(x) if (is.null(x)) NULL else as.character(x)
 # empty list Shiny makes of an empty array (without this, `req()` would let an empty selection through).
 sm_ids_value <- function(value, shinysession, name) as_id_vector(value)
 
-# The input handler for `input$<id>_pick`: the eight fields of `pick_fields`, whatever else the page sent. A field with
-# nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold card ids only and
-# `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the pick itself: the
-# engine gives a stage that stays picked in `id` and no `stage`, so it is read from there.
+# The input handler for `input$<id>_pick`: the eight fields of `pick_fields` (R/registry.R), whatever else the page
+# sent. A field with nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold
+# card ids only and `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the
+# pick itself: the engine gives a stage that stays picked in `id` and no `stage`, so it is read from there.
 sm_pick_value <- function(value, shinysession, name) {
   still <- value$still
   still_stage <- identical(pick_text(still$kind), "stage")
   kind <- pick_text(value$kind)
   list(
     kind = kind,
-    id = if (!identical(kind, "stage")) pick_text(value$id),
+    # `[[`: `$` would give `ids` for an `id` the page left out.
+    id = if (!identical(kind, "stage")) pick_text(value[["id"]]),
     ids = if (identical(kind, "stage")) character() else as_id_vector(value$ids),
     stage = as_id_vector(value$stage),
     from = pick_text(value$from),
@@ -191,9 +187,9 @@ sm_pick_value <- function(value, shinysession, name) {
     still = if (!is.null(still)) {
       list(
         kind = pick_text(still$kind),
-        id = if (!still_stage) pick_text(still$id),
+        id = if (!still_stage) pick_text(still[["id"]]),
         ids = if (still_stage) character() else as_id_vector(still$ids),
-        stage = if (still_stage) as_id_vector(still$id) else character()
+        stage = if (still_stage) as_id_vector(still[["id"]]) else character()
       )
     },
     by = pick_text(value$by)
@@ -221,7 +217,8 @@ sm_state_value <- function(value, shinysession, name) {
   }
   list(
     selected = as_id_vector(value$selected_ids),
-    lead = as_id_vector(value$selected),
+    # `[[`: `$` would give `selected_ids` for a `selected` the page left out.
+    lead = as_id_vector(value[["selected"]]),
     stage = as_id_vector(value$stage),
     step = as.integer(value$step %||% -1L) + 1L,
     highlighted = list(

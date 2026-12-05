@@ -565,6 +565,14 @@ describe("the stagemap.pick input type", {
     expect_identical(out$ids, c("b", "a"))
   })
 
+  it("reads a field the page left out as empty, not as a field whose name starts the same", {
+    out <- sm_pick_value(list(kind = "all", ids = list("a")), NULL, "p")
+    expect_null(out$id)
+    still <- sm_pick_value(list(still = list(kind = "card", ids = list("a"))), NULL, "p")$still
+    expect_null(still$id)
+    expect_identical(sm_state_value(list(selected_ids = list("a", "b")), NULL, "view_state")$lead, character())
+  })
+
   it("keeps one id as a vector of one", {
     expect_identical(sm_pick_value(picked(ids = "a"), NULL, "p")$ids, "a")
   })

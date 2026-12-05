@@ -328,18 +328,6 @@ stage_map <- function(
   widget
 }
 
-# The values `layout`, `motion`, `bundle_links` and `flow` take, the default first. The layouts are listed here and not
-# read from the engine's contract: a layout of the engine needs its tables read in R too.
-stage_map_choices <- list(
-  layout = c("grid", "levels", "dates", "relay"),
-  motion = c("on", "off", "once"),
-  bundle_links = c("none", "trunk", "pair"),
-  flow = c("off", "on", "once", "picked")
-)
-
-# Those of `stage_map_choices` that the map cannot draw yet.
-stage_map_later <- list(layout = "relay", motion = "once", bundle_links = "pair", flow = c("once", "picked"))
-
 # Refuses a value the map cannot draw yet. `given` is a list of arguments of stage_map() by name, each already one of
 # its choices.
 stage_map_check_available <- function(given, call) {
@@ -412,7 +400,7 @@ column_names_problems <- function(data, table, wanted) {
   checkmate::assert_string(table, min.chars = 1L)
   checkmate::assert_character(wanted, any.missing = FALSE, names = "unique")
   columns <- names(data)
-  known <- setdiff(names(sm_spec()$fields[[table]]$fields), reserved_columns)
+  known <- used_columns(table)
   at <- match(wanted, columns)
   kept <- columns[setdiff(seq_along(columns), at)]
   line <- function(rows, words) {
