@@ -1,0 +1,88 @@
+{
+  "page": {
+    "window": 390,
+    "scrollbar": 15,
+    "drawing": [
+      310,
+      478
+    ]
+  },
+  "label": "Stage map",
+  "summary": "A stage map drawn as 2 levels (Docs, Code) holding 4 cards, flowing into Release; 2 reach it: Layout, Engine. 1 done, 1 running, 3 waiting.",
+  "cards": [
+    {
+      "id": "a",
+      "box": [
+        14,
+        30,
+        258,
+        50
+      ],
+      "name": "Parser. Plan, Docs, done. To Layout"
+    },
+    {
+      "id": "c",
+      "box": [
+        14,
+        94,
+        258,
+        50
+      ],
+      "name": "Layout. Make, Docs, waiting. From Parser. To Release"
+    },
+    {
+      "id": "b",
+      "box": [
+        14,
+        196,
+        258,
+        50
+      ],
+      "name": "Checks. Plan, Code, running. To Engine"
+    },
+    {
+      "id": "d",
+      "box": [
+        14,
+        260,
+        258,
+        50
+      ],
+      "name": "Engine. Make, Code, waiting. From Checks. To Release"
+    },
+    {
+      "id": "e",
+      "box": [
+        0,
+        364,
+        310,
+        114
+      ],
+      "name": "Release. Ship, Code, waiting. From Layout; Engine"
+    }
+  ],
+  "stages": [
+
+  ],
+  "lanes": [
+    "Level 1: Docs",
+    "Level 2: Code"
+  ],
+  "links": [
+    "c -> e",
+    "d -> e"
+  ],
+  "folds": [
+
+  ],
+  "groups": [
+
+  ],
+  "focus": [
+    "button \"done\"",
+    "button \"running\"",
+    "button \"waiting\"",
+    "card a"
+  ]
+}
+

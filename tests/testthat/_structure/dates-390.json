@@ -1,0 +1,124 @@
+{
+  "page": {
+    "window": 390,
+    "scrollbar": 15,
+    "drawing": [
+      716,
+      134
+    ]
+  },
+  "label": "",
+  "summary": "A stage map drawn as a table of 2 lanes (Docs, Code) by 3 stages (Plan (2 Mar), Make (3 Mar), Ship (5 Mar)), with 5 cards as chips. 2 done, 1 running, 2 waiting.",
+  "cards": [
+    {
+      "id": "a",
+      "box": [
+        141,
+        63,
+        61,
+        20
+      ],
+      "name": "Draft. Plan, Docs, done. To Publish",
+      "cell": "s1 / 01 Docs / 1"
+    },
+    {
+      "id": "e",
+      "box": [
+        206,
+        63,
+        66,
+        20
+      ],
+      "name": "Notes. Plan, Docs, done",
+      "cell": "s1 / 01 Docs / 2"
+    },
+    {
+      "id": "c",
+      "box": [
+        373,
+        63,
+        74,
+        20
+      ],
+      "name": "Publish. Make, Docs, waiting. From Draft",
+      "cell": "s2 / 01 Docs / 1"
+    },
+    {
+      "id": "b",
+      "box": [
+        170,
+        104,
+        74,
+        20
+      ],
+      "name": "Review. Plan, Code, running. To Release",
+      "cell": "s1 / 02 Code / 1"
+    },
+    {
+      "id": "d",
+      "box": [
+        576,
+        104,
+        78,
+        20
+      ],
+      "name": "Release. Ship, Code, waiting. From Review",
+      "cell": "s3 / 02 Code / 1"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "text": "Plan 2 Mar",
+      "name": "",
+      "box": [
+        182,
+        8,
+        48,
+        36
+      ]
+    },
+    {
+      "id": "s2",
+      "text": "Make 3 Mar",
+      "name": "",
+      "box": [
+        386,
+        8,
+        48,
+        36
+      ]
+    },
+    {
+      "id": "s3",
+      "text": "Ship 5 Mar",
+      "name": "",
+      "box": [
+        590,
+        8,
+        48,
+        36
+      ]
+    }
+  ],
+  "lanes": [
+    "01 Docs",
+    "02 Code"
+  ],
+  "links": [
+
+  ],
+  "folds": [
+
+  ],
+  "groups": [
+
+  ],
+  "focus": [
+    "button \"done\"",
+    "button \"running\"",
+    "button \"waiting\"",
+    "card a"
+  ]
+}
+
