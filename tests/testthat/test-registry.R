@@ -1,4 +1,14 @@
-reserved <- c("parent", "gate", "item", "group", "order", "actor", "planned_stage", "state", "effect", "need")
+# The reserved names of each table, those no function takes yet last.
+reserved <- list(
+  cards = c("actor", "planned_stage", "value"),
+  stages = c("parent", "gate"),
+  lanes = c("parent", "gate"),
+  statuses = "severity",
+  links = c("value", "id", "text", "item", "group"),
+  kinds = "effect",
+  groups = "need",
+  visits = c("item", "card", "start", "end", "state")
+)
 
 # The messages of reserved columns that `expr` gives, and its value.
 reserved_messages <- function(expr) {
@@ -11,19 +21,26 @@ reserved_messages <- function(expr) {
 }
 
 describe("the reserved column names", {
-  it("are these ten", {
-    expect_identical(reserved_columns, reserved)
+  it("are listed by table, with the feature that will read each", {
+    tables <- unique(unlist(lapply(reserved_names, function(name) name$tables), use.names = FALSE))
+    expect_setequal(tables, names(reserved))
+    for (table in names(reserved)) {
+      expect_setequal(reserved_in(table), reserved[[table]])
+    }
+    expect_true(all(vapply(reserved_names, function(name) nzchar(name$feature), NA)))
+    expect_setequal(later_tables(), c("groups", "visits"))
+    expect_identical(reserved_in("zones"), character())
   })
 
   it("says so once for each table and name, and keeps the column in R without sending it", {
     # Given cards with two reserved names and a lane table with one of them
-    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", order = 1:2, actor = "x", owner = "y")
+    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x", value = 1:2, owner = "y")
     lanes <- data.frame(id = "l", label = "L", parent = "p")
     out <- reserved_messages(stage_map(cards, lanes = lanes))
     # Then there is one message for each, however many rows
     expect_length(out$messages, 3L)
-    expect_match(out$messages[[1]], "cards$order", fixed = TRUE)
-    expect_match(out$messages[[2]], "cards$actor", fixed = TRUE)
+    expect_match(out$messages[[1]], "cards$actor", fixed = TRUE)
+    expect_match(out$messages[[2]], "cards$value", fixed = TRUE)
     expect_match(out$messages[[3]], "lanes$parent", fixed = TRUE)
     # And none of them is sent, while the R data keeps them; another unknown column says nothing
     expect_identical(names(data_of(out$value)$cards[[1]]), c("id", "label", "stage", "lane"))
@@ -31,59 +48,95 @@ describe("the reserved column names", {
     expect_identical(sm_tables(out$value)$cards$actor, c("x", "x"))
   })
 
+  it("leaves a name free in every table that does not reserve it, in a developer's own tables", {
+    # A library's shelves with a value, a kitchen's dishes with their text and state, a depot's zones with an order
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", text = "Serve warm.", state = "x", order = 1L)
+    lanes <- data.frame(id = "l", label = "L", value = 4200, item = "atlas", end = "east")
+    stages <- data.frame(id = "s", label = "S", start = "09:00", id_card = 7L, value = 3)
+    out <- reserved_messages(stage_map(cards, stages, lanes))
+    expect_length(out$messages, 0L)
+    # The cards' text is the map's own column and is sent; the free ones stay in R
+    expect_identical(data_of(out$value)$cards[[1]]$text, "Serve warm.")
+    expect_null(data_of(out$value)$cards[[1]]$state)
+    expect_identical(sm_tables(out$value)$lanes$value, 4200)
+    zones <- data.frame(id = "z", label = "Z", value = 1, severity = "high", parent = "p")
+    expect_length(reserved_messages(add_zones(out$value, zones))$messages, 0L)
+  })
+
+  it("says that a developer's links$id is not sent, and keeps it in R", {
+    map <- slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l"))
+    out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", id = "AWB-1042", order = 2L)))
+    expect_length(out$messages, 1L)
+    expect_match(out$messages, "links$id", fixed = TRUE)
+    expect_identical(names(data_of(out$value)$links[[1]]), c("from", "to"))
+    expect_identical(sm_tables(out$value)$links$id, "AWB-1042")
+  })
+
+  it("reserves a status's severity in a statuses table", {
+    rows <- data.frame(id = "blocked", label = "Blocked", severity = 3L)
+    out <- reserved_messages(slim(statuses = rows))
+    expect_match(out$messages, "statuses$severity", fixed = TRUE)
+    expect_null(data_of(out$value)$statuses[[1]]$severity)
+  })
+
   it("says how to send the column where lens can name it, and only there", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", state = "x")
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", actor = "x")
     expect_match(reserved_messages(slim(cards = cards))$messages, "in `lens` to send it")
     lanes <- data.frame(id = "l", label = "L", parent = "p")
     expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "lens")
   })
 
   it("is a message of the package's class", {
-    expect_message(
-      slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", state = "x")),
-      class = "stagemap_message_reserved_column"
-    )
-    expect_message(
-      slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", state = "x")),
-      class = "stagemap_message"
-    )
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", actor = "x")
+    expect_message(slim(cards = cards), class = "stagemap_message_reserved_column")
+    expect_message(slim(cards = cards), class = "stagemap_message")
   })
 
   it("speaks of a layer's tables in the call that adds them, and of the cards no more", {
     map <- suppressMessages(
-      slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", group = "g"))
+      slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "g"))
     )
-    links <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", need = "n")))
-    expect_length(links$messages, 1L)
-    expect_match(links$messages, "links$need", fixed = TRUE)
-    expect_identical(names(data_of(links$value)$links[[1]]), c("from", "to"))
+    links <- reserved_messages(add_links(
+      map,
+      data.frame(from = "a", to = "b", kind = "k", text = "n"),
+      kinds = data.frame(id = "k", label = "K", effect = "e")
+    ))
+    expect_length(links$messages, 2L)
+    expect_match(links$messages[[1]], "links$text", fixed = TRUE)
+    expect_match(links$messages[[2]], "kinds$effect", fixed = TRUE)
+    expect_identical(names(data_of(links$value)$links[[1]]), c("from", "to", "kind"))
     steps <- reserved_messages(add_steps(links$value, data.frame(id = "p", label = "P", effect = "e")))
-    expect_length(steps$messages, 1L)
-    expect_match(steps$messages, "steps$effect", fixed = TRUE)
+    expect_length(steps$messages, 0L)
     expect_length(reserved_messages(sm_highlight(steps$value, "a"))$messages, 0L)
   })
 
   it("keeps a reserved column out even when a later copy of the engine lists it", {
     fields <- sm_spec()$fields
-    fields$cards$fields$gate <- list(type = "string", required = FALSE)
+    fields$cards$fields$actor <- list(type = "string", required = FALSE)
     local_spec(list(fields = fields))
-    out <- reserved_messages(slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", gate = "g")))
-    expect_null(data_of(out$value)$cards[[1]]$gate)
+    out <- reserved_messages(slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", actor = "g")))
+    expect_null(data_of(out$value)$cards[[1]]$actor)
   })
 
   it("sends the column that lens names, whatever its name, without a message", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", group = "g")
-    out <- reserved_messages(slim(cards = cards, lens = "group"))
+    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", value = c(3, 5))
+    out <- reserved_messages(stage_map(cards, lens = "value"))
     expect_length(out$messages, 0L)
-    expect_identical(data_of(out$value)$cards[[1]]$group, "g")
+    expect_identical(data_of(out$value)$cards[[1]]$value, "3")
+    links <- reserved_messages(add_links(out$value, data.frame(from = "a", to = "b", value = 8)))
+    expect_length(links$messages, 0L)
+    expect_identical(data_of(links$value)$links[[1]]$value, "8")
   })
 
   it("says nothing of a column renamed away with column_names", {
-    cards <- data.frame(id = "a", state = "A", stage = "s", lane = "l")
-    expect_length(reserved_messages(slim(cards = cards, column_names = list(cards = c(label = "state"))))$messages, 0L)
+    cards <- data.frame(id = "a", actor = "A", stage = "s", lane = "l")
+    expect_length(reserved_messages(slim(cards = cards, column_names = list(cards = c(label = "actor"))))$messages, 0L)
   })
 
   it("checks the arguments of its helpers", {
+    expect_error(reserved_in(NULL), "table")
+    expect_error(unreserved_names(1, "cards"), "names")
+    expect_error(unreserved_names("a", ""), "table")
     expect_error(inform_reserved_columns("cards"), "tables")
     expect_error(inform_reserved_columns(list(), lens = 1), "lens")
     expect_error(sm_unreserved_fields("cards"), "fields")
@@ -144,7 +197,7 @@ describe("the registry's value lists", {
     lists <- sm_value_lists()
     contract <- sm_read("stage-map.json")$data
     for (table in intersect(names(contract), map_table_names)) {
-      for (column in setdiff(names(contract[[table]]$fields), reserved_columns)) {
+      for (column in setdiff(names(contract[[table]]$fields), reserved_in(table))) {
         values <- unlist(contract[[table]]$fields[[column]]$values)
         if (!is.null(values)) {
           expect_identical(lists[[sprintf("%s$%s", table, column)]]$values, values, info = paste(table, column))
@@ -165,24 +218,30 @@ describe("the registry's value lists", {
 })
 
 describe("the registry's columns", {
-  it("has the contract's fields in use, but for the reserved names, which every table sets aside", {
+  it("has the contract's fields in use, but for the names reserved in the table", {
     states <- sm_column_states()
-    expect_identical(names(states), map_table_names)
+    expect_identical(names(states), c(map_table_names, later_tables()))
     for (table in map_table_names) {
       contract <- names(current_fields(sm_read("stage-map.json")$data[[table]]$fields))
-      expect_setequal(names(states[[table]])[states[[table]] == "in use"], setdiff(contract, reserved))
-      expect_setequal(names(states[[table]])[states[[table]] == "reserved"], reserved)
+      expect_setequal(names(states[[table]])[states[[table]] == "in use"], setdiff(contract, reserved[[table]]))
+      expect_setequal(names(states[[table]])[states[[table]] == "reserved"], as.character(reserved[[table]]))
+    }
+    for (table in later_tables()) {
+      expect_setequal(names(states[[table]]), reserved[[table]])
+      expect_true(all(states[[table]] == "reserved"))
     }
     expect_identical(states$links[["item"]], "reserved")
+    expect_identical(states$cards[["text"]], "in use")
+    expect_identical(states$kinds[["end"]], "in use")
+    expect_false("order" %in% unlist(lapply(states, names)))
     expect_identical(states$cards[["label"]], "in use")
   })
 
-  it("names the feature of every reserved name", {
-    expect_identical(names(reserved_features), reserved)
-    expect_true(all(nzchar(reserved_features)))
-    expect_identical(unreserved_names(c("id", "gate")), "id")
+  it("takes a name out of the table that reserves it, and of no other", {
+    expect_identical(unreserved_names(c("id", "gate"), "stages"), "id")
+    expect_identical(unreserved_names(c("id", "gate"), "links"), "gate")
+    expect_identical(unreserved_names(c("id", "gate"), "cards"), c("id", "gate"))
     expect_error(used_columns("items"), "table")
-    expect_error(unreserved_names(1), "names")
   })
 })
 

@@ -944,7 +944,7 @@ describe("stage_map() column_names", {
     expect_match(message, "ident")
     expect_match(message, "label")
     # A reserved name is not a column of the map
-    expect_match(refused(list(cards = c(group = "label"))), "group")
+    expect_match(refused(list(cards = c(actor = "label"))), "actor")
     message <- refused(list(cards = c(sub = "owner")))
     expect_match(message, "sub")
     expect_match(message, "owner")

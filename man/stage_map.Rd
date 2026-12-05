@@ -235,10 +235,11 @@ The \code{text} columns of \code{cards}, \code{stages}, \code{lanes}, \code{step
 Markdown, so \verb{*word*}, backticks and \verb{[words](https://example.org)} draw as formatting. A zone's \code{text} and \code{note}
 are one line.
 
-The column names \code{parent}, \code{gate}, \code{item}, \code{group}, \code{order}, \code{actor}, \code{planned_stage}, \code{state}, \code{effect}, \code{need} are reserved in every table, also in
-the tables of the \verb{add_*()} functions. A column with such a name stays in R and is not sent to the engine, and the
-call that gives the table says so once for each such column, in a message of class
-\code{stagemap_message_reserved_column}. The column \code{lens} names is sent whatever its name.
+Some column names are reserved, each only in certain tables, those of the \verb{add_*()} functions among them:
+\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{item}, \code{group}), \code{kinds} (\code{effect}). In any other table such a name is free. A column with a reserved name stays in R and
+is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
+\code{stagemap_message_reserved_column}. The column \code{lens} names is sent whatever its name. Names are also reserved for
+tables that no function takes yet: \code{visits} (\code{item}, \code{card}, \code{start}, \code{end}, \code{state}), \code{groups} (\code{need}).
 
 A \code{tone} is one of \code{"teal"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
 \code{"gold"} or \code{"grey"}.

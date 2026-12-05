@@ -40,7 +40,8 @@ not say, and `tests/testthat/test-surface.R` compares the package with `tests/te
 passes additions (a new function; a new argument after `...`, or at the end of a function without `...`; a new value in
 a list that may grow; a new Shiny field; a free column becoming reserved; a reserved column coming into use) and fails
 anything else. A column comes into use only after its name has been reserved, so an engine copy that reads a new column
-of a table fails until then.
+of a table fails until then. A name is reserved table by table; a table no function takes yet is listed with its
+reserved names alone.
 
 ```
 Rscript tools/surface-accept.R

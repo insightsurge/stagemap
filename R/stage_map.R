@@ -52,10 +52,11 @@
 #' Markdown, so `*word*`, backticks and `[words](https://example.org)` draw as formatting. A zone's `text` and `note`
 #' are one line.
 #'
-#' The column names `r paste0("\x60", reserved_columns, "\x60", collapse = ", ")` are reserved in every table, also in
-#' the tables of the `add_*()` functions. A column with such a name stays in R and is not sent to the engine, and the
-#' call that gives the table says so once for each such column, in a message of class
-#' `stagemap_message_reserved_column`. The column `lens` names is sent whatever its name.
+#' Some column names are reserved, each only in certain tables, those of the `add_*()` functions among them:
+#' `r reserved_names_help()$taken`. In any other table such a name is free. A column with a reserved name stays in R and
+#' is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
+#' `stagemap_message_reserved_column`. The column `lens` names is sent whatever its name. Names are also reserved for
+#' tables that no function takes yet: `r reserved_names_help()$later`.
 #'
 #' A `tone` is one of `"teal"`, `"good"`, `"warn"`, `"bad"`, `"muted"`, `"orange"`, `"blue"`, `"violet"`, `"pink"`,
 #' `"gold"` or `"grey"`.
@@ -382,7 +383,7 @@ stage_map_check_available <- function(given, call) {
 
 # `tables` with the columns that `column_names` names given the map's own names. `tables` is a list, named by table, of
 # the tables the call was given (NULL for one left out); `column_names` is the argument of the map functions, or NULL.
-# A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved,
+# A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved in it,
 # a column that is missing and a name that two columns would hold are one error of class `stagemap_error_data`.
 apply_column_names <- function(tables, column_names, call = rlang::caller_env()) {
   checkmate::assert_list(tables, names = "unique")

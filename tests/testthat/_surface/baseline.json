@@ -821,16 +821,9 @@
       "hidden": "in use",
       "disabled": "in use",
       "reason": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
       "actor": "reserved",
       "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "value": "reserved"
     },
     "stages": {
       "id": "in use",
@@ -846,15 +839,7 @@
       "width": "in use",
       "folded": "in use",
       "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "gate": "reserved"
     },
     "lanes": {
       "id": "in use",
@@ -864,31 +849,14 @@
       "height": "in use",
       "folded": "in use",
       "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "gate": "reserved"
     },
     "statuses": {
       "id": "in use",
       "label": "in use",
       "tone": "in use",
       "icon": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "severity": "reserved"
     },
     "links": {
       "from": "in use",
@@ -897,16 +865,11 @@
       "label": "in use",
       "step": "in use",
       "variants": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
+      "value": "reserved",
+      "id": "reserved",
+      "text": "reserved",
       "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "group": "reserved"
     },
     "kinds": {
       "id": "in use",
@@ -916,33 +879,14 @@
       "tone": "in use",
       "quiet": "in use",
       "colour_from": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "effect": "reserved"
     },
     "zones": {
       "id": "in use",
       "label": "in use",
       "text": "in use",
       "note": "in use",
-      "tone": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "tone": "in use"
     },
     "steps": {
       "id": "in use",
@@ -952,47 +896,27 @@
       "stage": "in use",
       "file": "in use",
       "code": "in use",
-      "code_lines": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "code_lines": "in use"
     },
     "changes": {
       "step": "in use",
       "card": "in use",
       "status": "in use",
       "stage": "in use",
-      "hidden": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
-      "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
-      "need": "reserved"
+      "hidden": "in use"
     },
     "variants": {
       "id": "in use",
-      "label": "in use",
-      "parent": "reserved",
-      "gate": "reserved",
+      "label": "in use"
+    },
+    "visits": {
       "item": "reserved",
-      "group": "reserved",
-      "order": "reserved",
-      "actor": "reserved",
-      "planned_stage": "reserved",
-      "state": "reserved",
-      "effect": "reserved",
+      "card": "reserved",
+      "start": "reserved",
+      "end": "reserved",
+      "state": "reserved"
+    },
+    "groups": {
       "need": "reserved"
     }
   },
