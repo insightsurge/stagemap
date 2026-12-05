@@ -4,7 +4,7 @@
     "scrollbar": 15,
     "drawing": [
       716,
-      134
+      132
     ]
   },
   "label": "",
@@ -13,9 +13,9 @@
     {
       "id": "a",
       "box": [
-        141,
-        63,
+        142,
         61,
+        60,
         20
       ],
       "name": "Draft. Plan, Docs, done. To Publish",
@@ -25,8 +25,8 @@
       "id": "e",
       "box": [
         206,
-        63,
-        66,
+        61,
+        65,
         20
       ],
       "name": "Notes. Plan, Docs, done",
@@ -36,8 +36,8 @@
       "id": "c",
       "box": [
         373,
-        63,
-        74,
+        61,
+        75,
         20
       ],
       "name": "Publish. Make, Docs, waiting. From Draft",
@@ -47,8 +47,8 @@
       "id": "b",
       "box": [
         170,
-        104,
-        74,
+        102,
+        73,
         20
       ],
       "name": "Review. Plan, Code, running. To Release",
@@ -58,8 +58,8 @@
       "id": "d",
       "box": [
         576,
-        104,
-        78,
+        102,
+        77,
         20
       ],
       "name": "Release. Ship, Code, waiting. From Review",
@@ -72,10 +72,10 @@
       "text": "Plan 2 Mar",
       "name": "",
       "box": [
-        182,
+        183,
         8,
-        48,
-        36
+        47,
+        34
       ]
     },
     {
@@ -83,10 +83,10 @@
       "text": "Make 3 Mar",
       "name": "",
       "box": [
-        386,
+        387,
         8,
-        48,
-        36
+        47,
+        34
       ]
     },
     {
@@ -94,10 +94,10 @@
       "text": "Ship 5 Mar",
       "name": "",
       "box": [
-        590,
+        591,
         8,
-        48,
-        36
+        47,
+        34
       ]
     }
   ],

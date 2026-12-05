@@ -58,8 +58,10 @@ One test file per R file (`R/trace.R` is tested in `tests/testthat/test-trace.R`
 
 `test-structure-baseline-browser.R` draws each kind of map at 1200 px and 390 px and compares its structure (cards and
 their boxes, stages, lanes, links, folds, Tab stops and screen-reader labels; `helper-structure.R` reads it) with the
-files in `_structure/`. A failure says in plain words what moved, appeared or went. The files were recorded on macOS,
-so the file skips on other systems. After a change that is meant, record them again and review the difference like code:
+files in `_structure/`. A failure says in plain words what moved, appeared or went. One set of files holds on macOS,
+Linux and Windows, because the test draws every map in Arial and Courier New (or the Liberation fonts on Linux, which
+take the same room); a machine without them reads other boxes in the dates map. After a change that is meant, record
+the files again and review the difference like code:
 
 ```
 STAGEMAP_RECORD_STRUCTURE=true Rscript -e 'devtools::test(filter = "structure-baseline")'

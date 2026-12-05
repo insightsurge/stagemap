@@ -31,6 +31,19 @@ local_structure_chrome <- function(env = parent.frame()) {
   invisible(own)
 }
 
+# Run in a page before it loads: every map draws in Arial and Courier New, or on Linux the Liberation fonts that take the
+# same room. The map's own fonts are not shipped, so each system would fall back to another one, and the text of a dates
+# map's table would set other boxes.
+structure_fonts <- r"---((() => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`* {
+    --stagemap-font-display: Arial, "Liberation Sans", sans-serif !important;
+    --stagemap-font-body: Arial, "Liberation Sans", sans-serif !important;
+    --stagemap-font-mono: "Courier New", "Liberation Mono", monospace !important;
+  }`);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+})())---"
+
 # Reads the structure of the map in the element with the id given as `%s`; null while there is no card or an error. Boxes
 # are [x, y, width, height] in whole pixels from the top left of the drawing (the svg, or the table of a dates map), so a
 # title or legend of another height moves nothing.
