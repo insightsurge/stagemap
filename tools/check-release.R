@@ -1,6 +1,7 @@
 # Run by hand, from the package root, before going public and before every release:   Rscript tools/check-release.R
 #
-# It fails (exit 1, one line for each problem) when
+# It fails (exit 1, a "NOT READY:" message for each problem) when
+#   - the package's surface differs from its baseline, tests/testthat/_surface/baseline.json, additions included, or
 #   - a file in inst/kit/ is missing or does not match the sha256 that inst/kit/kit.json recorded for it, or
 #   - the package's public text names the project the stage-map engine is built from: README.md, DESCRIPTION, NEWS.md,
 #     _pkgdown.yml, R/, man/, vignettes/, everything in inst/kit/, inst/COPYRIGHTS, tools/ and .github/, or
@@ -137,11 +138,26 @@ for (path in open_items[file.exists(open_items)]) {
   }
 }
 
+# The surface test lets additions pass, so one that was never accepted is not yet protected: a release takes none.
+# The package is installed and read as tools/surface-accept.R does it.
+accept <- new.env()
+sys.source("tools/surface-accept.R", envir = accept)
+problems <- c(
+  problems,
+  accept$with_surface(function(surface) {
+    surface$surface_stale(
+      surface$surface_read("tests/testthat/_surface/baseline.json"),
+      surface$surface_normalise(surface$surface_build())
+    )
+  })
+)
+
 if (length(problems)) {
   writeLines(paste0("NOT READY: ", problems))
   quit(status = 1L)
 }
 writeLines(paste0(
-  "Release check passed: the files in inst/kit/ match kit.json and no public text names the engine's source project",
+  "Release check passed: the surface matches its baseline, the files in inst/kit/ match kit.json and no public text ",
+  "names the engine's source project",
   if (links_skipped) " (links not fetched: see the SKIP line above)." else ", and every link loads."
 ))

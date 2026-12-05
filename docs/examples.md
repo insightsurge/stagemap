@@ -82,9 +82,10 @@ Go through these in order; skip a step the change does not touch.
 | the bundled engine no longer has a name listed in `kit_relied_on` | `tests/testthat/test-kit.R` |
 | an argument of a map or theme function with no entry in `R/registry.R`; a Shiny field or its empty value left out of it | `tests/testthat/test-registry.R` |
 | an argument, default, value, column or Shiny field renamed, removed or changed | `tests/testthat/test-surface.R` |
+| an addition not yet written to the surface baseline (only before a release) | `Rscript tools/check-release.R` |
 | an example app with no line in `example_about`, or whose app object cannot be built | `tests/testthat/test-example.R` |
 | a recipe that no longer builds, or whose copied code does not run | `tests/testthat/test-recipes.R` |
 
-Nothing fails when an addition is not yet written to the surface baseline, or when a new function or verb is missing
-from an app, from the table of exports in `README.md`, from `NEWS.md` or from this page, or when a path named on this
-page no longer exists. Check those by hand.
+Nothing fails when a new function or verb is missing from an app, from the table of exports in `README.md`, from
+`NEWS.md` or from this page, or when a path named on this page no longer exists, and until the release check runs
+nothing fails on an addition missing from the surface baseline. Check those by hand.

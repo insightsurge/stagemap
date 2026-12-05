@@ -1,7 +1,8 @@
 # The surface: what a developer's code can depend on. surface_build() reads it from the package, surface_compare() says
-# what changed in a way that is not an addition, and surface_accept() writes the baseline,
-# tests/testthat/_surface/baseline.json. Callers: test-surface.R and tools/surface-accept.R, which sources this file
-# with the package loaded, so nothing here may call testthat.
+# what changed in a way that is not an addition, surface_stale() says whether the baseline is up to date, and
+# surface_accept() writes the baseline, tests/testthat/_surface/baseline.json. Callers: test-surface.R, and
+# tools/surface-accept.R and tools/check-release.R, which source this file with the package loaded, so nothing here may
+# call testthat.
 
 # An R value as text that every version of R writes the same way.
 surface_text <- function(x) {
@@ -242,6 +243,84 @@ surface_report <- function(problems) {
       "The surface changed in a way that is not an addition:",
       paste("-", problems),
       "Undo the change, or, if it is meant: Rscript tools/surface-accept.R --break \"<reason>\", and add a NEWS entry."
+    ),
+    collapse = "\n"
+  )
+}
+
+# The items of one entry of the surface's part `part`, named: a function's arguments, a list's values and its mark for
+# growing, a table's columns, an input's fields or the fields a pick fills.
+surface_items <- function(part, entry) {
+  checkmate::assert_string(part)
+  checkmate::assert_list(entry)
+  if (part == "values") {
+    values <- as.character(unlist(entry$values))
+    return(c(stats::setNames(as.list(values), values), list(may_grow = entry$may_grow)))
+  }
+  if (!is.null(names(entry))) {
+    return(entry)
+  }
+  stats::setNames(entry, vapply(entry, function(item) as.character(if (is.list(item)) item$name else item), ""))
+}
+
+# How the entry `name` of the part `part` differs between two surfaces, in words, additions included; `character(0)`
+# when it does not. `old` or `new` is NULL for an entry only one of them has.
+surface_difference <- function(part, name, old, new) {
+  checkmate::assert_string(part)
+  checkmate::assert_string(name)
+  checkmate::assert_list(old, null.ok = TRUE)
+  checkmate::assert_list(new, null.ok = TRUE)
+  if (identical(old, new)) {
+    return(character())
+  }
+  where <- sprintf("%s: `%s`", part, name)
+  if (is.null(old)) {
+    return(sprintf("%s is new.", where))
+  }
+  if (is.null(new)) {
+    return(sprintf("%s is gone.", where))
+  }
+  was <- surface_items(part, old)
+  is <- surface_items(part, new)
+  both <- intersect(names(was), names(is))
+  differ <- both[!vapply(both, function(item) identical(was[[item]], is[[item]]), NA)]
+  added <- setdiff(names(is), names(was))
+  gone <- setdiff(names(was), names(is))
+  said <- c(
+    if (length(added) > 0L) sprintf("%s gained %s.", where, surface_quoted(added)),
+    if (length(gone) > 0L) sprintf("%s lost %s.", where, surface_quoted(gone)),
+    if (length(differ) > 0L) sprintf("%s changed %s.", where, surface_quoted(differ))
+  )
+  if (length(said) > 0L) said else sprintf("%s changed its order.", where)
+}
+
+# Why the baseline `old` is not the surface `new`: every difference, additions included, and the command that fixes it;
+# `character(0)` when the two are the same, else one message. Both are surfaces as surface_normalise() or surface_read()
+# give them.
+surface_stale <- function(old, new) {
+  checkmate::assert_list(old, names = "unique")
+  checkmate::assert_list(new, names = "unique")
+  if (identical(old, new)) {
+    return(character())
+  }
+  differences <- unlist(lapply(union(names(old), names(new)), function(part) {
+    lapply(union(names(old[[part]]), names(new[[part]])), function(name) {
+      surface_difference(part, name, old[[part]][[name]], new[[part]][[name]])
+    })
+  }))
+  if (length(differences) == 0L) {
+    differences <- "The same entries, in another order."
+  }
+  breaks <- surface_compare(old, new)
+  paste(
+    c(
+      "The surface differs from the baseline, tests/testthat/_surface/baseline.json:",
+      paste("-", differences),
+      if (length(breaks) > 0L) {
+        surface_report(breaks)
+      } else {
+        "To accept it: Rscript tools/surface-accept.R, and commit the baseline."
+      }
     ),
     collapse = "\n"
   )
