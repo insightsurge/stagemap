@@ -3,11 +3,13 @@
 name: no-suggests
 
 on:
+  # stagemap only: foundations is its integration branch, checked as main is, since that work reaches main in one
+  # pull request (#231).
   pull_request:
-    branches: [main, master]   # PRs that merge into these branches
+    branches: [main, master, foundations]   # PRs that merge into these branches
     # Example: branches: [main, develop, "release/**"]
   push:
-    branches: [main, master]   # pushes to these branches
+    branches: [main, master, foundations]   # pushes to these branches
 #   schedule:
 #     - cron: "17 5 * * 1"   # times are UTC; runs from the default branch only
     # Examples: "0 5 * * *" every day at 05:00, "0 5 1 * *" the 1st of every month at 05:00

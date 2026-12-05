@@ -348,7 +348,7 @@ gate and the checks in launchR. Three layers run it:
 |---|---|---|
 | Editor settings (`.claude/settings.json`) | While an assistant works in the repo: permission rules deny force-push, pushes to `main`, `--no-verify` and hand edits to `NAMESPACE`, `man/`, `renv/`, `LICENSE`; merging a PR (`gh pr merge`) asks for confirmation each time; attribution lines are off. Formatting is a one-line instruction (`air format .`) | In place |
 | The gate (launchR's quality gate, section 7.2) | On demand, before a commit or PR | In place |
-| CI | On every PR into `main` and push to `main`: R CMD check, lint, the no-Suggests check, the secret scan, coverage and every test CRAN skips; Mondays and on demand add R CMD check with the extended tests (`.github/workflows/README.md`); it cannot be skipped | In place |
+| CI | On every PR into `main` or `foundations` (the integration branch) and push to either: R CMD check, lint, the no-Suggests check, the secret scan, coverage and every test CRAN skips; Mondays and on demand add R CMD check with the extended tests (`.github/workflows/README.md`); it cannot be skipped | In place |
 
 Editor permission guards do not replace checks. See the
 [contributor workflow](https://github.com/insightsurge/stagemap/blob/main/.github/CONTRIBUTING.md#workflow) for
@@ -384,7 +384,8 @@ A ruleset on `main` blocks force-pushes and deleting the branch; it does not req
 CI green, then ask before merging.
 
 The checks run on Windows, macOS and Ubuntu, and R CMD check also runs on R devel, the previous release and the
-oldest R the package supports, so platform and version differences show before CRAN's own checks.
+oldest R the package supports, so platform and version differences show before CRAN's own checks. The `full-tests`
+check runs on Ubuntu only for a pull request, and on all three after a merge, weekly and by hand.
 
 The site is built from `main` only, never on pull requests: a site build may need packages that outside
 contributors' pull requests can't install. The checks' own jobs (runner images, permissions, time limits, pinned
