@@ -153,11 +153,6 @@ print.stagemap_proxy <- function(x, ...) {
 
 # --- What the page tells R ---------------------------------------------------------------------------------------
 
-# The fields of a pick (`input$<id>_pick`), in order. The engine's `select` event holds more (`details`, `about`, `via`,
-# `at`, `seq`, `part` and `name`); they are not passed, and fields may be added here later but none removed. test-kit.R
-# checks that the contract still lists each.
-pick_fields <- c("kind", "id", "ids", "stage", "from", "label", "still", "by")
-
 # The fields of the state that hold ids. The contract describes them in words ("lists of ids"), so the names are kept
 # here, and test-kit.R checks that the contract still says so.
 state_id_lists <- c("selected_ids", "hidden", "disabled")
@@ -173,10 +168,10 @@ pick_text <- function(x) if (is.null(x)) NULL else as.character(x)
 # empty list Shiny makes of an empty array (without this, `req()` would let an empty selection through).
 sm_ids_value <- function(value, shinysession, name) as_id_vector(value)
 
-# The input handler for `input$<id>_pick`: the eight fields of `pick_fields`, whatever else the page sent. A field with
-# nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold card ids only and
-# `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the pick itself: the
-# engine gives a stage that stays picked in `id` and no `stage`, so it is read from there.
+# The input handler for `input$<id>_pick`: the eight fields of `pick_fields` (R/registry.R), whatever else the page
+# sent. A field with nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold
+# card ids only and `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the
+# pick itself: the engine gives a stage that stays picked in `id` and no `stage`, so it is read from there.
 sm_pick_value <- function(value, shinysession, name) {
   still <- value$still
   still_stage <- identical(pick_text(still$kind), "stage")

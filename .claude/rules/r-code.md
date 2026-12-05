@@ -67,6 +67,18 @@ Labels: **CRAN** = CRAN policy, Writing R Extensions or R CMD check (no exceptio
   name against base R, shiny, bslib and ggplot2 first. Functions that draw a map are `<kind>_map()`; functions that
   act on a map are `sm_*` (`add_*()` adds layers; `map_theme()` themes; `stagemap_example()` runs examples).
 
+## The surface
+What a developer's code can depend on only grows. Reasons and the pass rules:
+[tools/README.md](../../tools/README.md#the-surface-baseline).
+- **house:** `R/registry.R` holds what the engine's contract does not say: which lists of values may grow, which
+  arguments change the drawing, the reserved column names and the fields of the Shiny inputs. A new argument, value
+  list, reserved name or Shiny field goes there first; `tests/testthat/test-registry.R` checks it against the code.
+- **house:** a new argument goes after `...`, or at the end of a function without `...`, and has a default.
+- **house:** after an addition, run `Rscript tools/surface-accept.R` and commit
+  `tests/testthat/_surface/baseline.json`; never edit it by hand.
+- **house:** anything else fails `tests/testthat/test-surface.R`. A deliberate break needs the package creator's word,
+  `--break "<reason>"`, which writes `tests/testthat/_surface/breaks.md`, and a NEWS entry.
+
 ## Shiny apps (the widget in Shiny, and any app the package ships)
 The page changes at once and the server answers a moment later, so a click can act on an earlier state. Debounced
 inputs, Copy of code the server generates, controls the server sets back and frames that load later all open that gap.
