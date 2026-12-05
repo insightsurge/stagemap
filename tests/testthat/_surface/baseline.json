@@ -456,6 +456,10 @@
         "default": "\"grid\""
       },
       {
+        "name": "orientation",
+        "default": "\"landscape\""
+      },
+      {
         "name": "target",
         "default": "NULL"
       },
@@ -549,6 +553,13 @@
         "grid",
         "levels",
         "dates"
+      ],
+      "may_grow": true
+    },
+    "stage_map(orientation)": {
+      "values": [
+        "landscape",
+        "portrait"
       ],
       "may_grow": true
     },

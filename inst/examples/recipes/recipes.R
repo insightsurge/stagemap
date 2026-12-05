@@ -2152,7 +2152,7 @@ recipe_calls <- function(parts) {
     present = present,
     key = ifelse(present, as.character(match(recipe_fns, chain)), NA_character_),
     about = c(
-      "Draws the map: cards placed in stages (columns) and lanes (rows), each with a status.",
+      "Draws the map: cards placed in stages and lanes, each with a status.",
       "Adds links between cards, each of a kind that the legend names.",
       "Outlines groups of cards under a label and a note, such as those that wait on one review.",
       "Adds steps to play through, with a caption for each and the changes it makes to cards.",
@@ -2480,6 +2480,7 @@ recipe_arg_notes <- function() {
   list(
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
     layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into a target, or dates."),
+    orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     target = list(kind = "choice", help = "The card the levels layout flows into."),
     variant = list(kind = "choice", help = "The variant the map starts on, once variants are added."),
     statuses = kept(
@@ -2540,7 +2541,7 @@ recipe_arg_notes <- function() {
   )
 }
 
-# The choices of the "choice" arguments: the layout, bundle_links and flow values stage_map() draws, the densities
+# The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the densities
 # and dismiss values it accepts, the recipe's cards for the target, their columns for the lens and its variants for the
 # variant.
 recipe_arg_choices <- function(name, parts) {
@@ -2552,6 +2553,7 @@ recipe_arg_choices <- function(name, parts) {
     dismiss = options$dismiss$values,
     density = options$density$values,
     layout = ,
+    orientation = ,
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
     lens = recipe_lens_choices(parts$tables$cards),

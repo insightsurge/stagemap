@@ -700,7 +700,7 @@ describe("recipe_args()", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     kind <- stats::setNames(args$kind, args$name)
     expect_identical(unname(kind[c("title")]), "text")
-    expect_identical(unname(kind[c("layout", "target", "variant")]), rep("choice", 3L))
+    expect_identical(unname(kind[c("layout", "orientation", "target", "variant")]), rep("choice", 4L))
     expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
     expect_identical(unname(kind[c("bundle_links", "flow", "lens", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
@@ -738,6 +738,7 @@ describe("recipe_args()", {
     choices <- stats::setNames(args$choices, args$name)
     # The layouts stage_map() draws, not every one the engine's contract lists
     expect_identical(choices$layout, c("grid", "levels", "dates"))
+    expect_identical(choices$orientation, c("landscape", "portrait"))
     expect_identical(choices$dismiss, character(0))
     expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
     # Only the values the map draws
@@ -763,7 +764,8 @@ describe("recipe_args()", {
     expect_identical(row("legend")$value, "TRUE")
     expect_identical(row("cell_columns")$value, "1")
     expect_identical(row("dismiss")$value, "\"no_outside\"")
-    expect_identical(recipes$recipe_args(all_recipes$sample$parts)$value[[4L]], "NULL")
+    sample <- recipes$recipe_args(all_recipes$sample$parts)
+    expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
     expect_identical(crowd$value[crowd$name == "cell_columns"], "2")
     expect_true(crowd$written[crowd$name == "bundle_links"])

@@ -14,14 +14,16 @@ date_map(cards, stages, lanes = NULL, ..., column_names = NULL)
 needs a real day, each day once, with the rows in date order. A day with no row is not drawn: the table has the
 days given, not every day between them. It has no default.}
 
-\item{lanes}{A data frame with one row per lane (a row of the picture). See "Columns". \code{NULL} takes the lanes from
+\item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL} takes the lanes from
 the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order, for a label that
 differs from the id, or to check the spelling. Links read best when they
 run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
 not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
-\code{target} cannot be given: this function sets the layout, and the dates layout has no target. A value with no name,
+\code{target} cannot be given: this function sets the layout, and the dates layout has no target.
+\code{orientation = "portrait"} is not drawn on dates yet: it stops with an error of class
+\code{stagemap_error_not_yet_available}. A value with no name,
 a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 
 \item{column_names}{Your own column names, so a table can keep them: a list named by table (\code{"cards"}, \code{"stages"},

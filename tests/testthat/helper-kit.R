@@ -30,6 +30,7 @@ kit_relied_on <- list(
   # The options the package sends or checks, by their names in the contract's `options`.
   options = c(
     "layout",
+    "orientation",
     "title",
     "intro",
     "motion",

@@ -146,6 +146,7 @@ rc_recipe_choices <- function() {
 rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
+  orientation = "Draws the stages of a grid across the page or down it.",
   target = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend above the cards.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",

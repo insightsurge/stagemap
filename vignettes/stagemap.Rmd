@@ -103,7 +103,7 @@ map
 
 ## What you see
 
-Columns show stages from left to right, and rows group cards into lanes. Arrows follow the `links` table, and the legend above the grid matches each line style to its kind label. Hover over a card, or tap it, to read its stage, lane and status in the panel below the map. A click picks the card; a second click lets go. In Shiny the pick reaches the server (see "Stage maps in Shiny" below).
+Columns show stages from left to right, and rows group cards into lanes (`orientation = "portrait"` runs the stages from top to bottom instead). Arrows follow the `links` table, and the legend above the grid matches each line style to its kind label. Hover over a card, or tap it, to read its stage, lane and status in the panel below the map. A click picks the card; a second click lets go. In Shiny the pick reaches the server (see "Stage maps in Shiny" below).
 
 The player at the top right plays the steps: Play, Back, Next and Reset, and a list of the steps below. Each step changes the statuses of some cards, so the map shows the analysis as it moved from requirement to result.
 

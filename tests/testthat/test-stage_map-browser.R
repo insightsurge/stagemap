@@ -124,6 +124,53 @@ describe("stage_map() in a browser", {
   })
 })
 
+describe("stage_map(orientation = \"portrait\") in a browser", {
+  # The map in one orientation at 1200 px: its structure, and what the page's pick event says for a click on each card.
+  seen <- function(orientation) {
+    map <- full_map(element_id = "map", orientation = orientation)
+    page <- open_widget(map, viewport = c(1200, 900))
+    structure <- read_structure(page)
+    page_js(
+      page,
+      "window.__picks = []; document.getElementById('map').addEventListener('stagemap:select', (e) =>
+         window.__picks.push(JSON.stringify(['kind', 'id', 'ids', 'stage', 'from', 'label', 'still', 'by']
+           .map((key) => [key, e.detail[key] === undefined ? null : e.detail[key]]))))"
+    )
+    for (i in seq_len(4L)) {
+      spot <- wait_spot(page, sprintf("#map [data-card=\"%s\"] .v-sm-card", c("a", "b", "c", "d")[[i]]))
+      for (type in c("mousePressed", "mouseReleased")) {
+        page$session$Input$dispatchMouseEvent(
+          type = type,
+          x = spot[[1]],
+          y = spot[[2]],
+          button = "left",
+          clickCount = 1L
+        )
+      }
+      wait_page(page, sprintf("window.__picks.length === %d", i))
+    }
+    list(structure = structure, picks = unlist(page_js(page, "window.__picks")), messages = page$messages$seen)
+  }
+
+  it("has the same cards, names, focus order and pick values as landscape, with the stages down the page", {
+    landscape <- seen("landscape")
+    portrait <- seen("portrait")
+    cards <- function(x) lapply(x$structure$cards, function(card) c(card$id, card$name))
+    stage_ids <- function(x) vapply(x$structure$stages, function(stage) stage$id, "")
+    expect_identical(cards(portrait), cards(landscape))
+    expect_identical(stage_ids(portrait), stage_ids(landscape))
+    expect_identical(portrait$structure$focus, landscape$structure$focus)
+    expect_identical(portrait$structure$links, landscape$structure$links)
+    expect_identical(portrait$structure$summary, landscape$structure$summary)
+    expect_identical(portrait$picks, landscape$picks)
+    expect_identical(portrait$messages, character())
+    # The first stage lies left of the last one in landscape, and above it in portrait
+    corner <- function(x, at) vapply(x$structure$stages, function(stage) stage$box[[at]], 0)
+    expect_true(all(diff(corner(landscape, 1L)) > 0))
+    expect_true(all(diff(corner(portrait, 2L)) > 0))
+  })
+})
+
 describe("stage_map(class = ) in a browser", {
   cards <- data.frame(
     id = c("a", "b", "c"),

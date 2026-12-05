@@ -10,7 +10,8 @@ board_map(cards, ..., column_names = NULL, lanes = NULL, columns = NULL)
 \item{cards}{A data frame with one row per card, with the columns of "Columns" in \code{\link[=stage_map]{stage_map()}}. Every card needs a
 \code{status}; \code{stage} is not needed, and a \code{stage} column is replaced by the status. It has no default.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{theme} or \code{class}.
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{orientation}, \code{theme} or
+\code{class}.
 \code{stages}, \code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value with no
 name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 
@@ -32,7 +33,7 @@ that name them.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{board_map()} draws a board: the stages of the map are the statuses, so each
-card sits in the column of its \code{status}. It returns the widget \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function
+card sits in the column of its \code{status} (its row with \code{orientation = "portrait"}). It returns the widget \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function
 and every Shiny verb works on it. The columns are made once, from the cards as given: a status that changes later,
 at a step of \code{\link[=add_steps]{add_steps()}}, does not move the card unless the step gives its \code{stage} too (the status id).
 \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages written out.
