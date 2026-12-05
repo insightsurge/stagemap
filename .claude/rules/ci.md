@@ -18,11 +18,11 @@ the checks locally: `.github/workflows/README.md`. The gate: `tools/README.md`.
   workflow files' inputs (platforms, time limits), `DESCRIPTION` (`Config/quality-gate/*`, `Config/launchR/*`),
   `air.toml`, `.lintr`, `biome.json` and `codecov.yml`.
 - R CMD check runs on Windows and macOS (R release) and on Ubuntu (R devel, release, the previous release and 4.1, the
-  oldest R in `DESCRIPTION`); the full and extended tests run on all three systems with R release. Change the lists
-  in each workflow's `platforms` input.
-- The checks run for pull requests into `main` and pushes to `main`, not for pull requests into other branches. Work
-  merged into an integration branch is checked with the local gate; CI checks it when that branch's pull request into
-  `main` opens.
+  oldest R in `DESCRIPTION`); the full and extended tests run on all three systems with R release, except that
+  `full-tests` runs on Ubuntu only for a pull request. Change the lists in each workflow's `platforms` input.
+- The checks run for pull requests into `main` or `foundations-interim` (the integration branch) and pushes to either,
+  not for pull requests into other branches. Work merged into another branch is checked with the local gate; CI checks
+  it when it is in a pull request into `main` or `foundations-interim`. The weekly runs use `main`.
 - `pkgdown.yaml` is stagemap's own. The site is built **from `main` only, never on pull requests** (a site build may
   need packages that outside contributors' pull requests can't install). It deploys from `main` to GitHub Pages, which
   a private repository on the free plan cannot publish. Its job keeps the least permissions it needs, a
