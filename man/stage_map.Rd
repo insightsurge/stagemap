@@ -66,19 +66,18 @@ map" for screen readers.}
 \item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see
 \code{orientation}); \code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a table of lanes by
 stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each
-needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The
-\code{"levels"} and \code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may
-grow. The relay layout is not available yet: \code{"relay"} stops with an error of class
-\code{stagemap_error_not_yet_available}.}
+needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait).
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{target} and \code{variant} that go with
+them, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
+error of class \code{stagemap_error_not_yet_available}.}
 
 \item{orientation}{Which way the stages run. \code{"landscape"}, the default, draws the stages as columns from left to
 right and the lanes as rows. \code{"portrait"} draws the stages as rows from top to bottom and the lanes as columns,
 with the text upright. Only the \code{"grid"} layout draws portrait so far: \code{"portrait"} with the \code{"levels"} or
 \code{"dates"} layout stops with an error of class \code{stagemap_error_not_yet_available}. A box under 500 pixels wide
 keeps the stacked drawing, stage by stage. A portrait map reads no stage \code{width} and no lane \code{height}, and says so
-in a note above the picture. One wider than its box scrolls sideways inside it. In portrait, stage headings may not
-stay in view while the box scrolls, and the map may not scroll by itself to bring a card into view. The list of
-values may grow.}
+in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
+scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.}
 
 \item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}
@@ -105,8 +104,9 @@ respected.}
 number from 1 to 6, or \code{"auto"} to let the map's width decide (up to 6). The default is \code{1}. Six is the most
 because six cards side by side are wider than a screen and would scroll. It is one number for the whole map, and a
 stage with several columns is wider than the others. Only the \code{"grid"} layout uses it, and a box under 500
-pixels wide, which stacks stage by stage, ignores it. In portrait a cell uses the columns only when the box has
-room for them, and one column otherwise.}
+pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
+fit the box, \code{"auto"} takes columns away, a lane at a time, until they do or every lane has one, and a number falls
+back to one column in every lane.}
 
 \item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
 as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
@@ -134,7 +134,9 @@ such a column) are errors of class \code{stagemap_error_data}. \code{NULL}, the 
 \item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
 lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}
 (taller, wider cards and more room for links) or \code{"fit"} (each stage as wide as its longest card label needs; a
-stage's own \code{width} wins). A box under 500 pixels wide changes only the cards' height and the gaps, and the
+stage's own \code{width} wins; in portrait it is each lane's column that takes the width its longest card label needs,
+when they all fit the box, the lanes share one card width when they do not, and a stage's \code{width} is not read).
+A box under 500 pixels wide changes only the cards' height and the gaps, and the
 \code{"levels"} and \code{"dates"} layouts ignore it. The list of values may grow.}
 
 \item{full_screen}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} shows a "Full screen" button that puts the map over
@@ -264,8 +266,13 @@ given twice in a \code{statuses} data frame is an error too. A \code{tone} is ch
 
 Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
-stage (a box under 500 pixels wide), only the stage headings stay in view. With \code{orientation = "portrait"}, headings
-may not stay in view yet.
+stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a step that
+names one, scrolls the map sideways to it.
+
+With \code{orientation = "portrait"}, in a box of 500 pixels or more, neither the stage names down the left nor the lane
+names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
+names move sideways with the picture, out of view. Choosing a stage, or reaching a step that names one, does not
+scroll the map to it.
 
 When a step of \code{\link[=add_steps]{add_steps()}} moves a card to another stage, the card glides there, and a card that appears fades
 in. The glide follows the reader's reduced-motion setting. \code{motion = "off"} turns it off.

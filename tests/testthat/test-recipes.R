@@ -659,7 +659,7 @@ describe("recipe_args()", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(args, recipes$recipe_args(all_recipes$sample$parts, "stage_map"))
     expect_identical(args$name, setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")))
-    expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "why"))
+    expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
     expect_type(args$choices, "list")
     expect_type(args$written, "logical")
     expect_true(all(args$kind %in% c("text", "choice", "flag", "count", "table", "kept")))
@@ -670,7 +670,7 @@ describe("recipe_args()", {
     for (fn in recipes$recipe_fns[-1L]) {
       args <- recipes$recipe_args(parts, fn)
       expect_identical(args$name, setdiff(names(formals(match.fun(fn))), c("map", "...")), info = fn)
-      expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "why"))
+      expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
       expect_false(any(args$written), info = fn)
       expect_true(all(args$value == "NULL"), info = fn)
       expect_true(all(nzchar(args$help)), info = fn)
@@ -738,7 +738,8 @@ describe("recipe_args()", {
     choices <- stats::setNames(args$choices, args$name)
     # The layouts stage_map() draws, not every one the engine's contract lists
     expect_identical(choices$layout, c("grid", "levels", "dates"))
-    expect_identical(choices$orientation, c("landscape", "portrait"))
+    # A levels recipe: only a grid draws portrait
+    expect_identical(choices$orientation, "landscape")
     expect_identical(choices$dismiss, character(0))
     expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
     # Only the values the map draws
@@ -918,6 +919,34 @@ describe("recipe_set_arg()", {
     expect_identical(parts$args$cell_columns, 2)
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
     expect_true(any(grepl("cell_columns = 2", recipes$recipe_code(parts)$lines, fixed = TRUE)))
+  })
+
+  it("offers portrait on a grid only, and takes it out when the layout leaves the grid", {
+    sample <- all_recipes$sample$parts
+    choices <- function(parts) {
+      args <- recipes$recipe_args(parts)
+      args$choices[[which(args$name == "orientation")]]
+    }
+    expect_identical(choices(sample), c("landscape", "portrait"))
+    expect_identical(recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only], "orientation")
+    portrait <- recipes$recipe_set_arg(sample, "orientation", "portrait")
+    for (layout in c("levels", "dates")) {
+      other <- recipes$recipe_set_arg(portrait, "layout", layout)
+      expect_false("orientation" %in% names(other$args), info = layout)
+      expect_identical(choices(other), "landscape", info = layout)
+    }
+    expect_identical(choices(all_recipes$validation$parts), "landscape")
+    # A map that stays a grid keeps portrait, and a written landscape stays on any layout.
+    expect_identical(
+      recipes$recipe_set_arg(portrait, "layout", "grid", keep_default = TRUE)$args$orientation,
+      "portrait"
+    )
+    written <- recipes$recipe_set_arg(sample, "orientation", "landscape", keep_default = TRUE)
+    expect_identical(recipes$recipe_set_arg(written, "layout", "levels")$args$orientation, "landscape")
+    # And the recipe on another layout still builds
+    target <- as.character(sample$tables$cards$id[[1L]])
+    levels <- recipes$recipe_set_arg(recipes$recipe_set_arg(portrait, "layout", "levels"), "target", target)
+    expect_s3_class(recipes$recipe_build(levels), "stagemap_widget")
   })
 
   it("keeps a value for intro (with add_steps() in the chain) and for highlight", {

@@ -149,7 +149,19 @@ describe("stage_map(orientation = \"portrait\") in a browser", {
       }
       wait_page(page, sprintf("window.__picks.length === %d", i))
     }
-    list(structure = structure, picks = unlist(page_js(page, "window.__picks")), messages = page$messages$seen)
+    lanes <- jsonlite::fromJSON(page_js(
+      page,
+      "JSON.stringify([...document.querySelectorAll('#map .v-sm-lane')].map((lane) => {
+         const box = lane.getBoundingClientRect();
+         return { text: lane.textContent.trim(), x: Math.round(box.x), y: Math.round(box.y) };
+       }))"
+    ))
+    list(
+      structure = structure,
+      lanes = lanes,
+      picks = unlist(page_js(page, "window.__picks")),
+      messages = page$messages$seen
+    )
   }
 
   it("has the same cards, names, focus order and pick values as landscape, with the stages down the page", {
@@ -168,6 +180,31 @@ describe("stage_map(orientation = \"portrait\") in a browser", {
     corner <- function(x, at) vapply(x$structure$stages, function(stage) stage$box[[at]], 0)
     expect_true(all(diff(corner(landscape, 1L)) > 0))
     expect_true(all(diff(corner(portrait, 2L)) > 0))
+    # The lanes lie one under the other in landscape, and left to right in portrait
+    expect_identical(landscape$lanes$text, c("Docs", "Code"))
+    expect_identical(portrait$lanes$text, c("Docs", "Code"))
+    expect_gt(diff(landscape$lanes$y), 0)
+    expect_gt(diff(portrait$lanes$x), 0)
+    expect_lte(abs(diff(portrait$lanes$y)), 1)
+  })
+
+  it("draws a board with its statuses as rows and its lanes left to right, with no error", {
+    cards <- data.frame(
+      id = c("a", "b", "c"),
+      label = c("Draft", "Review", "Publish"),
+      lane = c("docs", "code", "docs"),
+      status = c("done", "running", "waiting")
+    )
+    page <- open_widget(board_map(cards, orientation = "portrait", element_id = "map"), viewport = c(1200, 900))
+    structure <- read_structure(page)
+    expect_identical(vapply(structure$stages, function(stage) stage$id, ""), c("done", "running", "waiting"))
+    expect_true(all(diff(vapply(structure$stages, function(stage) stage$box[[2L]], 0)) > 0))
+    card <- function(id) Filter(function(one) one$id == id, structure$cards)[[1L]]$box
+    # Draft and Publish share a lane and lie one above the other; Review is in the lane to their right
+    expect_lte(abs(card("a")[[1L]] - card("c")[[1L]]), 1)
+    expect_gt(card("b")[[1L]], card("a")[[1L]])
+    expect_gt(card("c")[[2L]], card("a")[[2L]])
+    expect_identical(page$messages$seen, character())
   })
 })
 

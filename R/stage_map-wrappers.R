@@ -227,32 +227,33 @@ date_map_day_problems <- function(date) {
   )
 }
 
-#' Draw cards in one column for each status
+#' Draw cards in one column or row for each status
 #'
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
-#' card sits in the column of its `status` (its row with `orientation = "portrait"`). It returns the widget
-#' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The columns are made once, from
+#' card sits in the column of its `status`, or in its row with `orientation = "portrait"`. It returns the widget
+#' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The stages are made once, from
 #' the cards as given: a status that changes later, at a step of [add_steps()], does not move the card unless the step
 #' gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the stages
 #' written out.
 #'
-#' Each column is headed by the word of its status: the one `statuses` gives (see "Statuses" in [stage_map()]), or else
-#' the engine's own word, which for a status of your own is its id.
+#' Each column (a row in portrait) is headed by the word of its status: the one `statuses` gives (see "Statuses" in
+#' [stage_map()]), or else the engine's own word, which for a status of your own is its id.
 #'
 #' @param cards A data frame with one row per card, with the columns of "Columns" in [stage_map()]. Every card needs a
 #'   `status`; `stage` is not needed, and a `stage` column is replaced by the status. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `statuses`, `orientation`, `theme` or
-#'   `class`.
-#'   `stages`, `layout` and `target` cannot be given: this function makes the stages and draws a grid. A value with no
-#'   name, a name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
+#'   `class`. `stages`, `layout` and `target` cannot be given: this function makes the stages and draws a grid. A value
+#'   with no name, a name [stage_map()] does not take and a name given twice are errors too, all of class
+#'   `stagemap_error_dots`.
 #' @param column_names Your own column names, as in [stage_map()], for the tables `"cards"`, `"lanes"` and `"statuses"`;
 #'   the stages are made here. `NULL`, the default, renames nothing.
 #' @param lanes A data frame with one row per lane, or `NULL` to take the lanes from the `lane` column of `cards`, as
 #'   in [stage_map()]. It must be named.
-#' @param columns The status ids to draw as columns, in order, as text that is not blank or whole numbers, each once. It
-#'   may name a status that no card has, which is then an empty column; every card's status must be in it. `NULL`, the
-#'   default, takes them from the cards: when `status` is a factor, all its levels in their order, used or not; else
-#'   the statuses the cards have, in the order of `statuses`, then of the engine's own five.
+#' @param columns The status ids to draw as columns (rows in portrait), in order, as text that is not blank or whole
+#'   numbers, each once. It may name a status that no card has, which is then an empty column or row; every card's
+#'   status must be in it. `NULL`, the default, takes them from the cards: when `status` is a factor, all its levels in
+#'   their order, used or not; else the statuses the cards have, in the order of `statuses`, then of the engine's own
+#'   five.
 #' @returns The widget [stage_map()] returns. A card with no status, a card whose status is not in `columns` and a
 #'   column (or a level of a factor `status`) that is not a status of the map are errors of class `stagemap_error_data`
 #'   that name them.

@@ -500,7 +500,17 @@ describe("stage_map() names", {
 describe("stage_map() defaults", {
   it("has the defaults of the engine's contract for the options with one", {
     options <- sm_spec()$fields$options$fields
-    for (name in c("layout", "motion", "legend", "cell_columns", "bundle_links", "flow", "density", "full_screen")) {
+    for (name in c(
+      "layout",
+      "orientation",
+      "motion",
+      "legend",
+      "cell_columns",
+      "bundle_links",
+      "flow",
+      "density",
+      "full_screen"
+    )) {
       expect_identical(
         as.character(formals(stage_map)[[name]]),
         as.character(options[[name]]$default),
@@ -510,7 +520,17 @@ describe("stage_map() defaults", {
   })
 
   it("takes no NULL for them", {
-    for (name in c("layout", "motion", "legend", "cell_columns", "bundle_links", "flow", "density", "full_screen")) {
+    for (name in c(
+      "layout",
+      "orientation",
+      "motion",
+      "legend",
+      "cell_columns",
+      "bundle_links",
+      "flow",
+      "density",
+      "full_screen"
+    )) {
       expect_error(do.call(slim, stats::setNames(list(NULL), name)), name)
     }
   })

@@ -72,6 +72,18 @@ describe("sm_render()", {
     expect_s3_class(sm_render(quote(stage_map(cards3)), quoted = TRUE), "shiny.render.function")
   })
 
+  it("sends a portrait map to the output with its orientation", {
+    shiny::testServer(
+      function(input, output, session) {
+        output$map <- sm_render(stage_map(cards3, orientation = "portrait"))
+      },
+      {
+        x <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)$x
+        expect_identical(x$data$options$orientation, "portrait")
+      }
+    )
+  })
+
   it("lets an output show nothing for NULL", {
     shiny::testServer(
       function(input, output, session) {

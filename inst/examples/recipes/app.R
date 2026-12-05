@@ -146,7 +146,7 @@ rc_recipe_choices <- function() {
 rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
-  orientation = "Draws the stages of a grid across the page or down it.",
+  orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
   target = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend above the cards.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
@@ -224,7 +224,7 @@ rc_resolve_key <- function(key, parts, calls, args_of) {
 
 # TRUE when the row `row` of a call's argument table can have a `+ <arg>` chip: it is not written, has a control, and
 # can take a value (a choice with nothing to choose from cannot, such as `variant` without variants), and the argument
-# is not one that only the levels layout uses while the layout is another (`layout` is the map's layout).
+# is not one that only the levels or the grid layout uses while the layout is another (`layout` is the map's layout).
 rc_chip_ok <- function(row, fn, layout) {
   checkmate::assert_data_frame(row, nrows = 1L)
   checkmate::assert_string(fn)
@@ -235,7 +235,9 @@ rc_chip_ok <- function(row, fn, layout) {
   if (identical(row$kind, "choice") && length(row$choices[[1L]]) == 0L) {
     return(FALSE)
   }
-  !(identical(fn, "stage_map") && isTRUE(row$levels_only) && !identical(layout, "levels"))
+  unused <- isTRUE(row$levels_only) && !identical(layout, "levels")
+  off_grid <- isTRUE(row$grid_only) && !identical(layout, "grid")
+  !(identical(fn, "stage_map") && (unused || off_grid))
 }
 
 # The optional tables that each present call can have added, for the `+ <table>` chips: a list named by the call's key.
@@ -820,6 +822,12 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
         },
         if (identical(view$fn, "stage_map") && isTRUE(row$levels_only) && !identical(layout, "levels")) {
           line(sprintf("Only the levels layout uses this, and the layout is %s, so the map does not change.", layout))
+        },
+        if (identical(view$fn, "stage_map") && isTRUE(row$grid_only) && !identical(layout, "grid")) {
+          line(sprintf(
+            "Only the grid layout draws portrait, and the layout is %s, so portrait is not offered.",
+            layout
+          ))
         }
       )
     },
