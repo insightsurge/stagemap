@@ -93,7 +93,7 @@
           "type": "number",
           "required": false,
           "example": 180,
-          "description": "The width in pixels of each card column of this stage, leaving the gutter for the links out: with `cell_columns` above 1 every column of the stage is this wide, so a card is as wide as asked whatever the number of columns. Left out or null: auto (the stage takes its share of the box, at least the density's card width). A number under 100 is drawn at 100, with a note above the picture; a value that is not a number is reported by `validate()`. A stage with a width keeps it whatever the box is, and a map wider than its box scrolls. Ignored under 500 px, in the levels and dates layouts, and by `fit` (the stage's own width wins)."
+          "description": "The width in pixels of each card column of this stage, leaving the gutter for the links out: with `cell_columns` above 1 every column of the stage is this wide, so a card is as wide as asked whatever the number of columns. Left out or null: auto (the stage takes its share of the box, at least the density's card width). A number under 100 is drawn at 100, with a note above the picture; a value that is not a number is reported by `validate()`. A stage with a width keeps it whatever the box is, and a map wider than its box scrolls. Ignored under 500 px, in the levels and dates layouts, and by `fit` (the stage's own width wins). Not read in portrait (`orientation`): a note above the picture says so."
         },
         "folded": {
           "type": "boolean",
@@ -146,7 +146,7 @@
           "type": "number",
           "required": false,
           "example": 220,
-          "description": "The height in pixels of this lane's band. Its cards grow to fill it: each is as tall as the lane allows for its rows of cards, less the room the links need above, below and between rows, and never shorter than the density's card; the text stays at the top of the card and the status at its foot. Left out or null: auto. A number under 60 is drawn at 60, with a note above the picture; a lane is never shorter than its cards need, so a smaller number is the cards' height. A value that is not a number is reported by `validate()`. Ignored under 500 px and in the levels and dates layouts."
+          "description": "The height in pixels of this lane's band. Its cards grow to fill it: each is as tall as the lane allows for its rows of cards, less the room the links need above, below and between rows, and never shorter than the density's card; the text stays at the top of the card and the status at its foot. Left out or null: auto. A number under 60 is drawn at 60, with a note above the picture; a lane is never shorter than its cards need, so a smaller number is the cards' height. A value that is not a number is reported by `validate()`. Ignored under 500 px and in the levels and dates layouts. Not read in portrait (`orientation`): a note above the picture says so."
         },
         "folded": {
           "type": "boolean",
@@ -812,6 +812,17 @@
         "default": "auto",
         "example": "compact",
         "description": "How much room the grid takes. \"auto\" (the default) has 64 px cards with 16 px between two stacked in one cell. A link arrives at a card by its left or right side, and stacked cards are joined along their sides; the gap between stacked cards is the same all over the map and grows with the busiest one, to 22 px. \"compact\" has shorter cards (50 px instead of 64) with their label on one line ending in \"…\" (all of it in the details and the accessible name), cards at least 132 px wide instead of 150 and a smaller gap between cards, to fit a big map in a box. \"comfortable\" has taller cards (76 px), cards at least 176 px wide and more room for the links. \"fit\" makes each stage as wide as its longest card label needs, estimated from a table of letter widths (nothing is read from the page, so every reader gets the same widths), from 120 px to 260 px a card column (a longer label wraps to two lines, then \"…\"); its stages keep that width and do not stretch to the box, so a map in a wide box leaves room at the right, and a stage's own `width` wins over it. `size` reports what the density needs. Under 500 px the density changes the cards' height and the gap between them (labels keep their three lines); the levels and dates layouts ignore it. A word that is not one of these four is reported by `validate()`."
+      },
+      "orientation": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "landscape",
+          "portrait"
+        ],
+        "default": "landscape",
+        "example": "portrait",
+        "description": "Which way the grid flows. \"landscape\" (the default) runs stages left to right and lanes top to bottom. \"portrait\" runs stages top to bottom and lanes left to right, keeping card boxes and text upright while solving card widths inside the box after link demand and packing `cell_columns` across only when the width fits (falling back to one column otherwise, with `size` reporting the multi-column need). Stage names sit down the left edge as row heads, zone names sit along the zone's left edge, and lane names run across the top as column heads; sticky heads (`keepInView`) and `reveal()` stay off in portrait for now. A stage's `width` and a lane's `height` are not read in portrait (a note above the picture says so). A map wider than its box scrolls sideways inside it, the lane names with it. The `relay`, `levels`, `dates` and narrow (<500 px) stacked layouts ignore \"portrait\". Unknown values are refused by `validate()`."
       },
       "hosted": {
         "type": "words",
@@ -1848,6 +1859,20 @@
       ],
       "required": false,
       "default": "auto"
+    },
+    {
+      "block": "options",
+      "field": "orientation",
+      "r_name": "orientation",
+      "segments": [],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "landscape",
+        "portrait"
+      ],
+      "required": false,
+      "default": "landscape"
     },
     {
       "block": "options",

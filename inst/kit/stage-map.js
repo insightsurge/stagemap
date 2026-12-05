@@ -6581,7 +6581,7 @@
         variants: { min: 0, required: ['id', 'label'], optional: [] },
         items: { min: 0, required: ['id'], optional: ['label', 'group', 'text'] },
       };
-      const OPTIONS = ['layout', 'title', 'sub', 'intro', 'label', 'motion', 'target', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'dismiss', 'highlight', 'lens', 'full_screen', 'flow', 'density'];
+      const OPTIONS = ['layout', 'title', 'sub', 'intro', 'label', 'motion', 'target', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'dismiss', 'highlight', 'lens', 'full_screen', 'flow', 'density', 'orientation'];
       const DISMISS = ['any', 'no_outside'];
       const REGIONS = ['title', 'details', 'stage', 'steps', 'zones'];
       const JOINS = {
@@ -6613,12 +6613,14 @@
       };
       RULES.highlight = RULES.code_lines;
       const DENSITY = ['auto', 'compact', 'comfortable', 'fit'];
+      const ORIENTATION = ['landscape', 'portrait'];
       const STAGE_W_MIN = 100;
       const LANE_H_MIN = 60;
       const SWITCHES = { bundle_links: ['none', 'trunk'], flow: ['off', 'on'], motion: ['off', 'on'] };
       const isOn = (o, key) => o[key] === true || o[key] === SWITCHES[key][1];
       const isOff = (o, key) => o[key] === false || o[key] === SWITCHES[key][0];
       const densityWord = (v) => (v === undefined || v === null || (typeof v === 'string' && v.trim() === '') ? 'auto' : typeof v === 'string' ? v.trim() : v);
+      const orientationWord = (v) => (v === undefined || v === null || (typeof v === 'string' && v.trim() === '') ? 'landscape' : typeof v === 'string' ? v.trim() : v);
       function pixelsOf(v) {
         if (v === undefined || v === null) return undefined;
         const word = typeof v === 'string' ? v.trim() : v;
@@ -6991,10 +6993,17 @@
           p.push(`"${said(name)}": ${which} a "${key}", but there is no "${said(target)}" list; add one or leave "${key}" out`);
         }
 
-        for (const [list, key, least, what, drawn] of [
-          ['stages', 'width', STAGE_W_MIN, 'stage', 'wide'],
-          ['lanes', 'height', LANE_H_MIN, 'lane', 'high'],
+        const asked = isObject(d.options) ? d.options : {};
+        const portraitGrid = orientationWord(asked.orientation) === 'portrait' && (asked.layout ?? 'grid') === 'grid';
+        for (const [list, key, least, what, drawn, instead] of [
+          ['stages', 'width', STAGE_W_MIN, 'stage', 'wide', 'a stage is as tall as its cards need'],
+          ['lanes', 'height', LANE_H_MIN, 'lane', 'high', 'a lane takes its width from the box'],
         ]) {
+          if (portraitGrid) {
+            const set = rows[list].filter(([row]) => sizeAsked(row, key, 0) !== null).map(([row]) => (typeof row.id === 'string' ? show(row.id) : 'a row without an id'));
+            if (set.length) note(`${list}|${key}`, `The ${key} of the ${what}${set.length > 1 ? 's' : ''} ${set.join(', ')} is not read in portrait: ${instead}.`);
+            continue;
+          }
           const low = rows[list].filter(([row]) => sizeAsked(row, key, 0) !== null && sizeAsked(row, key, 0) < least).map(([row]) => (typeof row.id === 'string' ? show(row.id) : 'a row without an id'));
           if (low.length)
             note(`${list}|${key}`, `The ${key} of the ${what}${low.length > 1 ? 's' : ''} ${low.join(', ')} is under the least, ${least} px; ${low.length > 1 ? 'they are' : 'it is'} drawn ${least} px ${drawn}.`);
@@ -7024,6 +7033,8 @@
         }
         if (given(o, 'density') && !DENSITY.includes(densityWord(o.density)))
           p.push(`"options": "density" must be one of ${oneOf(DENSITY)}, not ${show(o.density)}${hint(o.density, DENSITY)}`);
+        if (given(o, 'orientation') && !ORIENTATION.includes(orientationWord(o.orientation)))
+          p.push(`"options": "orientation" must be one of ${oneOf(ORIENTATION)}, not ${show(o.orientation)}${hint(o.orientation, ORIENTATION)}`);
         if (columnsOf(o.cell_columns) === null)
           p.push(`"options": "cell_columns" must be a whole number from ${MIN_COLUMNS} to ${MAX_COLUMNS}, or "auto", not ${show(o.cell_columns)}`);
         for (const r of regions(o.hosted).filter((x) => !REGIONS.includes(x)))
@@ -7593,6 +7604,70 @@
         return visual._profile || PROFILE_DEFAULT;
       }
 
+      const SCREEN_SIDE = Object.freeze({ right: 0, bottom: 1, left: 2, top: 3 });
+      const FRAME_SIDES = Object.freeze({
+        landscape: Object.freeze({
+          AHEAD: SCREEN_SIDE.right,
+          NEXT: SCREEN_SIDE.bottom,
+          BEHIND: SCREEN_SIDE.left,
+          PREV: SCREEN_SIDE.top,
+        }),
+        portrait: Object.freeze({
+          AHEAD: SCREEN_SIDE.bottom,
+          NEXT: SCREEN_SIDE.right,
+          BEHIND: SCREEN_SIDE.top,
+          PREV: SCREEN_SIDE.left,
+        }),
+      });
+      function sidesOf(orientation) {
+        return visual._sides || FRAME_SIDES[orientation];
+      }
+      const isPortrait = (m) => !m.levels && !m.dates && !m.relay && orientationWord(m.o.orientation) === 'portrait';
+
+      const ZONE_NAME_INSET = 14;
+      function zoneNameRoom(m, P, D) {
+        const words = m.zones.filter((z) => m.nodes.some((n) => n.zone === z)).flatMap((z) => util.wrap(z.label, 1));
+        const need = Math.ceil((d3.max(words, (word) => word.length) ?? 0) * P.letters.flatZone) + ZONE_NAME_INSET;
+        return Math.max(P.gaps.gutterMax, Math.min(D.minCard, need));
+      }
+
+      function frameOf(m, P = profileOf(m), width = Number.POSITIVE_INFINITY) {
+        const D = densityOf(m, P);
+        const portrait = isPortrait(m);
+        const orientation = portrait ? 'portrait' : 'landscape';
+        const laneW = width < 560 ? P.sizes.labelWNarrow : P.sizes.labelW;
+        const nameRoom = portrait ? zoneNameRoom(m, P, D) : 0;
+        return {
+          orientation,
+          bounded: portrait ? 'across' : 'along',
+          sides: sidesOf(orientation),
+          lead: portrait ? { along: P.sizes.head, across: laneW } : { along: laneW, across: P.sizes.head },
+          card: portrait ? { along: D.card, across: D.minCard } : { along: D.minCard, across: D.card },
+          gutter: {
+            base: D.gutter,
+            labels: D.gutterLabels,
+          },
+          pill: portrait ? { along: P.sizes.pillH, across: P.sizes.pillW } : { along: P.sizes.pillW, across: P.sizes.pillH },
+          outset: portrait ? { along: P.outset.y, across: P.outset.x } : { along: P.outset.x, across: P.outset.y },
+          margin: portrait
+            ? { along: P.route.margin + P.outset.y, across: P.route.margin + P.outset.x }
+            : { along: P.route.margin + P.outset.x, across: P.route.margin + P.outset.y },
+          zoneRoom: portrait ? nameRoom : P.gaps.zoneRoom,
+          zonePad: portrait ? { behind: 8, ahead: 8, prev: nameRoom, next: 8 } : { behind: 9, ahead: 9, prev: 21, next: 9 },
+          pillClear: portrait
+            ? { along: { near: 38, reach: 15 }, across: { near: 28, reach: 9 } }
+            : { along: { near: 11, reach: 25 }, across: { near: 9, reach: 28 } },
+        };
+      }
+
+      function labelBox(label, F) {
+        const lines = fit(label, LABEL_CHARS, 2);
+        const w = Math.max(...lines.map((s) => s.length)) * 6.3 + 12;
+        const h = lines.length * 12 + 6;
+        const turned = F.orientation === 'portrait';
+        return { lines, w, h, along: turned ? h : w, across: turned ? w : h };
+      }
+
       function densityOf(m, P = profileOf(m)) {
         const word = densityWord(m.o.density);
         return m.levels || m.dates || !Object.hasOwn(P.densities, word) ? P.densities.auto : P.densities[word];
@@ -7609,30 +7684,34 @@
         return m.measure;
       }
 
-      function cardSizes(m, P = profileOf(m)) {
+      function cardSizes(m, P = profileOf(m), F = frameOf(m, P)) {
         const D = densityOf(m, P);
-        if (m.sizes?.nodes === m.nodes && m.sizes.D === D && m.sizes.P === P) return m.sizes.list;
-        const px = D.fit ? measureOf(m, P) : null;
+        if (m.sizes?.nodes === m.nodes && m.sizes.D === D && m.sizes.P === P && m.sizes.orientation === F.orientation) return m.sizes.list;
+        const px = D.fit && F.bounded === 'along' ? measureOf(m, P) : null;
         const list = m.stages.map((s) => {
-          if (s.folded === true) return { w: P.sizes.pillW, pinned: true };
+          if (s.folded === true) return { along: F.pill.along, pinned: true };
+          if (F.bounded === 'across') return { along: F.card.along, pinned: true };
           const own = sizeAsked(s, 'width', STAGE_W_MIN);
-          if (own) return { w: own, pinned: true };
-          if (!px) return { w: D.minCard, pinned: false };
+          if (own) return { along: own, pinned: true };
+          if (!px) return { along: F.card.along, pinned: false };
           const longest = d3.max(m.nodes.filter((n) => n.stage === s && !n.pill), (n) => px(n.label)) ?? 0;
-          return { w: Math.min(P.sizes.fitMax, Math.max(P.sizes.fitMin, longest + P.pad.left + P.pad.right)), pinned: true };
+          return { along: Math.min(P.sizes.fitMax, Math.max(P.sizes.fitMin, longest + P.pad.left + P.pad.right)), pinned: true };
         });
-        m.sizes = { nodes: m.nodes, D, P, list };
+        m.sizes = { nodes: m.nodes, D, P, orientation: F.orientation, list };
         return list;
       }
 
-      function busiest(m) {
+      function busiest(m, byLane = false) {
         const count = new Map();
         for (const n of m.nodes) {
           const key = `${n.lane.i}|${n.stage.i}`;
           count.set(key, n.stage.folded === true || n.lane.folded === true ? 1 : (count.get(key) || 0) + 1);
         }
-        const most = m.stages.map(() => 1);
-        for (const n of m.nodes) most[n.stage.i] = Math.max(most[n.stage.i], count.get(`${n.lane.i}|${n.stage.i}`));
+        const most = (byLane ? m.lanes : m.stages).map(() => 1);
+        for (const n of m.nodes) {
+          const i = byLane ? n.lane.i : n.stage.i;
+          most[i] = Math.max(most[i], count.get(`${n.lane.i}|${n.stage.i}`));
+        }
         return most;
       }
       const stageMin = (c, gutter, colGap = PROFILE_DEFAULT.densities.auto.colGap, card = PROFILE_DEFAULT.densities.auto.minCard) => c * card + (c - 1) * colGap + gutter;
@@ -7642,7 +7721,7 @@
         if (want === 1) return busy.map(() => 1);
         const cols = busy.map((b) => Math.max(1, Math.min(want === 'auto' ? MAX_COLUMNS : want, b)));
         if (want === 'auto') {
-          while (d3.sum(cols, (c, i) => stageMin(c, gutter, colGap, cards[i].w)) > room && Math.max(...cols) > 1) {
+          while (d3.sum(cols, (c, i) => stageMin(c, gutter, colGap, cards[i].along)) > room && Math.max(...cols) > 1) {
             let pick = -1;
             let minDensity = Infinity;
             for (let i = 0; i < cols.length; i++) {
@@ -7681,10 +7760,10 @@
         return Math.ceil(Math.max(0, ...load.values()));
       }
 
-      function colGapFor(m, P = profileOf(m)) {
+      function colGapFor(m, P = profileOf(m), F = frameOf(m, P)) {
         const D = densityOf(m, P);
-        const ox = P.outset.x;
-        if ((columnsOf(m.o.cell_columns) ?? 1) === 1) return Math.max(2 * ox, D.colGap + 2 * ox);
+        const oCol = F.bounded === 'across' ? F.outset.across : F.outset.along;
+        if ((columnsOf(m.o.cell_columns) ?? 1) === 1) return Math.max(2 * oCol, D.colGap + 2 * oCol);
         const cell = (n) => `${n.lane.i}|${n.stage.i}`;
         const cards = new Map();
         for (const n of m.nodes) cards.set(cell(n), (cards.get(cell(n)) || 0) + 1);
@@ -7697,20 +7776,96 @@
         }
         const arrives = m.links.some((l) => l.from !== l.to && cards.get(cell(l.to)) > 1);
         const base = Math.max(arrives ? P.route.approach + P.route.margin : 0, D.colGap + P.route.track * (Math.min(4, Math.max(1, ...wants.values())) - 1));
-        return Math.max(2 * ox, base + 2 * ox);
+        return Math.max(2 * oCol, base + 2 * oCol);
       }
 
-      function gridNeed(m, width, P = profileOf(m)) {
+      function portraitAcross(m, width, room, P, F, fallback = false) {
         const D = densityOf(m, P);
-        const ox = P.outset.x;
-        const labelW = width < 560 ? P.sizes.labelWNarrow : P.sizes.labelW;
-        const base = (m.links.some((l) => l.label && l.to.stage.i > l.from.stage.i) ? D.gutterLabels : D.gutter) + 2 * ox;
-        const gutter = Math.max(2 * ox, base, Math.min(P.gaps.gutterMax + 2 * ox, 11 + P.route.track * gutterTracks(m) + 2 * ox));
-        const colGap = colGapFor(m, P);
-        const cards = cardSizes(m, P);
-        const cols = columnsPer(m, gutter, width - labelW, colGap, cards);
-        const mins = cols.map((c, i) => stageMin(c, gutter, colGap, cards[i].w));
-        return { labelW, gutter, colGap, cols, mins, cards, need: labelW + d3.sum(mins) };
+        const oAcross = F.outset.across;
+        const laneGap = Math.max(2 * oAcross, D.lane);
+        const colGap = Math.max(colGapFor(m, P, F), room?.colGap ?? 0);
+        const cells = d3.group(m.nodes, (n) => n.lane.i, (n) => n.stage.i);
+        const backwards = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
+        const want = columnsOf(m.o.cell_columns) ?? 1;
+        const busy = busiest(m, true);
+        const px = D.fit ? measureOf(m, P) : null;
+        const minCard = m.lanes.map((lane) => {
+          if (lane.folded === true) return F.pill.across;
+          if (!px) return F.card.across;
+          const longest = d3.max(m.nodes.filter((n) => n.lane === lane && !n.pill), (n) => px(n.label)) ?? 0;
+          return Math.min(P.sizes.fitMax, Math.max(P.sizes.fitMin, longest + P.pad.left + P.pad.right));
+        });
+        const laneBoxes = (cols) =>
+          m.lanes.map((lane) => {
+            const row = cells.get(lane.i) || new Map();
+            const packed = [...row.values()].some((list) => cols[lane.i] > 1 && list.length > 1);
+            const hasZone = [...row.values()].some((list) => list.some((n) => n.zone));
+            const top = Math.max(
+              hasZone ? P.gaps.laneTop + F.zoneRoom + oAcross : P.gaps.laneTop + oAcross,
+              packed ? D.alleyEdge + oAcross : 0,
+              lane.i === 0 ? (room?.top ?? 0) : 0,
+            );
+            const dips = backwards.some((l) => l.from.lane === lane || l.to.lane === lane);
+            const tail = Math.max(
+              room?.tails?.get(lane.i) ?? (room ? P.gaps.laneTop + oAcross : dips ? P.gaps.laneTail + oAcross : P.gaps.laneTop + oAcross),
+              packed ? D.alleyEdge + oAcross : 0,
+            );
+            return { top, tail, packed };
+          });
+        const needFor = (cols) => {
+          const boxes = laneBoxes(cols);
+          const fixed =
+            F.lead.across +
+            d3.sum(m.lanes, (lane, i) => boxes[i].top + boxes[i].tail + laneGap + (lane.folded === true ? F.pill.across : (cols[i] - 1) * colGap));
+          const cards = d3.sum(m.lanes, (lane, i) => (lane.folded === true ? 0 : cols[i] * minCard[i]));
+          return { boxes, fixed, need: fixed + cards };
+        };
+        let cols = want === 1 ? busy.map(() => 1) : busy.map((b) => Math.max(1, Math.min(want === 'auto' ? MAX_COLUMNS : want, b)));
+        if (want === 'auto') {
+          while (needFor(cols).need > width && Math.max(...cols) > 1) {
+            let pick = -1;
+            let minDensity = Infinity;
+            for (let i = 0; i < cols.length; i++) {
+              if (cols[i] > 1) {
+                const density = busy[i] / (cols[i] - 1);
+                if (density <= minDensity) {
+                  minDensity = density;
+                  pick = i;
+                }
+              }
+            }
+            cols[pick]--;
+          }
+        } else if (fallback && want !== 1 && Number.isFinite(width) && needFor(cols).need > width) {
+          cols = busy.map(() => 1);
+        }
+        const { boxes, fixed, need } = needFor(cols);
+        const slots = d3.sum(m.lanes, (lane, i) => (lane.folded === true ? 0 : cols[i]));
+        const avail = Number.isFinite(width) ? Math.floor((width - fixed) / Math.max(1, slots)) : F.card.across;
+        const cardW = m.lanes.map((lane, i) => {
+          if (lane.folded === true) return F.pill.across;
+          if (D.fit) return need <= width ? minCard[i] : Math.min(P.sizes.fitMax, Math.max(P.sizes.fitMin, avail));
+          return Math.min(P.sizes.fitMax, Math.max(F.card.across, avail));
+        });
+        return { cols, colGap, laneGap, boxes, cardW, need };
+      }
+
+      function gridNeed(m, width, P = profileOf(m), F = frameOf(m, P, width)) {
+        const D = densityOf(m, P);
+        const oAlong = F.outset.along;
+        const leadAlong = F.lead.along;
+        const base = (m.links.some((l) => l.label && l.to.stage.i > l.from.stage.i) ? F.gutter.labels : F.gutter.base) + 2 * oAlong;
+        const gutter = Math.max(2 * oAlong, base, Math.min(P.gaps.gutterMax + 2 * oAlong, 11 + P.route.track * gutterTracks(m) + 2 * oAlong));
+        if (F.bounded === 'across') {
+          const across = portraitAcross(m, width, null, P, F);
+          const cards = cardSizes(m, P, F);
+          return { leadAlong, leadAcross: F.lead.across, gutter, colGap: across.colGap, cols: across.cols, mins: cards.map((c) => c.along + gutter), cards, across, need: across.need };
+        }
+        const colGap = colGapFor(m, P, F);
+        const cards = cardSizes(m, P, F);
+        const cols = columnsPer(m, gutter, width - leadAlong, colGap, cards);
+        const mins = cols.map((c, i) => stageMin(c, gutter, colGap, cards[i].along));
+        return { leadAlong, leadAcross: F.lead.across, gutter, colGap, cols, mins, cards, need: leadAlong + d3.sum(mins) };
       }
 
       function orderedCells(m) {
@@ -7751,119 +7906,205 @@
         return groups;
       }
 
-      function bundleRow(group, m, foot, P = profileOf(m)) {
+      function bundleRow(group, m, foot, P = profileOf(m), F = frameOf(m, P)) {
         const a = group.from;
         const l = group.links[0];
         const at = a.right ? l.aOut : l.yOut;
         const far = d3.max(group.links, (k) => k.to.stage.i);
         const between = m.nodes.filter((n) => n.stage.i > a.stage.i && n.stage.i < far);
-        const clear = P.route.clear + P.outset.y;
+        const clear = P.route.clear + F.outset.across;
         const free = (y) => between.every((n) => y < n.y - clear || y > n.y + n.h + clear);
         const gaps = m.lanes.slice(1).map((lane) => lane.y - 3);
         return [at, ...gaps.sort((u, v) => Math.abs(u - at) - Math.abs(v - at)), foot - 3].find(free) ?? null;
       }
 
-      function layoutGrid(m, width, room, P = profileOf(m)) {
+      function layoutGrid(m, width, room, P = profileOf(m), F = frameOf(m, P, width)) {
         const D = densityOf(m, P);
-        const oy = P.outset.y;
-        const { labelW, gutter, colGap, cols, mins, cards: sizes } = gridNeed(m, width, P);
+        const oAlong = F.outset.along;
+        const oAcross = F.outset.across;
+        const need = gridNeed(m, width, P, F);
+        const { leadAlong, leadAcross, gutter, colGap, cols, mins, cards: sizes } = need;
         const forward = m.links.filter((l) => l.to.stage.i > l.from.stage.i);
-        const colW = Math.max(D.minCard + gutter, Math.floor((width - labelW) / m.stages.length));
-        let widths = cols.some((c) => c > 1)
-          ? mins.map((w) => Math.max(w, Math.floor(((width - labelW) * w) / d3.sum(mins))))
-          : mins.map(() => colW);
-        if (sizes.some((c) => c.pinned)) {
-          const looseSum = d3.sum(mins.filter((_, i) => !sizes[i].pinned));
-          const spare = width - labelW - d3.sum(mins.filter((_, i) => sizes[i].pinned));
-          widths = mins.map((w, i) => (sizes[i].pinned ? w : Math.max(w, Math.floor((spare * w) / looseSum))));
-        }
-        const W = labelW + d3.sum(widths);
-        let x0 = labelW;
-        for (const s of m.stages) {
-          const c = cols[s.i];
-          const cardW = Math.floor((widths[s.i] - gutter - (c - 1) * colGap) / c);
-          Object.assign(s, { x: x0, w: widths[s.i], cols: c, cardW, colGap, xl: x0 + gutter / 2, xr: x0 + gutter / 2 + c * cardW + (c - 1) * colGap });
-          x0 += widths[s.i];
-        }
         const px = D.fit ? measureOf(m, P) : null;
         const perLetter = (n) => (px && n.label.length ? px(n.label) / n.label.length : P.letters.flatName);
         const padH = P.pad.left + P.pad.right;
-        for (const n of m.nodes) if (!n.pill) n.lines = fit(n.label, Math.max(8, Math.floor((n.stage.cardW - padH) / perLetter(n))), D.lines);
-        const cardH = D.card + (Math.max(1, ...m.nodes.filter((n) => !n.pill).map((n) => n.lines.length)) - 1) * P.pad.line;
-
         const cells = orderedCells(m);
         const alley = m.links.some((l) => l.label) ? D.alleyLabels : D.alley;
-        const wraps = (i, list) => m.stages[i].cols > 1 && (list.length > m.stages[i].cols || list.some((n) => n.zone !== list[0].zone));
-        const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => wraps(i, list)));
-        const stacked = Math.max(2 * oy, (columned ? alley : D.gap) + 2 * oy, room?.gap ?? 0);
-        const backwards = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
-        m.alleys = [];
-        let y = P.sizes.head;
-        for (const lane of m.lanes) {
-          const row = cells.get(lane.i) || new Map();
-          const packed = [...row].some(([i, list]) => m.stages[i].cols > 1 && list.length > 1);
-          const top = Math.max(
-            [...row.values()].some((list) => list[0].zone) ? P.gaps.laneTop + P.gaps.zoneRoom + oy : P.gaps.laneTop + oy,
-            packed ? D.alleyEdge + oy : 0,
-            lane.i === 0 ? (room?.top ?? 0) : 0,
-          );
-          const dips = backwards.some((l) => l.from.lane === lane || l.to.lane === lane);
-          const tail = Math.max(
-            room?.tails?.get(lane.i) ?? (room ? P.gaps.laneTop + oy : dips ? P.gaps.laneTail + oy : P.gaps.laneTop + oy),
-            packed ? D.alleyEdge + oy : 0,
-          );
-          const marked = m.alleys.length;
-          const place = (ch) => {
-            m.alleys.length = marked;
-            let tallest = ch;
-            const cellsOf = [];
-            for (const [i, list] of row) {
-              const s = m.stages[i];
-              const many = s.cols > 1 && list.length > 1;
-              const bottoms = [];
-              const gaps = [];
-              let at = top;
+
+        let W;
+        let H;
+        let cardAcross;
+        if (F.bounded === 'across') {
+          const across = portraitAcross(m, width, room, P, F, true);
+          let y = leadAcross;
+          for (const lane of m.lanes) {
+            const b = across.boxes[lane.i];
+            const ch = across.cardW[lane.i];
+            const h = b.top + b.tail + (lane.folded === true ? F.pill.across : across.cols[lane.i] * ch + (across.cols[lane.i] - 1) * across.colGap);
+            Object.assign(lane, { y, top: b.top, tail: b.tail, cols: across.cols[lane.i], cardW: ch, colGap: across.colGap, h });
+            y += h + across.laneGap;
+          }
+          for (const n of m.nodes) if (!n.pill) n.lines = fit(n.label, Math.max(8, Math.floor((n.lane.cardW - padH) / perLetter(n))), D.lines);
+          const cardAlong = F.card.along + (Math.max(1, ...m.nodes.filter((n) => !n.pill).map((n) => n.lines.length)) - 1) * P.pad.line;
+          cardAcross = d3.max(m.lanes, (l) => l.cardW) ?? F.card.across;
+          const linked = new Set(m.links.filter((l) => l.from !== l.to).flatMap((l) => [l.from, l.to]));
+          const gut = m.stages.map((_, i) => Math.max(gutter, i > 0 ? (room?.gutters?.get(i) ?? 0) : 0));
+          m.alleys = [];
+          m.alongAlleys = [];
+          let x0 = leadAlong;
+          for (const s of m.stages) {
+            const cw = s.folded === true ? F.pill.along : cardAlong;
+            const gBefore = gut[s.i];
+            const gAfter = s.i + 1 < m.stages.length ? gut[s.i + 1] : gutter;
+            const xl = x0 + gBefore / 2;
+            let deepest = cw;
+            for (const lane of m.lanes) {
+              const list = cells.get(lane.i)?.get(s.i);
+              if (!list) continue;
+              const ch = lane.cardW;
+              const many = lane.cols > 1 && list.length > 1;
+              const cellAlley = list.length > 1 && list.some((n) => linked.has(n));
+              const baseGap = Math.max(2 * oAlong, (cellAlley ? alley : D.gap) + 2 * oAlong);
+              let at = 0;
               let c = 0;
               let r = 0;
               list.forEach((n, k) => {
                 const zoned = k > 0 && n.zone !== list[k - 1].zone;
-                const newRow = k > 0 && (!many || c === s.cols || zoned);
+                const newRow = k > 0 && (!many || c === lane.cols || zoned);
                 if (newRow) {
-                  const gap = Math.max(stacked, room?.alleys?.get(`${lane.i}|${i}|${r}`) ?? 0);
-                  bottoms.push(y + at + ch);
-                  gaps.push(gap);
-                  at += ch + gap;
+                  const key = `${lane.i}|${s.i}|${r}`;
+                  const gap = Math.max(baseGap, room?.alongAlleys?.get(key) ?? 0);
+                  const rowEnd = xl + at + cw;
+                  at += cw + gap;
                   c = 0;
                   r++;
+                  if (k > 0 && n.zone && zoned) at += F.zonePad.behind + F.zonePad.ahead;
+                  m.alongAlleys.push({ key, x0: rowEnd, x1: xl + at, y0: lane.y, y1: lane.y + lane.h, gap });
                 }
-                if (k > 0 && n.zone && zoned) at += P.gaps.zoneRoom;
-                if (newRow) m.alleys.push({ key: `${lane.i}|${i}|${r - 1}`, x0: s.x, x1: s.x + s.w, y0: bottoms.at(-1), y1: y + at, gap: gaps.at(-1) });
-                Object.assign(n, { x: s.x + gutter / 2 + c * (s.cardW + colGap), y: y + at, w: s.cardW, h: ch, col: c, row: r });
+                Object.assign(n, { x: xl + at, y: lane.y + lane.top + c * (ch + lane.colGap), w: cw, h: ch, col: c, row: r });
                 c++;
               });
-              bottoms.push(y + at + ch);
-              tallest = Math.max(tallest, at + ch - top);
-              cellsOf.push({ rows: bottoms.length, fixed: at + ch - top - bottoms.length * ch });
-              list.forEach((n, k) => {
-                n.right = list[k + 1]?.row === n.row;
-                n.aboveY = n.row === 0 ? y + D.alleyEdge / 2 : bottoms[n.row - 1] + gaps[n.row - 1] / 2;
-                n.belowY = bottoms[n.row] + (n.row === bottoms.length - 1 ? D.alleyEdge : gaps[n.row]) / 2;
+              deepest = Math.max(deepest, at + cw);
+              list.forEach((n) => {
+                n.right = false;
+                n.aboveY = lane.y + D.alleyEdge / 2;
+                n.belowY = lane.y + lane.h - D.alleyEdge / 2;
               });
             }
-            return { tallest, cellsOf };
-          };
-          let placed = place(lane.folded === true ? P.sizes.pillH : cardH);
-          const asked = lane.folded === true ? null : sizeAsked(lane, 'height', LANE_H_MIN);
-          if (asked && placed.cellsOf.length && top + placed.tallest + tail < asked) {
-            const ch = Math.min(...placed.cellsOf.map((c) => Math.floor((asked - top - tail - c.fixed) / c.rows)));
-            if (ch > cardH) placed = place(ch);
+            Object.assign(s, { x: x0, w: gBefore / 2 + deepest + gAfter / 2, cols: 1, cardW: cw, colGap: across.colGap, xl, xr: xl + deepest });
+            for (const lane of m.lanes) {
+              if (lane.cols <= 1) continue;
+              for (let c = 0; c < lane.cols - 1; c++) {
+                const y0 = lane.y + lane.top + (c + 1) * lane.cardW + c * lane.colGap;
+                m.alleys.push({ key: `${lane.i}|${s.i}|c${c}`, x0: s.xl, x1: s.xr, y0, y1: y0 + lane.colGap, gap: lane.colGap });
+              }
+            }
+            x0 += s.w;
           }
-          Object.assign(lane, { y, top, tail, h: Math.max(top + placed.tallest + tail, asked ?? 0) });
-          y += lane.h + Math.max(2 * oy, D.lane);
+          const last = m.stages.at(-1);
+          const loops = m.links.filter((l) => l.from === l.to && l.from.stage === last);
+          const over = (d3.max(loops, (l) => loopEnd(l, m, P, F)) ?? x0) - x0;
+          if (over > 0) {
+            last.w += over;
+            x0 += over;
+          }
+          W = x0;
+          H = y;
+        } else {
+          const colW = Math.max(F.card.along + gutter, Math.floor((width - leadAlong) / m.stages.length));
+          let widths = cols.some((c) => c > 1)
+            ? mins.map((w) => Math.max(w, Math.floor(((width - leadAlong) * w) / d3.sum(mins))))
+            : mins.map(() => colW);
+          if (sizes.some((c) => c.pinned)) {
+            const looseSum = d3.sum(mins.filter((_, i) => !sizes[i].pinned));
+            const spare = width - leadAlong - d3.sum(mins.filter((_, i) => sizes[i].pinned));
+            widths = mins.map((w, i) => (sizes[i].pinned ? w : Math.max(w, Math.floor((spare * w) / looseSum))));
+          }
+          W = leadAlong + d3.sum(widths);
+          let x0 = leadAlong;
+          for (const s of m.stages) {
+            const c = cols[s.i];
+            const cardW = Math.floor((widths[s.i] - gutter - (c - 1) * colGap) / c);
+            Object.assign(s, { x: x0, w: widths[s.i], cols: c, cardW, colGap, xl: x0 + gutter / 2, xr: x0 + gutter / 2 + c * cardW + (c - 1) * colGap });
+            x0 += widths[s.i];
+          }
+          for (const n of m.nodes) if (!n.pill) n.lines = fit(n.label, Math.max(8, Math.floor((n.stage.cardW - padH) / perLetter(n))), D.lines);
+          cardAcross = F.card.across + (Math.max(1, ...m.nodes.filter((n) => !n.pill).map((n) => n.lines.length)) - 1) * P.pad.line;
+
+          const wraps = (i, list) => m.stages[i].cols > 1 && (list.length > m.stages[i].cols || list.some((n) => n.zone !== list[0].zone));
+          const columned = [...cells.values()].some((byStage) => [...byStage].some(([i, list]) => wraps(i, list)));
+          const stacked = Math.max(2 * oAcross, (columned ? alley : D.gap) + 2 * oAcross, room?.gap ?? 0);
+          const backwards = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
+          m.alleys = [];
+          m.alongAlleys = [];
+          let y = leadAcross;
+          for (const lane of m.lanes) {
+            const row = cells.get(lane.i) || new Map();
+            const packed = [...row].some(([i, list]) => m.stages[i].cols > 1 && list.length > 1);
+            const top = Math.max(
+              [...row.values()].some((list) => list[0].zone) ? P.gaps.laneTop + F.zoneRoom + oAcross : P.gaps.laneTop + oAcross,
+              packed ? D.alleyEdge + oAcross : 0,
+              lane.i === 0 ? (room?.top ?? 0) : 0,
+            );
+            const dips = backwards.some((l) => l.from.lane === lane || l.to.lane === lane);
+            const tail = Math.max(
+              room?.tails?.get(lane.i) ?? (room ? P.gaps.laneTop + oAcross : dips ? P.gaps.laneTail + oAcross : P.gaps.laneTop + oAcross),
+              packed ? D.alleyEdge + oAcross : 0,
+            );
+            const marked = m.alleys.length;
+            const place = (ch) => {
+              m.alleys.length = marked;
+              let tallest = ch;
+              const cellsOf = [];
+              for (const [i, list] of row) {
+                const s = m.stages[i];
+                const many = s.cols > 1 && list.length > 1;
+                const bottoms = [];
+                const gaps = [];
+                let at = top;
+                let c = 0;
+                let r = 0;
+                list.forEach((n, k) => {
+                  const zoned = k > 0 && n.zone !== list[k - 1].zone;
+                  const newRow = k > 0 && (!many || c === s.cols || zoned);
+                  if (newRow) {
+                    const gap = Math.max(stacked, room?.alleys?.get(`${lane.i}|${i}|${r}`) ?? 0);
+                    bottoms.push(y + at + ch);
+                    gaps.push(gap);
+                    at += ch + gap;
+                    c = 0;
+                    r++;
+                  }
+                  if (k > 0 && n.zone && zoned) at += F.zoneRoom;
+                  if (newRow) m.alleys.push({ key: `${lane.i}|${i}|${r - 1}`, x0: s.x, x1: s.x + s.w, y0: bottoms.at(-1), y1: y + at, gap: gaps.at(-1) });
+                  Object.assign(n, { x: s.x + gutter / 2 + c * (s.cardW + colGap), y: y + at, w: s.cardW, h: ch, col: c, row: r });
+                  c++;
+                });
+                bottoms.push(y + at + ch);
+                tallest = Math.max(tallest, at + ch - top);
+                cellsOf.push({ rows: bottoms.length, fixed: at + ch - top - bottoms.length * ch });
+                list.forEach((n, k) => {
+                  n.right = list[k + 1]?.row === n.row;
+                  n.aboveY = n.row === 0 ? y + D.alleyEdge / 2 : bottoms[n.row - 1] + gaps[n.row - 1] / 2;
+                  n.belowY = bottoms[n.row] + (n.row === bottoms.length - 1 ? D.alleyEdge : gaps[n.row]) / 2;
+                });
+              }
+              return { tallest, cellsOf };
+            };
+            let placed = place(lane.folded === true ? F.pill.across : cardAcross);
+            const asked = lane.folded === true ? null : sizeAsked(lane, 'height', LANE_H_MIN);
+            if (asked && placed.cellsOf.length && top + placed.tallest + tail < asked) {
+              const ch = Math.min(...placed.cellsOf.map((c) => Math.floor((asked - top - tail - c.fixed) / c.rows)));
+              if (ch > cardAcross) placed = place(ch);
+            }
+            Object.assign(lane, { y, top, tail, h: Math.max(top + placed.tallest + tail, asked ?? 0) });
+            y += lane.h + Math.max(2 * oAcross, D.lane);
+          }
+          H = y;
         }
 
         const lift = (k, len) => (k - (len - 1) / 2) * Math.min(3, 12 / Math.max(1, len - 1));
-        const foot = y;
+        const foot = H;
         const groups = bundleGroups(m);
         m.bundles = [];
         for (const l of m.links) l.bundle = undefined;
@@ -7886,7 +8127,7 @@
             const slots = [...out.filter((l) => !bundled.has(l)).map((l) => [l]), ...mine.map((g) => g.links)];
             const reach = (slot) => (slot.length > 1 ? { x: d3.mean(slot, (l) => l.to.x), y: d3.mean(slot, (l) => l.to.y) } : slot[0].to);
             spread(slots, 'yOut', reach, { x: 'xOut', alley: 'aOut', edge: 'belowY' });
-            for (const g of mine) g.y = bundleRow(g, m, foot, P);
+            for (const g of mine) g.y = bundleRow(g, m, foot, P, F);
             const apart = mine.filter((g) => g.y === null);
             if (!apart.length) break;
             mine = mine.filter((g) => !apart.includes(g));
@@ -7897,13 +8138,25 @@
             m.bundles.push(g);
           }
         }
-        return { W, H: y, labelW, cardH };
+        return { W, H, leadAlong, leadAcross, cardAcross };
       }
 
-      function route(l, m, grid, P = profileOf(m)) {
+      function loopEnd(l, m, P, F) {
+        const { segs, spots } = route(l, m, null, P, F);
+        const curveEnd = d3.max(d3.range(17), (k) => bezier(segs[0], k / 16)[0]);
+        const labelEnd = l.label ? d3.max(spots, ([x]) => x) + labelBox(l.label, F).along / 2 : curveEnd;
+        return Math.max(curveEnd, labelEnd) + F.margin.along;
+      }
+
+      function route(l, m, grid, P = profileOf(m), F = frameOf(m, P)) {
         const a = l.from;
         const b = l.to;
         if (a === b) {
+          if (F.orientation === 'portrait') {
+            const y = Math.max(a.y + 10, a.y + a.h - 34);
+            const seg = [[a.x + a.w - 14, a.y + a.h], [a.x + a.w + 6, a.y + a.h + 24], [a.x + a.w + 42, y], [a.x + a.w, y]];
+            return { segs: [seg], mark: bezier(seg, 0.5), spots: along(seg) };
+          }
           const x = a.x + a.w - 34;
           const seg = [[x, a.y], [x, a.y - 30], [a.x + a.w + 22, a.y - 6], [a.x + a.w, a.y + 14]];
           return { segs: [seg], mark: bezier(seg, 0.5), spots: along(seg) };
@@ -7952,7 +8205,7 @@
           return { segs: [...before, seg, ...after], mark: [first, (p0[1] + p3[1]) / 2], spots: [...along(seg), ...alleys.flatMap(along)] };
         }
         const between = m.nodes.filter((n) => n.stage.i > a.stage.i && n.stage.i < b.stage.i);
-        const clear = P.route.clear + P.outset.y;
+        const clear = P.route.clear + F.outset.across;
         const free = (y) => between.every((n) => y < n.y - clear || y > n.y + n.h + clear);
         const gaps = m.lanes.slice(1).map((lane) => lane.y - 3);
         const y = [p3[1], p0[1], ...gaps.sort((u, v) => Math.abs(u - p3[1]) - Math.abs(v - p3[1])), grid.H - 3].find(free);
@@ -7965,6 +8218,7 @@
 
       const GR = { bend: 14, cross: 24, reuse: 0.7, tree: 0.1, wrongSide: 40, endOn: 400, slotBias: 3, interior: 1.2, back: 5, slots: 7, share: 60, head: 8, pill: 2, window: 160, hw: 2 };
       const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+      const frameDir = (side, F) => (F?.orientation === 'portrait' ? side ^ 1 : side);
       const lerpPt = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       const thirds = (p, q) => [p, lerpPt(p, q, 1 / 3), lerpPt(p, q, 2 / 3), q];
 
@@ -8006,10 +8260,13 @@
         return { segs, poly: Q };
       }
 
-      function gridTracks(m, P = profileOf(m)) {
-        const { stub, track, approach, margin } = P.route;
-        const marginX = margin + P.outset.x;
-        const marginY = margin + P.outset.y;
+      function gridTracks(m, P = profileOf(m), F = frameOf(m, P)) {
+        const portrait = F.orientation === 'portrait';
+        const { stub, track: baseTrack, approach } = P.route;
+        const track = portrait ? baseTrack + 1 : baseTrack;
+        const marginAlong = F.margin.along;
+        const marginAcross = F.margin.across;
+        const oAlong = F.outset.along;
         const xsRaw = [];
         const ysRaw = [];
         const even = (out, from, to, inset) => {
@@ -8019,49 +8276,62 @@
         };
         const within = (s) => m.links.some((l) => l.from !== l.to && l.from.stage === s && l.to.stage === s);
         const marginPts = (edge, dir) => {
-          for (const off of [stub + P.outset.x, approach + P.outset.x]) xsRaw.push(edge + dir * off);
+          for (const off of [stub + oAlong, approach + oAlong]) xsRaw.push(edge + dir * off);
         };
         for (const s of m.stages) {
           const left = s.xl;
           const own = within(s) ? m.nodes.filter((n) => n.stage === s) : null;
-          const narrow = (px) => px < stub + approach + 2 * P.outset.x;
+          const narrow = (px) => px < stub + approach + 2 * oAlong;
           if (s.i === 0 && own && narrow(left - s.x)) marginPts(d3.min(own, (n) => n.x), -1);
-          else even(xsRaw, s.i > 0 ? m.stages[s.i - 1].xr : s.x, left, stub + P.outset.x);
+          else even(xsRaw, s.i > 0 ? m.stages[s.i - 1].xr : s.x, left, stub + oAlong);
           if (s.i === m.stages.length - 1) {
             if (own && narrow(s.x + s.w - s.xr)) marginPts(d3.max(own, (n) => n.x + n.w), 1);
-            else even(xsRaw, s.xr, s.x + s.w, stub + P.outset.x);
+            else even(xsRaw, s.xr, s.x + s.w, stub + oAlong);
           }
           for (let c = 0; c < s.cols - 1; c++) {
             const x0 = left + (c + 1) * s.cardW + c * s.colGap;
-            even(xsRaw, x0, x0 + s.colGap, marginX);
+            even(xsRaw, x0, x0 + s.colGap, marginAlong);
           }
         }
         const deg = new Map();
         for (const l of m.links) if (l.from !== l.to) for (const n of [l.from, l.to]) deg.set(n, (deg.get(n) ?? 0) + 1);
+        const slotCount = (n, len) => {
+          const fits = Math.max(2, Math.floor(len / GR.head) - 1);
+          return Math.min(n.pill ? fits : Math.min(GR.slots, fits), Math.max(3, deg.get(n) ?? 0));
+        };
         for (const n of m.nodes) {
-          const fits = Math.max(2, Math.floor(n.h / GR.head) - 1);
-          n.slotN = Math.min(n.pill ? fits : Math.min(GR.slots, fits), Math.max(3, deg.get(n) ?? 0));
-          for (let k = 1; k <= n.slotN; k++) {
-            xsRaw.push(n.x + (n.w * k) / (n.slotN + 1));
-            ysRaw.push(n.y + (n.h * k) / (n.slotN + 1));
-          }
+          n.slotEnd = slotCount(n, n.h);
+          n.slotFlank = F.orientation === 'portrait' ? slotCount(n, n.w) : n.slotEnd;
+          for (let k = 1; k <= n.slotFlank; k++) xsRaw.push(n.x + (n.w * k) / (n.slotFlank + 1));
+          for (let k = 1; k <= n.slotEnd; k++) ysRaw.push(n.y + (n.h * k) / (n.slotEnd + 1));
         }
         for (const [, byStage] of d3.group(m.nodes, (n) => n.lane.i, (n) => n.stage.i)) {
           for (const [, list] of byStage) {
             const rows = [...d3.group(list, (n) => n.row)].sort((p, q) => p[0] - q[0]);
-            for (let k = 1; k < rows.length; k++) even(ysRaw, d3.max(rows[k - 1][1], (n) => n.y + n.h), d3.min(rows[k][1], (n) => n.y), marginY);
+            for (let k = 1; k < rows.length; k++) {
+              if (F.bounded === 'across') even(xsRaw, d3.max(rows[k - 1][1], (n) => n.x + n.w), d3.min(rows[k][1], (n) => n.x), marginAlong);
+              else even(ysRaw, d3.max(rows[k - 1][1], (n) => n.y + n.h), d3.min(rows[k][1], (n) => n.y), marginAcross);
+            }
+          }
+        }
+        if (F.bounded === 'across') {
+          for (const lane of m.lanes) {
+            for (let c = 0; c < (lane.cols ?? 1) - 1; c++) {
+              const y0 = lane.y + lane.top + (c + 1) * lane.cardW + c * lane.colGap;
+              even(ysRaw, y0, y0 + lane.colGap, marginAcross);
+            }
           }
         }
         const under = new Map();
         let above = m.lanes[0].y - 3;
         for (const lane of m.lanes) {
           const list = m.nodes.filter((n) => n.lane === lane);
-          even(ysRaw, above, list.length ? d3.min(list, (n) => n.y) : lane.y + lane.h, marginY);
+          even(ysRaw, above, list.length ? d3.min(list, (n) => n.y) : lane.y + lane.h, marginAcross);
           above = list.length ? d3.max(list, (n) => n.y + n.h) : lane.y;
           under.set(lane, above);
         }
         const last = m.lanes[m.lanes.length - 1];
-        even(ysRaw, above, last.y + last.h + 9, marginY);
+        even(ysRaw, above, last.y + last.h + 9, marginAcross);
         const xs = spaced(xsRaw.map((v) => Math.round(v * 2) / 2), track);
         const ys = spaced(ysRaw.map((v) => Math.round(v * 2) / 2), track);
         const NX = xs.length;
@@ -8069,11 +8339,7 @@
         const blockedNode = new Uint8Array(NX * NY);
         const blockedH = new Uint8Array(NX * NY);
         const blockedV = new Uint8Array(NX * NY);
-        for (const n of m.nodes) {
-          const x0 = n.x - marginX;
-          const x1 = n.x + n.w + marginX;
-          const y0 = n.y - marginY;
-          const y1 = n.y + n.h + marginY;
+        const blockBox = (x0, x1, y0, y1) => {
           for (let j = 0; j < NY; j++) {
             const inY = ys[j] > y0 && ys[j] < y1;
             for (let i = 0; i < NX; i++) {
@@ -8083,56 +8349,84 @@
               if (inX && j + 1 < NY && ys[j + 1] > y0 && ys[j] < y1) blockedV[j * NX + i] = 1;
             }
           }
+        };
+        for (const n of m.nodes) blockBox(n.x - marginAlong, n.x + n.w + marginAlong, n.y - marginAcross, n.y + n.h + marginAcross);
+        if (portrait) {
+          const zClear = track - 0.25;
+          for (const z of m.zones) {
+            if (!m.nodes.some((n) => n.zone === z)) continue;
+            zoneBoxes(z, m.nodes, F).forEach((b, k) => {
+              if (k === 0) {
+                const lines = zoneLabelLines(z, F, P);
+                blockBox(b.x0 + 2, b.x0 + 8 + lines.length * 12, b.y0 + 2, b.y0 + F.zonePad.prev - 8);
+              }
+              for (let j = 0; j < NY; j++) {
+                if (Math.abs(ys[j] - b.y0) >= zClear && Math.abs(ys[j] - b.y1) >= zClear) continue;
+                for (let i = 0; i + 1 < NX; i++) {
+                  if (xs[i + 1] > b.x0 - zClear && xs[i] < b.x1 + zClear) blockedH[j * NX + i] = 1;
+                }
+              }
+              for (let i = 0; i < NX; i++) {
+                if (Math.abs(xs[i] - b.x0) >= zClear && Math.abs(xs[i] - b.x1) >= zClear) continue;
+                for (let j = 0; j + 1 < NY; j++) {
+                  if (ys[j + 1] > b.y0 - zClear && ys[j] < b.y1 + zClear) blockedV[j * NX + i] = 1;
+                }
+              }
+            });
+          }
         }
         const inside = new Uint8Array(NX);
         for (let i = 0; i < NX; i++) inside[i] = m.nodes.some((n) => xs[i] > n.x && xs[i] < n.x + n.w) ? 1 : 0;
         const tail = new Uint8Array(NY);
         for (let j = 0; j < NY; j++) {
           const lane = m.lanes.find((ln) => ys[j] >= ln.y - 3 && ys[j] <= ln.y + ln.h + 3.5);
-          if (lane && ys[j] >= under.get(lane) + marginY - 0.5) tail[j] = 1;
+          if (lane && ys[j] >= under.get(lane) + marginAcross - 0.5) tail[j] = 1;
         }
         const tight = new Uint8Array(NX * NY);
         const tightV = new Uint8Array(NX * NY);
+        const { along: pcAlong, across: pcAcross } = F.pillClear;
         for (const n of m.nodes) {
           for (let j = 0; j < NY; j++) {
-            const close = Math.abs(ys[j] - n.y) < 11 || Math.abs(ys[j] - n.y - n.h) < 11;
-            const beside = ys[j] > n.y - 9 && ys[j] < n.y + n.h + 9;
+            const close = Math.abs(ys[j] - n.y) < pcAlong.near || Math.abs(ys[j] - n.y - n.h) < pcAlong.near;
+            const beside = ys[j] > n.y - pcAcross.near && ys[j] < n.y + n.h + pcAcross.near;
             for (let i = 0; i < NX; i++) {
-              if (close && xs[i] > n.x - 25 && xs[i] < n.x + n.w + 25) tight[j * NX + i] = 1;
-              if (beside && xs[i] > n.x - 28 && xs[i] < n.x + n.w + 28) tightV[j * NX + i] = 1;
+              if (close && xs[i] > n.x - pcAlong.reach && xs[i] < n.x + n.w + pcAlong.reach) tight[j * NX + i] = 1;
+              if (beside && xs[i] > n.x - pcAcross.reach && xs[i] < n.x + n.w + pcAcross.reach) tightV[j * NX + i] = 1;
             }
           }
         }
         return { xs, ys, NX, NY, blockedNode, blockedH, blockedV, inside, tail, tight, tightV };
       }
 
-      function portsOf(n, side, other) {
+      function portsOf(n, side, other, F = null) {
         const list = [];
-        for (let k = 1; k <= n.slotN; k++) {
-          const sideways = side === 0 || side === 2;
-          const at = sideways ? n.y + (n.h * k) / (n.slotN + 1) : n.x + (n.w * k) / (n.slotN + 1);
-          const bias = Math.abs(at - (sideways ? other.y + other.h / 2 : other.x + other.w / 2)) / 100;
+        const endFacing = DIRS[frameDir(side, F)][0] !== 0;
+        const count = endFacing ? n.slotEnd : n.slotFlank;
+        for (let k = 1; k <= count; k++) {
+          const at = endFacing ? n.y + (n.h * k) / (count + 1) : n.x + (n.w * k) / (count + 1);
+          const bias = Math.abs(at - (endFacing ? other.y + other.h / 2 : other.x + other.w / 2)) / 100;
           list.push({ side, slot: k - 1, at, bias });
         }
         return list;
       }
 
-      function sidesFor(a, b) {
-        if (b.stage.i > a.stage.i) return { outSides: [[0, 0], [1, GR.wrongSide], [3, GR.wrongSide]], inSides: [[2, 0], [3, GR.endOn], [1, GR.endOn]] };
-        if (b.stage.i < a.stage.i) return { outSides: [[1, 0]], inSides: [[0, 0], [1, GR.endOn]] };
+      function sidesFor(a, b, R = FRAME_SIDES.landscape, wrongSide = GR.wrongSide) {
+        if (b.stage.i > a.stage.i) return { outSides: [[R.AHEAD, 0], [R.NEXT, wrongSide], [R.PREV, wrongSide]], inSides: [[R.BEHIND, 0], [R.PREV, GR.endOn], [R.NEXT, GR.endOn]] };
+        if (b.stage.i < a.stage.i) return { outSides: [[R.NEXT, 0]], inSides: [[R.AHEAD, 0], [R.NEXT, GR.endOn]] };
         if (Math.abs(a.y - b.y) < a.h / 2) {
-          const e = b.x > a.x ? 0 : 2;
-          return { outSides: [[e, 0], [1, GR.wrongSide], [3, GR.wrongSide]], inSides: [[(e + 2) % 4, 0], [1, GR.endOn], [3, GR.endOn]] };
+          const e = b.x > a.x ? R.AHEAD : R.BEHIND;
+          const opp = e === R.AHEAD ? R.BEHIND : R.AHEAD;
+          return { outSides: [[e, 0], [R.NEXT, wrongSide], [R.PREV, wrongSide]], inSides: [[opp, 0], [R.NEXT, GR.endOn], [R.PREV, GR.endOn]] };
         }
         const down = b.y > a.y;
-        return { outSides: [[0, 0], [2, 6], [down ? 1 : 3, GR.wrongSide]], inSides: [[0, 0], [2, 6], [down ? 3 : 1, GR.endOn]], stacked: down ? 'down' : 'up' };
+        return { outSides: [[R.AHEAD, 0], [R.BEHIND, 6], [down ? R.NEXT : R.PREV, wrongSide]], inSides: [[R.AHEAD, 0], [R.BEHIND, 6], [down ? R.PREV : R.NEXT, GR.endOn]], stacked: down ? 'down' : 'up' };
       }
 
-      function slotsFor(links) {
+      function slotsFor(links, R = FRAME_SIDES.landscape, F = null, wrongSide = GR.wrongSide) {
         const groups = new Map();
         links.forEach((l, i) => {
           if (l.from === l.to) return;
-          const { outSides, inSides, stacked } = sidesFor(l.from, l.to);
+          const { outSides, inSides, stacked } = sidesFor(l.from, l.to, R, wrongSide);
           for (const [role, n, other, side] of [['o', l.from, l.to, outSides[0][0]], ['i', l.to, l.from, inSides[0][0]]]) {
             const key = `${n.id}:${role}:${side}`;
             if (!groups.has(key)) groups.set(key, { across: [], above: [], below: [] });
@@ -8143,17 +8437,18 @@
         const within = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
         for (const { across, above, below } of groups.values()) {
           const { n, side } = across[0] ?? above[0] ?? below[0];
+          const endFacing = DIRS[frameDir(side, F)][0] !== 0;
+          const count = endFacing ? n.slotEnd : n.slotFlank;
           const far = (p, q) => Math.abs(p.other.y - n.y) - Math.abs(q.other.y - n.y) || p.i - q.i;
-          for (const [k, e] of above.sort(far).entries()) slots.set(e.id, within(k, 0, n.slotN - 1));
-          for (const [k, e] of below.sort(far).entries()) slots.set(e.id, within(n.slotN - 1 - k, 0, n.slotN - 1));
-          const sideways = side === 0 || side === 2;
-          const at = (e) => (sideways ? [e.other.y, e.other.x] : [e.other.x, e.other.y]);
+          for (const [k, e] of above.sort(far).entries()) slots.set(e.id, within(k, 0, count - 1));
+          for (const [k, e] of below.sort(far).entries()) slots.set(e.id, within(count - 1 - k, 0, count - 1));
+          const at = (e) => (endFacing ? [e.other.y, e.other.x] : [e.other.x, e.other.y]);
           across.sort((p, q) => at(p)[0] - at(q)[0] || (p.down ? at(q)[1] - at(p)[1] : at(p)[1] - at(q)[1]) || p.i - q.i);
-          const fits = above.length + across.length + below.length <= n.slotN;
+          const fits = above.length + across.length + below.length <= count;
           across.forEach((e, k) => {
-            const spread = Math.round(((k + 1) * (n.slotN + 1)) / (across.length + 1)) - 1;
-            const free = fits ? within(spread, above.length + k, n.slotN - below.length - across.length + k) : spread;
-            slots.set(e.id, within(free, 0, n.slotN - 1));
+            const spread = Math.round(((k + 1) * (count + 1)) / (across.length + 1)) - 1;
+            const free = fits ? within(spread, above.length + k, count - below.length - across.length + k) : spread;
+            slots.set(e.id, within(free, 0, count - 1));
           });
         }
         return slots;
@@ -8165,8 +8460,9 @@
         return k;
       };
 
-      function routeGridAll(m, grid, links, P = profileOf(m)) {
-        const G = gridTracks(m, P);
+      function routeGridAll(m, grid, links, P = profileOf(m), F = frameOf(m, P)) {
+        const R = F.sides;
+        const G = gridTracks(m, P, F);
         const { xs, ys, NX, NY } = G;
         const idx = (i, j) => j * NX + i;
         const near = (arr, v) => {
@@ -8185,10 +8481,13 @@
         };
         const gcost = new Float64Array(NX * NY * 4).fill(Infinity);
         const from = new Int32Array(NX * NY * 4).fill(-1);
+        const portrait = F.orientation === 'portrait';
         const usedH = new Uint16Array(NX * NY);
         const usedV = new Uint16Array(NX * NY);
         const passH = new Uint16Array(NX * NY);
         const passV = new Uint16Array(NX * NY);
+        const pillGuard = portrait ? new Uint8Array(NX * NY) : null;
+        const reusePen = portrait ? 16 : GR.reuse;
         const portUse = new Map();
         const taken = (key, at, role, kind) =>
           d3.sum(portUse.get(key) ?? [], (u) => {
@@ -8197,7 +8496,11 @@
             return gap < GR.head - 0.1 && (u.end || role === 'i') ? 0.4 : 0;
           });
         const take = (port, end, kind) => portUse.set(port.key, [...(portUse.get(port.key) ?? []), { at: port.at, end, kind }]);
-        const wanted = slotsFor(links);
+        const D = densityOf(m, P);
+        const aspect = (F.card.across / F.card.along) / (D.card / D.minCard);
+        const wrongSide = Math.round(GR.wrongSide * aspect);
+        const winPad = Math.round(GR.window * Math.max(1, F.card.across / D.card));
+        const wanted = slotsFor(links, R, F, wrongSide);
         const paths = new Array(links.length);
         const trees = new Map();
         const reach = (k) => Math.abs(k.from.x - k.to.x) + Math.abs(k.from.y - k.to.y);
@@ -8209,26 +8512,28 @@
           const a = l.from;
           const b = l.to;
           if (a === b) {
-            paths[i] = route(l, m, grid, P);
+            paths[i] = route(l, m, grid, P, F);
             continue;
           }
           const back = b.stage.i < a.stage.i;
           const fwd = b.stage.i > a.stage.i;
           const tree = l.bundle ? (trees.get(l.bundle) ?? trees.set(l.bundle, { H: new Set(), V: new Set(), start: null, members: [] }).get(l.bundle)) : null;
-          const { outSides, inSides } = sidesFor(a, b);
+          const { outSides, inSides } = sidesFor(a, b, R, wrongSide);
           const ports = (n, sides, other, role, slack = 2.5) => {
-            const clear = role === 'i' ? P.route.approach + P.outset.x : 3.5;
+            const clear = role === 'i' ? P.route.approach + F.outset.along : 3.5;
             const want = wanted.get(`${i}:${role}`);
             const out = [];
             for (const [side, pen] of sides) {
-              for (const p of portsOf(n, side, other)) {
+              const fDir = frameDir(side, F);
+              const [dx, dy] = DIRS[fDir];
+              for (const p of portsOf(n, side, other, F)) {
                 let I;
                 let J;
                 let edge;
-                if (side === 0 || side === 2) {
+                if (dx !== 0) {
                   J = nearest(ys, p.at);
                   if (Math.abs(ys[J] - p.at) > slack) continue;
-                  if (side === 0) {
+                  if (dx > 0) {
                     I = near(xs, n.x + n.w + clear);
                     if (xs[I] < n.x + n.w + clear) continue;
                     edge = [n.x + n.w, ys[J]];
@@ -8240,7 +8545,7 @@
                 } else {
                   I = nearest(xs, p.at);
                   if (Math.abs(xs[I] - p.at) > slack) continue;
-                  if (side === 1) {
+                  if (dy > 0) {
                     J = near(ys, n.y + n.h + 3.5);
                     if (ys[J] < n.y + n.h + 3.5) continue;
                     edge = [xs[I], n.y + n.h];
@@ -8254,10 +8559,10 @@
                 const stubLen = Math.abs(xs[I] - edge[0]) + Math.abs(ys[J] - edge[1]);
                 if (stubLen > 40) continue;
                 const key = `${n.id}:${side}`;
-                const at = side === 0 || side === 2 ? edge[1] : edge[0];
+                const at = dx !== 0 ? edge[1] : edge[0];
                 const used = taken(key, at, role, l.kind);
                 const place = pen ? p.bias * GR.slotBias : Math.abs(p.slot - want) * GR.slotBias;
-                out.push({ I, J, dir: side, edge, cost: pen + stubLen + place + used * GR.share, key, at, used: pen ? Infinity : used });
+                out.push({ I, J, dir: fDir, edge, cost: pen + stubLen + place + used * GR.share, key, at, used: pen ? Infinity : used });
               }
             }
             const fewest = Math.min(...out.map((p) => p.used));
@@ -8268,7 +8573,7 @@
           const T = ports(b, inSides, a, 'i');
           const minY = back ? Math.min(a.y + a.h, b.y + b.h) + 4 : -Infinity;
           if (!S.length || !T.length) {
-            paths[i] = route(l, m, grid, P);
+            paths[i] = route(l, m, grid, P, F);
             if (l.bundle) undone.add(l.bundle);
             continue;
           }
@@ -8281,7 +8586,7 @@
           const box = [Math.min(...T.map((t) => xs[t.I])), Math.max(...T.map((t) => xs[t.I])), Math.min(...T.map((t) => ys[t.J])), Math.max(...T.map((t) => ys[t.J]))];
           const heur = (I, J) => GR.hw * (Math.max(0, box[0] - xs[I], xs[I] - box[1]) + Math.max(0, box[2] - ys[J], ys[J] - box[3]));
           const ends = [...S, ...T];
-          const windows = [GR.window, Infinity].map((pad) => [Math.min(...ends.map((e) => xs[e.I])) - pad, Math.max(...ends.map((e) => xs[e.I])) + pad, Math.min(...ends.map((e) => ys[e.J])) - pad, Math.max(...ends.map((e) => ys[e.J])) + pad]);
+          const windows = [winPad, Infinity].map((pad) => [Math.min(...ends.map((e) => xs[e.I])) - pad, Math.max(...ends.map((e) => xs[e.I])) + pad, Math.min(...ends.map((e) => ys[e.J])) - pad, Math.max(...ends.map((e) => ys[e.J])) + pad]);
           let goal = -1;
           let goalPort = null;
           let startOf = null;
@@ -8353,26 +8658,29 @@
               }
               for (let nd = 0; nd < 4; nd++) {
                 if (nd === (d + 2) % 4) continue;
-                const I2 = I + DIRS[nd][0];
-                const J2 = J + DIRS[nd][1];
+                const [ndx, ndy] = DIRS[nd];
+                const I2 = I + ndx;
+                const J2 = J + ndy;
                 if (I2 < 0 || J2 < 0 || I2 >= NX || J2 >= NY) continue;
                 if (xs[I2] < win[0] || xs[I2] > win[1] || ys[J2] < win[2] || ys[J2] > win[3]) continue;
                 const n2 = idx(I2, J2);
                 if (G.blockedNode[n2]) continue;
-                const blocked = nd === 0 ? G.blockedH[node] : nd === 2 ? G.blockedH[n2] : nd === 1 ? G.blockedV[node] : G.blockedV[n2];
-                const climbs = back && xs[I2] > b.x + b.w && xs[I2] <= b.x + b.w + 40;
+                const blocked = ndx !== 0 ? G.blockedH[ndx > 0 ? node : n2] : G.blockedV[ndy > 0 ? node : n2];
+                const aheadDir = DIRS[frameDir(R.AHEAD, F)][0];
+                const climbs = back && (aheadDir > 0 ? xs[I2] > b.x + b.w && xs[I2] <= b.x + b.w + 40 : xs[I2] < b.x && xs[I2] >= b.x - 40);
                 if (blocked || (ys[J2] < minY && !climbs)) continue;
                 const len = Math.abs(xs[I2] - xs[I]) + Math.abs(ys[J2] - ys[J]);
-                const horiz = nd === 0 || nd === 2;
-                const lo = nd === 0 || nd === 1 ? node : n2;
-                const own = tree ? (horiz ? tree.H : tree.V).has(lo) : false;
-                let c = gc + len * (own ? GR.tree : 1 + GR.reuse * (horiz ? usedH[lo] : usedV[lo]));
+                const alongStep = ndx !== 0;
+                const lo = ndx + ndy > 0 ? node : n2;
+                const own = tree ? (alongStep ? tree.H : tree.V).has(lo) : false;
+                let c = gc + len * (own ? GR.tree : 1 + reusePen * (alongStep ? usedH[lo] : usedV[lo]));
                 if (nd !== d) c += GR.bend;
-                else if (!own && ((horiz && passV[node]) || (!horiz && passH[node]))) c += GR.cross;
-                if (fwd && horiz && G.tail[J2]) c += len * 2;
-                if (back && horiz && !G.tail[J2]) c += len * GR.back;
-                if (l.label && (horiz ? G.tight : G.tightV)[n2]) c += len * GR.pill;
-                if (!horiz && G.inside[I]) c += len * GR.interior;
+                else if (!own && ((alongStep && passV[node]) || (!alongStep && passH[node]))) c += GR.cross;
+                if (fwd && alongStep && G.tail[J2]) c += len * 2;
+                if (back && alongStep && !G.tail[J2]) c += len * GR.back;
+                if (l.label && (alongStep ? G.tight : G.tightV)[n2]) c += len * GR.pill;
+                if (pillGuard && pillGuard[n2]) c += len * 12;
+                if (!alongStep && G.inside[I]) c += len * GR.interior;
                 const s2 = n2 * 4 + nd;
                 if (c < gcost[s2]) {
                   if (gcost[s2] === Infinity) touched.push(s2);
@@ -8391,7 +8699,7 @@
             if (goal >= 0) break;
           }
           if (goal < 0) {
-            paths[i] = route(l, m, grid, P);
+            paths[i] = route(l, m, grid, P, F);
             if (l.bundle) undone.add(l.bundle);
             continue;
           }
@@ -8401,17 +8709,21 @@
           if (tree && !tree.start) tree.start = { ...first, cost: 0 };
           if (!tree || !tree.members.length) take(first, false, l.kind);
           take(goalPort, true, l.kind);
+          const ownH = pillGuard ? new Set() : null;
+          const ownV = pillGuard ? new Set() : null;
           for (let k = 1; k < chain.length; k++) {
             const node = chain[k] >> 2;
             const d = chain[k] & 3;
             const prev = chain[k - 1] >> 2;
-            const lo = d === 0 || d === 1 ? prev : node;
-            const horiz = d === 0 || d === 2;
-            const steps = horiz ? tree?.H : tree?.V;
+            const [dx, dy] = DIRS[d];
+            const lo = dx + dy > 0 ? prev : node;
+            const alongStep = dx !== 0;
+            const steps = alongStep ? tree?.H : tree?.V;
             if (steps?.has(lo)) continue;
             steps?.add(lo);
-            (horiz ? usedH : usedV)[lo]++;
-            if (k + 1 < chain.length && (chain[k + 1] & 3) === d) (horiz ? passH : passV)[node]++;
+            (alongStep ? usedH : usedV)[lo]++;
+            (alongStep ? ownH : ownV)?.add(lo);
+            if (k + 1 < chain.length && (chain[k + 1] & 3) === d) (alongStep ? passH : passV)[node]++;
           }
           const inward = (goalPort.dir + 2) % 4;
           const [di, dj] = DIRS[inward];
@@ -8438,11 +8750,44 @@
           const spots = [...long.map((leg) => lerpPt(leg.p, leg.q, 0.5)), ...long.filter((leg) => leg.len >= 40).flatMap((leg) => [lerpPt(leg.p, leg.q, 0.35), lerpPt(leg.p, leg.q, 0.65)])];
           if (!spots.length) spots.push(lerpPt(pl[0], pl[pl.length - 1], 0.5));
           paths[i] = { segs: rounded.segs, mark: spots[0], spots, poly: pl };
+          if (pillGuard && l.label) {
+            const { along: lw, across: lh } = labelBox(l.label, F);
+            const allSpots = [...spots, ...labelSpots({ poly: pl })];
+            const fitsNode = (s) => !m.nodes.some((n) => s[0] + lw / 2 > n.x - 2 && s[0] - lw / 2 < n.x + n.w + 2 && s[1] + lh / 2 > n.y - 2 && s[1] - lh / 2 < n.y + n.h + 2);
+            const fitsUsed = (s) => {
+              const [ax0, ax1, ay0, ay1] = [s[0] - lw / 2 - 1, s[0] + lw / 2 + 1, s[1] - lh / 2 - 1, s[1] + lh / 2 + 1];
+              for (let gj = 0; gj < NY; gj++) {
+                if (ys[gj] < ay0 || ys[gj] > ay1) continue;
+                for (let gi = 0; gi + 1 < NX; gi++) {
+                  const lo = idx(gi, gj);
+                  if (usedH[lo] > (ownH.has(lo) ? 1 : 0) && xs[gi + 1] > ax0 && xs[gi] < ax1) return false;
+                }
+              }
+              for (let gi = 0; gi < NX; gi++) {
+                if (xs[gi] < ax0 || xs[gi] > ax1) continue;
+                for (let gj = 0; gj + 1 < NY; gj++) {
+                  const lo = idx(gi, gj);
+                  if (usedV[lo] > (ownV.has(lo) ? 1 : 0) && ys[gj + 1] > ay0 && ys[gj] < ay1) return false;
+                }
+              }
+              return true;
+            };
+            const at = allSpots.find((s) => fitsNode(s) && fitsUsed(s)) ?? allSpots.find(fitsNode) ?? spots[0];
+            if (at) {
+              const pad = P.route.track + 1;
+              for (let gj = 0; gj < NY; gj++) {
+                if (ys[gj] < at[1] - lh / 2 - pad || ys[gj] > at[1] + lh / 2 + pad) continue;
+                for (let gi = 0; gi < NX; gi++) {
+                  if (xs[gi] >= at[0] - lw / 2 - pad && xs[gi] <= at[0] + lw / 2 + pad) pillGuard[idx(gi, gj)] = 1;
+                }
+              }
+            }
+          }
         }
         for (const [group, tree] of trees) {
           const here = tree.members;
           if (undone.has(group) || here.length < group.links.filter((l) => links.includes(l)).length) {
-            for (const l of group.links) if (links.includes(l)) paths[links.indexOf(l)] = route(l, m, grid, P);
+            for (const l of group.links) if (links.includes(l)) paths[links.indexOf(l)] = route(l, m, grid, P, F);
             continue;
           }
           const straight = (pts, p) => {
@@ -8473,11 +8818,14 @@
         return paths;
       }
 
-      function demandOf(m, paths, P = profileOf(m)) {
-        const marginY = P.route.margin + P.outset.y;
+      function demandOf(m, paths, P = profileOf(m), F = frameOf(m, P)) {
+        const marginAcross = F.margin.across;
+        const marginAlong = F.margin.along;
         const track = P.route.track;
         const runs = [];
+        const crossRuns = [];
         const seen = new Set();
+        const seenCross = new Set();
         for (const path of paths) {
           const pl = path.poly ?? [];
           for (let k = 1; k < pl.length; k++) {
@@ -8486,10 +8834,15 @@
               seen.add(run.join());
               runs.push(run);
             }
+            const cRun = [pl[k][0], Math.min(pl[k][1], pl[k - 1][1]), Math.max(pl[k][1], pl[k - 1][1])];
+            if (pl[k][0] === pl[k - 1][0] && cRun[2] - cRun[1] >= 3 && !seenCross.has(cRun.join())) {
+              seenCross.add(cRun.join());
+              crossRuns.push(cRun);
+            }
           }
         }
-        const rowsIn = (y0, y1, x0 = -Infinity, x1 = Infinity) => {
-          const here = runs.filter(([y, a, b]) => y > y0 + marginY - 0.5 && y < y1 - marginY + 0.5 && b - x0 > 3 && x1 - a > 3);
+        const peakIn = (list, y0, y1, loPad, hiPad, x0 = -Infinity, x1 = Infinity, cap = 8) => {
+          const here = list.filter(([y, a, b]) => y > y0 + loPad - 0.5 && y < y1 - hiPad + 0.5 && b - x0 > 3 && x1 - a > 3);
           const ends = here.flatMap(([, a, b]) => [[a, 1], [b, -1]]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
           let now = 0;
           let most = 0;
@@ -8497,56 +8850,80 @@
             now += step;
             most = Math.max(most, now);
           }
-          return Math.min(8, most);
+          return Math.min(cap, most);
         };
-        const askFor = (rows) => 2 * marginY + track * Math.max(0, rows - 1);
-        const out = { tails: new Map(), alleys: new Map(), top: 0, grew: false };
+        const askFor = (rows) => 2 * marginAcross + track * Math.max(0, rows - 1);
+        const out = { tails: new Map(), alleys: new Map(), gutters: new Map(), alongAlleys: new Map(), top: 0, grew: false };
         const edges = m.lanes.map((lane) => {
           const list = m.nodes.filter((n) => n.lane === lane);
           return { top: list.length ? d3.min(list, (n) => n.y) : lane.y + lane.h, bottom: list.length ? d3.max(list, (n) => n.y + n.h) : lane.y };
         });
         m.lanes.forEach((lane, i) => {
           const end = i + 1 < m.lanes.length ? edges[i + 1].top : lane.y + lane.h + 9;
-          const gap = askFor(rowsIn(edges[i].bottom, end)) - (end - edges[i].bottom);
+          const gap = askFor(peakIn(runs, edges[i].bottom, end, marginAcross, marginAcross)) - (end - edges[i].bottom);
           if (gap > 0.5) {
             out.tails.set(lane.i, lane.tail + gap);
             out.grew = true;
           }
         });
-        const roof = askFor(rowsIn(m.lanes[0].y - 3, edges[0].top)) - (edges[0].top - (m.lanes[0].y - 3));
+        const roof = askFor(peakIn(runs, m.lanes[0].y - 3, edges[0].top, marginAcross, marginAcross)) - (edges[0].top - (m.lanes[0].y - 3));
         if (roof > 0.5) {
           out.top = m.lanes[0].top + roof;
           out.grew = true;
         }
         for (const a of m.alleys) {
-          const gap = askFor(rowsIn(a.y0, a.y1, a.x0, a.x1)) - (a.y1 - a.y0);
+          const gap = askFor(peakIn(runs, a.y0, a.y1, marginAcross, marginAcross, a.x0, a.x1)) - (a.y1 - a.y0);
           if (gap > 0.5) {
             out.alleys.set(a.key, a.gap + gap);
             out.grew = true;
           }
         }
+        if (F.orientation === 'portrait') {
+          const askAlong = (cols, lo, hi) => lo + hi + track * Math.max(0, cols - 1);
+          for (let i = 1; i < m.stages.length; i++) {
+            const x0 = m.stages[i - 1].xr;
+            const x1 = m.stages[i].xl;
+            const lo = P.route.stub + F.outset.along;
+            const hi = P.route.approach + F.outset.along;
+            const want = askAlong(peakIn(crossRuns, x0, x1, lo, hi), lo, hi);
+            if (want > x1 - x0 + 0.5) {
+              out.gutters.set(i, want);
+              out.grew = true;
+            }
+          }
+          for (const a of m.alongAlleys ?? []) {
+            const want = askAlong(peakIn(crossRuns, a.x0, a.x1, marginAlong, P.route.approach + F.outset.along, a.y0, a.y1, 6), marginAlong, P.route.approach + F.outset.along);
+            if (want > a.x1 - a.x0 + 0.5) {
+              out.alongAlleys.set(a.key, want);
+              out.grew = true;
+            }
+          }
+        }
         return out;
       }
 
-      function routeGrid(m, width, P = profileOf(m)) {
-        const room = { tails: new Map(), alleys: new Map(), top: 0 };
+      function routeGrid(m, width, P = profileOf(m), F = frameOf(m, P, width)) {
+        const room = { tails: new Map(), alleys: new Map(), gutters: new Map(), alongAlleys: new Map(), top: 0 };
         const back = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
-        const oy = P.outset.y;
+        const oAcross = F.outset.across;
         for (const lane of m.lanes) {
           const mine = back.filter((l) => l.from.lane === lane || l.to.lane === lane);
           const peak = Math.max(0, ...mine.map((l) => mine.filter((k) => Math.max(k.from.stage.i, k.to.stage.i) >= Math.min(l.from.stage.i, l.to.stage.i) && Math.min(k.from.stage.i, k.to.stage.i) <= Math.max(l.from.stage.i, l.to.stage.i)).length));
-          room.tails.set(lane.i, Math.max(P.gaps.laneTop + oy, P.route.track * peak - 13 + oy));
+          room.tails.set(lane.i, Math.max(P.gaps.laneTop + oAcross, P.route.track * peak - 13 + oAcross));
         }
         let grid;
         let paths;
         for (let pass = 0; pass < 2; pass++) {
-          grid = layoutGrid(m, width, room, P);
-          paths = routeGridAll(m, grid, m.links, P);
-          const more = demandOf(m, paths, P);
+          grid = layoutGrid(m, width, room, P, F);
+          paths = routeGridAll(m, grid, m.links, P, F);
+          const more = demandOf(m, paths, P, F);
           if (!more.grew) break;
           for (const [k, v] of more.tails) room.tails.set(k, v);
           for (const [k, v] of more.alleys) room.alleys.set(k, v);
-          room.gap = Math.min(P.gaps.sharedGap + 2 * oy, Math.max(0, ...room.alleys.values()));
+          for (const [k, v] of more.gutters) room.gutters.set(k, Math.max(room.gutters.get(k) ?? 0, v));
+          for (const [k, v] of more.alongAlleys) room.alongAlleys.set(k, Math.max(room.alongAlleys.get(k) ?? 0, v));
+          room.gap = Math.min(P.gaps.sharedGap + 2 * oAcross, Math.max(0, ...room.alleys.values()));
+          if (F.orientation === 'portrait' && more.alleys.size) room.colGap = room.gap;
           room.top = Math.max(room.top, more.top);
         }
         return { grid, paths };
@@ -8566,7 +8943,8 @@
         }
         return on.map((at, i) => [Math.abs(i - (on.length - 1) / 2), at]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
       }
-      function placeLabels(m, paths) {
+      function placeLabels(m, paths, F = null) {
+        const frame = F ?? { orientation: 'landscape' };
         const boxes = m.nodes.map((n) => [n.x - 2, n.y - 2, n.x + n.w + 2, n.y + n.h + 2]);
         const marks = [];
         for (const [i, l] of m.links.entries()) {
@@ -8582,10 +8960,8 @@
         m.links.forEach((l, i) => {
           if (!l.label || l.offLine) return;
           const path = paths[i];
-          const lines = fit(l.label, LABEL_CHARS, 2);
-          const w = Math.max(...lines.map((s) => s.length)) * 6.3 + 12;
-          const h = lines.length * 12 + 6;
-          const box = ([x, y]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+          const { lines, w, h, along: lw, across: lh } = labelBox(l.label, frame);
+          const box = ([x, y]) => [x - lw / 2, y - lh / 2, x + lw / 2, y + lh / 2];
           const over = (b, list) => d3.sum(list, (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])));
           const cover = (b) => over(b, boxes) + MARK_WEIGHT * over(b, marks);
           const crossed = (b) => d3.sum(points, (list, j) => (j !== i && list.some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 1 : 0));
@@ -8594,7 +8970,7 @@
           if (!spot && path.spots.length) {
             const all = [...path.spots, ...labelSpots(path)];
             const clear = all.filter((s) => cover(box(s)) === 0);
-            spot = clear.find((s) => crossed(box(s)) === 0) ?? clear[0] ?? d3.least(all, (s) => cover(box(s)) * 1000 + crossed(box(s)));
+            spot = clear.find((s) => crossed(box(s)) === 0) ?? (frame.orientation === 'portrait' ? d3.least(clear, (s) => crossed(box(s))) : clear[0]) ?? d3.least(all, (s) => cover(box(s)) * 1000 + crossed(box(s)));
           }
           spot ??= path.spots[0] ?? path.mark;
           Object.assign(path, { mark: spot, lines, w, h });
@@ -8737,13 +9113,14 @@
         });
       }
 
-      function zoneBoxes(z, nodes) {
+      function zoneBoxes(z, nodes, F = null) {
+        const pad = F ? F.zonePad : { behind: 9, ahead: 9, prev: 21, next: 9 };
         const members = nodes.filter((n) => n.zone === z);
         const box = (list) => ({
-          x0: Math.min(...list.map((n) => n.x)) - 9,
-          x1: Math.max(...list.map((n) => n.x + n.w)) + 9,
-          y0: Math.min(...list.map((n) => n.y)) - 21,
-          y1: Math.max(...list.map((n) => n.y + n.h)) + 9,
+          x0: Math.min(...list.map((n) => n.x)) - pad.behind,
+          x1: Math.max(...list.map((n) => n.x + n.w)) + pad.ahead,
+          y0: Math.min(...list.map((n) => n.y)) - pad.prev,
+          y1: Math.max(...list.map((n) => n.y + n.h)) + pad.next,
         });
         const covers = (b) =>
           nodes.some((n) => n.zone !== z && n.x < b.x1 && n.x + n.w > b.x0 && n.y < b.y1 && n.y + n.h > b.y0);
@@ -8761,13 +9138,113 @@
         });
       }
 
-      function drawZone(parent, z, boxes, m, P = profileOf(m)) {
+      function zoneLabelLines(z, F, P = PROFILE_DEFAULT) {
+        const room = F ? F.zonePad.prev - ZONE_NAME_INSET : 58;
+        return fit(z.label, Math.max(4, Math.floor(room / P.letters.flatZone)), 3);
+      }
+
+      function drawZone(parent, z, boxes, m, P = profileOf(m), F = null) {
         const g = parent.append('g').attr('class', z.tone ? `v-sm-toned ${ui.toneClass(z.tone)}` : null);
         boxes.forEach((b, k) => {
           g.append('rect').attr('class', 'v-sm-zone').attr('x', b.x0).attr('y', b.y0).attr('width', b.x1 - b.x0).attr('height', b.y1 - b.y0).attr('rx', rxOf(m, 'zone'));
-          if (k === 0)
-            g.append('text').attr('class', 'v-sm-zonelabel').attr('x', b.x0 + 10).attr('y', b.y0 + 14).text(fit(z.label, Math.floor((b.x1 - b.x0 - 16) / P.letters.flatZone), 1)[0]);
+          if (k === 0) {
+            if (F?.orientation === 'portrait') {
+              const t = g.append('text').attr('class', 'v-sm-zonelabel');
+              zoneLabelLines(z, F, P).forEach((line, j) => {
+                t.append('tspan').attr('x', b.x0 + 6).attr('y', b.y0 + 15 + j * 12).text(line);
+              });
+            } else {
+              g.append('text').attr('class', 'v-sm-zonelabel').attr('x', b.x0 + 10).attr('y', b.y0 + 14).text(fit(z.label, Math.floor((b.x1 - b.x0 - 16) / P.letters.flatZone), 1)[0]);
+            }
+          }
         });
+      }
+
+      function orient(m, grid, paths, zones, F) {
+        const portrait = F?.orientation === 'portrait';
+        const swap = ([x, y]) => [y, x];
+        const segs = (list) => list?.map((seg) => seg.map(swap));
+        if (portrait) {
+          for (const n of m.nodes) [n.x, n.y, n.w, n.h] = [n.y, n.x, n.h, n.w];
+        }
+        const W = portrait ? grid.H : grid.W;
+        const H = portrait ? grid.W : grid.H;
+        const leadX = portrait ? grid.leadAcross : grid.leadAlong;
+        const leadY = portrait ? grid.leadAlong : grid.leadAcross;
+        const lanes = m.lanes.map((lane) =>
+          portrait
+            ? {
+                lane,
+                bandA: { x: lane.y, y: 0, w: lane.h, h: leadY + 12 },
+                bandB: { x: lane.y, y: leadY - 12, w: lane.h, h: H - leadY + 12 },
+                rxSpan: lane.h,
+                textX: lane.y + 10,
+                textY: 22,
+                textRoom: lane.h - 18 - FOLD_ROOM,
+                maxLines: 1,
+                fold: [lane.y + lane.h - 16, 17],
+              }
+            : {
+                lane,
+                bandA: { x: 0, y: lane.y, w: W, h: lane.h },
+                bandB: { x: leadX - 12, y: lane.y, w: W, h: lane.h },
+                rxSpan: lane.h,
+                textX: 10,
+                textY: lane.y + 22,
+                textRoom: leadX - 18 - FOLD_ROOM,
+                maxLines: lane.folded === true ? 1 : 3,
+                fold: [leadX - 16, lane.y + 17],
+              },
+        );
+        const stages = m.stages.map((s) =>
+          portrait
+            ? {
+                stage: s,
+                chosen: { x: leadX - 4, y: s.x, w: W - leadX - 2, h: s.w },
+                div: { x1: 6, x2: W - 6, y1: s.x, y2: s.x },
+                bg: { x: 4, y: s.x + 4, w: leadX - 16, h: s.w - 8 },
+                fold: [17, s.x + s.w / 2],
+              }
+            : {
+                stage: s,
+                chosen: { x: s.x, y: leadY - 4, w: s.w, h: H - leadY - 2 },
+                div: { x1: s.x, x2: s.x, y1: leadY - 6, y2: H - 6 },
+                bg: { x: s.x + 8, y: 4, w: s.w - 16, h: 24 },
+                fold: [s.x + 20, 16],
+              },
+        );
+        return {
+          grid: {
+            W,
+            H,
+            labelW: leadX,
+            head: leadY,
+            portrait,
+            namesView: portrait ? `0 0 ${W} ${leadY}` : `0 0 ${leadX} ${H}`,
+            namesW: portrait ? W : leadX,
+            namesH: portrait ? leadY : null,
+            picView: portrait ? `0 ${leadY} ${W} ${H - leadY}` : `${leadX} 0 ${W - leadX} ${H}`,
+            picW: portrait ? W : W - leadX,
+            picH: portrait ? H - leadY : null,
+            headBar: portrait
+              ? { bg: { x: 0, y: leadY, w: leadX - 8, h: H - leadY }, line: { x1: leadX - 8.5, x2: leadX - 8.5, y1: leadY, y2: H } }
+              : { bg: { x: leadX, y: 0, w: W - leadX, h: leadY }, line: { x1: leadX, x2: W, y1: leadY - 0.5, y2: leadY - 0.5 } },
+            lanes,
+            stages,
+          },
+          paths: portrait
+            ? paths.map((p) => ({
+                ...p,
+                segs: segs(p.segs),
+                trunk: segs(p.trunk),
+                branch: segs(p.branch),
+                mark: swap(p.mark),
+                spots: p.spots.map(swap),
+                poly: p.poly?.map(swap),
+              }))
+            : paths,
+          zones: portrait ? zones.map(([z, boxes]) => [z, boxes.map((b) => ({ x0: b.y0, x1: b.y1, y0: b.x0, y1: b.x1 }))]) : zones,
+        };
       }
 
       function drawGrid(ctx, m, width, P = profileOf(m)) {
@@ -8778,66 +9255,76 @@
           svg.attr('viewBox', `0 0 ${width} 48`).attr('width', width).style('width', `${width}px`);
           return { names: d3.create('svg').attr('aria-hidden', 'true').attr('width', 0), svg, cards: d3.selectAll([]), heads: d3.selectAll([]) };
         }
-        const { grid, paths } = routeGrid(m, width, P);
-        const { W, H, labelW } = grid;
-        m.gridH = H;
+        const F = frameOf(m, P, width);
+        const { grid, paths } = routeGrid(m, width, P, F);
+        const zoneList = m.zones.filter((k) => m.nodes.some((n) => n.zone === k)).map((z) => [z, zoneBoxes(z, m.nodes, F)]);
+        placeLabels(m, paths, F);
+        const screen = orient(m, grid, paths, zoneList, F);
+        const G = screen.grid;
+        m.gridH = G.H;
         const names = d3.create('svg');
         const svg = d3.create('svg').attr('role', 'group').attr('aria-label', name(m));
         const back = svg.append('g').attr('aria-hidden', 'true');
-        for (const lane of m.lanes) {
-          for (const [s, x0] of [
-            [names, 0],
-            [back, labelW - 12],
+        for (const item of G.lanes) {
+          const { lane, bandA, bandB, rxSpan, textX, textY, textRoom, maxLines, fold } = item;
+          for (const [s, b] of [
+            [names, bandA],
+            [back, bandB],
           ])
-            s.append('rect').attr('class', 'v-sm-band').attr('aria-hidden', 'true').attr('x', x0).attr('y', lane.y).attr('width', W).attr('height', lane.h).attr('rx', rxOf(m, 'band', lane.h));
+            s.append('rect').attr('class', 'v-sm-band').attr('aria-hidden', 'true').attr('x', b.x).attr('y', b.y).attr('width', b.w).attr('height', b.h).attr('rx', rxOf(m, 'band', rxSpan));
           const one = names.append('g');
-          const name = one.append('text').attr('class', 'v-sm-lane').attr('aria-hidden', 'true');
-          const lines = fit(lane.label, Math.floor((labelW - 18 - FOLD_ROOM) / 7.2), lane.folded === true ? 1 : 3);
+          const label = one.append('text').attr('class', 'v-sm-lane').attr('aria-hidden', 'true');
+          const lines = fit(lane.label, Math.floor(textRoom / 7.2), maxLines);
           lines.forEach((line, k) => {
-            name.append('tspan').attr('x', 10).attr('y', lane.y + 22 + k * 15).text(line);
+            label.append('tspan').attr('x', textX).attr('y', textY + k * 15).text(line);
           });
-          drawFoldButton(ctx, one, 'lane', lane, labelW - 16, lane.y + 17, m);
+          drawFoldButton(ctx, one, 'lane', lane, fold[0], fold[1], m);
           lane.nameH = 22 + (lines.length - 1) * 15 + 8;
           lane.nameEl = one.node();
         }
-        for (const s of m.stages) {
+        for (const { stage: s, chosen, div } of G.stages) {
           if (m.panel)
-            back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', s.x).attr('y', P.sizes.head - 4).attr('width', s.w).attr('height', H - P.sizes.head - 2);
+            back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', chosen.x).attr('y', chosen.y).attr('width', chosen.w).attr('height', chosen.h);
           if (s.i > 0)
-            back.append('line').attr('class', 'v-sm-divider').attr('x1', s.x).attr('x2', s.x).attr('y1', P.sizes.head - 6).attr('y2', H - 6);
+            back.append('line').attr('class', 'v-sm-divider').attr('x1', div.x1).attr('x2', div.x2).attr('y1', div.y1).attr('y2', div.y2);
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
-        for (const z of m.zones.filter((k) => m.nodes.some((n) => n.zone === k))) drawZone(zones, z, zoneBoxes(z, m.nodes), m, P);
-        placeLabels(m, paths);
+        for (const [z, boxes] of screen.zones) drawZone(zones, z, boxes, m, P, F);
         const links = svg.append('g').attr('aria-hidden', 'true');
-        for (const [i, l] of m.links.entries()) drawLink(links, l, paths[i]);
+        for (const [i, l] of m.links.entries()) drawLink(links, l, screen.paths[i]);
         const cards = drawCards(svg, m, false, P);
         const marks = svg.append('g').attr('aria-hidden', 'true');
-        for (const [i, l] of m.links.entries()) drawMark(marks, l, paths[i], m);
+        for (const [i, l] of m.links.entries()) drawMark(marks, l, screen.paths[i], m);
         svg.append('g').attr('class', 'v-sm-dots').attr('aria-hidden', 'true');
-        const heads = drawHeads(ctx, m, svg, labelW, W, true, P);
-        names.attr('viewBox', `0 0 ${labelW} ${H}`).attr('width', labelW).style('width', `${labelW}px`);
-        svg.attr('viewBox', `${labelW} 0 ${W - labelW} ${H}`).attr('width', W - labelW).style('width', `${W - labelW}px`);
-        return { names, svg, cards: cards.sort((a, b) => a.stage.i - b.stage.i || a.y - b.y || a.x - b.x), heads };
+        const heads = drawHeads(ctx, m, svg, G.labelW, G.W, true, P, G);
+        names.attr('viewBox', G.namesView).attr('width', G.namesW).style('width', `${G.namesW}px`);
+        if (G.namesH !== null) names.attr('height', G.namesH);
+        svg.attr('viewBox', G.picView).attr('width', G.picW).style('width', `${G.picW}px`);
+        if (G.picH !== null) svg.attr('height', G.picH);
+        return { names, svg, cards: cards.sort((a, b) => a.stage.i - b.stage.i || a.lane.i - b.lane.i || a.row - b.row || a.col - b.col), heads };
       }
 
-      function drawHeads(ctx, m, svg, labelW, W, folding = true, P = profileOf(m)) {
+      function drawHeads(ctx, m, svg, labelW, W, folding = true, P = profileOf(m), screenGrid = null) {
+        const portrait = screenGrid?.portrait ?? false;
+        const bar = screenGrid?.headBar ?? { bg: { x: labelW, y: 0, w: W - labelW, h: P.sizes.head }, line: { x1: labelW, x2: W, y1: P.sizes.head - 0.5, y2: P.sizes.head - 0.5 } };
+        const stageItems = screenGrid?.stages ?? m.stages.map((s) => ({ stage: s, bg: { x: s.x + 8, y: 4, w: s.w - 16, h: 24 }, fold: [s.x + 20, 16] }));
+        const byStage = new Map(stageItems.map((it) => [it.stage, it]));
         const headRow = svg.append('g').attr('class', 'v-sm-headrow');
         headRow
           .append('rect')
           .attr('class', 'v-sm-headbg')
-          .attr('x', labelW)
-          .attr('y', 0)
-          .attr('width', W - labelW)
-          .attr('height', P.sizes.head)
+          .attr('x', bar.bg.x)
+          .attr('y', bar.bg.y)
+          .attr('width', bar.bg.w)
+          .attr('height', bar.bg.h)
           .attr('aria-hidden', 'true');
         headRow
           .append('line')
           .attr('class', 'v-sm-headline')
-          .attr('x1', labelW)
-          .attr('x2', W)
-          .attr('y1', P.sizes.head - 0.5)
-          .attr('y2', P.sizes.head - 0.5)
+          .attr('x1', bar.line.x1)
+          .attr('x2', bar.line.x2)
+          .attr('y1', bar.line.y1)
+          .attr('y2', bar.line.y2)
           .attr('aria-hidden', 'true');
         const heads = headRow
           .selectAll('g')
@@ -8849,29 +9336,46 @@
         heads
           .append('rect')
           .attr('class', 'v-sm-stagebg')
-          .attr('x', (s) => s.x + 8)
-          .attr('y', 4)
-          .attr('width', (s) => s.w - 16)
-          .attr('height', 24)
+          .attr('x', (s) => byStage.get(s).bg.x)
+          .attr('y', (s) => byStage.get(s).bg.y)
+          .attr('width', (s) => byStage.get(s).bg.w)
+          .attr('height', (s) => byStage.get(s).bg.h)
           .attr('rx', rxOf(m, 'stageBg'));
-        const flagged = (s) => flagFit(s, (s.w - 16) / 2, P);
-        heads
-          .append('text')
-          .attr('class', 'v-sm-stage')
-          .attr('x', (s) => s.x + (s.w - flagged(s).w + FOLD_ROOM) / 2)
-          .attr('y', P.sizes.head - 14)
-          .attr('text-anchor', 'middle')
-          .text((s) => fit(s.label, Math.floor((s.w - 20 - FOLD_ROOM - flagged(s).w) / 7.4), 1)[0]);
-        heads.each(function (s) {
-          drawFlag(d3.select(this), s, flagged(s), s.x + s.w - 12, 7.5, m);
-        });
+        const flagged = (s) => {
+          const bg = byStage.get(s).bg;
+          return flagFit(s, portrait ? bg.w - 24 : bg.w / 2, P);
+        };
+        if (portrait) {
+          heads.each(function (s) {
+            const g = d3.select(this);
+            const bg = byStage.get(s).bg;
+            const mid = bg.y + bg.h / 2;
+            const flag = flagged(s);
+            const lines = fit(s.label, Math.floor((bg.w - 26) / 7.4), bg.h >= 70 && !flag.word ? 2 : 1);
+            const t = g.append('text').attr('class', 'v-sm-stage');
+            if (lines.length === 1) t.attr('x', 30).attr('y', mid + (flag.word ? -3 : 4)).text(lines[0]);
+            else for (const [k, line] of lines.entries()) t.append('tspan').attr('x', 30).attr('y', mid - 3 + k * 14).text(line);
+            drawFlag(g, s, flag, 30 + flag.w, mid + 4, m);
+          });
+        } else {
+          heads
+            .append('text')
+            .attr('class', 'v-sm-stage')
+            .attr('x', (s) => s.x + (s.w - flagged(s).w + FOLD_ROOM) / 2)
+            .attr('y', P.sizes.head - 14)
+            .attr('text-anchor', 'middle')
+            .text((s) => fit(s.label, Math.floor((s.w - 20 - FOLD_ROOM - flagged(s).w) / 7.4), 1)[0]);
+          heads.each(function (s) {
+            drawFlag(d3.select(this), s, flagged(s), s.x + s.w - 12, 7.5, m);
+          });
+        }
         if (m.panel)
           heads
             .attr('role', 'button')
             .attr('tabindex', 0)
             .attr('aria-pressed', 'false')
             .attr('aria-label', (s) => headName(m, s));
-        if (folding) for (const s of m.stages) drawFoldButton(ctx, headRow, 'stage', s, s.x + 20, 16, m);
+        if (folding) for (const it of stageItems) drawFoldButton(ctx, headRow, 'stage', it.stage, it.fold[0], it.fold[1], m);
         return heads;
       }
 
@@ -9680,7 +10184,22 @@
         );
       }
 
+      function tieScroll(ctx, names, picture) {
+        names.scrollLeft = picture.scrollLeft;
+        for (const [from, to] of [
+          [picture, names],
+          [names, picture],
+        ]) {
+          const follow = () => {
+            to.scrollLeft = from.scrollLeft;
+          };
+          from.addEventListener('scroll', follow, { passive: true });
+          ctx.cleanup(() => from.removeEventListener('scroll', follow));
+        }
+      }
+
       function reveal(ctx, id) {
+        if (ctx.select('.v-sm-frame')?.classList.contains('v-sm-portrait')) return;
         const box = ctx.select('.v-sm-picture');
         const head = [...box.querySelectorAll('.v-sm-head')].find((el) => el.dataset.stage === id);
         if (head) ui.reveal(box, head);
@@ -10040,7 +10559,8 @@
         if (m.levels) return 900;
         if (m.dates) return 150 + m.stages.length * 120;
         if (m.relay) return relayNeed(m, Number.POSITIVE_INFINITY, P).need;
-        return gridNeed(m, width, P).need;
+        const F = frameOf(m, P, width);
+        return gridNeed(m, width, P, F).need;
       }
 
       const sizeOf = (m, P = profileOf(m)) => {
@@ -10059,7 +10579,7 @@
       }
 
       function keepInView(ctx, m, stacked, listed = false, P = profileOf(m)) {
-        if (m.levels) return;
+        if (m.levels || (!stacked && isPortrait(m))) return;
         const doc = ctx.root.ownerDocument;
         const win = doc.defaultView;
         if (!win) return;
@@ -10898,6 +11418,7 @@
         ctx.root.classList.toggle('v-sm-flowfew', m.flow && m.links.length > FLOW_ALL);
         const { names, svg, cards, heads } = drawing(ctx, m, Math.max(MIN_ROOM, room), P);
         q('.v-sm-frame').classList.toggle('v-sm-ltr', !m.dates && !asList);
+        q('.v-sm-frame').classList.toggle('v-sm-portrait', isPortrait(m) && drawing === drawGrid);
         q('.v-sm-picture').classList.toggle('v-sm-table', m.dates);
         if (m.hosted.has('title')) svg.attr('aria-label', name(m, true));
         q('.v-sm-lanes').replaceChildren(names.node());
@@ -11199,6 +11720,7 @@
         if (m.player) steps(ctx, m, cards, stages);
         else for (const sel of ['.v-sm-tools', '.v-sm-caption', '.v-sm-steps']) q(sel).replaceChildren();
         ui.scrollBox(ctx, q('.v-sm-picture'));
+        if (q('.v-sm-frame').classList.contains('v-sm-portrait')) tieScroll(ctx, q('.v-sm-lanes'), q('.v-sm-picture'));
         const head = q('.sm-head');
         head.hidden = [...head.children].every((el) => el.hidden || !el.childElementCount);
         keepInView(ctx, m, stacked, asList, P);
