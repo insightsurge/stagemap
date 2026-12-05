@@ -550,7 +550,7 @@ describe("the stagemap.pick input type", {
       still(kind = "card", id = "b", ids = list("a", "b")),
       list(kind = "card", id = "b", ids = c("a", "b"), stage = character())
     )
-    # The engine gives a stage that stays no ids, or its own id: either way it is not a card id
+    # For a stage that stays the engine puts its id in ids too: whatever is there, it is not a card id
     for (ids in list(list(), list("s"))) {
       expect_identical(
         still(kind = "stage", id = "s", ids = ids),

@@ -1200,7 +1200,7 @@
       "still": {
         "type": "json",
         "required": true,
-        "about": "When one kind was let go while the other stays picked, { kind, id, ids, details } for what stays picked; null otherwise."
+        "about": "When one kind was let go while the other stays picked, { kind, id, ids, details, stage } for what stays picked (stage: its id when a stage stays, with the same id in id and ids; null when cards stay); null otherwise."
       },
       "by": {
         "type": "enum",
