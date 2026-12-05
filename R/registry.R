@@ -128,9 +128,9 @@ reserved_names <- list(
   id = list(tables = "links", feature = "links that can be told apart and picked"),
   text = list(tables = "links", feature = "the details of a link"),
   item = list(tables = c("links", "visits"), feature = "items that travel between cards"),
-  group = list(tables = "links", feature = "the relay layout"),
-  effect = list(tables = "kinds", feature = "the relay layout"),
-  need = list(tables = "groups", feature = "the relay layout"),
+  group = list(tables = "links", feature = "branch groups of links"),
+  effect = list(tables = "kinds", feature = "what a kind of link means for an item, such as a move or an ask"),
+  need = list(tables = "groups", feature = "how many branches of a group are needed"),
   card = list(tables = "visits", feature = "items that travel between cards"),
   start = list(tables = "visits", feature = "items that travel between cards"),
   end = list(tables = "visits", feature = "items that travel between cards"),
@@ -191,9 +191,18 @@ reserved_names_help <- function() {
   list(taken = listed(map_table_names), later = listed(later_tables()))
 }
 
-# Says, once for each table and name, that a column of a table has a reserved name and is not sent. `tables` is a named
-# list of the tables one call was given (an item that is not a data frame is passed over). The column `lens` names is
-# sent, so it gets no message.
+# The tables whose column `lens` names is sent: the cards always, and the links unless the name is reserved in them.
+lens_tables <- function(lens) {
+  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  if (is.null(lens)) {
+    return(character())
+  }
+  c("cards", if (!lens %in% reserved_in("links")) "links")
+}
+
+# Says, once for each table and name, that a column of a table has a reserved name and is not sent, and what the name is
+# set aside for. `tables` is a named list of the tables one call was given (an item that is not a data frame is passed
+# over). A column that `lens` names and sends (see lens_tables()) gets no message.
 inform_reserved_columns <- function(tables, lens = NULL) {
   checkmate::assert_list(tables, names = "unique")
   checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
@@ -201,18 +210,21 @@ inform_reserved_columns <- function(tables, lens = NULL) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
-    # `lens` can name a column of the cards and the links only.
-    by_lens <- table %in% c("cards", "links")
-    sent <- if (by_lens) lens
-    hint <- if (by_lens) {
-      "Name it in {.arg lens} to send it, or give it another name."
-    } else {
+    sent <- if (table %in% lens_tables(lens)) lens
+    # Only a column of the cards can be named in `lens`.
+    hint <- switch(
+      table,
+      cards = "Name it in {.arg lens} to send it, or give it another name.",
+      links = "Give it another name; a {.arg lens} is a column of the cards.",
       "It stays in the table in R."
-    }
+    )
     for (column in setdiff(intersect(names(tables[[table]]), reserved_in(table)), sent)) {
       sm_inform(
         c(
-          "The column {.field {table}${column}} is not sent to the map: the name {.val {column}} is reserved.",
+          paste(
+            "The column {.field {table}${column}} is not sent to the map:",
+            "the name {.val {column}} is reserved for {reserved_names[[column]]$feature}."
+          ),
           "i" = hint
         ),
         class = "stagemap_message_reserved_column"

@@ -125,11 +125,13 @@ of class \code{stagemap_error_not_yet_available}.}
 \item{lens}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
 \code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
-own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has none, when both its cards do. The column holds text or
-numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards} or in the links), and a name
-the engine uses for its own drawing (\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename
-such a column) are errors of class \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny,
-\code{\link[=sm_filter]{sm_filter()}} picks values from the server.}
+own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has none, when both its cards do. Where the name is reserved
+in \code{links}, such as \code{"value"} (see "Columns"), the links' column is not sent, so every link follows its cards. The
+column holds text or numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards}, or in
+links where it is sent), and a name the engine uses for its own drawing
+(\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename such a column) are errors of class
+\code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny, \code{\link[=sm_filter]{sm_filter()}} picks values from the
+server.}
 
 \item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
 lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}
@@ -197,12 +199,12 @@ tables that a later call may add: until it does they are not checked in R, and a
 the engine to show the problem inside the widget.
 
 Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no
-field for is not sent to it (but for the one \code{lens} names) and gives no warning: it stays in the data the widget
-keeps in R, so a table that carries more columns than the map needs can be passed as it is. A name with no field
-inside an option, such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names
-it. An \code{NA} in an optional column counts as left out.
-Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any
-size, and an empty or blank id is an error of class \code{stagemap_error_data} that names it.
+field for is not sent to it (but for the one \code{lens} names, see "Columns") and gives no warning: it stays in the data
+the widget keeps in R, so a table that carries more columns than the map needs can be passed as it is. A name with no
+field inside an option, such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that
+names it. An \code{NA} in an optional column counts as left out. Ids are written as text, so \code{7} and \code{"7"} are the same
+id; an id is text that is not blank, or a whole number of any size, and an empty or blank id is an error of class
+\code{stagemap_error_data} that names it.
 }
 \section{Columns}{
 
@@ -224,8 +226,9 @@ chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folde
 \code{FALSE}).
 }
 
-The column that the \code{lens} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when it has it, from
-\code{links} of \code{\link[=add_links]{add_links()}}. It holds text or numbers; \code{NA} is no value.
+The column that the \code{lens} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when they have it and the
+name is not reserved in \code{links} (see below), from the links of \code{\link[=add_links]{add_links()}}. It holds text or numbers; \code{NA} is no
+value.
 
 A \code{cards} row can also have \code{hidden} (\code{TRUE} leaves the card out of the picture), \code{disabled} (\code{TRUE} dims it and
 stops it being chosen) and \code{reason} (why the card is in its state; the map shows it on a disabled card); left out,
@@ -238,8 +241,9 @@ are one line.
 Some column names are reserved, each only in certain tables, those of the \verb{add_*()} functions among them:
 \code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{item}, \code{group}), \code{kinds} (\code{effect}). In any other table such a name is free. A column with a reserved name stays in R and
 is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
-\code{stagemap_message_reserved_column}. The column \code{lens} names is sent whatever its name. Names are also reserved for
-tables that no function takes yet: \code{visits} (\code{item}, \code{card}, \code{start}, \code{end}, \code{state}), \code{groups} (\code{need}).
+\code{stagemap_message_reserved_column} that says what the name is set aside for. \code{lens} sends the column it names from
+\code{cards} whatever its name; a links column of that name is sent only when the name is not reserved in \code{links}. Names
+are also reserved for tables that no function takes yet: \code{visits} (\code{item}, \code{card}, \code{start}, \code{end}, \code{state}), \code{groups} (\code{need}).
 
 A \code{tone} is one of \code{"teal"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
 \code{"gold"} or \code{"grey"}.

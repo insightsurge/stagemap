@@ -64,7 +64,8 @@ add_links <- function(map, links, ..., kinds = NULL) {
   call <- rlang::current_env()
   links <- none_if_empty(links)
   lens <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["lens"]]
-  if (!is.null(lens)) {
+  # A links column of the lens name is checked only where it is sent.
+  if ("links" %in% lens_tables(lens)) {
     stage_map_check_lens_column(links[[lens]], lens, "links", call)
   }
   # The kinds belong to the links: with no links there is nothing to name, so none are added (a later call can).
