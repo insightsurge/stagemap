@@ -171,7 +171,8 @@ sm_ids_value <- function(value, shinysession, name) as_id_vector(value)
 # The input handler for `input$<id>_pick`: the eight fields of `pick_fields` (R/registry.R), whatever else the page
 # sent. A field with nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold
 # card ids only and `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the
-# pick itself: the engine gives a stage that stays picked in `id` and no `stage`, so it is read from there.
+# pick itself: for a stage that stays picked the engine also puts its id in `id` and `ids`, so `stage` is read from `id`
+# and the other two are left empty.
 sm_pick_value <- function(value, shinysession, name) {
   still <- value$still
   still_stage <- identical(pick_text(still$kind), "stage")

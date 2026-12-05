@@ -9564,7 +9564,8 @@
           }
           for (const [kind, { by, via, from }] of said) {
             const other = kind === 'card' ? 'stage' : 'card';
-            say(kind, now[kind], by, !now[kind] && now[other] ? { kind: other, ...now[other] } : null, from, via);
+            const stays = !now[kind] && now[other] ? { kind: other, ...now[other], stage: other === 'stage' ? now.stage.id : null } : null;
+            say(kind, now[kind], by, stays, from, via);
           }
         };
         return {
