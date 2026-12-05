@@ -2541,9 +2541,9 @@ recipe_arg_notes <- function() {
   )
 }
 
-# The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the densities
-# and dismiss values it accepts, the recipe's cards for the target, their columns for the lens and its variants for the
-# variant.
+# The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
+# densities and dismiss values it accepts, the recipe's cards for the target, their columns for the lens and its
+# variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)

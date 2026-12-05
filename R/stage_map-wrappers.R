@@ -50,8 +50,8 @@ check_map_dots <- function(dots, why, call) {
 #' @inheritParams stage_map
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `variant`, `theme` or `class`.
 #'   `layout` is set by this function. `orientation = "portrait"` is not drawn on levels yet: it stops with an error
-#'   of class `stagemap_error_not_yet_available`. A value with no name, a name [stage_map()] does not take, a name given twice and
-#'   `layout` are errors of class `stagemap_error_dots`.
+#'   of class `stagemap_error_not_yet_available`. A value with no name, a name [stage_map()] does not take, a name given
+#'   twice and `layout` are errors of class `stagemap_error_dots`.
 #' @param target The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 #'   has no default and must be named.
 #' @returns The widget [stage_map()] returns. A call without `target` is an error of class `stagemap_error_data`.
@@ -230,10 +230,11 @@ date_map_day_problems <- function(date) {
 #' Draw cards in one column for each status
 #'
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
-#' card sits in the column of its `status` (its row with `orientation = "portrait"`). It returns the widget [stage_map()] returns, so every `add_*()` function
-#' and every Shiny verb works on it. The columns are made once, from the cards as given: a status that changes later,
-#' at a step of [add_steps()], does not move the card unless the step gives its `stage` too (the status id).
-#' [sm_code()] writes the map back as a [stage_map()] call, with the stages written out.
+#' card sits in the column of its `status` (its row with `orientation = "portrait"`). It returns the widget
+#' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The columns are made once, from
+#' the cards as given: a status that changes later, at a step of [add_steps()], does not move the card unless the step
+#' gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the stages
+#' written out.
 #'
 #' Each column is headed by the word of its status: the one `statuses` gives (see "Statuses" in [stage_map()]), or else
 #' the engine's own word, which for a status of your own is its id.

@@ -37,17 +37,17 @@ stage_map(
 \arguments{
 \item{cards}{A data frame with one row per card. Columns are listed under "Columns". It has no default.}
 
-\item{stages}{A data frame with one row per stage (a column of the picture; a row in portrait). See "Columns". \code{NULL} takes the stages
-from the \code{stage} column of \code{cards}: a factor gives all its levels in their order, used or not, and any other column
-gives its values in order of first appearance; each stage's label is its id. Left out, a mistyped stage in \code{cards}
-is not caught, because it makes a stage of its own. Use a factor for the order; give the table for a label that
-differs from the id, or to check the spelling.}
+\item{stages}{A data frame with one row per stage (a column of the picture; a row in portrait). See "Columns". \code{NULL}
+takes the stages from the \code{stage} column of \code{cards}: a factor gives all its levels in their order, used or not, and
+any other column gives its values in order of first appearance; each stage's label is its id. Left out, a mistyped
+stage in \code{cards} is not caught, because it makes a stage of its own. Use a factor for the order; give the table for
+a label that differs from the id, or to check the spelling.}
 
-\item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL} takes the lanes from
-the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order, for a label that
-differs from the id, or to check the spelling. Links read best when they
-run along a lane, so choose lanes that follow the work's flow (a topic, a product, a team that hands work on),
-not lanes that most links have to cross; show who owns a card with its \code{sub} column instead.}
+\item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
+takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
+for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
+choose lanes that follow the work's flow (a topic, a product, a team that hands work on), not lanes that most links
+have to cross; show who owns a card with its \code{sub} column instead.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 error that names it.}
@@ -63,12 +63,13 @@ the map's own names. \code{NULL}, the default, renames nothing.}
 \item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title; the drawing is then named "Stage
 map" for screen readers.}
 
-\item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see \code{orientation});
-\code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a table of lanes by stages with one
-stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each needs, and
-\code{\link[=board_map]{board_map()}} makes a grid with a column for each status. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and
-\code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may grow.
-The relay layout is not available yet: \code{"relay"} stops with an error of class \code{stagemap_error_not_yet_available}.}
+\item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see
+\code{orientation}); \code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a table of lanes by
+stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each
+needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The
+\code{"levels"} and \code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may
+grow. The relay layout is not available yet: \code{"relay"} stops with an error of class
+\code{stagemap_error_not_yet_available}.}
 
 \item{orientation}{Which way the stages run. \code{"landscape"}, the default, draws the stages as columns from left to
 right and the lanes as rows. \code{"portrait"} draws the stages as rows from top to bottom and the lanes as columns,
@@ -104,8 +105,8 @@ respected.}
 number from 1 to 6, or \code{"auto"} to let the map's width decide (up to 6). The default is \code{1}. Six is the most
 because six cards side by side are wider than a screen and would scroll. It is one number for the whole map, and a
 stage with several columns is wider than the others. Only the \code{"grid"} layout uses it, and a box under 500
-pixels wide, which stacks stage by stage, ignores it. In portrait a cell uses the columns only when the box has room
-for them, and one column otherwise.}
+pixels wide, which stacks stage by stage, ignores it. In portrait a cell uses the columns only when the box has
+room for them, and one column otherwise.}
 
 \item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
 as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
@@ -214,8 +215,8 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{kicker}, \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown
 on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{file}, \code{code} (a file's text, shown in the
 side panel under \code{file}), \code{code_lines} (the lines of \code{code} to mark, such as \code{"3, 5-7"}), \code{width} (the width in
-pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts the stage folded to
-counts of its cards; left out, it is \code{FALSE}).
+pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts
+the stage folded to counts of its cards; left out, it is \code{FALSE}).
 \item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
 chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
 \code{FALSE}).
