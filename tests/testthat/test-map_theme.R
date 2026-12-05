@@ -85,6 +85,17 @@ describe("map_theme()", {
     expect_false("motion-flow-speed" %in% theme_role_names())
   })
 
+  it("takes no corner radius or line width of a part as a colour role", {
+    tokens <- names(sm_read("stage-map.json")$tokens)
+    sizes <- sub("^--stagemap-stage-map-", "", grep("^--stagemap-stage-map-.*-(radius|stroke)$", tokens, value = TRUE))
+    expect_true(all(c("chip-radius", "link-stroke") %in% sizes))
+    for (name in sizes) {
+      expect_false(name %in% theme_role_names(), info = name)
+    }
+    expect_error(map_theme(roles = list(chip_radius = "#ffffff")), "chip_radius", class = "stagemap_error_theme")
+    expect_error(map_theme(roles = list(link_stroke = "#ffffff")), "link_stroke", class = "stagemap_error_theme")
+  })
+
   it("refuses the corner radius, which is not a colour, and says where to set it", {
     for (name in c("card_radius", "card-radius")) {
       error <- expect_error(map_theme(roles = stats::setNames(list("#fff"), name)), class = "stagemap_error_theme")
