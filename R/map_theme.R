@@ -323,9 +323,13 @@ theme_engine_roles <- c(
   "div-hi"
 )
 
-# The map's own tokens that are not colours, so `roles` does not take them. The contract does not say which tokens
-# are colours; test-kit.R checks the others against the engine's list after every copy.
-theme_not_colours <- "card-radius"
+# The map's own tokens that are not colours, so `roles` does not take them: the corner radius and the line width of the
+# map's parts, and the line width of links. The contract does not say which tokens are colours; test-kit.R checks the
+# others against the engine's list after every copy.
+theme_not_colours <- c(
+  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "target"), "-radius"),
+  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "target", "link"), "-stroke")
+)
 
 # Every role name `roles` takes, with `-` between words: the engine's colour roles and the map's own, which the
 # contract lists as tokens (`--stagemap-stage-map-<role>`).

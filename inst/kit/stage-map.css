@@ -1532,7 +1532,8 @@
   min-width: 0;
   padding: var(--stagemap-inset-y, 10px) var(--stagemap-inset-x, 14px);
   border: 1px solid var(--stagemap-stage-map-card-line, var(--stagemap-line-strong));
-  border-radius: var(--stagemap-radius-m);
+  border-width: var(--v-sm-card-stroke, 1px);
+  border-radius: var(--v-sm-card-radius, var(--stagemap-radius-m));
   background: var(--stagemap-panel);
   color: var(--stagemap-ink);
   font-family: var(--stagemap-font-body);
@@ -1810,6 +1811,7 @@
 }
 .v-sm .v-sm-levelband {
   fill: var(--ks);
+  stroke-width: var(--v-sm-band-stroke, 1);
 }
 .v-sm svg .v-sm-level {
   fill: color-mix(in srgb, var(--k) 70%, var(--stagemap-ink));
@@ -1827,7 +1829,7 @@
 .v-sm .v-sm-target {
   fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
   stroke: var(--stagemap-stage-map-target, var(--stagemap-accent-line));
-  stroke-width: 2;
+  stroke-width: var(--v-sm-target-stroke, 2);
 }
 .v-sm svg .v-sm-arrived {
   font-family: var(--stagemap-font-body);
@@ -1946,8 +1948,11 @@
   text-transform: inherit;
   background: transparent;
   border: 0;
-  border-radius: var(--stagemap-radius-s);
+  border-radius: var(--v-sm-stage-radius, var(--stagemap-radius-s));
   padding: calc(var(--stagemap-space-1) / 2) var(--stagemap-space-2);
+}
+.v-sm .v-sm-head [data-part="badge"] {
+  border-radius: var(--v-sm-badge-radius, var(--stagemap-radius-pill));
 }
 .v-sm button.v-sm-head {
   cursor: pointer;
@@ -2260,6 +2265,7 @@
 }
 .v-sm .v-sm-stagebg {
   fill: transparent;
+  stroke-width: var(--v-sm-stage-stroke, 1);
 }
 .v-sm .v-sm-stagebtn:hover .v-sm-stagebg {
   fill: var(--stagemap-panel-soft);
@@ -2276,6 +2282,7 @@
 }
 .v-sm .v-sm-chosen {
   display: none;
+  stroke-width: var(--v-sm-stage-stroke, 1);
 }
 .v-sm .v-sm-chosen.v-sm-on {
   display: inline;
@@ -2296,6 +2303,7 @@
 }
 .v-sm .v-sm-band {
   fill: var(--stagemap-stage-map-band, var(--stagemap-panel-soft));
+  stroke-width: var(--v-sm-band-stroke, 1);
 }
 .v-sm .v-sm-divider {
   stroke: var(--stagemap-line);
@@ -2315,11 +2323,11 @@
 .v-sm .v-sm-card {
   fill: var(--stagemap-stage-map-card-fill, var(--stagemap-panel));
   stroke: var(--stagemap-stage-map-card-line, var(--stagemap-line-strong));
-  stroke-width: var(--stagemap-line-width);
+  stroke-width: var(--v-sm-card-stroke, var(--stagemap-line-width));
 }
 .v-sm .v-sm-milestone .v-sm-card {
   stroke: var(--k);
-  stroke-width: 2;
+  stroke-width: var(--v-sm-card-stroke, 2);
 }
 
 .v-sm .v-sm-foldpill {
@@ -2328,6 +2336,13 @@
 .v-sm .v-sm-foldbox {
   fill: var(--stagemap-panel-soft);
   stroke-dasharray: 6 3;
+  stroke-width: var(--v-sm-pill-stroke, var(--stagemap-line-width));
+}
+.v-sm [data-part="chip"] .sm-chip-bg {
+  stroke-width: var(--v-sm-chip-stroke, 1);
+}
+.v-sm [data-part="badge"] .sm-chip-bg {
+  stroke-width: var(--v-sm-badge-stroke, 1);
 }
 .v-sm svg .v-sm-foldhead {
   font-size: var(--stagemap-text-label);
@@ -2388,7 +2403,7 @@
 .v-sm .v-sm-link {
   fill: none;
   stroke: var(--k, var(--stagemap-muted));
-  stroke-width: 1.6;
+  stroke-width: var(--v-sm-link-stroke, 1.6);
 }
 .v-sm .v-sm-dashed {
   stroke-dasharray: 6 4;
@@ -2396,7 +2411,7 @@
 .v-sm .v-sm-dotted {
   stroke-dasharray: 0.1 4;
   stroke-linecap: round;
-  stroke-width: 2.2;
+  stroke-width: var(--v-sm-link-stroke, 2.2);
 }
 .v-sm .v-sm-dashdot {
   stroke-dasharray: 8 4 0.1 4;
@@ -2408,13 +2423,13 @@
 .v-sm .v-sm-ring {
   fill: var(--stagemap-panel);
   stroke: var(--k, var(--stagemap-muted));
-  stroke-width: 1.6;
+  stroke-width: var(--v-sm-link-stroke, 1.6);
 }
 
 .v-sm .v-sm-cross {
   fill: none;
   stroke: var(--k, var(--stagemap-muted));
-  stroke-width: 1.8;
+  stroke-width: var(--v-sm-link-stroke, 1.8);
   stroke-linecap: round;
 }
 
@@ -2424,11 +2439,12 @@
 .v-sm .v-sm-rail {
   fill: none;
   stroke: var(--k, var(--stagemap-muted));
-  stroke-width: 1;
+  stroke-width: var(--v-sm-link-stroke, 1);
 }
 .v-sm .v-sm-pill {
   fill: var(--stagemap-panel);
   stroke: var(--stagemap-line);
+  stroke-width: var(--v-sm-pill-stroke, 1);
 }
 .v-sm svg .v-sm-pilltxt {
   fill: var(--stagemap-muted);
@@ -2441,7 +2457,7 @@
   fill: var(--stagemap-panel);
   fill-opacity: 0.55;
   stroke: var(--stagemap-muted);
-  stroke-width: 1.2;
+  stroke-width: var(--v-sm-zone-stroke, 1.2);
   stroke-dasharray: 5 4;
 }
 .v-sm .v-sm-toned .v-sm-zone {
@@ -2463,7 +2479,7 @@
   height: 1em;
 }
 .v-sm .v-sm-swatch {
-  stroke-width: 1.2;
+  stroke-width: var(--v-sm-zone-stroke, 1.2);
 }
 
 .v-sm .v-sm-legbtn {
