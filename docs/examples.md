@@ -87,4 +87,5 @@ Go through these in order; skip a step the change does not touch.
 | a recipe that no longer builds, or whose copied code does not run | `tests/testthat/test-recipes.R` |
 
 Nothing fails when a new function or verb is missing from an app, from the table of exports in `README.md`, from
-`NEWS.md` or from this page, or when a path named on this page no longer exists. Check those by hand.
+`NEWS.md` or from this page, or when a path named on this page no longer exists, and until the release check runs
+nothing fails on an addition missing from the surface baseline. Check those by hand.
