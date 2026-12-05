@@ -21,7 +21,8 @@ assert_sm_data <- function(data, fields, call) {
     c(
       "The data cannot be turned into what the stage-map engine reads.",
       bullets(shown, "x"),
-      if (more > 0L) c("i" = sprintf("... and %d more.", more))
+      if (more > 0L) c("i" = sprintf("... and %d more.", more)),
+      bullets(cli_escape(as.character(column_rename_hint(data, fields))), "i")
     ),
     class = "stagemap_error_data",
     problems = problems,

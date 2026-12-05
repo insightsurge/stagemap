@@ -4,7 +4,7 @@
 \alias{add_variants}
 \title{Add variants to a stage map}
 \usage{
-add_variants(map, variants, ...)
+add_variants(map, variants, ..., column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -13,6 +13,11 @@ add_variants(map, variants, ...)
 as \code{data.frame()}), adds no variants.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"variants"}), each item
+a character vector whose names are the map's columns and whose values are yours, such as
+\code{list(variants = c(id = "variant_id"))}. A table with no rows is not renamed. \code{NULL}, the default,
+renames nothing.}
 }
 \value{
 The widget, with the variants added. A widget that has variants already is an error of class

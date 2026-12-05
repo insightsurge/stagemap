@@ -16,6 +16,10 @@
       {
         "name": "kinds",
         "default": "NULL"
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
       }
     ],
     "add_steps": [
@@ -38,6 +42,10 @@
       {
         "name": "intro",
         "default": "NULL"
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
       }
     ],
     "add_variants": [
@@ -52,6 +60,10 @@
       {
         "name": "...",
         "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
       }
     ],
     "add_zones": [
@@ -66,6 +78,10 @@
       {
         "name": "...",
         "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
       }
     ],
     "board_map": [
@@ -664,6 +680,38 @@
         "waiting",
         "failed",
         "skipped"
+      ],
+      "may_grow": true
+    },
+    "statuses$icon": {
+      "values": [
+        "bell",
+        "calendar",
+        "chart-column",
+        "check",
+        "chevron-down",
+        "chevron-left",
+        "chevron-right",
+        "clock",
+        "file-text",
+        "flag",
+        "flask-conical",
+        "git-pull-request",
+        "hourglass",
+        "house",
+        "info",
+        "layout-grid",
+        "list-checks",
+        "lock",
+        "map",
+        "octagon-alert",
+        "panel-left",
+        "panel-right",
+        "settings",
+        "table",
+        "triangle-alert",
+        "users",
+        "x"
       ],
       "may_grow": true
     },

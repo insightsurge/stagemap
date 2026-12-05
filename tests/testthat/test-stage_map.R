@@ -986,3 +986,25 @@ describe("the helpers of stage_map()'s named values and column names", {
     expect_error(column_names_problems(cards, "cards", "task"), "wanted")
   })
 })
+
+describe("stage_map(statuses = ) icons", {
+  rows <- function(...) data.frame(id = "blocked", label = "Blocked", ...)
+
+  it("refuses an icon the engine does not have, naming the nearest one", {
+    error <- expect_error(slim(statuses = rows(icon = "lok")), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "lok", fixed = TRUE)
+    expect_match(conditionMessage(error), "Did you mean", fixed = TRUE)
+    expect_match(conditionMessage(error), "lock", fixed = TRUE)
+  })
+
+  it("takes every icon of the engine, one with spaces around it, an NA and a blank", {
+    for (icon in sm_icon_names()) {
+      expect_s3_class(slim(statuses = rows(icon = icon)), "stagemap_widget")
+    }
+    for (icon in list(" lock ", factor("lock"), NA_character_, "")) {
+      expect_s3_class(slim(statuses = rows(icon = icon)), "stagemap_widget")
+    }
+    expect_null(stage_map_icon_problems(NULL))
+    expect_error(stage_map_icon_problems("lock"), "statuses")
+  })
+})

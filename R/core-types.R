@@ -141,7 +141,7 @@ type_rules <- list(
     want = function(spec) "a Date, or text like \"2026-03-02\"",
     to = function(x) if (inherits(x, "Date")) format(x, "%Y-%m-%d") else as.character(x)
   ),
-  # The name of one of the engine's icons; the engine knows the names, so R accepts any text.
+  # The name of one of the engine's icons. R accepts any text here; stage_map() checks it against sm_icon_names().
   icon = list(
     ok = function(x, spec) is.character(x) || is.factor(x),
     bad = function(x, spec) rep(FALSE, length(x)),

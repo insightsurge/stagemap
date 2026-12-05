@@ -4,7 +4,7 @@
 \alias{add_steps}
 \title{Add steps to play through a stage map}
 \usage{
-add_steps(map, steps, ..., changes = NULL, intro = NULL)
+add_steps(map, steps, ..., changes = NULL, intro = NULL, column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -22,6 +22,9 @@ at a step. An id that does not match, or a card changed twice at a step, is an e
 \code{stagemap_error_layer}. See "Columns".}
 
 \item{intro}{The caption shown before the first step, as one string, or \code{NULL} for none. Added only with \code{steps}.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"steps"} or \code{"changes"}),
+each item a character vector whose names are the map's columns and whose values are yours, such as \code{list(changes = c(card = "card_id"))}. A table with no rows is not renamed. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget, with the steps added. A widget that has steps already is an error of class

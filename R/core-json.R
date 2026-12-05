@@ -10,10 +10,10 @@
 
 # Returns the names of a container to keep: those the spec has a field for. An unknown column of a data frame is left
 # out of what is sent, quietly: it stays in the R data (`sm_widget_data()`), for the functions that read the map in R
-# and for Shiny events, so a table with many columns draws without a warning. An unknown name inside an object or a
-# record (a misspelt option) is noted in `dropped`, an environment filled while converting, for one warning; the row
-# number is left out of the path so that every row of a column adds to one entry. `what` is "column" for a data frame
-# and "name" for an object.
+# and for Shiny events, so a table with many columns draws without a warning (inform_unsent_columns() says which look
+# meant to be sent). An unknown name inside an object or a record (a misspelt option) is noted in `dropped`, an
+# environment filled while converting, for one warning; the row number is left out of the path so that every row of a
+# column adds to one entry. `what` is "column" for a data frame and "name" for an object.
 drop_unknown <- function(found, spec_fields, label, dropped, what = "name") {
   unknown <- setdiff(found, names(spec_fields))
   if (length(unknown) == 0L) {

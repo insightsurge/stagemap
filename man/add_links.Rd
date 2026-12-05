@@ -4,7 +4,7 @@
 \alias{add_links}
 \title{Add links between cards to a stage map}
 \usage{
-add_links(map, links, ..., kinds = NULL)
+add_links(map, links, ..., kinds = NULL, column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -16,6 +16,9 @@ add_links(map, links, ..., kinds = NULL)
 
 \item{kinds}{A data frame with one row per kind of link, named in the legend, or \code{NULL}: every link is then a
 plain arrow. Added only with \code{links}: when \code{links} adds none, so do the kinds.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"links"} or \code{"kinds"}), each
+item a character vector whose names are the map's columns and whose values are yours, such as \code{list(links = c(from = "source", to = "target"))}. A table with no rows is not renamed. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget, with the links added. A widget that has links already is an error of class

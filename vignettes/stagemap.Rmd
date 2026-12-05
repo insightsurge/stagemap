@@ -205,7 +205,7 @@ To style one map from your page's own CSS, pass `class =` on any map function. T
 
 ```css
 .release-map [data-stagemap-visual] {
-  --stagemap-radius-m: 0;
+  --stagemap-stage-map-card-radius: 0px;
   --stagemap-font-body: "Inter", sans-serif;
 }
 ```
