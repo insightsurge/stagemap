@@ -108,6 +108,9 @@ describe("an error about a missing column", {
     expect_no_match(message, "column_names", fixed = TRUE)
     expect_no_match(refusal(board_map(data.frame(id = "a", label = "A", lane = "l"))), "column_names", fixed = TRUE)
     expect_null(column_rename_hint(list(options = list()), sm_spec()$fields))
+    # A table that is no data frame, and one the fields say nothing of, are passed over
+    expect_null(column_rename_hint(list(cards = "none"), sm_spec()$fields))
+    expect_null(column_rename_hint(list(cards = data.frame(task_id = "a")), list(cards = list())))
   })
 
   it("checks its arguments", {
