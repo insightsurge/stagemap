@@ -26,12 +26,12 @@ One test file per R file (`R/trace.R` is tested in `tests/testthat/test-trace.R`
   `expect_snapshot()` skips itself on CRAN instead.
 - **Helpers** live in `tests/testthat/helper-<name>.R`, which testthat loads before every file: `helper-extended.R`
   (`skip_unless_extended()`), `helper-chrome.R` (`skip_without_chrome()` and the shared Chromes), `helper-wait.R` (the
-  waits every browser test shares, below), `helper-page.R`
-  (drawing a widget on a page in that Chrome, and real key presses), `helper-stage_map.R` (the stage map's made-up data)
-  `helper-kit.R` (the names the package relies on in the bundled engine, and where to find its files) and
-  `helper-surface.R` (what a developer's code can depend on, compared with `_surface/baseline.json`; also read by
-  `tools/surface-accept.R`, so it calls nothing of testthat). A helper used by one file only stays at the top of that
-  file.
+  waits every browser test shares, below), `helper-page.R` (drawing a widget on a page in that Chrome, and real key
+  presses), `helper-stage_map.R` (the stage map's made-up data), `helper-structure.R` (a drawn map's structure, and
+  what changed in it), `helper-kit.R` (the names the package relies on in the bundled engine, and where to find its
+  files) and `helper-surface.R` (what a developer's code can depend on, compared with `_surface/baseline.json`; also
+  read by `tools/surface-accept.R`, so it calls nothing of testthat). A helper used by one file only stays at the top
+  of that file.
 - **Layout check.** `test-helper-layout.R` keeps each file to its kind: it fails a browser or extended file that
   doesn't start with its skip, a `skip_on_cran()` or a browser call in a plain file (also written as `pkg::fn()` or
   `pkg::Class$new()`), an `expect_snapshot*()` outside a `-snap.R` file, and a snapshot file with a test that doesn't
@@ -54,6 +54,19 @@ One test file per R file (`R/trace.R` is tested in `tests/testthat/test-trace.R`
 - As CRAN runs them: `NOT_CRAN=false Rscript -e 'testthat::test_local()'` (`devtools::test()` always sets `NOT_CRAN`
   to true). Add `EXTENDED_TESTS=true` to include the extended tests, as the coverage job does.
 - One file: `devtools::test(filter = "trace")`.
+
+## The structure baseline
+
+`test-structure-baseline-browser.R` draws each kind of map at 1200 px and 390 px and compares its structure (cards and
+their boxes, stages, lanes, links, folds, Tab stops and screen-reader labels; `helper-structure.R` reads it) with the
+files in `_structure/`. A failure says in plain words what moved, appeared or went. One set of files holds on macOS,
+Linux and Windows, because the test draws every map in Arial and Courier New (or the Liberation fonts on Linux, which
+take the same room); a machine without them reads other boxes in the dates map. After a change that is meant, record
+the files again and review the difference like code:
+
+```
+STAGEMAP_RECORD_STRUCTURE=true Rscript -e 'devtools::test(filter = "structure-baseline")'
+```
 
 ## Keeping CRAN's share small
 

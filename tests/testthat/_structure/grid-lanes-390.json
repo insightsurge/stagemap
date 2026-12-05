@@ -1,0 +1,146 @@
+{
+  "page": {
+    "window": 390,
+    "scrollbar": 15,
+    "drawing": [
+      295,
+      657
+    ]
+  },
+  "label": "Stage map",
+  "summary": "A stage map of 4 cards in 3 stages (Write, Check, Ship) and 2 lanes (Docs, Code), with 3 links. 1 done, 1 running, 2 waiting.",
+  "cards": [
+    {
+      "id": "a",
+      "box": [
+        48,
+        62,
+        237,
+        79
+      ],
+      "name": "Draft. Write, Docs, done. To Review (Handed over)"
+    },
+    {
+      "id": "b",
+      "box": [
+        48,
+        253,
+        237,
+        79
+      ],
+      "name": "Review. Check, Docs, running. In the zone \"Needs sign-off\".. From Draft (Handed over). To Publish (Handed over)"
+    },
+    {
+      "id": "c",
+      "box": [
+        48,
+        400,
+        237,
+        79
+      ],
+      "name": "Publish. Check, Code, waiting. In the zone \"Needs sign-off\".. From Review (Handed over). To Archive"
+    },
+    {
+      "id": "d",
+      "box": [
+        48,
+        567,
+        237,
+        64
+      ],
+      "name": "Archive. Ship, Code, waiting. From Publish"
+    }
+  ],
+  "stages": [
+    {
+      "id": "write",
+      "text": "Write",
+      "name": "Stage 1 of 3: Write",
+      "box": [
+        38,
+        0,
+        256,
+        28
+      ]
+    },
+    {
+      "id": "check",
+      "text": "Check",
+      "name": "Stage 2 of 3: Check",
+      "box": [
+        38,
+        167,
+        256,
+        28
+      ]
+    },
+    {
+      "id": "ship",
+      "text": "Ship",
+      "name": "Stage 3 of 3: Ship",
+      "box": [
+        38,
+        505,
+        256,
+        28
+      ]
+    }
+  ],
+  "lanes": [
+    "Docs",
+    "Docs",
+    "Code",
+    "Code"
+  ],
+  "links": [
+    "a -> b",
+    "b -> c",
+    "c -> d"
+  ],
+  "folds": [
+    {
+      "id": "lane:docs",
+      "open": true,
+      "name": "Fold lane Docs"
+    },
+    {
+      "id": "lane:code",
+      "open": true,
+      "name": "Fold lane Code"
+    },
+    {
+      "id": "stage:write",
+      "open": true,
+      "name": "Fold stage Write"
+    },
+    {
+      "id": "stage:check",
+      "open": true,
+      "name": "Fold stage Check"
+    },
+    {
+      "id": "stage:ship",
+      "open": true,
+      "name": "Fold stage Ship"
+    }
+  ],
+  "groups": [
+
+  ],
+  "focus": [
+    "button \"Handed over\"",
+    "button \"done\"",
+    "button \"running\"",
+    "button \"waiting\"",
+    "card a",
+    "fold button lane:docs",
+    "fold button lane:code",
+    "stage write",
+    "stage check",
+    "stage ship",
+    "fold button stage:write",
+    "fold button stage:check",
+    "fold button stage:ship"
+  ]
+}
+

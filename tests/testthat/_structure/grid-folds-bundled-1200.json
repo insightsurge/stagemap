@@ -1,0 +1,202 @@
+{
+  "page": {
+    "window": 1200,
+    "scrollbar": 15,
+    "drawing": [
+      1004,
+      372
+    ]
+  },
+  "label": "Stage map",
+  "summary": "A stage map of 8 cards in 3 stages (Plan, Make, Ship) and 3 lanes (Docs, Code, Operations), with 6 links. 3 done, 1 running, 3 waiting, 1 failed. Folded: stage Ship, lane Operations; each shows as pills with its counts, and a button unfolds it.",
+  "cards": [
+    {
+      "id": "a",
+      "box": [
+        17,
+        48,
+        395,
+        64
+      ],
+      "name": "Draft. Plan, Docs, done. To Review; Publish; Build"
+    },
+    {
+      "id": "e",
+      "box": [
+        17,
+        226,
+        395,
+        64
+      ],
+      "name": "Plan. Plan, Code, done. To Build"
+    },
+    {
+      "id": "b",
+      "box": [
+        446,
+        48,
+        395,
+        64
+      ],
+      "name": "Review. Make, Docs, running. From Draft. To 1 card in Docs, Ship"
+    },
+    {
+      "id": "c",
+      "box": [
+        446,
+        128,
+        395,
+        64
+      ],
+      "name": "Publish. Make, Docs, waiting. From Draft"
+    },
+    {
+      "id": "f",
+      "box": [
+        446,
+        226,
+        395,
+        64
+      ],
+      "name": "Build. Make, Code, failed. From Draft; Plan. To 1 card in Operations, Make"
+    },
+    {
+      "id": "fold:s2:ops",
+      "box": [
+        446,
+        324,
+        395,
+        28
+      ],
+      "name": "Unfold lane Operations. 1 card: 1 done. Cards: Watch."
+    },
+    {
+      "id": "fold:s3:docs",
+      "box": [
+        875,
+        48,
+        112,
+        64
+      ],
+      "name": "Unfold stage Ship. 1 card: 1 waiting. Cards: Archive."
+    },
+    {
+      "id": "fold:s3:code",
+      "box": [
+        875,
+        226,
+        112,
+        64
+      ],
+      "name": "Unfold stage Ship. 1 card: 1 waiting. Cards: Ship."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "text": "Plan",
+      "name": "",
+      "box": [
+        8,
+        4,
+        413,
+        24
+      ]
+    },
+    {
+      "id": "s2",
+      "text": "Make",
+      "name": "",
+      "box": [
+        437,
+        4,
+        413,
+        24
+      ]
+    },
+    {
+      "id": "s3",
+      "text": "Ship",
+      "name": "",
+      "box": [
+        866,
+        4,
+        130,
+        24
+      ]
+    }
+  ],
+  "lanes": [
+    "Docs",
+    "Code",
+    "Operations"
+  ],
+  "links": [
+    "a -> b",
+    "a -> c",
+    "a -> f",
+    "b -> fold:s3:docs",
+    "e -> f",
+    "f -> fold:s2:ops"
+  ],
+  "folds": [
+    {
+      "id": "lane:docs",
+      "open": true,
+      "name": "Fold lane Docs"
+    },
+    {
+      "id": "lane:code",
+      "open": true,
+      "name": "Fold lane Code"
+    },
+    {
+      "id": "lane:ops",
+      "open": false,
+      "name": "Unfold lane Operations"
+    },
+    {
+      "id": "stage:s1",
+      "open": true,
+      "name": "Fold stage Plan"
+    },
+    {
+      "id": "stage:s2",
+      "open": true,
+      "name": "Fold stage Make"
+    },
+    {
+      "id": "stage:s3",
+      "open": false,
+      "name": "Unfold stage Ship"
+    }
+  ],
+  "groups": [
+    {
+      "id": "fold:s2:ops",
+      "shows": "1 card 1 done"
+    },
+    {
+      "id": "fold:s3:docs",
+      "shows": "1 card 1 waiting"
+    },
+    {
+      "id": "fold:s3:code",
+      "shows": "1 card 1 waiting"
+    }
+  ],
+  "focus": [
+    "button \"done\"",
+    "button \"running\"",
+    "button \"waiting\"",
+    "button \"failed\"",
+    "fold button lane:docs",
+    "fold button lane:code",
+    "fold button lane:ops",
+    "card a",
+    "fold button stage:s1",
+    "fold button stage:s2",
+    "fold button stage:s3"
+  ]
+}
+

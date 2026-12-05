@@ -1,0 +1,167 @@
+{
+  "page": {
+    "window": 1200,
+    "scrollbar": 15,
+    "drawing": [
+      1004,
+      230
+    ]
+  },
+  "label": "Stage map",
+  "summary": "A stage map of 5 cards in 4 stages (done, running, waiting, failed) and 2 lanes (Docs, Code), with 2 links. 1 done, 1 running, 2 waiting, 1 failed.",
+  "cards": [
+    {
+      "id": "a",
+      "box": [
+        17,
+        48,
+        217,
+        64
+      ],
+      "name": "Draft. done, Docs, done. To Review"
+    },
+    {
+      "id": "b",
+      "box": [
+        268,
+        146,
+        217,
+        64
+      ],
+      "name": "Review. running, Code, running. From Draft. To Publish"
+    },
+    {
+      "id": "c",
+      "box": [
+        519,
+        48,
+        217,
+        64
+      ],
+      "name": "Publish. waiting, Docs, waiting. From Review"
+    },
+    {
+      "id": "d",
+      "box": [
+        519,
+        146,
+        217,
+        64
+      ],
+      "name": "Release. waiting, Code, waiting"
+    },
+    {
+      "id": "e",
+      "box": [
+        770,
+        48,
+        217,
+        64
+      ],
+      "name": "Announce. failed, Docs, failed"
+    }
+  ],
+  "stages": [
+    {
+      "id": "done",
+      "text": "done",
+      "name": "",
+      "box": [
+        8,
+        4,
+        235,
+        24
+      ]
+    },
+    {
+      "id": "running",
+      "text": "running",
+      "name": "",
+      "box": [
+        259,
+        4,
+        235,
+        24
+      ]
+    },
+    {
+      "id": "waiting",
+      "text": "waiting",
+      "name": "",
+      "box": [
+        510,
+        4,
+        235,
+        24
+      ]
+    },
+    {
+      "id": "failed",
+      "text": "failed",
+      "name": "",
+      "box": [
+        761,
+        4,
+        235,
+        24
+      ]
+    }
+  ],
+  "lanes": [
+    "Docs",
+    "Code"
+  ],
+  "links": [
+    "a -> b",
+    "b -> c"
+  ],
+  "folds": [
+    {
+      "id": "lane:docs",
+      "open": true,
+      "name": "Fold lane Docs"
+    },
+    {
+      "id": "lane:code",
+      "open": true,
+      "name": "Fold lane Code"
+    },
+    {
+      "id": "stage:done",
+      "open": true,
+      "name": "Fold stage done"
+    },
+    {
+      "id": "stage:running",
+      "open": true,
+      "name": "Fold stage running"
+    },
+    {
+      "id": "stage:waiting",
+      "open": true,
+      "name": "Fold stage waiting"
+    },
+    {
+      "id": "stage:failed",
+      "open": true,
+      "name": "Fold stage failed"
+    }
+  ],
+  "groups": [
+
+  ],
+  "focus": [
+    "button \"done\"",
+    "button \"running\"",
+    "button \"waiting\"",
+    "button \"failed\"",
+    "fold button lane:docs",
+    "fold button lane:code",
+    "card a",
+    "fold button stage:done",
+    "fold button stage:running",
+    "fold button stage:waiting",
+    "fold button stage:failed"
+  ]
+}
+
