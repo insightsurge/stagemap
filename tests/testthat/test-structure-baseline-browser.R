@@ -1,9 +1,7 @@
 skip_without_chrome()
 
 # The structure of every kind of map as it draws today, compared with the files in _structure/ (helper-structure.R).
-# The files were recorded on macOS, where the text of a dates map's table sets its boxes, so other systems skip. To
-# record them again, run this file with STAGEMAP_RECORD_STRUCTURE=true; each test then writes its file and skips.
-testthat::skip_if_not(Sys.info()[["sysname"]] == "Darwin", "the structure baselines were recorded on macOS")
+# To record them again, run this file with STAGEMAP_RECORD_STRUCTURE=true; each test then writes its file and skips.
 local_structure_chrome()
 
 stages <- data.frame(
@@ -95,6 +93,36 @@ describe("the structure of a drawn map", {
           was <- parse_structure(paste(readLines(file, encoding = "UTF-8"), collapse = "\n"))
           changes <- structure_changes(was, now)
           if (length(changes) > 0L) {
+            # TEMPORARY: what this system reads, as it is and with the website's fonts loaded.
+            # nolint start
+            fonts <- vapply(
+              c("hanken-grotesk-latin", "jetbrains-mono-latin"),
+              function(font) {
+                path <- test_path("..", "..", "pkgdown", "assets", "fonts", paste0(font, ".woff2"))
+                if (file.exists(path)) jsonlite::base64_enc(readBin(path, "raw", file.size(path))) else ""
+              },
+              ""
+            )
+            probe <- "JSON.stringify({dpr: devicePixelRatio, fonts: [...document.querySelectorAll('#map [data-card], #map [data-stage]')].slice(0, 8).map((n) => { const t = n.querySelector('text') || n; const f = getComputedStyle(t).font; const c = document.createElement('canvas').getContext('2d'); c.font = f; return [f, Math.round(c.measureText('Publish Review 0123').width * 100) / 100]; })})"
+            changes <- c(changes, paste("DIAG", Sys.info()[["sysname"]], name, width, "plain", gsub("\n", " ", json)))
+            changes <- c(changes, paste("DIAG probe", page_js(page, probe)))
+            if (all(nzchar(fonts))) {
+              loaded <- page_js(
+                page,
+                sprintf(
+                  "(async () => { for (const [name, data] of [['Hanken Grotesk', '%s'], ['JetBrains Mono', '%s']]) { const f = new FontFace(name, `url(data:font/woff2;base64,${data})`, { weight: '100 900' }); await f.load(); document.fonts.add(f); } return true; })()",
+                  gsub("\\s", "", fonts[[1]]),
+                  gsub("\\s", "", fonts[[2]])
+                )
+              )
+              changes <- c(changes, paste("DIAG fonts loaded", format(loaded)))
+              changes <- c(
+                changes,
+                paste("DIAG", Sys.info()[["sysname"]], name, width, "font", gsub("\n", " ", read_structure_json(page)))
+              )
+              changes <- c(changes, paste("DIAG probe font", page_js(page, probe)))
+            }
+            # nolint end
             fail(paste(c(sprintf("The %s map at %d px changed:", name, width), paste("-", changes)), collapse = "\n"))
           } else {
             succeed()
