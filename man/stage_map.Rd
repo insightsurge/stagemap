@@ -67,8 +67,7 @@ map" for screen readers.}
 stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each needs, and
 \code{\link[=board_map]{board_map()}} makes a grid with a column for each status. \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and
 \code{"dates"} layouts, and \code{target} and \code{variant} that go with them, may change. The list of layouts may grow.
-\code{"relay"}, the layout of a \code{relay_map()}, is not available yet: it stops with an error of class
-\code{stagemap_error_not_yet_available}.}
+The relay layout is not available yet: \code{"relay"} stops with an error of class \code{stagemap_error_not_yet_available}.}
 
 \item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}

@@ -112,7 +112,12 @@ map_theme <- function(
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
   call <- rlang::current_env()
   if (!is.null(preset)) {
-    abort_not_yet_available(cli::format_inline("The theme preset {.val {preset}}"), call)
+    # A colour given first, by position, reads as a preset's name.
+    given <- trimws(preset)
+    hint <- if (startsWith(given, "#") || tolower(given) %in% grDevices::colors()) {
+      cli::format_inline("To set a colour, name it, as in {.code accent = \"{given}\"}.")
+    }
+    abort_not_yet_available(cli::format_inline("The theme preset {.val {preset}}"), call, hint = hint)
   }
   theme <- list(
     accent = theme_colour(accent, "accent", call),
@@ -154,14 +159,17 @@ print.stagemap_theme <- function(x, ...) {
   invisible(x)
 }
 
-# One font family of a theme, trimmed; NULL stays NULL. A name with quotes or with characters that would end a CSS rule
-# is a `stagemap_error_theme` naming the argument `what`.
+# One font family of a theme, trimmed; NULL stays NULL. A blank name, or one with quotes or with characters that would
+# end a CSS rule, is a `stagemap_error_theme` naming the argument `what`.
 theme_font <- function(value, what, call) {
   checkmate::assert_string(value, null.ok = TRUE)
   checkmate::assert_string(what, min.chars = 1L)
   checkmate::assert_environment(call)
   if (is.null(value)) {
     return(NULL)
+  }
+  if (!nzchar(trimws(value))) {
+    sm_abort("{.arg {what}} must name a font family: it is blank.", class = "stagemap_error_theme", call = call)
   }
   if (grepl("[\"';{}<>\\\\]|/\\*", value)) {
     sm_abort(

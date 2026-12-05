@@ -58,10 +58,9 @@ describe("stage_map() arguments", {
     }
   })
 
-  it("stops for the relay layout, which is not available yet, naming relay_map()", {
+  it("stops for the relay layout, which is not available yet", {
     error <- expect_error(slim(layout = "relay"), class = "stagemap_error_not_yet_available")
-    expect_match(conditionMessage(error), "layout = \"relay\"", fixed = TRUE)
-    expect_match(conditionMessage(error), "relay_map()", fixed = TRUE)
+    expect_match(conditionMessage(error), "The relay layout is not available yet.", fixed = TRUE)
   })
 
   it("refuses an option that is not TRUE or FALSE", {
@@ -132,8 +131,17 @@ describe("stage_map() arguments", {
     }
   })
 
+  it("draws the values of motion, flow and bundle_links that the engine's contract lists, no more and no fewer", {
+    for (name in c("motion", "flow", "bundle_links")) {
+      expect_setequal(
+        setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
+        sm_spec()$fields$options$fields[[name]]$values
+      )
+    }
+  })
+
   it("stops for a value that is named but not drawn yet, with a class of its own", {
-    later <- list(layout = "relay", bundle_links = "pair", flow = "once", flow = "picked", motion = "once")
+    later <- list(bundle_links = "pair", flow = "once", flow = "picked", motion = "once")
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
     for (i in seq_along(later)) {
       given <- c(list(cards), later[i])
@@ -890,6 +898,8 @@ describe("stage_map() column_names", {
     message <- refused(list(cards = c(ident = "label")))
     expect_match(message, "ident")
     expect_match(message, "label")
+    # A reserved name is not a column of the map
+    expect_match(refused(list(cards = c(group = "label"))), "group")
     message <- refused(list(cards = c(sub = "owner")))
     expect_match(message, "sub")
     expect_match(message, "owner")
@@ -908,5 +918,26 @@ describe("stage_map() column_names", {
     expect_error(slim(column_names = list(cards = "task_id")), "column_names")
     expect_error(slim(column_names = list(cards = c(id = NA_character_))), "column_names")
     expect_error(slim(column_names = list(cards = c(id = ""))), "column_names")
+  })
+})
+
+describe("the helpers of stage_map()'s named values and column names", {
+  it("checks the arguments of stage_map_check_available()", {
+    expect_error(stage_map_check_available("on", environment()), "given")
+    expect_error(stage_map_check_available(list("on"), environment()), "given")
+    expect_error(stage_map_check_available(list(motion = "on"), "call"), "call")
+  })
+
+  it("checks the arguments of apply_column_names()", {
+    expect_error(apply_column_names("cards", NULL), "tables")
+    expect_error(apply_column_names(list(), "id"), "column_names")
+    expect_error(apply_column_names(list(), NULL, "call"), "call")
+  })
+
+  it("checks the arguments of column_names_problems()", {
+    cards <- data.frame(task = "a")
+    expect_error(column_names_problems("cards", "cards", c(id = "task")), "data")
+    expect_error(column_names_problems(cards, "", c(id = "task")), "table")
+    expect_error(column_names_problems(cards, "cards", "task"), "wanted")
   })
 })

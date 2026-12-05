@@ -133,6 +133,26 @@ describe("map_theme() preset and display_font", {
     expect_error(map_theme(preset = ""), "preset")
   })
 
+  it("says to use accent when the preset looks like a colour", {
+    for (colour in c("#b03a2e", " Firebrick ")) {
+      error <- expect_error(map_theme(colour), class = "stagemap_error_not_yet_available")
+      expect_match(conditionMessage(error), "accent = ", fixed = TRUE, info = colour)
+    }
+    error <- expect_error(map_theme("ink"), class = "stagemap_error_not_yet_available")
+    expect_no_match(conditionMessage(error), "accent")
+  })
+
+  it("refuses a font or display_font of nothing but spaces", {
+    expect_error(map_theme(font = "  "), "font", class = "stagemap_error_theme")
+    expect_error(map_theme(display_font = " \t"), "display_font", class = "stagemap_error_theme")
+  })
+
+  it("checks the arguments of theme_font()", {
+    expect_error(theme_font(1, "font", environment()), "value")
+    expect_error(theme_font("Inter", "", environment()), "what")
+    expect_error(theme_font("Inter", "font", "call"), "call")
+  })
+
   it("sends display_font as the engine's display and title fonts, and font as the rest", {
     expect_identical(
       theme_look(map_theme(font = "Inter", display_font = " Georgia "))$fonts,

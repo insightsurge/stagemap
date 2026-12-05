@@ -109,8 +109,7 @@
 #'   stage per day and no links. [level_map()] and [date_map()] make those two and ask for what each needs, and
 #'   [board_map()] makes a grid with a column for each status. `r lifecycle::badge("experimental")` The `"levels"` and
 #'   `"dates"` layouts, and `target` and `variant` that go with them, may change. The list of layouts may grow.
-#'   `"relay"`, the layout of a `relay_map()`, is not available yet: it stops with an error of class
-#'   `stagemap_error_not_yet_available`.
+#'   The relay layout is not available yet: `"relay"` stops with an error of class `stagemap_error_not_yet_available`.
 #' @param target `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
 #' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as
@@ -349,8 +348,12 @@ stage_map_check_available <- function(given, call) {
   for (name in names(given)) {
     value <- given[[name]]
     if (value %in% stage_map_later[[name]]) {
-      of <- if (identical(value, "relay")) ", the layout of {.code relay_map()}," else ""
-      abort_not_yet_available(cli::format_inline(paste0("{.code {name} = \"{value}\"}", of)), call)
+      feature <- if (identical(value, "relay")) {
+        "The relay layout"
+      } else {
+        cli::format_inline("{.code {name} = \"{value}\"}")
+      }
+      abort_not_yet_available(feature, call)
     }
   }
   invisible(NULL)
@@ -358,7 +361,7 @@ stage_map_check_available <- function(given, call) {
 
 # `tables` with the columns that `column_names` names given the map's own names. `tables` is a list, named by table, of
 # the tables the call was given (NULL for one left out); `column_names` is the argument of the map functions, or NULL.
-# A table that is not there, a name the table's rows do not have in the engine's contract (or among the reserved ones),
+# A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved,
 # a column that is missing and a name that two columns would hold are one error of class `stagemap_error_data`.
 apply_column_names <- function(tables, column_names, call = rlang::caller_env()) {
   checkmate::assert_list(tables, names = "unique")
@@ -379,7 +382,8 @@ apply_column_names <- function(tables, column_names, call = rlang::caller_env())
         problems,
         paste(
           cli::format_inline("There is no table {.val {table}} to rename in."),
-          cli::format_inline("The tables given: {.val {names(Filter(is.data.frame, tables))}}.")
+          cli::format_inline("The tables given: {.val {names(Filter(is.data.frame, tables))}}."),
+          cli::format_inline("The tables of the {.code add_*()} functions keep the map's own names.")
         )
       )
       next
@@ -408,7 +412,7 @@ column_names_problems <- function(data, table, wanted) {
   checkmate::assert_string(table, min.chars = 1L)
   checkmate::assert_character(wanted, any.missing = FALSE, names = "unique")
   columns <- names(data)
-  known <- c(names(sm_spec()$fields[[table]]$fields), reserved_columns)
+  known <- setdiff(names(sm_spec()$fields[[table]]$fields), reserved_columns)
   at <- match(wanted, columns)
   kept <- columns[setdiff(seq_along(columns), at)]
   line <- function(rows, words) {

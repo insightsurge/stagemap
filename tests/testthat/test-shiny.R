@@ -534,10 +534,14 @@ describe("the stagemap.pick input type", {
   })
 
   it("gives a stage pick its stage in stage, and no ids: ids holds card ids only", {
-    out <- sm_pick_value(picked(kind = "stage", id = NULL, ids = list(), stage = "s", still = NULL), NULL, "p")
-    expect_identical(out$stage, "s")
-    expect_identical(out$ids, character())
-    expect_null(out$id)
+    # The engine sends a stage pick no id and no ids; whatever the page sends there, neither is a card id
+    for (id in list(NULL, "s")) {
+      out <- sm_pick_value(picked(kind = "stage", id = id, ids = as.list(id), stage = "s", still = NULL), NULL, "p")
+      expect_identical(out$stage, "s")
+      expect_identical(out$ids, character())
+      expect_null(out$id)
+      expect_identical(names(out), pick_fields)
+    }
   })
 
   it("gives what stays picked like the pick itself: card ids in ids, a stage in stage", {
@@ -555,7 +559,7 @@ describe("the stagemap.pick input type", {
     }
   })
 
-  it("passes the stage that stays picked beside a card", {
+  it("passes the stage field of a pick through as the page sent it", {
     out <- sm_pick_value(picked(stage = "s"), NULL, "p")
     expect_identical(out$stage, "s")
     expect_identical(out$ids, c("b", "a"))

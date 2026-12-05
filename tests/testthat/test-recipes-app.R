@@ -441,7 +441,8 @@ describe("rc_inspector_ui()", {
   it("lists the kept arguments with their reasons", {
     html <- ui("1:kept")
     expect_match(html, "kept as written", fixed = TRUE)
-    for (name in c("statuses", "motion", "dismiss", "player", "panels", "width", "height", "element_id")) {
+    kept <- c("column_names", "statuses", "motion", "dismiss", "player", "panels", "width", "height", "element_id")
+    for (name in kept) {
       expect_match(html, sprintf("<code>%s</code>", name), fixed = TRUE)
     }
     expect_match(html, "so no width is written", fixed = TRUE)

@@ -123,11 +123,19 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_null(d$pick$id)
     expect_null(d$pick$label)
     expect_identical(d$pick$ids, list())
-    # And the same card clicked again is picked again: a repeat click reaches the server each time
+  })
+
+  it("reports the same pick twice in a row, so a repeat click reaches the server", {
+    app <- open_app("stage-map-verbs")
     click_card(app, "c")
-    wait_for_server(app, "d.picks === 4")
-    expect_identical(ids(seen_by_server(app)$pick$ids), "c")
-    expect_null(seen_by_server(app)$pick$from)
+    wait_for_server(app, "d.picks === 1")
+    first <- seen_by_server(app)$pick
+    # A verb lets go of the card, which is no pick; the reader then picks it again
+    press(app, "select_none")
+    wait_for_server(app, "d.selected.length === 0")
+    click_card(app, "c")
+    wait_for_server(app, "d.picks === 2")
+    expect_identical(seen_by_server(app)$pick, first)
   })
 
   it("sends the selection and the pick in one message even when the page holds the rest back", {

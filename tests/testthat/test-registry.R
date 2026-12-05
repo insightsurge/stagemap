@@ -31,6 +31,13 @@ describe("the reserved column names", {
     expect_identical(sm_tables(out$value)$cards$actor, c("x", "x"))
   })
 
+  it("says how to send the column where lens can name it, and only there", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", state = "x")
+    expect_match(reserved_messages(slim(cards = cards))$messages, "in `lens` to send it")
+    lanes <- data.frame(id = "l", label = "L", parent = "p")
+    expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "lens")
+  })
+
   it("is a message of the package's class", {
     expect_message(
       slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", state = "x")),

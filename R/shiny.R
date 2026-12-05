@@ -183,7 +183,7 @@ sm_pick_value <- function(value, shinysession, name) {
   kind <- pick_text(value$kind)
   list(
     kind = kind,
-    id = pick_text(value$id),
+    id = if (!identical(kind, "stage")) pick_text(value$id),
     ids = if (identical(kind, "stage")) character() else as_id_vector(value$ids),
     stage = as_id_vector(value$stage),
     from = pick_text(value$from),

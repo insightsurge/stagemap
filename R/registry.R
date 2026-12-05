@@ -25,12 +25,19 @@ inform_reserved_columns <- function(tables, lens = NULL) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
-    sent <- if (table %in% c("cards", "links")) lens
+    # `lens` can name a column of the cards and the links only.
+    by_lens <- table %in% c("cards", "links")
+    sent <- if (by_lens) lens
+    hint <- if (by_lens) {
+      "Name it in {.arg lens} to send it, or give it another name."
+    } else {
+      "It stays in the table in R."
+    }
     for (column in setdiff(intersect(names(tables[[table]]), reserved_columns), sent)) {
       sm_inform(
         c(
           "The column {.field {table}${column}} is not sent to the map: the name {.val {column}} is reserved.",
-          "i" = "It stays in the table in R. Give it another name to use it with {.arg lens}."
+          "i" = hint
         ),
         class = "stagemap_message_reserved_column"
       )

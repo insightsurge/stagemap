@@ -7,9 +7,15 @@ describe("abort_not_yet_available()", {
     expect_identical(error$call[[1]], quote(asked))
   })
 
+  it("adds the hint it is given", {
+    error <- expect_error(abort_not_yet_available("X", hint = "Try {y}."), class = "stagemap_error_not_yet_available")
+    expect_match(conditionMessage(error), "Try {y}.", fixed = TRUE)
+  })
+
   it("checks its arguments", {
     expect_error(abort_not_yet_available(NULL), "feature")
     expect_error(abort_not_yet_available(""), "feature")
     expect_error(abort_not_yet_available("x", "call"), "call")
+    expect_error(abort_not_yet_available("x", hint = 1), "hint")
   })
 })

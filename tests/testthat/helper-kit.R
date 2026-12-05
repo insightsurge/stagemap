@@ -56,9 +56,9 @@ kit_relied_on <- list(
   ),
   # The other fields of the state R reads, with the filter's own.
   state_other = c(
-    "selected",
+    "`selected`",
     "flow",
-    "paused",
+    "\"paused\"",
     "filter",
     "folded",
     "full_screen",
