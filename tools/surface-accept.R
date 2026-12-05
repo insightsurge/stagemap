@@ -8,6 +8,7 @@
 # Without --break it refuses a surface that does more than add. With it, it also records the reason and what changed in
 # tests/testthat/_surface/breaks.md; the change needs a NEWS entry too. It installs the package into a temporary
 # library, and reads and compares the surface with the functions in tests/testthat/helper-surface.R.
+# tools/check-release.R sources this file for with_surface(), which reads the surface the same way.
 
 fail <- function(msg) {
   checkmate::assert_string(msg)
@@ -33,9 +34,10 @@ surface_reason <- function(args) {
   reason
 }
 
-accept_surface <- function(args) {
-  checkmate::assert_character(args)
-  reason <- surface_reason(args)
+# Calls `use` with the functions of tests/testthat/helper-surface.R, the package at the root installed into a temporary
+# library and loaded, so that surface_build() reads it.
+with_surface <- function(use) {
+  checkmate::assert_function(use)
   helper <- file.path("tests", "testthat", "helper-surface.R")
   if (!file.exists("DESCRIPTION") || !file.exists(helper)) {
     fail("Run this from the root of the package.")
@@ -49,8 +51,16 @@ accept_surface <- function(args) {
   }
   surface <- new.env(parent = loadNamespace("stagemap", lib.loc = library_dir))
   sys.source(helper, envir = surface)
+  use(surface)
+}
+
+accept_surface <- function(args) {
+  checkmate::assert_character(args)
+  reason <- surface_reason(args)
   folder <- file.path("tests", "testthat", "_surface")
-  changed <- surface$surface_accept(file.path(folder, "baseline.json"), file.path(folder, "breaks.md"), reason)
+  changed <- with_surface(function(surface) {
+    surface$surface_accept(file.path(folder, "baseline.json"), file.path(folder, "breaks.md"), reason)
+  })
   cli::cli_inform("Wrote {.path {file.path(folder, 'baseline.json')}}.")
   if (length(changed) > 0L) {
     cli::cli_inform(c(
@@ -61,4 +71,7 @@ accept_surface <- function(args) {
   invisible(changed)
 }
 
-accept_surface(commandArgs(trailingOnly = TRUE))
+# Run only as a script, not when another script sources this file.
+if (sys.nframe() == 0L) {
+  accept_surface(commandArgs(trailingOnly = TRUE))
+}

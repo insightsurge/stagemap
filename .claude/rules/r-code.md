@@ -75,7 +75,8 @@ What a developer's code can depend on only grows. Reasons and the pass rules:
   list, reserved name or Shiny field goes there first; `tests/testthat/test-registry.R` checks it against the code.
 - **house:** a new argument goes after `...`, or at the end of a function without `...`, and has a default.
 - **house:** after an addition, run `Rscript tools/surface-accept.R` and commit
-  `tests/testthat/_surface/baseline.json`; never edit it by hand.
+  `tests/testthat/_surface/baseline.json`; never edit it by hand. `tools/check-release.R` fails on a baseline that
+  lacks an addition.
 - **house:** anything else fails `tests/testthat/test-surface.R`. A deliberate break needs the package creator's word,
   `--break "<reason>"`, which writes `tests/testthat/_surface/breaks.md`, and a NEWS entry.
 

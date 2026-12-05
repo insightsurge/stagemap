@@ -30,8 +30,8 @@ One test file per R file (`R/trace.R` is tested in `tests/testthat/test-trace.R`
   presses), `helper-stage_map.R` (the stage map's made-up data), `helper-structure.R` (a drawn map's structure, and
   what changed in it), `helper-kit.R` (the names the package relies on in the bundled engine, and where to find its
   files) and `helper-surface.R` (what a developer's code can depend on, compared with `_surface/baseline.json`; also
-  read by `tools/surface-accept.R`, so it calls nothing of testthat). A helper used by one file only stays at the top
-  of that file.
+  read by `tools/surface-accept.R` and `tools/check-release.R`, so it calls nothing of testthat). A helper used by one
+  file only stays at the top of that file.
 - **Layout check.** `test-helper-layout.R` keeps each file to its kind: it fails a browser or extended file that
   doesn't start with its skip, a `skip_on_cran()` or a browser call in a plain file (also written as `pkg::fn()` or
   `pkg::Class$new()`), an `expect_snapshot*()` outside a `-snap.R` file, and a snapshot file with a test that doesn't

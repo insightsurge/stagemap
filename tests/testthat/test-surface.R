@@ -297,6 +297,117 @@ describe("surface_compare(): anything else fails, in words", {
   })
 })
 
+describe("surface_stale()", {
+  stale <- function(change) surface_stale(made_up(), change(made_up()))
+
+  it("says nothing when the surface is the baseline's", {
+    expect_identical(surface_stale(made_up(), made_up()), character())
+  })
+
+  additions <- list(
+    "a new function" = list(
+      function(s) {
+        s$functions$more <- list(arg("x"))
+        s
+      },
+      "functions: `more` is new."
+    ),
+    "a new argument" = list(
+      function(s) {
+        s$functions$without <- c(s$functions$without, list(arg("z", "3")))
+        s
+      },
+      "functions: `without` gained `z`."
+    ),
+    "arguments after ... in another order" = list(
+      function(s) {
+        s$functions$with_dots <- s$functions$with_dots[c(1:3, 5, 4)]
+        s
+      },
+      "functions: `with_dots` changed its order."
+    ),
+    "a new value in a list that may grow" = list(
+      function(s) {
+        s$values$open$values <- list("p", "q", "r")
+        s
+      },
+      "values: `open` gained `r`."
+    ),
+    "a new list of values" = list(
+      function(s) {
+        s$values$other <- list(values = list("k"), may_grow = FALSE)
+        s
+      },
+      "values: `other` is new."
+    ),
+    "a free column becoming reserved" = list(
+      function(s) {
+        s$columns$cards$actor <- "reserved"
+        s
+      },
+      "columns: `cards` gained `actor`."
+    ),
+    "a reserved column coming into use" = list(
+      function(s) {
+        s$columns$cards$gate <- "in use"
+        s
+      },
+      "columns: `cards` changed `gate`."
+    ),
+    "a new field of an input" = list(
+      function(s) {
+        s$shiny$pick$more <- list(type = "ids", empty = "character(0)")
+        s
+      },
+      "shiny: `pick` gained `more`."
+    ),
+    "a kind of pick filling one more field" = list(
+      function(s) {
+        s$pick_kinds$card <- list("id", "by", "from")
+        s
+      },
+      "pick_kinds: `card` gained `from`."
+    ),
+    "a new part of the surface" = list(
+      function(s) {
+        s$events <- list(pick = list("id"))
+        s
+      },
+      "events: `pick` is new."
+    )
+  )
+  for (what in names(additions)) {
+    local({
+      case <- additions[[what]]
+      it(sprintf("names %s, and the command that accepts it", what), {
+        lines <- stale(case[[1]])
+        expect_match(lines, case[[2]], fixed = TRUE, all = FALSE)
+        expect_match(lines, "Rscript tools/surface-accept.R", fixed = TRUE, all = FALSE)
+        expect_no_match(lines, "--break", fixed = TRUE)
+      })
+    })
+  }
+
+  it("fails entries that only changed their order", {
+    lines <- stale(function(s) {
+      s$values <- s$values[2:1]
+      s
+    })
+    expect_match(lines, "The same entries, in another order.", fixed = TRUE)
+  })
+
+  it("names a change that is not an addition, and the command that records a break", {
+    lines <- stale(function(s) {
+      s$functions$without <- NULL
+      s$functions$more <- list(arg("x"))
+      s
+    })
+    expect_match(lines, "The function `without()` is gone", fixed = TRUE, all = FALSE)
+    expect_match(lines, "functions: `more` is new.", fixed = TRUE, all = FALSE)
+    expect_match(lines, "Rscript tools/surface-accept.R --break", fixed = TRUE, all = FALSE)
+  })
+})
+
 describe("surface_accept()", {
   paths <- function(env = parent.frame()) {
     folder <- withr::local_tempdir(.local_envir = env)
@@ -356,5 +467,13 @@ describe("the helpers of the surface", {
     expect_error(surface_compare(made_up(), "x"), "new")
     expect_error(surface_report(1), "problems")
     expect_error(surface_quoted(1), "names")
+    expect_error(surface_stale("x", made_up()), "old")
+    expect_error(surface_stale(made_up(), "x"), "new")
+    expect_error(surface_items(1, list()), "part")
+    expect_error(surface_items("values", "x"), "entry")
+    expect_error(surface_difference(1, "x", NULL, NULL), "part")
+    expect_error(surface_difference("values", 1, NULL, NULL), "name")
+    expect_error(surface_difference("values", "x", "y", NULL), "old")
+    expect_error(surface_difference("values", "x", NULL, "y"), "new")
   })
 })
