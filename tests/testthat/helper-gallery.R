@@ -835,6 +835,7 @@ gallery_cases <- function() {
   known_lines <- c("solid", "dashed", "dotted", "dashdot", "double")
   known_ends <- c("arrow", "ring", "cross", "none")
   known_colour_from <- c("from", "to")
+  known_effects <- c("move", "back", "ask", "stay", "end", "reopen")
   known_icons <- c(
     "bell",
     "calendar",
@@ -1277,6 +1278,32 @@ gallery_cases <- function() {
             )
           ]
           if (length(bad) > 0L) sprintf("kinds$colour_from class mismatch for: %s", paste(bad, collapse = ", "))
+        }
+    }
+  )
+
+  # kinds$effect says what a link does for an item that travels along it, which only the engine's visits read: every
+  # effect draws the same link.
+  ef_vals <- value_lists[["kinds$effect"]]$values
+  ef_fx <- pair_links_map("ef", ef_vals, data.frame(id = paste0("e_", ef_vals), label = ef_vals, effect = ef_vals))
+  add(
+    "col-kinds_effect",
+    "stage_map",
+    "kinds$effect",
+    paste(length(ef_vals), "effects, drawn alike"),
+    ef_fx$widget,
+    ef_fx$cards$id,
+    c("s1", "s2"),
+    TRUE,
+    TRUE,
+    registry_key = "kinds$effect",
+    covered = ef_vals,
+    check = function(s, m) {
+      check_known(ef_vals, known_effects, "kinds$effect") %||%
+        {
+          by_edge <- stats::setNames(m$links_meta, vapply(m$links_meta, `[[`, "", "edge"))
+          looks <- lapply(ef_fx$edges, function(edge) by_edge[[edge]][c("group_classes", "line_classes", "rail_count")])
+          if (length(unique(looks)) != 1L) "kinds$effect changed how a link is drawn"
         }
     }
   )
