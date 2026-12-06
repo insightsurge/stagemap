@@ -986,3 +986,42 @@ describe("the helpers of stage_map()'s named values and column names", {
     expect_error(column_names_problems(cards, "cards", "task"), "wanted")
   })
 })
+
+describe("stage_map(statuses = ) icons", {
+  rows <- function(...) data.frame(id = "blocked", label = "Blocked", ...)
+  said <- function(expr) gsub("\\s+", " ", cli::ansi_strip(conditionMessage(expr)))
+
+  it("warns of an icon the engine does not have, with the nearest one and how a page adds its own", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+    warning <- expect_warning(
+      map <- stage_map(cards, statuses = rows(icon = "lok")),
+      class = "stagemap_warning_unknown_icon"
+    )
+    expect_s3_class(warning, "stagemap_warning")
+    expect_match(said(warning), "\"lok\" is not an icon of the engine. Did you mean \"lock\"?", fixed = TRUE)
+    expect_match(said(warning), "stagemap.addIcon()", fixed = TRUE)
+    expect_identical(warning$call[[1]], quote(stage_map))
+    # The name is sent as given: a page that adds the icon draws it
+    expect_identical(data_of(map)$statuses[[1]]$icon, "lok")
+  })
+
+  it("refuses a value that cannot be the name of any icon, naming the nearest", {
+    for (icon in c("Lock", "lock icon", "lock_", "-lock", "<svg>", "l{ck")) {
+      error <- expect_error(slim(statuses = rows(icon = icon)), class = "stagemap_error_data")
+      expect_match(said(error), "cannot be the name of an icon", fixed = TRUE, info = icon)
+    }
+    expect_match(said(expect_error(slim(statuses = rows(icon = "Lock")))), "\"lock\"", fixed = TRUE)
+  })
+
+  it("takes every icon of the engine, one with spaces around it, an NA and a blank, without a word", {
+    for (icon in sm_icon_names()) {
+      expect_no_warning(slim(statuses = rows(icon = icon)))
+    }
+    for (icon in list(" lock ", factor("lock"), NA_character_, "")) {
+      expect_no_warning(slim(statuses = rows(icon = icon)))
+    }
+    expect_null(stage_map_icon_problems(NULL))
+    expect_error(stage_map_icon_problems("lock"), "statuses")
+    expect_error(stage_map_warn_icons("lock", environment()), "statuses")
+  })
+})

@@ -2,6 +2,48 @@
 # are thin wrappers on the core's sm_add_data(), which refuses a field the engine does not take and one the widget
 # already has.
 
+# The tables of a layer function renamed by its `column_names` (see apply_column_names()). `tables` names every table
+# the function takes, NULL for one the call does not add. What can be checked without rows always is: the shape of
+# `column_names`, that it names tables of the function, and that it names columns the map has in them. Your own columns
+# are looked for only in a table that adds rows, so a pipeline that filtered a table down to nothing still runs.
+layer_rename <- function(tables, column_names, call) {
+  checkmate::assert_list(tables, names = "unique")
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
+  checkmate::assert_environment(call)
+  adds <- names(Filter(function(table) is.data.frame(table) && nrow(table) > 0L, tables))
+  problems <- character()
+  for (table in names(column_names)) {
+    wanted <- column_names[[table]]
+    checkmate::assert_character(
+      wanted,
+      min.chars = 1L,
+      any.missing = FALSE,
+      names = "unique",
+      .var.name = paste0("column_names$", table)
+    )
+    if (!table %in% names(tables)) {
+      problems <- c(
+        problems,
+        cli::format_inline(
+          "This function renames only the tables it takes, {.val {names(tables)}}, not {.val {table}}."
+        )
+      )
+    } else if (!table %in% adds) {
+      for (column in setdiff(names(wanted), used_columns(table))) {
+        problems <- c(problems, cli::format_inline("{table}: the map has no column {.field {column}}."))
+      }
+    }
+  }
+  if (length(problems) > 0L) {
+    sm_abort(
+      c("{.arg column_names} does not fit the tables.", bullets(cli_escape(problems), "x")),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  apply_column_names(tables, column_names[intersect(names(column_names), adds)], call)
+}
+
 # A data frame with no rows (also `data.frame()`, which has no columns) as NULL, which a layer reads as "none": a
 # pipeline that filters its links down to nothing can still call add_links().
 none_if_empty <- function(x) {
@@ -32,6 +74,11 @@ none_if_empty <- function(x) {
 #' @param ... Must stay empty. It makes every argument after it a named argument.
 #' @param kinds A data frame with one row per kind of link, named in the legend, or `NULL`: every link is then a
 #'   plain arrow. Added only with `links`: when `links` adds none, so do the kinds.
+#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"links"` or `"kinds"`), each
+#'   item a character vector whose names are the map's columns and whose values are yours, such as `list(links = c(from
+#'   = "source", to = "target"))`. In a table that adds nothing (`NULL` or no rows, and the kinds when there are no
+#'   links) your columns are not looked for; the tables and the map's column names are checked all the same. `NULL`,
+#'   the default, renames nothing.
 #' @returns The widget, with the links added. A widget that has links already is an error of class
 #'   `stagemap_error_layer`. A `from` or `to` that is not the id of a card, a `kind` that is not in `kinds` (or a
 #'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `step` that
@@ -57,12 +104,17 @@ none_if_empty <- function(x) {
 #' @examplesIf interactive()
 #' map
 #' @export
-add_links <- function(map, links, ..., kinds = NULL) {
+add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   checkmate::assert_data_frame(links, null.ok = TRUE)
   checkmate::assert_data_frame(kinds, null.ok = TRUE)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_dots(...)
   call <- rlang::current_env()
-  links <- none_if_empty(links)
+  # The kinds are added only with links, so without links they add nothing.
+  adds <- !is.null(links) && nrow(links) > 0L
+  renamed <- layer_rename(list(links = links, kinds = if (adds) kinds), column_names, call)
+  links <- none_if_empty(renamed$links)
+  kinds <- renamed$kinds
   lens <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["lens"]]
   # A links column of the lens name is checked only where it is sent.
   if ("links" %in% lens_tables(lens)) {
@@ -88,6 +140,10 @@ add_links <- function(map, links, ..., kinds = NULL) {
 #' @inheritParams add_links
 #' @param zones A data frame with one row per zone. See "Columns". `NULL`, or a data frame with no rows (such as
 #'   `data.frame()`), adds no zones.
+#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"zones"`), each item a
+#'   character vector whose names are the map's columns and whose values are yours, such as `list(zones = c(id =
+#'   "zone_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the tables and the
+#'   map's column names are checked all the same. `NULL`, the default, renames nothing.
 #' @returns The widget, with the zones added. A widget that has zones already is an error of class
 #'   `stagemap_error_layer`. A `zone` of a card that is not in `zones`, and an id given twice in `zones`, are errors of
 #'   class `stagemap_error_data` that name the ids.
@@ -103,10 +159,12 @@ add_links <- function(map, links, ..., kinds = NULL) {
 #' @examplesIf interactive()
 #' map
 #' @export
-add_zones <- function(map, zones, ...) {
+add_zones <- function(map, zones, ..., column_names = NULL) {
   checkmate::assert_data_frame(zones, null.ok = TRUE)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_dots(...)
   call <- rlang::current_env()
+  zones <- layer_rename(list(zones = zones), column_names, call)$zones
   added <- sm_add_data(map, list(zones = none_if_empty(zones)), call = call)
   stage_map_check_data(sm_widget_data(added), call)
   added
@@ -140,8 +198,13 @@ add_zones <- function(map, zones, ...) {
 #'   `changes$stage` an id in its `stages$id` and every `changes$status` a status of the map; a card can change once
 #'   at a step. An id that does not match, or a card changed twice at a step, is an error of class
 #'   `stagemap_error_data` that names the ids or rows. `changes` without `steps` is an error of class
-#'   `stagemap_error_layer`. See "Columns".
+#'   `stagemap_error_layer`. See "Columns". A column of `changes` that the map does not read is named in a message of
+#'   class `stagemap_message_unsent_column`.
 #' @param intro The caption shown before the first step, as one string, or `NULL` for none. Added only with `steps`.
+#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"steps"` or `"changes"`),
+#'   each item a character vector whose names are the map's columns and whose values are yours, such as `list(changes =
+#'   c(card = "card_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the
+#'   tables and the map's column names are checked all the same. `NULL`, the default, renames nothing.
 #' @returns The widget, with the steps added. A widget that has steps already is an error of class
 #'   `stagemap_error_layer`. A `stage` of a step that is not a stage of the map, a `step` of a link that is not in
 #'   `steps`, and an id given twice in `steps`, are errors of class `stagemap_error_data` that name the ids.
@@ -161,14 +224,16 @@ add_zones <- function(map, zones, ...) {
 #' @examplesIf interactive()
 #' map
 #' @export
-add_steps <- function(map, steps, ..., changes = NULL, intro = NULL) {
+add_steps <- function(map, steps, ..., changes = NULL, intro = NULL, column_names = NULL) {
   checkmate::assert_data_frame(steps, null.ok = TRUE)
   checkmate::assert_data_frame(changes, null.ok = TRUE)
   checkmate::assert_string(intro, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_dots(...)
   call <- rlang::current_env()
-  steps <- none_if_empty(steps)
-  changes <- none_if_empty(changes)
+  renamed <- layer_rename(list(steps = steps, changes = changes), column_names, call)
+  steps <- none_if_empty(renamed$steps)
+  changes <- none_if_empty(renamed$changes)
   # The caption belongs to the steps: with no steps there is nothing to introduce, so none is added (a later call can).
   added <- sm_add_data(
     map,
@@ -287,6 +352,10 @@ stage_map_twice_problems <- function(changes) {
 #' @inheritParams add_links
 #' @param variants A data frame with one row per variant. See "Columns". `NULL`, or a data frame with no rows (such
 #'   as `data.frame()`), adds no variants.
+#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"variants"`), each item a
+#'   character vector whose names are the map's columns and whose values are yours, such as `list(variants = c(id =
+#'   "variant_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the tables and
+#'   the map's column names are checked all the same. `NULL`, the default, renames nothing.
 #' @returns The widget, with the variants added. A widget that has variants already is an error of class
 #'   `stagemap_error_layer`. A variant id of a card or a link, or the `variant` of [stage_map()], that is not in
 #'   `variants`, and an id given twice in `variants`, are errors of class `stagemap_error_data` that name the ids.
@@ -303,10 +372,12 @@ stage_map_twice_problems <- function(changes) {
 #' @examplesIf interactive()
 #' map
 #' @export
-add_variants <- function(map, variants, ...) {
+add_variants <- function(map, variants, ..., column_names = NULL) {
   checkmate::assert_data_frame(variants, null.ok = TRUE)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_dots(...)
   call <- rlang::current_env()
+  variants <- layer_rename(list(variants = variants), column_names, call)$variants
   added <- sm_add_data(map, list(variants = none_if_empty(variants)), call = call)
   stage_map_check_data(sm_widget_data(added), call)
   added

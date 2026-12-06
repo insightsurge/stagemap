@@ -163,8 +163,18 @@ date_map_check_stages <- function(stages, call) {
   date <- stages[["date"]]
   # A column that holds only NA counts as left out, as stage_map() reads it.
   if (is.null(date) || (length(date) > 0L && all(is.na(date)))) {
+    # The hint renames every required column of the stages that has a likely candidate, the day among them.
+    hint <- if (is.null(date)) {
+      fields <- sm_spec()$fields$stages$fields
+      fields$date$required <- TRUE
+      column_rename_hint(list(stages = stages), list(stages = list(fields = fields)))
+    }
     sm_abort(
-      c("{.arg stages} needs a {.field date} column.", "i" = "Give each day as a {.cls Date} or as \"2026-03-02\"."),
+      c(
+        "{.arg stages} needs a {.field date} column.",
+        "i" = "Give each day as a {.cls Date} or as \"2026-03-02\".",
+        bullets(cli_escape(as.character(hint)), "i")
+      ),
       class = "stagemap_error_data",
       call = call
     )
@@ -328,8 +338,19 @@ board_map_statuses <- function(cards, call) {
   without <- is.na(found) | !nzchar(trimws(found))
   if (any(without)) {
     none <- cli::format_inline("These cards have none: {.val {board_map_cards(cards, without)}}.")
+    # The hint renames every column a board needs that has a likely candidate: the status instead of the stage.
+    hint <- if (is.null(status)) {
+      fields <- sm_spec()$fields$cards$fields
+      fields$stage <- NULL
+      fields$status$required <- TRUE
+      column_rename_hint(list(cards = cards), list(cards = list(fields = fields)))
+    }
     sm_abort(
-      c("Every card of a board needs a {.field status}.", "x" = cli_escape(none)),
+      c(
+        "Every card of a board needs a {.field status}.",
+        "x" = cli_escape(none),
+        bullets(cli_escape(as.character(hint)), "i")
+      ),
       class = "stagemap_error_data",
       call = call
     )

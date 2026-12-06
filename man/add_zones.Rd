@@ -4,7 +4,7 @@
 \alias{add_zones}
 \title{Add zones to a stage map}
 \usage{
-add_zones(map, zones, ...)
+add_zones(map, zones, ..., column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -13,6 +13,10 @@ add_zones(map, zones, ...)
 \code{data.frame()}), adds no zones.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"zones"}), each item a
+character vector whose names are the map's columns and whose values are yours, such as \code{list(zones = c(id = "zone_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the tables and the
+map's column names are checked all the same. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget, with the zones added. A widget that has zones already is an error of class

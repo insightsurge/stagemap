@@ -57,8 +57,9 @@ error that names it.}
 whose values are yours, such as \code{list(cards = c(id = "task_id"))}. The columns are renamed before the tables are
 checked, and the widget keeps them under the map's names, so \code{\link[=sm_tables]{sm_tables()}} and \code{\link[=sm_code]{sm_code()}} give them so. A table
 that was not given, a name that is not a column of that table, a column the table lacks and a name the table
-already holds are errors of class \code{stagemap_error_data} that name both. The tables of the \verb{add_*()} functions take
-the map's own names. \code{NULL}, the default, renames nothing.}
+already holds are errors of class \code{stagemap_error_data} that name both. Each \verb{add_*()} function has a
+\code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
+renames a column likely meant. \code{NULL}, the default, renames nothing.}
 
 \item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title; the drawing is then named "Stage
 map" for screen readers.}
@@ -165,10 +166,10 @@ theme set once with \code{options(stagemap.theme = map_theme(...))} reaches ever
 \item{class}{CSS class names for the widget's outer box, as a character vector or text separated by white space.
 \code{NULL}, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set
 the engine's variables, name the drawing inside the box, as in
-\verb{.release-map [data-stagemap-visual] \{ --stagemap-radius-m: 0; \}}. What \code{\link[=map_theme]{map_theme()}} sets, through \code{theme} or the
-option \code{stagemap.theme}, wins over such a rule for the same variables, such as \code{--stagemap-font-body} when the
-theme names a \code{font}. Repeated names are dropped. A value that is empty or only white space is an error of class
-\code{stagemap_error_arg}.}
+\verb{.release-map [data-stagemap-visual] \{ --stagemap-stage-map-card-radius: 0px; \}} for square corners. What
+\code{\link[=map_theme]{map_theme()}} sets, through \code{theme} or the option \code{stagemap.theme}, wins over such a rule for the same variables,
+such as \code{--stagemap-font-body} when the theme names a \code{font}. Repeated names are dropped. A value that is empty or
+only white space is an error of class \code{stagemap_error_arg}.}
 
 \item{width, height}{A CSS size as text (such as \code{"100\%"} or \code{"480px"}), a number of pixels, or \code{NULL}. The default
 width is \code{"100\%"}, and the default height follows the picture's content.}
@@ -198,13 +199,18 @@ table, when both tables are there, in whichever order they come, and stops with 
 tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 the engine to show the problem inside the widget.
 
-Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no
-field for is not sent to it (but for the one \code{lens} names, see "Columns") and gives no warning: it stays in the data
-the widget keeps in R, so a table that carries more columns than the map needs can be passed as it is. A name with no
-field inside an option, such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that
-names it. An \code{NA} in an optional column counts as left out. Ids are written as text, so \code{7} and \code{"7"} are the same
-id; an id is text that is not blank, or a whole number of any size, and an empty or blank id is an error of class
-\code{stagemap_error_data} that names it.
+Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no field
+for is not sent to it (but for the one \code{lens} names, see "Columns"): it stays in the data the widget keeps in R, so a
+table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of column that
+is not sent do get a message, of class \code{stagemap_message_unsent_column}, once for each table of a call: a column
+whose name is nearly one of the table's columns the table lacks (another case, a \verb{_}, \code{-}, \code{.} or space, a plural
+"s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a name of
+seven or more with the same first letter, any one letter missing or extra), such as \code{Status} for \code{status}; and any
+column of the \code{changes} of \code{\link[=add_steps]{add_steps()}}, since that table only changes cards. A name with no field inside an option,
+such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names it. An \code{NA} in an
+optional column counts as left out. Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is
+not blank, or a whole number of any size, and an empty or blank id is an error of class \code{stagemap_error_data} that
+names it.
 }
 \section{Columns}{
 
@@ -256,9 +262,13 @@ A card's \code{status} is the id of a status. Five are built in: \code{"done"}, 
 \itemize{
 \item A named character vector, such as \code{c(done = "Pass", failed = "Not passed")}, gives your word for a built-in status
 (the short form). The names are built-in ids; any other name is dropped with a warning.
-\item A data frame has one row per status, with the columns \verb{id*}, \code{label}, \code{tone} and \code{icon} (the name of one of the
-engine's icons). A row whose \code{id} is a built-in id restyles that status (its label, colour and icon), and does not
-add a sixth. A row with any other id adds a status of your own, such as \code{"blocked"}.
+\item A data frame has one row per status, with the columns \verb{id*}, \code{label}, \code{tone} and \code{icon} (the name of an icon:
+one of the engine's own, \code{bell}, \code{calendar}, \code{chart-column}, \code{check}, \code{chevron-down}, \code{chevron-left}, \code{chevron-right}, \code{clock}, \code{file-text}, \code{flag}, \code{flask-conical}, \code{git-pull-request}, \code{hourglass}, \code{house}, \code{info}, \code{layout-grid}, \code{list-checks}, \code{lock}, \code{map}, \code{octagon-alert}, \code{panel-left}, \code{panel-right}, \code{settings}, \code{table}, \code{triangle-alert}, \code{users}, \code{x}, or one the page adds with
+the engine's \code{stagemap.addIcon()}. R cannot see those, so any other name is a warning of class
+\code{stagemap_warning_unknown_icon} that suggests the nearest of the engine's; a value that cannot be a name at all,
+which is lower-case words joined with \code{-}, is an error of class \code{stagemap_error_data}). A row whose \code{id} is a
+built-in id restyles that status (its label, colour and icon), and does not add a sixth. A row with any other id
+adds a status of your own, such as \code{"blocked"}.
 }
 
 \code{cards$status} (and the \code{status} of \code{\link[=add_steps]{add_steps()}}'s \code{changes}) may then use any id from \code{statuses}; any other id is

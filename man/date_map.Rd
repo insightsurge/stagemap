@@ -31,8 +31,9 @@ a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twic
 whose values are yours, such as \code{list(cards = c(id = "task_id"))}. The columns are renamed before the tables are
 checked, and the widget keeps them under the map's names, so \code{\link[=sm_tables]{sm_tables()}} and \code{\link[=sm_code]{sm_code()}} give them so. A table
 that was not given, a name that is not a column of that table, a column the table lacks and a name the table
-already holds are errors of class \code{stagemap_error_data} that name both. The tables of the \verb{add_*()} functions take
-the map's own names. \code{NULL}, the default, renames nothing.}
+already holds are errors of class \code{stagemap_error_data} that name both. Each \verb{add_*()} function has a
+\code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
+renames a column likely meant. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column (or with one

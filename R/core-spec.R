@@ -25,6 +25,19 @@ sm_kit_version <- function() {
   sm_read("stage-map.json")$version
 }
 
+# The names of the engine's icons. The contract does not list them, so they are read from the list the engine's script
+# draws from, once.
+sm_icon_names <- function() {
+  if (is.null(spec_cache$icons)) {
+    lines <- readLines(system.file("kit", "stage-map.js", package = "stagemap"), warn = FALSE, encoding = "UTF-8")
+    after <- lines[-seq_len(grep("const ICONS = Object.freeze({", lines, fixed = TRUE)[1L])]
+    block <- after[seq_len(grep("^\\s*\\}\\);", after)[1L] - 1L)]
+    entry <- "^ {4}'?([a-z0-9-]+)'?: '.*$"
+    spec_cache$icons <- sub(entry, "\\1", grep(entry, block, value = TRUE))
+  }
+  spec_cache$icons
+}
+
 # The fields of the contract that this package reads: every one except an old name. The contract marks an old name with
 # `old_name_of` and still lists it, because the engine reads it for a time; R takes and sends only the new name, so a
 # list of old names is not kept here.
