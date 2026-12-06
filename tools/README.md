@@ -7,6 +7,7 @@ Scripts for working on stagemap. None of them ship with the package (`tools/` is
 | `build-site.R` | Builds the pkgdown site into `site/` |
 | `check-release.R` | The by-hand release check (see below) |
 | `copy-kit.R` | Copies the stage-map engine into `inst/kit/` (see below) |
+| `gallery.R` | Renders the registry gallery pictures into a folder (`Rscript tools/gallery.R <folder>`) |
 | `surface-accept.R` | Writes the baseline of the surface (see below) |
 
 Run every script from the package root, for example `Rscript tools/build-site.R`.
