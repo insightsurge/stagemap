@@ -169,7 +169,8 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   go of one kind while the other stays picked (a card stays picked when the stage is let go), a list of `kind`, `id`,
 #'   `ids` and `stage` for what stays, filled as above. The pick changes when the reader picks or lets go, and when new
 #'   data changes it, never for a verb. Folding or unfolding a stage or lane changes no pick, and neither does the step
-#'   player in the grid layout (see [add_steps()]). Fields may be added later and none will be removed.
+#'   player in the grid layout for a picked card (see [add_steps()]); it lets go of a chosen stage, as a pick of kind
+#'   `"stage"` with no stage. Fields may be added later and none will be removed.
 #' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `lead`
 #'   (the lead card's id, or `character(0)`), `stage` (the chosen stage's id, or `character(0)`), `step` (the step the
 #'   player shows, counting from 1; `0` at the start or without a player), `highlighted` (a list of `ids` and `links`, a
@@ -185,7 +186,9 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'
 #' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
 #' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored. [sm_select()] opens the
-#' stage and lane of a card inside a fold, so put folds back after the selection.
+#' stage and lane of a card inside a fold, so put folds back after the selection. It does not open them while a step
+#' hides the card, and it takes a card that the data hides (`hidden` in `cards`) only while a step shows it: a
+#' selection saved there can be restored only at that step.
 #'
 #' @param output_id The output's id, as one string. In a module, give `ns("map")` to `sm_output()`; the proxy
 #'   takes the plain `"map"` or the namespaced id.
@@ -284,7 +287,8 @@ sm_proxy <- function(
 #'
 #' * `sm_select()` selects the cards in `ids`, the last as the lead, and lets go of what was selected before. It opens
 #'   the stage and lane of a card inside a fold first; in the grid layout, a card that a step hides is selected and
-#'   stays hidden until a step shows it.
+#'   stays hidden until a step shows it, and its fold stays shut. A card that the data hides (`hidden` in `cards`) is
+#'   taken only while a step shows it, and is let go of when the step is left.
 #' * `sm_highlight()` keeps the cards in `ids` and the links between them clear and fades the rest.
 #' * `sm_show()` and `sm_hide()` show a card again and hide it.
 #' * `sm_enable()` and `sm_disable()` take a card out of use and put it back. A disabled card is greyed

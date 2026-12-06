@@ -87,7 +87,8 @@ when there is none, and any other field with nothing to say is \code{NULL}. \cod
 go of one kind while the other stays picked (a card stays picked when the stage is let go), a list of \code{kind}, \code{id},
 \code{ids} and \code{stage} for what stays, filled as above. The pick changes when the reader picks or lets go, and when new
 data changes it, never for a verb. Folding or unfolding a stage or lane changes no pick, and neither does the step
-player in the grid layout (see \code{\link[=add_steps]{add_steps()}}). Fields may be added later and none will be removed.
+player in the grid layout for a picked card (see \code{\link[=add_steps]{add_steps()}}); it lets go of a chosen stage, as a pick of kind
+\code{"stage"} with no stage. Fields may be added later and none will be removed.
 \item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{lead}
 (the lead card's id, or \code{character(0)}), \code{stage} (the chosen stage's id, or \code{character(0)}), \code{step} (the step the
 player shows, counting from 1; \code{0} at the start or without a player), \code{highlighted} (a list of \code{ids} and \code{links}, a
@@ -102,7 +103,9 @@ the experimental ones, none will be removed. \code{sm_highlight(proxy, state$hig
 
 Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
 save \code{input$map_selected} yourself and give it to \code{\link[=sm_select]{sm_select()}} when the app is restored. \code{\link[=sm_select]{sm_select()}} opens the
-stage and lane of a card inside a fold, so put folds back after the selection.
+stage and lane of a card inside a fold, so put folds back after the selection. It does not open them while a step
+hides the card, and it takes a card that the data hides (\code{hidden} in \code{cards}) only while a step shows it: a
+selection saved there can be restored only at that step.
 }
 
 \examples{

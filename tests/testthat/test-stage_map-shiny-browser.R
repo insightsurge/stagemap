@@ -872,24 +872,32 @@ describe("sm_fold() and sm_unfold() in a Shiny app", {
 })
 
 describe("a picked card that a fold or a step takes from view, in a Shiny app", {
-  # The app of a kept pick with card 2 picked by the reader, and what the server saw then
+  # The app of a kept pick, with a listener on the page that writes every stagemap:select event the engine sends: R
+  # never sees one by a command ("host"), so only the page can tell that none was sent.
   open_pick_app <- function(env = parent.frame()) {
     app <- open_app("stage-map-keep-pick", env = env)
     wait_for_server(app, "d.state !== null")
+    app$run_js(
+      "window.__sel = []; document.getElementById('map').addEventListener('stagemap:select', (e) => window.__sel.push([e.detail.kind, e.detail.id, e.detail.from, e.detail.by].join('/')));"
+    )
     app
   }
+  # The events the engine has sent, as `kind/id/from/by`
+  sent_events <- function(app) ids(app$get_js("window.__sel"))
   picked <- function(app) {
     click_card(app, "2")
     wait_for_server(app, "d.picks === 1 && d.selected[0] === '2'")
     page_settle(app)
-    seen_by_server(app)
+    c(list(events = sent_events(app)), seen_by_server(app))
   }
-  # Once the page rests, the server has the same pick as in `before`, and card 2 is still selected
+  # Once the page rests, the server has the same pick as in `before`, the engine has sent no other event, and card 2 is
+  # still selected
   expect_kept <- function(app, before) {
     page_settle(app)
     d <- seen_by_server(app)
     expect_identical(d$picks, before$picks)
     expect_identical(d$pick, before$pick)
+    expect_identical(sent_events(app), before$events)
     expect_identical(ids(d$selected), "2")
     expect_identical(ids(d$state$selected), "2")
     expect_identical(ids(d$state$lead), "2")
@@ -899,29 +907,53 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     ids(app$get_js("[...document.querySelectorAll('#map .v-sm-foldpill')].map((e) => e.getAttribute('aria-label'))"))
   }
   panel <- function(app) app$get_js("document.querySelector('#map .sm-detail').textContent")
-  pressed <- "document.querySelector('#map [data-card=\\\"2\\\"]')?.getAttribute('aria-pressed')"
+  # Card 2 as drawn: its mark pressed or not, or absent (NULL), and the stage whose column holds its centre
+  card_js <- "document.querySelector('#map [data-card=\"2\"]')"
+  pressed <- paste0(card_js, "?.getAttribute('aria-pressed')")
+  stage_of_card <- paste0(
+    "(() => { const c = ",
+    card_js,
+    "; if (!c) return null; const r = c.getBoundingClientRect(); const x = (r.left + r.right) / 2;",
+    " return [...document.querySelectorAll('#map [data-stage]')].find((h) => { const b = h.getBoundingClientRect();",
+    " return x >= b.left && x <= b.right; })?.dataset.stage ?? null; })()"
+  )
+  step_to <- function(app, i) {
+    app$run_js(sprintf("document.querySelector('#map [data-k=\"step-%d\"]').click()", i))
+    wait_for_server(app, sprintf("d.state.step[0] === %d", i + 1L))
+    page_settle(app)
+  }
 
   it("keeps the pick when the reader folds its stage and opens it again, and shows it on the pill and the panel", {
     app <- open_pick_app()
     before <- picked(app)
-    click_in_map(app, "[data-fold=\\\"stage:bench\\\"]")
+    click_in_map(app, "[data-fold=\"stage:bench\"]")
     wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
     expect_kept(app, before)
+    expect_identical(app$get_js(pressed), NULL)
     held <- grep("1 picked inside", pill_names(app), value = TRUE)
     expect_length(held, 1L)
     expect_match(held, "Cards: Lamp (picked)", fixed = TRUE)
     expect_match(panel(app), "Lamp", fixed = TRUE)
     expect_match(panel(app), "in the folded stage Bench", fixed = TRUE)
     # A click on the pill with the pick opens the stage
-    click_in_map(app, ".v-sm-foldpill[aria-label*=\\\"picked inside\\\"]")
+    click_in_map(app, ".v-sm-foldpill[aria-label*=\"picked inside\"]")
     wait_for_server(app, "d.state.folded.stages.length === 0")
     expect_kept(app, before)
     expect_identical(app$get_js(pressed), "true")
   })
 
-  it("keeps the pick through sm_fold() and a map drawn again with another stage folded", {
+  it("keeps the pick when a lane is folded, through sm_fold() and a map drawn again with another stage folded", {
     app <- open_pick_app()
     before <- picked(app)
+    press(app, "fold_desk")
+    wait_for_server(app, "d.state.folded.lanes[0] === 'desk'")
+    expect_kept(app, before)
+    expect_length(grep("1 picked inside", pill_names(app), value = TRUE), 1L)
+    expect_match(panel(app), "in the folded lane Desk", fixed = TRUE)
+    # A click on the pill opens the lane and the stage of the card
+    click_in_map(app, ".v-sm-foldpill[aria-label*=\"picked inside\"]")
+    wait_for_server(app, "d.state.folded.lanes.length === 0")
+    expect_kept(app, before)
     press(app, "fold_bench")
     wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
     expect_kept(app, before)
@@ -933,49 +965,68 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     expect_kept(app, before)
   })
 
-  it("keeps the pick while the player passes steps that hide, move and restyle its card", {
+  it("keeps the pick while the player hides, moves and restyles its card, and the card leaves and enters the page", {
     app <- open_pick_app()
     before <- picked(app)
-    for (step in 1:2) {
-      app$run_js(sprintf("document.querySelector('#map [data-k=\\\"step-%d\\\"]').click()", step))
-      wait_for_server(app, sprintf("d.state.step[0] === %d", step + 1L))
-      expect_kept(app, before)
-    }
-    app$run_js("document.querySelector('#map [data-k=\\\"step-0\\\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 1")
+    expect_identical(app$get_js(stage_of_card), "bench")
+    step_to(app, 1)
+    expect_kept(app, before)
+    # The card is gone from the page, picked still
+    expect_identical(app$get_js(pressed), NULL)
+    expect_match(panel(app), "Lamp", fixed = TRUE)
+    step_to(app, 2)
+    expect_kept(app, before)
+    # It is back, moved to the stage "out", and picked
+    expect_identical(app$get_js(pressed), "true")
+    expect_identical(app$get_js(stage_of_card), "out")
+    step_to(app, 0)
     expect_kept(app, before)
     expect_identical(app$get_js(pressed), "true")
+    expect_identical(app$get_js(stage_of_card), "bench")
   })
 
-  it("selects a card a step hides with sm_select(), and opens the fold of a card it is given back", {
+  it("selects a card a step hides, but not one the data hides, and opens the fold of a card on view only", {
     app <- open_pick_app()
-    app$run_js("document.querySelector('#map [data-k=\\\"step-1\\\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 2")
+    # A card the data hides cannot be selected until a step shows it
+    press(app, "select_6")
+    page_settle(app)
+    expect_identical(seen_by_server(app)$selected, list())
+    expect_null(sent_events(app))
+    step_to(app, 2)
+    press(app, "select_6")
+    wait_for_server(app, "d.selected[0] === '6'")
+    # Where the step is left, the data hides the card again and the pick is let go of, by "data"
+    step_to(app, 0)
+    wait_for_server(app, "d.picks === 1 && d.selected.length === 0")
+    expect_identical(ids(seen_by_server(app)$pick[c("kind", "by")]), c(kind = "card", by = "data"))
+    # A card a step hides is selected, and stays hidden
+    step_to(app, 1)
     press(app, "select_2")
     wait_for_server(app, "d.selected[0] === '2'")
-    page_settle(app)
-    expect_identical(app$get_js("document.querySelectorAll('#map [data-card=\\\"2\\\"]').length"), 0L)
-    expect_identical(seen_by_server(app)$picks, 0L)
-    # Back where the card is on view, it is selected still, and folding and selecting it again opens its stage
-    app$run_js("document.querySelector('#map [data-k=\\\"step-0\\\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 1")
-    page_settle(app)
-    expect_identical(app$get_js(pressed), "true")
+    expect_identical(app$get_js(pressed), NULL)
+    expect_identical(seen_by_server(app)$picks, 1L)
+    # With its stage folded, giving it back from the state does not open the fold while the step hides it
     press(app, "fold_bench")
     wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
     press(app, "select_state")
+    page_settle(app)
+    expect_identical(ids(seen_by_server(app)$state$folded$stages), "bench")
+    # Where the card is on view, it does
+    step_to(app, 0)
+    press(app, "select_state")
     wait_for_server(app, "d.state.folded.stages.length === 0 && d.selected[0] === '2'")
-    expect_identical(seen_by_server(app)$picks, 0L)
+    expect_identical(app$get_js(pressed), "true")
+    expect_identical(seen_by_server(app)$picks, 1L)
   })
 
-  it("lets go of a kept pick as of a drawn one: Escape reports it, sm_hide() does not", {
+  it("lets go of a kept pick as of a drawn one on Escape, and sends no event when another card is hidden", {
     app <- open_pick_app()
     before <- picked(app)
     press(app, "fold_bench")
     wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
-    # Hiding another card says nothing of the pick
+    # Hiding another card sends no event about the pick
     press(app, "hide_1")
-    wait_for_server(app, "d.state.hidden[0] === '1'")
+    wait_for_server(app, "d.state.hidden.includes('1')")
     expect_kept(app, before)
     app$run_js(
       "document.querySelector('#map .v-sm-foldpill').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"
@@ -984,15 +1035,22 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     d <- seen_by_server(app)
     expect_identical(ids(d$pick[c("kind", "from", "by")]), c(kind = "card", from = "2", by = "reader"))
     expect_identical(d$pick$ids, list())
-    press(app, "select_2")
-    wait_for_server(app, "d.selected[0] === '2'")
-    press(app, "fold_bench")
-    wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
-    press(app, "hide_2")
-    wait_for_server(app, "d.selected.length === 0")
-    page_settle(app)
-    expect_identical(seen_by_server(app)$picks, 2L)
+    expect_identical(sent_events(app), c(before$events, "card//2/reader"))
   })
+
+  for (verb in c("hide_2", "disable_2")) {
+    it(paste("says by host, once, that", verb, "took the held card, and R reads no pick in it"), {
+      app <- open_pick_app()
+      before <- picked(app)
+      press(app, "fold_bench")
+      wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
+      press(app, verb)
+      wait_for_server(app, "d.selected.length === 0")
+      page_settle(app)
+      expect_identical(sent_events(app), c(before$events, "card//2/host"))
+      expect_identical(seen_by_server(app)$picks, 1L)
+    })
+  }
 })
 
 describe("stage_map(class = ) in Shiny", {

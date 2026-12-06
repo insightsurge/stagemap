@@ -182,9 +182,10 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' A step can also change cards. `changes` lists, for each step, the cards whose status, stage or visibility change
 #' when the reader reaches it, and they keep the change in the steps after it. A card moved to another stage glides
 #' there, following the map's motion (see [stage_map()]). The change shows in the picture as a map drawn again at that
-#' step.
-#' In the `"grid"` layout a picked card stays picked while a step hides, moves or restyles it, and
-#' `input$<id>_pick` does not change. The `"levels"` and `"dates"` layouts let go of a picked card that a step hides.
+#' step. In the `"grid"` layout a picked card stays picked while a step hides, moves or restyles it, and
+#' `input$<id>_pick` does not change; a chosen stage is let go of when the reader moves the player. The `"levels"` and
+#' `"dates"` layouts let go of a picked card that a step hides, and report it again, by `"data"`, when a step changes
+#' its status.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
