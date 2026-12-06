@@ -99,7 +99,7 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "description": "Starts the stage folded: its cards are drawn as pills, one for each lane that has cards here, in one narrow column (112 px, whatever the stage's own `width` or the density says), each pill saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words, never colour alone; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). Unlabelled merged fold links of 2 or more show a \"×N\" badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a stage only when its `folded` value changed from the data's last word, so the reader's own fold stays through other updates. Ignored in the levels and dates layouts."
+          "description": "Starts the stage folded: its cards are drawn as pills, one for each lane that has cards here, in one narrow column (112 px, whatever the stage's own `width` or the density says), each pill saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words, never colour alone; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). Unlabelled merged fold links of 2 or more show a \"×N\" badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a stage only when its `folded` value changed from the data's last word, so the reader's own fold stays through other updates. Ignored in the levels and dates layouts. A picked card inside the fold stays picked and no stagemap:select is sent: its pill is ringed, says \"1 picked inside\" (shorter, such as \"all 3 picked\", or the ring alone, where a status chip would be lost) and lists it first, marked \"(picked)\", and while the lead card is folded away the details panel rests on it, with a line saying where it is folded."
         }
       }
     },
@@ -152,7 +152,7 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns; unlabelled merged fold links of 2 or more show a \"×N\" badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts."
+          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns; unlabelled merged fold links of 2 or more show a \"×N\" badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts. A picked card inside the fold stays picked and no stagemap:select is sent: its pill is ringed, says \"1 picked inside\" (shorter, such as \"all 3 picked\", or the ring alone, where a status chip would be lost) and lists it first, marked \"(picked)\", and while the lead card is folded away the details panel rests on it, with a line saying where it is folded."
         }
       }
     },
@@ -860,7 +860,7 @@
           "no_outside"
         ],
         "default": "any",
-        "description": "What lets go of a picked card or a chosen stage: any (a second click, Escape, empty space in the visual, or a click anywhere outside it) or no_outside (the same, but a click outside the visual changes nothing)."
+        "description": "What lets go of a picked card or a chosen stage: any (a second click, Escape, empty space in the visual, or a click anywhere outside it) or no_outside (the same, but a click outside the visual changes nothing). Using the step player is neither: it keeps what is picked."
       },
       "highlight": {
         "type": "object",
@@ -957,7 +957,7 @@
       },
       "required": false,
       "answer": "boolean",
-      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), or one stage (`kind: \"stage\"`, `id`). No data, or `kind: \"all\"`, lets go of everything. In the relay's list under 500 px (kit 0.62.0) a card id picks the block of the card's first item (false for a card on no item). A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got."
+      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), or one stage (`kind: \"stage\"`, `id`). No data, or `kind: \"all\"`, lets go of everything. In the relay's list under 500 px (kit 0.62.0) a card id picks the block of the card's first item (false for a card on no item). A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got. In the grid and stacked layouts a pick is kept while its card is folded away or hidden by a step, and `select` takes such a card too, so the ids `state` answers can be sent back."
     },
     "highlight": {
       "data": {
@@ -997,7 +997,7 @@
       },
       "required": false,
       "answer": "boolean",
-      "about": "Says which regions of the map the page hosts elsewhere: a list of `title`, `details`, `stage`, `steps`, `zones` (one name as text is read as a list of one); `null` is none. Answers true, or false for a region it does not know, changing nothing."
+      "about": "Says which regions of the map the page hosts elsewhere: a list of `title`, `details`, `stage`, `steps`, `zones` (one name as text is read as a list of one); `null` is none. Answers true, or false for a region it does not know, changing nothing. A host that takes `details` shows the record `stagemap:select` carries, which in the grid and stacked layouts is built from the data as given, so at a step its status can differ from the drawn card's."
     },
     "size": {
       "data": {
@@ -1089,7 +1089,7 @@
       },
       "required": false,
       "answer": "record",
-      "about": "Gives back what the part shows now: `selected` (the lead card's id, else null), `selected_ids` (every card picked, the lead last; while the relay's list shows under 500 px, kit 0.62.0, `selected` is the picked item's id and `selected_ids` the item's cards in the order its steps meet them), `stage` (the stage chosen, else null), `step` (the player's index, -1 at Start or without a player), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlighted` (`{ ids, links, item_ids }`, the highlight as given, links as `{ from, to, kind }`, items as text; empty lists when none), `filter` (`{ kinds, statuses, field, values }`, as the legend, the lens and the `filter` command left it; empty lists and a null `field` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`."
+      "about": "Gives back what the part shows now: `selected` (the lead card's id, else null), `selected_ids` (every card picked, the lead last; while the relay's list shows under 500 px, kit 0.62.0, `selected` is the picked item's id and `selected_ids` the item's cards in the order its steps meet them), `stage` (the stage chosen, else null), `step` (the player's index, -1 at Start or without a player), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlighted` (`{ ids, links, item_ids }`, the highlight as given, links as `{ from, to, kind }`, items as text; empty lists when none), `filter` (`{ kinds, statuses, field, values }`, as the legend, the lens and the `filter` command left it; empty lists and a null `field` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`. In the grid and stacked layouts `selected` and `selected_ids` include a picked card kept in a fold or hidden by a step."
     },
     "filter": {
       "data": {
@@ -1141,7 +1141,7 @@
       },
       "required": true,
       "answer": "boolean",
-      "about": "Folds one stage or lane (`kind`, `id`), or every stage or lane of `kind` when `id` is left out: its cards are drawn as pills with their status counts, and the links that reached them attach to the pills. Announces `stagemap:close` (kind `stage` or `lane`) for each group whose state changed, with `by: \"host\"` and `reason: \"host\"` (nothing when already folded). Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds)."
+      "about": "Folds one stage or lane (`kind`, `id`), or every stage or lane of `kind` when `id` is left out: its cards are drawn as pills with their status counts, and the links that reached them attach to the pills. Announces `stagemap:close` (kind `stage` or `lane`) for each group whose state changed, with `by: \"host\"` and `reason: \"host\"` (nothing when already folded). Answers true (also when nothing changed), or false (with a console warning, changing nothing) for a kind other than `stage` or `lane`, an id the map does not have, or a map in the levels or dates layout (they have no folds). A picked card inside stays picked, and nothing is said about it."
     },
     "unfold": {
       "data": {
@@ -1226,7 +1226,7 @@
       "details": {
         "type": "json",
         "required": true,
-        "about": "The card's or stage's details record for a host panel; for kind \"item\", the item's record (its label as the title, its group and card count, its text, and its steps as one line); null when let go."
+        "about": "The card's or stage's details record for a host panel; for kind \"item\", the item's record (its label as the title, its group and card count, its text, and its steps as one line); null when let go. In the grid and stacked layouts it is the card's record in the data as given: no step or fold changes it, nor the host's hiding a neighbour (a neighbour the data hides is not named), and a fold or a step that hides, moves or restyles a picked card sends no event."
       },
       "about": {
         "type": "json",

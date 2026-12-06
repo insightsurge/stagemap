@@ -6591,7 +6591,7 @@
       <p class="sm-sub v-sm-sub"></p>
     </div>
     <div class="v-sm-variants sm-player" role="group" aria-label="Variant"></div>
-    <div class="v-sm-tools"></div>
+    <div class="v-sm-tools" data-stagemap-keep></div>
     <div class="v-sm-actions" data-stagemap-keep></div>
   </div>
   <p class="sm-sr v-sm-summary"></p>
@@ -6621,7 +6621,7 @@
       </figure>
     </section>
   </div>
-  <ol class="v-sm-steps" aria-label="Steps"></ol>
+  <ol class="v-sm-steps" aria-label="Steps" data-stagemap-keep></ol>
   <div class="v-sm-zones"></div>
   <div class="v-sm-tiles"></div>
 `;
@@ -6879,6 +6879,15 @@
         pillName: '{unfold} {groups}. {title}. {cardsHead} {cards}.',
         pillMeta: '{where}, folded. Click it, or press Enter, to unfold.',
         pillCards: 'Cards:\n{names}',
+        pickedInside: { one: '{n} picked inside', other: '{n} picked inside' },
+        pickedOf: { one: '{n} of {m} picked', other: '{n} of {m} picked' },
+        pickedOnly: { one: '{n} picked', other: '{n} picked' },
+        pickedAll: { one: 'all {n} picked', other: 'all {n} picked' },
+        cardPicked: '{card} (picked)',
+        pillMetaPicked: '{where}, folded, {picked}. Click it, or press Enter, to unfold.',
+        foldedStage: 'in the folded stage {stage}',
+        foldedLane: 'in the folded lane {lane}',
+        foldedBoth: 'in the folded stage {stage} and lane {lane}',
         visitWarnItem: { one: '"links": {n} row names an unknown "item" (skipped)', other: '"links": {n} rows name an unknown "item" (skipped)' },
         visitWarnCard: { one: '"links": {n} row names an unknown card (skipped)', other: '"links": {n} rows name an unknown card (skipped)' },
         visitWarnStep: { one: '"links": {n} row names an unknown "step" (skipped)', other: '"links": {n} rows name an unknown "step" (skipped)' },
@@ -8729,15 +8738,19 @@
         const blockedNode = new Uint8Array(NX * NY);
         const blockedH = new Uint8Array(NX * NY);
         const blockedV = new Uint8Array(NX * NY);
+        const past = (list, v) => d3.bisectRight(list, v);
+        const reached = (list, v) => d3.bisectLeft(list, v);
         const blockBox = (x0, x1, y0, y1) => {
-          for (let j = 0; j < NY; j++) {
-            const inY = ys[j] > y0 && ys[j] < y1;
-            for (let i = 0; i < NX; i++) {
-              const inX = xs[i] > x0 && xs[i] < x1;
-              if (inX && inY) blockedNode[j * NX + i] = 1;
-              if (inY && i + 1 < NX && xs[i + 1] > x0 && xs[i] < x1) blockedH[j * NX + i] = 1;
-              if (inX && j + 1 < NY && ys[j + 1] > y0 && ys[j] < y1) blockedV[j * NX + i] = 1;
-            }
+          const i0 = past(xs, x0);
+          const i1 = reached(xs, x1);
+          const j0 = past(ys, y0);
+          const j1 = reached(ys, y1);
+          for (let j = j0; j < j1; j++) {
+            for (let i = i0; i < i1; i++) blockedNode[j * NX + i] = 1;
+            for (let i = Math.max(0, i0 - 1); i < Math.min(i1, NX - 1); i++) blockedH[j * NX + i] = 1;
+          }
+          for (let j = Math.max(0, j0 - 1); j < Math.min(j1, NY - 1); j++) {
+            for (let i = i0; i < i1; i++) blockedV[j * NX + i] = 1;
           }
         };
         for (const n of m.nodes) blockBox(n.x - marginAlong, n.x + n.w + marginAlong, n.y - marginAcross, n.y + n.h + marginAcross);
@@ -8766,7 +8779,7 @@
           }
         }
         const inside = new Uint8Array(NX);
-        for (let i = 0; i < NX; i++) inside[i] = m.nodes.some((n) => xs[i] > n.x && xs[i] < n.x + n.w) ? 1 : 0;
+        for (const n of m.nodes) inside.fill(1, past(xs, n.x), reached(xs, n.x + n.w));
         const tail = new Uint8Array(NY);
         for (let j = 0; j < NY; j++) {
           const lane = m.lanes.find((ln) => ys[j] >= ln.y - 3 && ys[j] <= ln.y + ln.h + 3.5);
@@ -8776,14 +8789,16 @@
         const tightV = new Uint8Array(NX * NY);
         const { along: pcAlong, across: pcAcross } = F.pillClear;
         for (const n of m.nodes) {
-          for (let j = 0; j < NY; j++) {
-            const close = Math.abs(ys[j] - n.y) < pcAlong.near || Math.abs(ys[j] - n.y - n.h) < pcAlong.near;
-            const beside = ys[j] > n.y - pcAcross.near && ys[j] < n.y + n.h + pcAcross.near;
-            for (let i = 0; i < NX; i++) {
-              if (close && xs[i] > n.x - pcAlong.reach && xs[i] < n.x + n.w + pcAlong.reach) tight[j * NX + i] = 1;
-              if (beside && xs[i] > n.x - pcAcross.reach && xs[i] < n.x + n.w + pcAcross.reach) tightV[j * NX + i] = 1;
+          const mark = (out, y0, y1, reach) => {
+            const i0 = past(xs, n.x - reach);
+            const i1 = reached(xs, n.x + n.w + reach);
+            for (let j = past(ys, y0); j < reached(ys, y1); j++) {
+              for (let i = i0; i < i1; i++) out[j * NX + i] = 1;
             }
-          }
+          };
+          mark(tight, n.y - pcAlong.near, n.y + pcAlong.near, pcAlong.reach);
+          mark(tight, n.y + n.h - pcAlong.near, n.y + n.h + pcAlong.near, pcAlong.reach);
+          mark(tightV, n.y - pcAcross.near, n.y + n.h + pcAcross.near, pcAcross.reach);
         }
         return { xs, ys, NX, NY, blockedNode, blockedH, blockedV, inside, tail, tight, tightV };
       }
@@ -8891,6 +8906,52 @@
         const wrongSide = Math.round(GR.wrongSide * aspect);
         const winPad = Math.round(GR.window * Math.max(1, F.card.across / D.card));
         const wanted = slotsFor(links, R, F, wrongSide);
+        const STATES = 2 ** 24;
+        let heap = new Float64Array(1 << 16);
+        let size = 0;
+        const push = (f, st) => {
+          const key = Math.round(f * 16) * STATES + st;
+          if (size === heap.length) {
+            const more = new Float64Array(size * 2);
+            more.set(heap);
+            heap = more;
+          }
+          let c = size++;
+          while (c > 0) {
+            const p = (c - 1) >> 1;
+            const up = heap[p];
+            if (up <= key) break;
+            heap[c] = up;
+            c = p;
+          }
+          heap[c] = key;
+        };
+        const pop = () => {
+          const top = heap[0];
+          const last = heap[--size];
+          if (size) {
+            let c = 0;
+            for (;;) {
+              let k = 2 * c + 1;
+              if (k >= size) break;
+              if (k + 1 < size && heap[k + 1] < heap[k]) k++;
+              const v = heap[k];
+              if (v >= last) break;
+              heap[c] = v;
+              c = k;
+            }
+            heap[c] = last;
+          }
+          return top;
+        };
+        const hx = new Float64Array(NX);
+        const hy = new Float64Array(NY);
+        const isGoal = new Uint8Array(NX * NY);
+        const DX = Int8Array.from(DIRS, (dir) => dir[0]);
+        const DY = Int8Array.from(DIRS, (dir) => dir[1]);
+        const { bend: gBend, cross: gCross, tree: gTree, back: gBack, pill: gPill, interior: gInterior, hw: gHw } = GR;
+        const { blockedNode, blockedH, blockedV, tail, inside, tight, tightV } = G;
+        const aheadDir = DIRS[frameDir(R.AHEAD, F)][0];
         const paths = new Array(links.length);
         const trees = new Map();
         const reach = (k) => Math.abs(k.from.x - k.to.x) + Math.abs(k.from.y - k.to.y);
@@ -8974,46 +9035,23 @@
             goals.get(k).push(t);
           }
           const box = [Math.min(...T.map((t) => xs[t.I])), Math.max(...T.map((t) => xs[t.I])), Math.min(...T.map((t) => ys[t.J])), Math.max(...T.map((t) => ys[t.J]))];
-          const heur = (I, J) => GR.hw * (Math.max(0, box[0] - xs[I], xs[I] - box[1]) + Math.max(0, box[2] - ys[J], ys[J] - box[3]));
+          for (let I = 0; I < NX; I++) hx[I] = Math.max(0, box[0] - xs[I], xs[I] - box[1]);
+          for (let J = 0; J < NY; J++) hy[J] = Math.max(0, box[2] - ys[J], ys[J] - box[3]);
           const ends = [...S, ...T];
           const windows = [winPad, Infinity].map((pad) => [Math.min(...ends.map((e) => xs[e.I])) - pad, Math.max(...ends.map((e) => xs[e.I])) + pad, Math.min(...ends.map((e) => ys[e.J])) - pad, Math.max(...ends.map((e) => ys[e.J])) + pad]);
           let goal = -1;
           let goalPort = null;
           let startOf = null;
           let chain = [];
+          for (const t of T) isGoal[idx(t.I, t.J)] = 1;
+          const labelled = Boolean(l.label);
           for (const win of windows) {
             const touched = [];
-            const heap = [];
-            const STATES = 2 ** 24;
-            const push = (f, st) => {
-              const key = Math.round(f * 16) * STATES + st;
-              let c = heap.length;
-              heap.push(key);
-              while (c > 0) {
-                const p = (c - 1) >> 1;
-                if (heap[p] <= key) break;
-                heap[c] = heap[p];
-                c = p;
-              }
-              heap[c] = key;
-            };
-            const pop = () => {
-              const top = heap[0];
-              const last = heap.pop();
-              if (heap.length) {
-                let c = 0;
-                for (;;) {
-                  let k = 2 * c + 1;
-                  if (k >= heap.length) break;
-                  if (k + 1 < heap.length && heap[k + 1] < heap[k]) k++;
-                  if (heap[k] >= last) break;
-                  heap[c] = heap[k];
-                  c = k;
-                }
-                heap[c] = last;
-              }
-              return top;
-            };
+            size = 0;
+            const iLo = d3.bisectLeft(xs, win[0]);
+            const iHi = d3.bisectRight(xs, win[1]) - 1;
+            const jLo = d3.bisectLeft(ys, win[2]);
+            const jHi = d3.bisectRight(ys, win[3]) - 1;
             startOf = new Map();
             for (const s of S) {
               const st = idx(s.I, s.J) * 4 + s.dir;
@@ -9021,62 +9059,65 @@
                 if (gcost[st] === Infinity) touched.push(st);
                 gcost[st] = s.cost;
                 startOf.set(st, s);
-                push(s.cost + heur(s.I, s.J), st);
+                push(s.cost + gHw * (hx[s.I] + hy[s.J]), st);
               }
             }
             let best = Infinity;
             goal = -1;
-            while (heap.length) {
+            while (size) {
               const key = pop();
               const st = key % STATES;
-              const f = (key - st) / STATES / 16;
-              if (f >= best) break;
+              const f16 = (key - st) / STATES;
+              if (f16 / 16 >= best) break;
               const node = st >> 2;
               const d = st & 3;
               const I = node % NX;
               const J = (node / NX) | 0;
               const gc = gcost[st];
-              if (Math.round((gc + heur(I, J)) * 16) < Math.round(f * 16)) continue;
-              for (const t of goals.get(node) ?? []) {
-                if (d === t.dir) continue;
-                const total = gc + t.cost + (d === (t.dir + 2) % 4 ? 0 : GR.bend);
-                if (total < best) {
-                  best = total;
-                  goal = st;
-                  goalPort = t;
+              if (Math.round((gc + gHw * (hx[I] + hy[J])) * 16) < f16) continue;
+              if (isGoal[node]) {
+                for (const t of goals.get(node)) {
+                  if (d === t.dir) continue;
+                  const total = gc + t.cost + (d === (t.dir + 2) % 4 ? 0 : gBend);
+                  if (total < best) {
+                    best = total;
+                    goal = st;
+                    goalPort = t;
+                  }
                 }
               }
+              const xI = xs[I];
+              const yJ = ys[J];
               for (let nd = 0; nd < 4; nd++) {
                 if (nd === (d + 2) % 4) continue;
-                const [ndx, ndy] = DIRS[nd];
+                const ndx = DX[nd];
                 const I2 = I + ndx;
-                const J2 = J + ndy;
-                if (I2 < 0 || J2 < 0 || I2 >= NX || J2 >= NY) continue;
-                if (xs[I2] < win[0] || xs[I2] > win[1] || ys[J2] < win[2] || ys[J2] > win[3]) continue;
-                const n2 = idx(I2, J2);
-                if (G.blockedNode[n2]) continue;
-                const blocked = ndx !== 0 ? G.blockedH[ndx > 0 ? node : n2] : G.blockedV[ndy > 0 ? node : n2];
-                const aheadDir = DIRS[frameDir(R.AHEAD, F)][0];
-                const climbs = back && (aheadDir > 0 ? xs[I2] > b.x + b.w && xs[I2] <= b.x + b.w + 40 : xs[I2] < b.x && xs[I2] >= b.x - 40);
-                if (blocked || (ys[J2] < minY && !climbs)) continue;
-                const len = Math.abs(xs[I2] - xs[I]) + Math.abs(ys[J2] - ys[J]);
+                const J2 = J + DY[nd];
+                if (I2 < iLo || I2 > iHi || J2 < jLo || J2 > jHi) continue;
+                const n2 = J2 * NX + I2;
+                if (blockedNode[n2]) continue;
                 const alongStep = ndx !== 0;
-                const lo = ndx + ndy > 0 ? node : n2;
+                const lo = nd < 2 ? node : n2;
+                if (alongStep ? blockedH[lo] : blockedV[lo]) continue;
+                const x2 = xs[I2];
+                const climbs = back && (aheadDir > 0 ? x2 > b.x + b.w && x2 <= b.x + b.w + 40 : x2 < b.x && x2 >= b.x - 40);
+                if (ys[J2] < minY && !climbs) continue;
+                const len = Math.abs(x2 - xI) + Math.abs(ys[J2] - yJ);
                 const own = tree ? (alongStep ? tree.H : tree.V).has(lo) : false;
-                let c = gc + len * (own ? GR.tree : 1 + reusePen * (alongStep ? usedH[lo] : usedV[lo]));
-                if (nd !== d) c += GR.bend;
-                else if (!own && ((alongStep && passV[node]) || (!alongStep && passH[node]))) c += GR.cross;
-                if (fwd && alongStep && G.tail[J2]) c += len * 2;
-                if (back && alongStep && !G.tail[J2]) c += len * GR.back;
-                if (l.label && (alongStep ? G.tight : G.tightV)[n2]) c += len * GR.pill;
+                let c = gc + len * (own ? gTree : 1 + reusePen * (alongStep ? usedH[lo] : usedV[lo]));
+                if (nd !== d) c += gBend;
+                else if (!own && (alongStep ? passV[node] : passH[node])) c += gCross;
+                if (fwd && alongStep && tail[J2]) c += len * 2;
+                if (back && alongStep && !tail[J2]) c += len * gBack;
+                if (labelled && (alongStep ? tight : tightV)[n2]) c += len * gPill;
                 if (pillGuard && pillGuard[n2]) c += len * 12;
-                if (!alongStep && G.inside[I]) c += len * GR.interior;
+                if (!alongStep && inside[I]) c += len * gInterior;
                 const s2 = n2 * 4 + nd;
                 if (c < gcost[s2]) {
                   if (gcost[s2] === Infinity) touched.push(s2);
                   gcost[s2] = c;
                   from[s2] = st;
-                  push(c + heur(I2, J2), s2);
+                  push(c + gHw * (hx[I2] + hy[J2]), s2);
                 }
               }
             }
@@ -9088,6 +9129,7 @@
             }
             if (goal >= 0) break;
           }
+          for (const t of T) isGoal[idx(t.I, t.J)] = 0;
           if (goal < 0) {
             paths[i] = route(l, m, grid, P, F);
             if (l.bundle) undone.add(l.bundle);
@@ -9231,8 +9273,14 @@
             }
           }
         }
+        runs.sort((p, q) => p[0] - q[0]);
+        crossRuns.sort((p, q) => p[0] - q[0]);
         const peakIn = (list, y0, y1, loPad, hiPad, x0 = -Infinity, x1 = Infinity, cap = 8) => {
-          const here = list.filter(([y, a, b]) => y > y0 + loPad - 0.5 && y < y1 - hiPad + 0.5 && b - x0 > 3 && x1 - a > 3);
+          const here = [];
+          const from = d3.bisector((run) => run[0]).right(list, y0 + loPad - 0.5);
+          for (let k = from; k < list.length && list[k][0] < y1 - hiPad + 0.5; k++) {
+            if (list[k][2] - x0 > 3 && x1 - list[k][1] > 3) here.push(list[k]);
+          }
           const ends = here.flatMap(([, a, b]) => [[a, 1], [b, -1]]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
           let now = 0;
           let most = 0;
@@ -9347,14 +9395,55 @@
           marks.push([cx - 4.5, cy - 4.5, cx + 4.5, cy + 4.5]);
         }
         const points = paths.map((path) => path.segs.flatMap((seg) => d3.range(17).map((k) => bezier(seg, k / 16))));
+        const CELL = 48;
+        const keyOf = (i, j) => i * 100000 + j;
+        const cellsOf = (b, take) => {
+          for (let i = Math.floor(b[0] / CELL); i <= Math.floor(b[2] / CELL); i++)
+            for (let j = Math.floor(b[1] / CELL); j <= Math.floor(b[3] / CELL); j++) take(keyOf(i, j));
+        };
+        const into = (map, key, value) => {
+          const list = map.get(key);
+          if (list) list.push(value);
+          else map.set(key, [value]);
+        };
+        const boxIndex = (list = []) => {
+          const cells = new Map();
+          const held = [];
+          const add = (box) => {
+            const n = held.push(box) - 1;
+            cellsOf(box, (key) => into(cells, key, n));
+          };
+          list.forEach(add);
+          const around = (b) => {
+            const found = new Set();
+            cellsOf(b, (key) => {
+              for (const n of cells.get(key) ?? []) found.add(n);
+            });
+            return [...found].sort((x, y) => x - y).map((n) => held[n]);
+          };
+          return { add, around };
+        };
+        const cardsAndLabels = boxIndex(boxes);
+        const endMarks = boxIndex(marks);
+        const linePoints = new Map();
+        if (m.links.some((l) => l.label && !l.offLine))
+          points.forEach((list, j) => {
+            for (const [x, y] of list) into(linePoints, keyOf(Math.floor(x / CELL), Math.floor(y / CELL)), [x, y, j]);
+          });
         const over = (b, list) => d3.sum(list, (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])));
         m.links.forEach((l, i) => {
           if (!l.label || l.offLine) return;
           const path = paths[i];
           const { lines, w, h, along: lw, across: lh } = labelBox(l.label, frame);
           const box = ([x, y]) => [x - lw / 2, y - lh / 2, x + lw / 2, y + lh / 2];
-          const cover = (b) => over(b, boxes) + MARK_WEIGHT * over(b, marks);
-          const crossed = (b) => d3.sum(points, (list, j) => (j !== i && list.some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 1 : 0));
+          const cover = (b) => over(b, cardsAndLabels.around(b)) + MARK_WEIGHT * over(b, endMarks.around(b));
+          const crossed = (b) => {
+            const through = new Set();
+            cellsOf(b, (key) => {
+              for (const [x, y, j] of linePoints.get(key) ?? []) if (j !== i && x > b[0] && x < b[2] && y > b[1] && y < b[3]) through.add(j);
+            });
+            return through.size;
+          };
           const hits = (b) => cover(b) > 0 || crossed(b) > 0;
           let spot = path.spots.find((s) => !hits(box(s)));
           if (!spot && path.spots.length) {
@@ -9364,6 +9453,7 @@
           }
           spot ??= path.spots[0] ?? path.mark;
           Object.assign(path, { mark: spot, lines, w, h });
+          cardsAndLabels.add(box(spot));
           boxes.push(box(spot));
         });
         if (!F) return;
@@ -9437,7 +9527,7 @@
       const touches = (m, l, n) => {
         if (!n) return false;
         if (m.scope && !n.pill && n.items.includes(m.scope)) return l.item === m.scope;
-        return l.from === n || l.to === n || (m.relay && !n.pill && l.item !== null && n.items.includes(l.item));
+        return l.from === n || l.to === n || Boolean(l.of?.some((x) => x.from === n || x.to === n)) || (m.relay && !n.pill && l.item !== null && n.items.includes(l.item));
       };
 
       const FLOW_ALL = 40;
@@ -10130,7 +10220,7 @@
           .join('g')
           .attr('data-card', (n) => n.id)
           .attr('data-part', (n) => (n.pill ? null : 'card'))
-          .attr('class', (n) => `v-sm-node sm-item ${ui.toneClass((n.wide ? null : cardTone(n)) || (n.pill ? 'muted' : 'teal'))}${n.milestone ? ' v-sm-milestone' : ''}${n.pill ? ' v-sm-foldpill' : ''}`);
+          .attr('class', (n) => `v-sm-node sm-item ${ui.toneClass((n.wide ? null : cardTone(n)) || (n.pill ? 'muted' : 'teal'))}${n.milestone ? ' v-sm-milestone' : ''}${n.pill ? ' v-sm-foldpill' : ''}${holdsPick(m, n) ? ' v-sm-holds' : ''}`);
         cards.each(function (n) {
           const c = d3.select(this);
           if (n.pill) {
@@ -11317,7 +11407,6 @@
         const changed = ctx.state.folds.set(kind, id, folded, { by: 'reader', via, reason: 'button' });
         if (changed !== true) return false;
         ctx.state.foldFocus = then ?? { button: `${kind}:${id}` };
-        ctx.state.foldActor = { by: 'reader', via };
         ctx.redraw();
         return true;
       }
@@ -11354,7 +11443,6 @@
           if (folds.set(kind, one, folded, { by: 'host', via: 'command', reason: 'host' }) === true) any = true;
         }
         if (any) {
-          ctx.state.foldActor = { by: 'host', via: 'command' };
           ctx.redraw();
         }
         return true;
@@ -11376,18 +11464,43 @@
         return Object.hasOwn(TONE_RANK, tone) ? TONE_RANK[tone] : 2;
       }
 
-      function proxySummary(m, n) {
+      function proxySummary(m, n, pick = m.pick) {
         const counts = n.counts ?? pillCounts(m, n.cards);
         const inside = n.inside ?? [];
         const cardsWord = sayWord('cards', { n: n.cards.length });
         const says = counts.map((c) => `${c.count} ${c.word}`);
         const title = `${cardsWord}${says.length ? `: ${says.join(', ')}` : ''}`;
         const insideWord = inside.length ? sayWord('inside', { n: inside.length }) : '';
-        const cardNames = n.cards.map((c) => c.label).join(', ');
+        const isPicked = (c) => Boolean(pick?.has(String(c.id)));
+        const held = n.cards.filter(isPicked);
+        const pickedWord = held.length ? sayWord('pickedInside', { n: held.length }) : '';
+        const ordered = held.length ? [...held, ...n.cards.filter((c) => !isPicked(c))] : n.cards;
+        const marked = (c, words) => (isPicked(c) ? sayWord('cardPicked', { card: words }) : words);
+        const cardNames = ordered.map((c) => marked(c, c.label)).join(', ');
+        const cardLines = ordered.map((c) => `- ${marked(c, `${stagemap.markdown.escape(c.label)}${c.status ? ` (${m.word(c.status)})` : ''}`)}`).join('\n');
         const groups = n.groups.map((g) => `${sayWord(g.kind)} ${g.label}`).join(` ${sayWord('and')} `);
         const base = sayWord('pillName', { unfold: sayWord('unfold'), groups, title, cardsHead: sayWord('cardsHead'), cards: cardNames });
-        const ariaLabel = insideWord ? `${base} ${insideWord}.` : base;
-        return { cards: n.cards.length, cardsWord, counts, inside, insideCount: inside.length, insideWord, title, ariaLabel };
+        const ariaLabel = [base, pickedWord && `${pickedWord}.`, insideWord && `${insideWord}.`].filter(Boolean).join(' ');
+        return { cards: n.cards.length, cardsWord, counts, inside, insideCount: inside.length, insideWord, held: held.length, pickedWord, cardLines, title, ariaLabel };
+      }
+
+      const cardKey = (id) => `card:${id}`;
+      const cardOfKey = (key) => key.slice('card:'.length);
+      const holdsPick = (m, n) => Boolean(n.pill && m.pick && n.cards.some((c) => m.pick.has(String(c.id))));
+
+      function handOverPick(state, pick, folds) {
+        const was = state.pickFolds;
+        state.pickFolds = folds;
+        if (was === undefined || was === folds || (folds ? !state.detail?.ids : !pick.values.length)) return;
+        state.detail ??= { focused: -1, pinned: [], showing: -1, byPointer: false };
+        state.detail.ids ??= {};
+        const ids = state.detail.ids;
+        const moved = folds ? cardKey : cardOfKey;
+        for (const k of ['focused', 'showing']) if (typeof ids[k] === 'string') ids[k] = moved(ids[k]);
+        if (folds) pick.quiet((ids.pinned ?? []).map(cardKey));
+        ids.pinned = folds ? [] : pick.values.map(cardOfKey);
+        if (!folds) pick.quiet([]);
+        ids.held = undefined;
       }
 
       const playsAt = (l, i) => l.at === i || (l.of ?? []).some((x) => x.at === i);
@@ -11522,6 +11635,26 @@
           if ((out.length > rows || !rest.length) && worst.w <= room) out = [[{ ...worst, x: 0 }]];
         }
         if (out.length > rows) out = [[{ ...head, head: head.w > room ? fit(head.head, Math.max(1, Math.floor(room / headFit)), 1)[0] : head.head, x: 0 }]];
+        if (p.pickedWord) {
+          const items = out.flat().map(({ x, ...item }) => item);
+          const count = items.filter((item) => item.head);
+          const chips = items.filter((item) => !item.head);
+          const own = (word) => ({ picked: word, w: smallPx(word) + padInside });
+          const only = sayWord('pickedOnly', { n: p.held });
+          const total = p.cards === 1 ? only : sayWord(p.held === p.cards ? 'pickedAll' : 'pickedOf', { n: p.held, m: p.cards });
+          const forms = [
+            [...count, own(p.pickedWord), ...chips],
+            [own(total), ...chips],
+            [own(only), ...chips],
+          ];
+          for (const form of forms) {
+            if (form.some((item) => item.picked && item.w > room)) continue;
+            const tried = flow(form);
+            if (tried.length > (grow ? Math.max(rows, out.length + 1) : rows)) continue;
+            out = tried;
+            break;
+          }
+        }
         if (p.insideWord) {
           const item = { inside: p.insideWord, w: smallPx(p.insideWord) + padInside };
           const last = out[out.length - 1];
@@ -11565,7 +11698,7 @@
           for (const item of row) {
             const x = n.x + 10 + item.x;
             if (item.head) c.append('text').attr('class', 'v-sm-name v-sm-foldhead').attr('x', x).attr('y', r1(y + 12)).text(item.head);
-            else if (item.more || item.inside) c.append('text').attr('class', 'v-sm-who').attr('x', x).attr('y', r1(y + 12)).text(item.more || item.inside);
+            else if (item.more || item.inside || item.picked) c.append('text').attr('class', 'v-sm-who').attr('x', x).attr('y', r1(y + 12)).text(item.more || item.inside || item.picked);
             else {
               const chip = c.append('g').attr('class', statusLook(item.c.st)).attr('data-part', 'chip');
               chip.append('rect').attr('class', 'sm-chip-bg').attr('x', x).attr('y', r1(y)).attr('width', item.w - 4).attr('height', PILL_CHIP).attr('rx', rxOf(m, 'foldChip', PILL_CHIP));
@@ -11759,6 +11892,11 @@
         const { folds } = ctx.state;
         folds.layout(!['levels', 'dates', 'relay'].includes(source.options?.layout));
         folds.sync(source);
+        ctx.state.pickNow ??= {};
+        const { pickNow } = ctx.state;
+        ctx.state.cardPick ??= ui.selection({ multiple: true, choosable: (key) => pickNow.ok.has(key), on: (change) => pickNow.report(change) });
+        const { cardPick } = ctx.state;
+        handOverPick(ctx.state, cardPick, folds.active);
         const hosted = new Set(ctx.state.hosted ?? regions(source.options?.hosted));
         const known = util.rows(source.steps).length || util.rows(source.stages).length;
         const at = known > 1 && !hosted.has('steps') ? Math.min(ctx.state.player?.i ?? -1, known - 1) : -1;
@@ -11788,21 +11926,140 @@
           m.keep = keepers(m, m.filter);
         };
         const variantOf = (target) => [ctx.state.variant, target.o.variant, target.variants[0]?.id].find((id) => target.variants.some((v) => v.id === id)) || null;
+        const end = (l, other) =>
+          `${other(l).label}${l.kind.id ? ` (${l.kind.label}${l.label ? `: ${l.label}` : ''})` : l.label ? ` (${l.label})` : ''}${l.of?.length > 1 ? `, ${l.of.length} links` : ''}`;
+        const ends = (m, list, other) =>
+          m.relay
+            ? d3
+                .groups(list, (l) => end(l, other))
+                .map(([words, same]) => {
+                  const its = [...new Set(same.map((l) => l.item).filter((x) => x !== null))].map((id) => m.itemById.get(id)?.label ?? id);
+                  return same.length > 1 ? `${words} ×${same.length}${its.length ? `, for ${its.join(', ')}` : ''}` : words;
+                })
+                .join('; ')
+            : list.map((l) => end(l, other)).join('; ');
+        const blockFacts = (b) => {
+          const steps = b.steps.map((s) => (s.link && linkWords(s.link) ? `(${linkWords(s.link)}) ` : '') + s.card.label);
+          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length })].filter(Boolean).join(', '), text: b.text, kpis: [['Steps', steps.join(' → ')]] };
+        };
+        const factsOf = (n, m) => {
+          if (n.block) return blockFacts(n);
+          const all = m.every || m.links;
+          const ins = all.filter((l) => l.to === n);
+          const outs = all.filter((l) => l.from === n);
+          if (n.pill) {
+            const p = proxySummary(m, n);
+            const insideList = p.inside.map((l) => `${l.from.label} → ${end(l, (x) => x.to)}`).join('; ');
+            return {
+              title: p.title,
+              meta: sayWord(p.pickedWord ? 'pillMetaPicked' : 'pillMeta', { where: n.wide ? n.stage.label : `${n.stage.label}, ${n.lane.label}`, picked: p.pickedWord }),
+              text: sayWord('pillCards', { names: p.cardLines }),
+              kpis: [
+                ...(ins.length ? [['From', ends(m, ins, (l) => l.from)]] : []),
+                ...(outs.length ? [['To', ends(m, outs, (l) => l.to)]] : []),
+                ...(p.insideCount ? [[sayWord('insideKpi'), sayWord('insideDetail', { summary: p.insideWord, list: insideList })]] : []),
+              ],
+            };
+          }
+          const st = n.status ? m.statusLookup.get(n.status) : null;
+          const isBuiltInNoOverride = Boolean(st && !st.toneOverride && stagemap.statuses.includes(st.id));
+          return {
+            title: n.label,
+            meta: [n.stage.flag ? `${n.stage.label} (${n.stage.flag})` : n.stage.label, n.lane.label, n.status && m.word(n.status), n.sub, n.milestone && 'milestone']
+              .filter(Boolean)
+              .join(', '),
+            text: [n.zone && `In the zone "${stagemap.markdown.escape(n.zone.label)}".`, n.text].filter(Boolean).join('\n\n'),
+            kpis: [
+              ...(m.relay && n.items.length ? [[n.items.length === 1 ? 'Item' : 'Items', n.items.map((id) => m.itemById.get(id).label).join(', ')]] : []),
+              ...(ins.length ? [['From', ends(m, ins, (l) => l.from)]] : []),
+              ...(outs.length ? [['To', ends(m, outs, (l) => l.to)]] : []),
+            ],
+            status: isBuiltInNoOverride ? n.status : undefined,
+            tone: isBuiltInNoOverride ? undefined : (st?.tone || cardTone(n)),
+            icon: isBuiltInNoOverride ? undefined : st?.iconName,
+          };
+        };
+        const heldOf = (keys) => keys.filter((k) => !pickNow.drawn.has(k)).sort().join();
+        const readPicks = (said) => {
+          const given = model(source);
+          given.source = source;
+          given.variant = variantOf(given);
+          inVariant(given, given.variant);
+          const asked = new Map(host.apply(source.nodes).map((n) => [String(n.id), n]));
+          const shownNow = new Set(seen.nodes.map((n) => String(n.id)));
+          const byKey = new Map(given.nodes.map((n) => [cardKey(n.id), n]));
+          const records = new Map();
+          const near = (n) => ({ ...given, links: given.links.filter((l) => (l.from === n || !l.from?.hidden) && (l.to === n || !l.to?.hidden)) });
+          const record = (key) => {
+            if (!records.has(key)) records.set(key, byKey.has(key) ? factsOf(byKey.get(key), near(byKey.get(key))) : null);
+            return records.get(key);
+          };
+          const pickOf = (keys) => (keys.length ? { id: cardOfKey(keys.at(-1)), ids: keys.map(cardOfKey), details: record(keys.at(-1)) } : null);
+          pickNow.ok = new Set(
+            [...byKey.keys()].filter((key) => {
+              const n = asked.get(cardOfKey(key));
+              return n && !n.disabled && (!n.hidden || shownNow.has(cardOfKey(key)));
+            }),
+          );
+          pickNow.drawing = true;
+          pickNow.drawn = new Set();
+          pickNow.held = null;
+          pickNow.report = ({ values, by, via = null }) => {
+            said.set('card', pickOf(values), by, via);
+            if (!pickNow.drawing && heldOf(values) !== pickNow.held) queueMicrotask(() => ctx.redraw());
+          };
+          const undrawn = new Map();
+          return {
+            pickOf,
+            undrawn(key) {
+              if (!undrawn.has(key)) undrawn.set(key, record(key) && { ...record(key), id: cardOfKey(key), field: 'nodes.text' });
+              return undrawn.get(key);
+            },
+          };
+        };
         if (!seen.nodes.length) {
           flowPause(ctx, false);
           ctx.handle('show', (value) => host.show(value));
           ctx.handle('hide', (value) => host.hide(value));
           ctx.handle('disable', (value) => host.disable(value));
           ctx.handle('enable', (value) => host.enable(value));
-          ctx.handle('state', () => ({ selected: null, selected_ids: [], stage: null, step: at, full_screen: fs.open(), flow: 'off', highlighted: highlighted(bare), filter: filtered(bare), folded: folds.listed(), ...host.state() }));
+          const had = { ...(ctx.state.selected ?? {}) };
+          const said = folds.active ? selections(ctx) : null;
+          let picks = null;
+          if (said) {
+            const by = ctx.state.hostBy ? 'host' : 'data';
+            const via = ctx.state.hostBy ? 'command' : null;
+            said.hold();
+            picks = readPicks(said);
+            cardPick.recheck({ by, via });
+            said.now.card = picks.pickOf(cardPick.values);
+            if (said.now.stage) said.set('stage', null, by, via);
+            said.flush();
+            pickNow.drawing = false;
+            ctx.outside((e) => {
+              if (!cardPick.values.length || (source.options?.dismiss === 'no_outside' && !ctx.root.contains(e.target)) || e.target.closest?.('.sm-detail')) return;
+              cardPick.clear({ by: 'reader', via: e.detail === 0 ? 'key' : 'click' });
+            });
+          }
+          ctx.handle('state', () => {
+            const picked = picks?.pickOf(cardPick.values);
+            return { selected: picked?.id ?? null, selected_ids: picked?.ids ?? [], stage: null, step: at, full_screen: fs.open(), flow: 'off', highlighted: highlighted(bare), filter: filtered(bare), folded: folds.listed(), ...host.state() };
+          });
           ctx.handle('select', (value) => {
             const s = Array.isArray(value) ? { ids: value } : util.isObject(value) ? value : { id: value };
-            if (!util.ids(s).length) return true;
+            const keys = util.ids(s).map(cardKey);
+            if (!keys.length) {
+              if (picks) cardPick.clear({ by: 'host', via: 'command' });
+              return true;
+            }
+            if (picks && (s.kind ?? 'card') === 'card' && keys.every((k) => pickNow.ok.has(k))) return cardPick.set(keys, { by: 'host', via: 'command' }) !== false;
             console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
             return false;
           });
           fs.listen((e) => {
-            if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229 || !fs.close('reader', 'key')) return;
+            if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+            if (picks && cardPick.values.length) cardPick.clear({ by: 'reader', via: 'key' });
+            else if (!fs.close('reader', 'key')) return;
             e.preventDefault();
             e.stopPropagation();
           });
@@ -11826,16 +12083,15 @@
             for (const sel of ['.v-sm-tools', '.v-sm-caption', '.v-sm-steps']) ctx.select(sel).hidden = false;
             steps(ctx, bare, { each() {} }, null);
           }
-          const had = ctx.state.selected ?? {};
           const by = ctx.state.hostBy ? 'host' : 'data';
           ui.detailGone(ctx, ({ by: who, via, from, details: facts, ids }) =>
             ctx.emit('stagemap:select', { kind: ctx.state.listed ? 'item' : 'card', id: null, ids, stage: null, item_ids: [], group: null, from, label: null, details: facts, about: null, still: null, by: who, via }),
           );
-          if (had.stage) {
+          if (had.stage && !said) {
             const via = by === 'host' ? 'command' : null;
             ctx.emit('stagemap:select', { kind: 'stage', id: null, ids: [], stage: null, item_ids: [], group: null, from: had.stage.id, label: null, details: null, about: null, still: null, by, via });
           }
-          ctx.state.selected = { card: null, stage: null };
+          ctx.state.selected = { card: picks && cardPick.values.length ? said.now.card : null, stage: null };
           ctx.state.stage = null;
           ctx.state.chosen = false;
           ctx.state.scope = null;
@@ -11877,6 +12133,9 @@
         const q = ctx.select;
         const said = selections(ctx);
         said.hold();
+        const hostMade = Boolean(ctx.state.hostBy);
+        const picks = folds.active ? readPicks(said) : null;
+        if (picks) cardPick.recheck({ by: hostMade ? 'host' : 'data', via: hostMade ? 'command' : null });
         m.hosted = hosted;
         m.player = m.steps.length > 1 && !m.hosted.has('steps');
         q('.v-sm-title').parentElement.hidden = m.hosted.has('title') || !(text(m.o.title) || text(m.o.sub));
@@ -11968,6 +12227,11 @@
         if (!m.levels && !m.dates && !m.relay) {
           foldView(m, stacked);
           if (m.real) filtering(m);
+        }
+        if (picks) {
+          pickNow.drawn = new Set(m.nodes.filter((n) => !n.pill).map((n) => cardKey(n.id)));
+          pickNow.held = heldOf(cardPick.values);
+          m.pick = new Set(cardPick.values.filter((k) => !pickNow.drawn.has(k)).map(cardOfKey));
         }
         m.flow = isOn(m.o, 'flow') && !isOff(m.o, 'motion') && (drawing === drawGrid || drawing === drawRelay) && m.links.length > 0 && !stagemap.reducedMotion();
         m.links.forEach((l, i) => {
@@ -12080,34 +12344,36 @@
         q('.v-sm-summary').textContent = m.summary;
 
         let shown = null;
+        let restCard = null;
         const refresh = () => {
+          const on = shown ?? restCard;
           const stage = ctx.state.stage;
           const step = m.player ? (ctx.state.player?.i ?? -1) : -1;
           const traced = m.hl.ids.length > 0 || m.hl.item_ids.length > 0;
           const dim = traced || m.keep.active;
           const keeps = (l) => (!traced || m.lit(l)) && m.keep.link(l);
-          m.shown = shown;
+          m.shown = on;
           ctx.root.classList.toggle('v-sm-traced', dim);
           for (const l of m.links) {
-            const on = m.lit(l);
-            const touch = touches(m, l, shown);
-            const reveal = on || (shown ? touch : step >= 0 && playsAt(l, step));
+            const lit = m.lit(l);
+            const touch = touches(m, l, on);
+            const reveal = lit || (on ? touch : step >= 0 && playsAt(l, step));
             for (const el of ownParts(l)) {
-              el.classList.toggle('v-sm-faded', dim ? !keeps(l) : Boolean(shown) && !touch);
+              el.classList.toggle('v-sm-faded', dim ? !keeps(l) : Boolean(on) && !touch);
               if (l.kind.quiet) el.classList.toggle('v-sm-quiet', !reveal);
             }
           }
           for (const b of m.bundles ?? []) {
-            const on = b.links.some(m.lit);
-            const touch = b.links.some((l) => touches(m, l, shown));
-            const reveal = on || (shown ? touch : step >= 0 && b.links.some((l) => playsAt(l, step)));
+            const lit = b.links.some(m.lit);
+            const touch = b.links.some((l) => touches(m, l, on));
+            const reveal = lit || (on ? touch : step >= 0 && b.links.some((l) => playsAt(l, step)));
             for (const el of b.parts) {
-              el.classList.toggle('v-sm-faded', dim ? !b.links.some(keeps) : Boolean(shown) && !touch);
+              el.classList.toggle('v-sm-faded', dim ? !b.links.some(keeps) : Boolean(on) && !touch);
               if (b.kind.quiet) el.classList.toggle('v-sm-quiet', !reveal);
             }
           }
           const all = m.every || m.links;
-          const near = new Set(all.filter((l) => touches(m, l, shown)).flatMap((l) => [l.from, l.to]));
+          const near = new Set(all.filter((l) => touches(m, l, on)).flatMap((l) => [l.from, l.to]));
           const real = m.real ?? m;
           const held = new Set([...m.hl.ids, ...(real.every || real.links).filter((l) => l.item !== null && m.hl.item_ids.includes(l.item)).flatMap((l) => [l.from.id, l.to.id])]);
           cards.each(function (n) {
@@ -12118,23 +12384,13 @@
               return;
             }
             const clear = (!traced || (n.pill ? n.cards.some((c) => held.has(c.id)) : held.has(n.id))) && m.keep.card(n);
-            this.classList.toggle('v-sm-near', dim ? clear : Boolean(shown) && (near.has(n) || n.stage.id === stage));
-            this.classList.toggle('v-sm-dim', dim && !clear && n !== shown);
+            const holds = holdsPick(m, n);
+            const beside = near.has(n) || n.stage.id === stage;
+            this.classList.toggle('v-sm-near', holds || (dim ? clear : Boolean(on) && beside));
+            this.classList.toggle('v-sm-dim', !holds && n !== on && ((dim && !clear) || (Boolean(restCard) && !beside)));
           });
           flowSync(ctx, m);
         };
-        const end = (l, other) =>
-          `${other(l).label}${l.kind.id ? ` (${l.kind.label}${l.label ? `: ${l.label}` : ''})` : l.label ? ` (${l.label})` : ''}${l.of?.length > 1 ? `, ${l.of.length} links` : ''}`;
-        const ends = (list, other) =>
-          m.relay
-            ? d3
-                .groups(list, (l) => end(l, other))
-                .map(([words, same]) => {
-                  const its = [...new Set(same.map((l) => l.item).filter((x) => x !== null))].map((id) => m.itemById.get(id)?.label ?? id);
-                  return same.length > 1 ? `${words} ×${same.length}${its.length ? `, for ${its.join(', ')}` : ''}` : words;
-                })
-                .join('; ')
-            : list.map((l) => end(l, other)).join('; ');
         const blockById = new Map(asList ? cards.data().map((b) => [String(b.id), b]) : []);
         const asPick = (p) => {
           if (!p) return null;
@@ -12142,75 +12398,71 @@
           return m.scope ? { ...p, item_ids: [m.scope] } : p;
         };
         ctx.outside(said.hold);
-        const hostMade = Boolean(ctx.state.hostBy);
-        const blockFacts = (b) => {
-          const steps = b.steps.map((s) => (s.link && linkWords(s.link) ? `(${linkWords(s.link)}) ` : '') + s.card.label);
-          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length })].filter(Boolean).join(', '), text: b.text, kpis: [['Steps', steps.join(' → ')]] };
-        };
-        const factsOf = (n) => {
-          if (n.block) return blockFacts(n);
-          const all = m.every || m.links;
-          const ins = all.filter((l) => l.to === n);
-          const outs = all.filter((l) => l.from === n);
-          if (n.pill) {
-            const p = proxySummary(m, n);
-            const names = n.cards.map((c) => `- ${stagemap.markdown.escape(c.label)}${c.status ? ` (${m.word(c.status)})` : ''}`);
-            const insideList = p.inside.map((l) => `${l.from.label} → ${end(l, (x) => x.to)}`).join('; ');
-            return {
-              title: p.title,
-              meta: sayWord('pillMeta', { where: n.wide ? n.stage.label : `${n.stage.label}, ${n.lane.label}` }),
-              text: sayWord('pillCards', { names: names.join('\n') }),
-              kpis: [
-                ...(ins.length ? [['From', ends(ins, (l) => l.from)]] : []),
-                ...(outs.length ? [['To', ends(outs, (l) => l.to)]] : []),
-                ...(p.insideCount ? [[sayWord('insideKpi'), sayWord('insideDetail', { summary: p.insideWord, list: insideList })]] : []),
-              ],
-            };
-          }
-          const st = n.status ? m.statusLookup.get(n.status) : null;
-          const isBuiltInNoOverride = Boolean(st && !st.toneOverride && stagemap.statuses.includes(st.id));
-          return {
-            title: n.label,
-            meta: [n.stage.flag ? `${n.stage.label} (${n.stage.flag})` : n.stage.label, n.lane.label, n.status && m.word(n.status), n.sub, n.milestone && 'milestone']
-              .filter(Boolean)
-              .join(', '),
-            text: [n.zone && `In the zone "${stagemap.markdown.escape(n.zone.label)}".`, n.text].filter(Boolean).join('\n\n'),
-            kpis: [
-              ...(m.relay && n.items.length ? [[n.items.length === 1 ? 'Item' : 'Items', n.items.map((id) => m.itemById.get(id).label).join(', ')]] : []),
-              ...(ins.length ? [['From', ends(ins, (l) => l.from)]] : []),
-              ...(outs.length ? [['To', ends(outs, (l) => l.to)]] : []),
-            ],
-            status: isBuiltInNoOverride ? n.status : undefined,
-            tone: isBuiltInNoOverride ? undefined : (st?.tone || cardTone(n)),
-            icon: isBuiltInNoOverride ? undefined : st?.iconName,
-          };
-        };
         const scoped = m.scope ? (relayBlocks(m).find((b) => b.id === m.scope) ?? null) : null;
         const scopeLead = scoped ? leadCard(scoped) : null;
+        let looked = null;
+        if (picks)
+          cards
+            .on('mouseenter.look focus.look', (_, n) => {
+              looked = n;
+            })
+            .on('mouseleave.look blur.look', () => {
+              looked = null;
+            });
+        const restPick = (n) => {
+          restCard = null;
+          const lead = cardPick.value;
+          if (lead === undefined || pickNow.drawn.has(lead)) return false;
+          const drawn = cardPick.values.some((k) => pickNow.drawn.has(k));
+          const over = Boolean(n) && !n.pill && looked !== n && cardPick.values.includes(cardKey(n.id));
+          if (n ? !over : drawn) return false;
+          restCard = m.real?.nodes.find((x) => cardKey(x.id) === lead) ?? null;
+          if (!restCard) return false;
+          const panel = ctx.select('.sm-detail');
+          if (over) {
+            const count = panel.querySelector('.sm-d-picked');
+            const f = picks.undrawn(lead);
+            ui.record(panel, f, '', { field: f.field, id: f.id });
+            if (count) panel.append(count);
+            for (const el of cards.nodes()) el.classList.remove('sm-on', 'sm-off');
+          }
+          ctx.root.classList.add('sm-dim');
+          const { stage, lane } = restCard;
+          const where = sayWord(stage.folded && lane.folded ? 'foldedBoth' : stage.folded ? 'foldedStage' : 'foldedLane', { stage: stage.label, lane: lane.label });
+          panel.querySelector('.sm-d-head')?.append(Object.assign(document.createElement('span'), { className: 'sm-d-meta v-sm-foldline', textContent: where }));
+          if (over) panel.style.minHeight = `${Math.max(Number.parseFloat(panel.style.minHeight) || 0, Math.min(Math.ceil(panel.getBoundingClientRect().height), 240))}px`;
+          return over;
+        };
+        const wasOn = picks && !ctx.state.foldFocus && !heldFold ? ctx.state.detail?.ids?.focused : null;
+        const goneTo = wasOn ? m.real?.pillOf.get(m.real.nodes.find((n) => cardKey(n.id) === wasOn)) : null;
+        if (goneTo) ctx.state.detail.ids.focused = goneTo.id;
+        if (ctx.state.restedOver && ctx.state.detail?.ids) ctx.state.detail.ids.showing = null;
         const details = ui.detail(
           ctx,
           cards,
-          (n) => (n === scopeLead ? blockFacts(scoped) : factsOf(n)),
+          (n) => (n === scopeLead ? blockFacts(scoped) : picks && !n.pill ? { ...factsOf(n, m), id: n.id } : factsOf(n, m)),
           asList ? 'Tap an item for its steps, or use Tab and the arrow keys.' : `Hover or tap a card for its stage, ${m.relay ? 'items' : 'lane'} and status, or use Tab and the arrow keys.`,
           {
             onShow: (n) => {
               shown = n;
               for (const el of ctx.root.querySelectorAll('.v-sm-foldpill[aria-pressed]')) el.removeAttribute('aria-pressed');
+              ctx.state.restedOver = Boolean(picks) && restPick(n);
+              if (ctx.state.restedOver) shown = null;
               refresh();
             },
             onPin: (n, { by, via, details: facts, ids }) => {
-              const folder = by === 'data' ? ctx.state.foldActor : null;
               let told = facts;
               if (m.scope && (by !== 'data' || !n)) {
                 m.scope = null;
                 ctx.state.scope = null;
-                if (n === scopeLead) told = factsOf(n);
+                if (n === scopeLead) told = factsOf(n, m);
                 refresh();
                 queueMicrotask(() => ctx.redraw());
               }
-              said.set('card', n ? asPick({ id: n.id, ids, details: told }) : null, folder?.by ?? by, folder ? folder.via : via);
+              said.set('card', n ? asPick({ id: n.id, ids, details: told }) : null, by, via);
             },
-            key: (n) => n.id,
+            key: (n) => (picks && !n.pill ? cardKey(n.id) : n.id),
+            ...(picks ? { selection: cardPick, undrawn: picks.undrawn } : {}),
             field: (n) => (n.block ? 'items.text' : 'nodes.text'),
             many: !asList,
             disabled: (n) => (n.disabled ? n.reason : null),
@@ -12223,7 +12475,8 @@
           let changed = false;
           for (const g of n.groups) changed = folds.set(g.kind, g.id, false, { by: 'reader', via, reason: 'button' }) === true || changed;
           if (!changed) return;
-          ctx.state.foldFocus = { card: n.cards[0].id };
+          const mine = picks ? [...cardPick.values].reverse().map(cardOfKey).find((id) => n.cards.some((c) => String(c.id) === id)) : undefined;
+          ctx.state.foldFocus = { card: mine ?? n.cards[0].id };
           ctx.redraw();
         };
         const pillAt = (e) => {
@@ -12272,7 +12525,7 @@
         ctx.outside(said.flush);
         const onEscape = (e) => {
           if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
-          if (details.showing()) details.clear('key');
+          if (details.showing() || details.pinned()) details.clear('key');
           else if (stages && ctx.state.chosen) stages.show(null, 'reader', 'key');
           else if (!fs.close('reader', 'key')) return;
           e.preventDefault();
@@ -12290,10 +12543,9 @@
         keepInView(ctx, m, stacked, asList, P);
         const back = ctx.state.foldFocus ?? (heldFold ? { button: heldFold } : null);
         ctx.state.foldFocus = undefined;
-        ctx.state.foldActor = undefined;
         if (back) ctx.root.querySelector(back.card === undefined ? `[data-fold="${CSS.escape(back.button)}"]` : `[data-card="${CSS.escape(back.card)}"]`)?.focus({ preventScroll: true });
         if (!stages && said.now.stage) said.set('stage', null, 'data');
-        const pinned = asPick(details.pinned());
+        const pinned = picks ? picks.pickOf(cardPick.values) : asPick(details.pinned());
         const differ = (a, b) => crossed || a.id !== b.id || JSON.stringify([a.details, a.ids, a.item_ids]) !== JSON.stringify([b.details, b.ids, b.item_ids]);
         if (pinned && said.now.card && differ(said.now.card, pinned)) said.set('card', pinned, hostMade ? 'host' : 'data', hostMade ? 'command' : null);
         else if (pinned) said.now.card = pinned;
@@ -12304,12 +12556,13 @@
         if (moved('stage') && said.now.stage) said.set('stage', said.now.stage, 'data');
         if (moved('details') && said.now.card) said.set('card', said.now.card, 'data');
         said.flush();
+        pickNow.drawing = false;
         const pick = (value) => {
           const s = Array.isArray(value) ? { ids: value } : util.isObject(value) ? value : { id: value };
           const list = util.ids(s);
           const kind = s.kind ?? (list.length ? 'card' : 'all');
           const real = new Map((m.real?.nodes ?? m.nodes).map((n) => [String(n.id), n]));
-          const refused = kind === 'card' && list.some((id) => !real.has(id) || real.get(id).disabled);
+          const refused = kind === 'card' && list.some((id) => (picks ? !pickNow.ok.has(cardKey(id)) : !real.has(id) || real.get(id).disabled));
           if (refused) {
             console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
             return false;
@@ -12325,7 +12578,7 @@
           const lead = s.id ?? null;
           if (lead !== null && list.includes(String(lead))) list.push(...list.splice(list.indexOf(String(lead)), 1));
           const id = list.length === 1 ? list[0] : null;
-          const want = kind === 'card' && asList ? [blockOfCard(list.at(-1))].filter((x) => x !== null) : list;
+          const want = kind === 'card' && asList ? [blockOfCard(list.at(-1))].filter((x) => x !== null) : kind === 'card' && picks ? list.map(cardKey) : list;
           if (kind === 'all' && !list.length) letGoAll('host', 'command');
           else if (kind === 'card' && (want.length || !list.length) && details.pin(want)) return true;
           else if (kind === 'stage' && !list.length) stages?.show(null, 'host', 'command');
@@ -12349,7 +12602,7 @@
         ctx.handle('disable', (value) => host.disable(value));
         ctx.handle('enable', (value) => host.enable(value));
         ctx.handle('state', () => {
-          const picked = asPick(details.pinned());
+          const picked = picks ? picks.pickOf(cardPick.values) : asPick(details.pinned());
           const step = m.player ? (ctx.state.player?.i ?? -1) : -1;
           return { selected: picked?.id ?? null, selected_ids: picked?.ids ?? [], stage: said.now.stage?.id ?? null, step, full_screen: fs.open(), flow: flowState(ctx, m), highlighted: highlighted(m), filter: filtered(m), folded: folds.listed(), ...host.state() };
         });
