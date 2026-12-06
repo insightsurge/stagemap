@@ -503,7 +503,7 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #' cards are drawn as counts by status, and the links that reached them attach to those. `sm_unfold()` draws the
 #' cards again. The reader can do the same with the buttons on the stage headings and lane names, and
 #' `input$<id>_state$folded` reports what is folded (see [sm_output()]). A selected card inside a fold stays selected,
-#' and the fold's pill shows it.
+#' and the pill that stands for the fold shows it.
 #'
 #' `stages = TRUE` folds or unfolds every stage and `lanes = TRUE` every lane, without naming them. Each id sends one
 #' command, and `TRUE` one command for all of that kind. The `"levels"` and `"dates"` layouts have no folds: there, and
