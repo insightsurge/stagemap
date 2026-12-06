@@ -208,6 +208,124 @@ describe("stage_map(orientation = \"portrait\") in a browser", {
   })
 })
 
+describe("a folded map and a trunk bundle in a browser", {
+  it("counts the links a line stands for and those inside a fold, keeps effects quiet, and raises no error", {
+    cards <- data.frame(
+      id = c("a", "b", "c", "d", "e"),
+      label = c("Draft", "Review", "Publish", "Archive", "Share"),
+      stage = c("s1", "s2", "s2", "s2", "s3"),
+      lane = "l",
+      status = c("done", "failed", "done", "done", "waiting")
+    )
+    stages <- data.frame(id = c("s1", "s2", "s3"), label = c("One", "Two", "Three"), folded = c(FALSE, TRUE, FALSE))
+    # Comfortable density leaves the gap a count needs; where there is none, the engine draws a dot
+    map <- stage_map(cards, stages, density = "comfortable", bundle_links = "trunk", element_id = "map") |>
+      add_links(
+        data.frame(from = c("a", "a", "a", "b"), to = c("b", "c", "d", "c"), kind = "k"),
+        kinds = data.frame(id = "k", label = "Hands on", effect = "move")
+      )
+    page <- open_widget(map, viewport = c(1200, 900))
+    wait_for_page(page, "document.querySelector('#map [data-card]') !== null")
+    page_settle(page$session)
+    words <- page_js(page, "document.querySelector('#map .v-sm-picture').textContent")
+    # Three links from Draft end in the fold as one line, and one link runs inside it
+    expect_match(words, "×3", fixed = TRUE)
+    inside <- page_js(
+      page,
+      "[...document.querySelectorAll('#map [data-card^=\"fold:\"]')].map((p) => p.getAttribute('aria-label')).join()"
+    )
+    expect_match(inside, "1 link inside", fixed = TRUE)
+    expect_match(inside, "failed", fixed = TRUE)
+    expect_identical(page$messages$seen, character())
+  })
+
+  # Five cards in a stage that can fold, one with a status of the map's own that is given no tone
+  fold_cards <- data.frame(
+    id = c("a", "b", "c", "d", "e", "f", "g"),
+    label = c("A", "B", "C", "D", "E", "F", "G"),
+    stage = c("s1", "s2", "s2", "s2", "s2", "s2", "s3"),
+    lane = "l",
+    status = c("done", "done", "parked", "failed", "waiting", "skipped", "done")
+  )
+  fold_stages <- data.frame(id = c("s1", "s2", "s3"), label = c("One", "Two", "Three"))
+  parked <- data.frame(id = "parked", label = "Parked")
+  # The chips of the folded pills, by class and the count each shows, the pills' other words, and what lines show
+  pills_js <- paste0(
+    "(() => { const q = (s) => [...document.querySelectorAll('#map [data-card^=\"fold:\"] ' + s)]; return {",
+    " chips: q('[data-part=chip]').map((c) => c.getAttribute('class')),",
+    " counts: q('[data-part=chip]').map((c) => Number.parseInt(c.textContent.replace('\u2013', ''), 10)),",
+    " words: q('text.v-sm-who').map((t) => t.textContent),",
+    " dots: document.querySelectorAll('#map .v-sm-hand').length,",
+    " badges: [...document.querySelectorAll('#map [data-part=badge]')].map((b) => b.textContent) }; })()"
+  )
+  drawn <- function(map, width = 1200) {
+    page <- open_widget(map, viewport = c(width, 900))
+    wait_for_page(page, "document.querySelector('#map [data-card]') !== null")
+    page_settle(page$session)
+    seen <- lapply(page_js(page, pills_js), function(x) unlist(x))
+    expect_identical(page$messages$seen, character())
+    seen
+  }
+  folded_stage <- function(...) {
+    stages <- fold_stages
+    stages$folded <- c(FALSE, TRUE, FALSE)
+    stage_map(fold_cards, stages, statuses = parked, element_id = "map", ...) |>
+      add_links(data.frame(from = "a", to = c("b", "c")))
+  }
+
+  it("keeps the worst statuses in a narrow fold, a status of your own with no tone among the muted", {
+    seen <- drawn(folded_stage())
+    expect_true("sm-s-failed" %in% seen$chips)
+    expect_lt(length(seen$chips), 5L)
+    # The statuses of equal rank leave in the order of their list, so a muted one of your own goes before "skipped"
+    if ("sm-s-skipped" %in% seen$chips) {
+      expect_false("sm-t-muted" %in% seen$chips)
+    }
+    expect_true(paste0("+", 5L - sum(seen$counts)) %in% seen$words)
+    # With no room for the count of the two merged links, the line has the dot of a forward line
+    expect_identical(seen$dots, 1L)
+    expect_null(seen$badges)
+  })
+
+  it("draws a status of your own with no tone as muted, in the stacked view of a narrow box", {
+    seen <- drawn(folded_stage(), width = 420)
+    expect_true("sm-t-muted" %in% seen$chips)
+    expect_null(seen$badges)
+  })
+
+  it("shows the count of merged links where there is room", {
+    seen <- drawn(folded_stage(density = "comfortable"))
+    expect_identical(seen$badges, "\u00d72")
+  })
+
+  it("keeps the worst status of a narrow folded lane and counts the cards left out", {
+    cards <- fold_cards
+    cards$lane <- c("top", "l", "l", "l", "l", "l", "top")
+    lanes <- data.frame(id = c("top", "l"), label = c("Top", "Low"), folded = c(FALSE, TRUE))
+    cards$stage <- c("s1", "s1", "s1", "s1", "s1", "s1", "s3")
+    seen <- drawn(stage_map(cards, fold_stages, lanes, statuses = parked, element_id = "map"), width = 700)
+    expect_true("sm-s-failed" %in% seen$chips)
+    expect_true(paste0("+", 5L - sum(seen$counts)) %in% seen$words)
+  })
+
+  it("counts the links of a trunk where the gap leaves room", {
+    cards <- data.frame(
+      id = c("a", "b", "c", "d", "e"),
+      label = c("Spec", "Parser", "Checks", "Layout", "Report"),
+      stage = c("s1", "s2", "s2", "s2", "s2"),
+      lane = c("docs", "docs", "code", "ops", "docs")
+    )
+    # A labelled link beside the trunk widens the gap
+    map <- stage_map(cards, bundle_links = "trunk", element_id = "map") |>
+      add_links(data.frame(from = "a", to = c("b", "c", "d", "e"), label = c(NA, NA, NA, "final report")))
+    page <- open_widget(map, viewport = c(1200, 900))
+    wait_for_page(page, "document.querySelector('#map [data-card]') !== null")
+    page_settle(page$session)
+    expect_match(page_js(page, "document.querySelector('#map .v-sm-picture').textContent"), "\u00d73", fixed = TRUE)
+    expect_identical(page$messages$seen, character())
+  })
+})
+
 describe("stage_map(class = ) in a browser", {
   cards <- data.frame(
     id = c("a", "b", "c"),

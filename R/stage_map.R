@@ -80,12 +80,26 @@
 #'   `stagemap_warning_unknown_icon` that suggests the nearest of the engine's; a value that cannot be a name at all,
 #'   which is lower-case words joined with `-`, is an error of class `stagemap_error_data`). A row whose `id` is a
 #'   built-in id restyles that status (its label, colour and icon), and does not add a sixth. A row with any other id
-#'   adds a status of your own, such as `"blocked"`.
+#'   adds a status of your own, such as `"blocked"`; given no `tone`, it is `"muted"`.
 #'
 #' `cards$status` (and the `status` of [add_steps()]'s `changes`) may then use any id from `statuses`; any other id is
 #' an error of class `stagemap_error_data` that names it, lists the ids allowed and says to add it to `statuses`. An id
 #' given twice in a `statuses` data frame is an error too. A `tone` is checked against the tones listed under
 #' "Columns", and the error names the value and lists the ones allowed. Give `statuses` in one form per call.
+#'
+#' @section Folding and merged links:
+#' A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
+#' severe ones first, so the worst stays: a tone of `"bad"` is the most severe, then `"warn"` or `"orange"`, then
+#' `"teal"`, `"blue"`, `"violet"`, `"pink"` or `"gold"`, then `"muted"` or `"grey"` (and cards with no status), then
+#' `"good"`. A "+n" counts the cards left out. Links with both ends inside a fold are not drawn: the pill's name for
+#' screen readers and its details say "N links inside", and the pill shows those words too where it has room.
+#'
+#' A fold draws the links of one kind that then run from the same end to the same end as one line. It keeps a label the
+#' links share, and has none where their labels differ or only some have one. In the grid layout, landscape or
+#' portrait, a line without a label that stands for several links shows their number, written after a multiplication
+#' sign, where there is room. Where there is none, a forward line has the dot that forward lines without a label have,
+#' and a line running back shows neither. The trunk that `bundle_links = "trunk"` draws is counted in the same way.
+#' The view that stacks stage by stage in a narrow box shows no counts.
 #'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
@@ -163,9 +177,9 @@
 #'   back to one column in every lane.
 #' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
 #'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-#'   label; other links are drawn as usual. Only the `"grid"` layout uses it, and a box under 500 pixels wide ignores
-#'   it. `"pair"`, all links between the same two cards as one line with a count, is not available yet: it stops with an
-#'   error of class `stagemap_error_not_yet_available`.
+#'   label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the `"grid"`
+#'   layout uses it, and a box under 500 pixels wide ignores it. `"pair"`, all links between the same two cards as one
+#'   line with a count, is not available yet: it stops with an error of class `stagemap_error_not_yet_available`.
 #' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
 #'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the step being played,

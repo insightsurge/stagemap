@@ -204,3 +204,27 @@ describe("convert_problems() for names", {
     expect_match(conditionMessage(error), "`cards` has the column `id` more than once.", fixed = TRUE)
   })
 })
+
+describe("convert_problems() on a word nearly one a field takes", {
+  fields <- list(
+    rows = list(
+      type = "list",
+      required = FALSE,
+      fields = list(line = list(type = "enum", required = FALSE, values = c("solid", "dashed", "to")))
+    )
+  )
+  said <- function(word) convert_problems(list(rows = data.frame(line = word)), fields)
+
+  it("asks whether the near one was meant", {
+    for (word in c("dashd", "Solid", " dashed", "tp")) {
+      expect_match(said(word), "Did you mean \"", fixed = TRUE, info = word)
+    }
+    expect_match(said("dashd"), "not \"dashd\". Did you mean \"dashed\"?", fixed = TRUE)
+  })
+
+  it("asks nothing for a blank or a word that is far from every one, however short", {
+    for (word in c("", " ", "wavy", "xx", "z")) {
+      expect_no_match(said(word), "Did you mean", fixed = TRUE, info = word)
+    }
+  })
+})

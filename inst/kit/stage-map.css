@@ -2351,6 +2351,7 @@
   stroke-width: var(--v-sm-chip-stroke, 1);
 }
 .v-sm [data-part="badge"] .sm-chip-bg {
+  stroke: color-mix(in srgb, var(--k, var(--stagemap-line)) 35%, transparent);
   stroke-width: var(--v-sm-badge-stroke, 1);
 }
 .v-sm svg .v-sm-foldhead {
@@ -2653,6 +2654,13 @@
   .v-sm .v-sm-hand {
     fill: CanvasText;
   }
+  .v-sm [data-part="badge"] .sm-chip-bg {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .v-sm [data-part="badge"] .sm-chip-txt {
+    fill: CanvasText;
+  }
   .v-sm .v-sm-ring {
     fill: Canvas;
     stroke: CanvasText;
@@ -2706,6 +2714,10 @@
 @media print {
   .v-sm .v-sm-quiet {
     opacity: 1;
+  }
+  .v-sm [data-part="badge"] .sm-chip-bg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .v-sm .v-sm-flow {
     display: none !important;

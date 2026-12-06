@@ -2902,8 +2902,20 @@
     items,
     fill,
     idle = 'Hover or tap a mark for details, or use Tab and the arrow keys.',
-    { onShow, onPin, key, many = false, disabled = null, field = null, outside = true } = {},
+    {
+      onShow,
+      onPin,
+      key,
+      many = false,
+      disabled = null,
+      field = null,
+      outside = true,
+      selection: store = null,
+      undrawn = null,
+    } = {},
   ) {
+    if (store && !key)
+      throw new TypeError('stagemap.ui.detail: options.selection needs options.key, to give marks ids');
     const panel = ctx.select('.sm-detail');
     const marks = items.nodes();
     const why = marks.map((el) => {
@@ -2923,27 +2935,37 @@
     let current = -1;
     let pinned = [];
     const lead = () => (pinned.length ? pinned[pinned.length - 1] : -1);
+    const drawnPins = () => store.values.map((id) => ids.indexOf(id)).filter((j) => j >= 0);
+    const picked = () => (store ? store.values.length : pinned.length);
+    const several = () => (many || Boolean(store)) && picked() > 1;
+    const recordOf = (id) => undrawn?.(id) ?? null;
+    const restAt = (f) => ({ field: f.field ?? null, id: rowId(f, store.values.at(-1)) });
+    const resting = () => {
+      if (!store?.values.length || drawnPins().length) return null;
+      return recordOf(store.values.at(-1));
+    };
     let byPointer = false;
 
     const atOf = (i) => ({
       field: typeof field === 'function' ? field(datumOf(marks[i])) : field,
-      id: ids ? ids[i] : null,
+      id: ids ? rowId(facts[i], ids[i]) : null,
     });
+    const rowId = (f, key) => (store && isScalar(f.id) ? String(f.id) : key);
     const write = (f, box = panel, at = {}) => record(box, f, idle, at);
     const writeShown = (i) => {
       write(facts[i], panel, atOf(i));
-      if (pinned.length > 1 && pinned.includes(i))
+      if (pinned.includes(i)) howMany();
+    };
+    const howMany = () => {
+      if (picked() > 1)
         panel.append(
-          Object.assign(document.createElement('p'), {
-            className: 'sm-d-picked',
-            textContent: `${pinned.length} picked`,
-          }),
+          Object.assign(document.createElement('p'), { className: 'sm-d-picked', textContent: `${picked()} picked` }),
         );
     };
     const markPinned = () => {
       marks.forEach((el, j) => {
         el.setAttribute('aria-pressed', String(pinned.includes(j)));
-        if (many) el.classList.toggle('sm-picked', pinned.length > 1 && pinned.includes(j));
+        if (many || store) el.classList.toggle('sm-picked', several() && pinned.includes(j));
       });
     };
     let heldWidth = 0;
@@ -2956,8 +2978,10 @@
       probe.setAttribute('aria-hidden', 'true');
       panel.after(probe);
       let tallest = 0;
-      for (const [i, f] of [null, ...facts].entries()) {
-        write(f, probe, i ? atOf(i - 1) : {});
+      const rest = resting();
+      const records = [[null, {}], ...facts.map((f, i) => [f, atOf(i)]), ...(rest ? [[rest, restAt(rest)]] : [])];
+      for (const [f, at] of records) {
+        write(f, probe, at);
         tallest = Math.max(tallest, probe.getBoundingClientRect().height);
       }
       probe.remove();
@@ -2966,7 +2990,7 @@
     const show = (i) => {
       current = i;
       ctx.root.classList.add('sm-dim');
-      const kept = many && pinned.length > 1 ? pinned : [];
+      const kept = several() ? pinned : [];
       marks.forEach((el, j) => {
         el.classList.toggle('sm-on', j === i);
         el.classList.toggle('sm-off', j !== i && !kept.includes(j));
@@ -2978,7 +3002,9 @@
       current = -1;
       ctx.root.classList.remove('sm-dim');
       for (const el of marks) el.classList.remove('sm-on', 'sm-off');
-      write(null);
+      const rest = resting();
+      write(rest, panel, rest ? restAt(rest) : {});
+      if (rest) howMany();
       onShow?.(null);
     };
     const settle = () => {
@@ -3001,7 +3027,19 @@
       });
       from = place.detailLead;
     };
+    let live = true;
+    const repaint = () => {
+      if (!live) return;
+      pinned = drawnPins();
+      markPinned();
+      if (pinned.length) show(lead());
+      else clear();
+    };
     const unpin = (by = 'reader', via = null) => {
+      if (store) {
+        store.clear({ by, via });
+        return repaint();
+      }
       const had = pinned.length > 0;
       pinned = [];
       markPinned();
@@ -3018,6 +3056,14 @@
     };
     const toggle = (i, adding, via) => {
       if (off(i)) return;
+      if (store) {
+        const how = { by: 'reader', via };
+        const alone = store.values.length === 1 && store.values[0] === ids[i];
+        const changed =
+          many && adding ? store.toggle(ids[i], how) : alone ? store.clear(how) : store.set([ids[i]], how);
+        if (changed) repaint();
+        return;
+      }
       if (many && adding) pinAll(pinned.includes(i) ? pinned.filter((j) => j !== i) : [...pinned, i], 'reader', via);
       else if (pinned.length === 1 && pinned[0] === i) unpin('reader', via);
       else pinAll([i], 'reader', via);
@@ -3026,10 +3072,18 @@
     const pin = (id) => {
       const wanted = Array.isArray(id) ? id : id === null || id === undefined ? [] : [id];
       if (!wanted.length) {
-        if (pinned.length) unpin('host', 'command');
+        if (picked()) unpin('host', 'command');
         return true;
       }
       if (!many && wanted.length > 1) return false;
+      if (store) {
+        if (!wanted.every(isScalar)) return false;
+        const list = [...new Set(wanted.map(String).reverse())].reverse();
+        if (list.some((x) => ids.includes(x) && off(ids.indexOf(x)))) return false;
+        const changed = store.set(list, { by: 'host', via: 'command' });
+        if (changed) repaint();
+        return changed !== false;
+      }
       const found = wanted.map((x) => (ids ? ids.indexOf(String(x)) : -1));
       if (found.some((i) => i < 0 || off(i))) return false;
       pinAll([...new Set(found.reverse())].reverse(), 'host', 'command');
@@ -3075,7 +3129,7 @@
         else if (e.key === 'End') to = last;
         else if (e.key === 'Escape') {
           if (e.isComposing || e.keyCode === 229) return;
-          if (current >= 0 || pinned.length) {
+          if (current >= 0 || picked()) {
             e.preventDefault();
             e.stopPropagation();
           }
@@ -3098,11 +3152,10 @@
     ctx.root.addEventListener('keydown', keyed, true);
 
     const stopHearing = onOutside(ctx.root, (e) => {
-      if (!pinned.length || marks.some((el) => el.contains(e.target)) || panel.contains(e.target)) return;
+      if (!picked() || marks.some((el) => el.contains(e.target)) || panel.contains(e.target)) return;
       if (outside === false && !ctx.root.contains(e.target)) return;
       unpin('reader', clickVia(e));
     });
-    let live = true;
     const watcher = new ResizeObserver(() => requestAnimationFrame(() => live && hold()));
     watcher.observe(panel);
     if (document.fonts?.status !== 'loaded') {
@@ -3120,6 +3173,7 @@
       const focused = marks.indexOf(document.activeElement);
       place.detail = { focused, pinned, showing: current, byPointer };
       if (ids) place.detail.ids = { focused: ids[focused], pinned: pinned.map((j) => ids[j]), showing: ids[current] };
+      if (store) Object.assign(place.detail.ids, { pinned: [], held: place.detail.ids.pinned });
     });
 
     hold();
@@ -3131,28 +3185,41 @@
       const valid = (i) => (i >= 0 ? Math.min(i, last) : -1);
       const found = (which) => (back.ids && ids ? ids.indexOf(back.ids[which]) : valid(back[which]));
       byPointer = back.byPointer;
-      pinned =
-        back.ids && ids
+      pinned = store
+        ? drawnPins()
+        : back.ids && ids
           ? back.ids.pinned.map((id) => ids.indexOf(id)).filter((j) => j >= 0 && !off(j))
           : [...new Set(back.pinned.map(valid))].filter((j) => j >= 0 && !off(j));
       markPinned();
       const focused = found('focused') >= 0 ? found('focused') : valid(back.focused);
       if (focused >= 0) focusMark(focused, { preventScroll: true });
       const showing = found('showing');
-      if (showing >= 0 && (pinned.includes(showing) || !off(showing))) show(showing);
+      const gone = store && showing >= 0 && !pinned.includes(showing) && back.ids?.held?.includes(ids[showing]);
+      if (gone) settle();
+      else if (showing >= 0 && (pinned.includes(showing) || !off(showing))) show(showing);
       else if (pinned.length) show(lead());
       else if (focused >= 0) clear();
-    } else markPinned();
-    if (back?.ids && back.ids.pinned.length !== pinned.length) announce('data');
+    } else {
+      if (store) pinned = drawnPins();
+      markPinned();
+      if (store && pinned.length) show(lead());
+    }
+    if (!store && back?.ids && back.ids.pinned.length !== pinned.length) announce('data');
     place.hostBy = undefined;
     return {
       clear: (via = 'key') => unpin('reader', via),
       showing: () => current >= 0,
       pin,
-      pinned: () =>
-        pinned.length
+      pinned: () => {
+        if (store) {
+          const id = store.values.at(-1);
+          if (id === undefined) return null;
+          return { id, details: facts[ids.indexOf(id)] ?? recordOf(id), ids: store.values };
+        }
+        return pinned.length
           ? { id: ids ? ids[lead()] : null, details: facts[lead()], ids: ids ? pinned.map((j) => ids[j]) : [] }
-          : null,
+          : null;
+      },
     };
   }
 
@@ -6563,6 +6630,7 @@
       const LINES = ['solid', 'dashed', 'dotted', 'dashdot', 'double'];
       const ENDS = ['arrow', 'ring', 'cross', 'none'];
       const COLOUR_FROM = ['from', 'to'];
+      const EFFECTS = ['move', 'back', 'ask', 'stay', 'end', 'reopen'];
       const STEP_PANEL = ['file', 'code', 'code_lines', 'highlight'];
       const LISTS = {
         stages: { min: 1, required: ['id', 'label'], optional: ['kicker', 'text', 'date', 'flag', 'tone', 'width', 'folded', ...STEP_PANEL] },
@@ -6573,7 +6641,7 @@
           optional: ['sub', 'status', 'tone', 'text', 'zone', 'milestone', 'variants', 'hidden', 'disabled', 'reason'],
         },
         links: { min: 0, required: ['from', 'to'], optional: ['kind', 'label', 'step', 'variants', 'item'] },
-        kinds: { min: 0, required: ['id', 'label'], optional: ['line', 'end', 'tone', 'quiet', 'colour_from'] },
+        kinds: { min: 0, required: ['id', 'label'], optional: ['line', 'end', 'tone', 'quiet', 'colour_from', 'effect'] },
         statuses: { min: 0, required: ['id'], optional: ['label', 'tone', 'icon'] },
         zones: { min: 0, required: ['id', 'label'], optional: ['text', 'note', 'tone'] },
         steps: { min: 0, required: ['id', 'label'], optional: ['kicker', 'text', 'stage', ...STEP_PANEL] },
@@ -6601,6 +6669,7 @@
         line: [(v) => LINES.includes(v), `one of ${oneOf(LINES)}`],
         end: [(v) => ENDS.includes(v), `one of ${oneOf(ENDS)}`],
         colour_from: [(v) => COLOUR_FROM.includes(v), `one of ${oneOf(COLOUR_FROM)}`],
+        effect: [(v) => EFFECTS.includes(v), `one of ${oneOf(EFFECTS)}`, EFFECTS],
         milestone: [(v) => typeof v === 'boolean', 'true or false'],
         hidden: [(v) => typeof v === 'boolean', 'true or false'],
         disabled: [(v) => typeof v === 'boolean', 'true or false'],
@@ -6644,12 +6713,30 @@
           .map((s) => s.trim())
           .filter(Boolean);
       const given = (row, key) => row[key] !== undefined && row[key] !== null;
-      const filled = (spec, row, key) => given(row, key) && !((spec.blank || key === 'quiet' || key === 'colour_from') && typeof row[key] === 'string' && row[key].trim() === '');
+      const filled = (spec, row, key) => given(row, key) && !((spec.blank || key === 'quiet' || key === 'colour_from' || key === 'effect') && typeof row[key] === 'string' && row[key].trim() === '');
       const regions = (value) => [value].flat().filter((r) => r !== undefined && r !== null);
       const TRACE = ['ids', 'links', 'item_ids'];
       const TRACE_LINK = ['from', 'to', 'kind'];
       const listOf = (v) => (v === undefined || v === null ? [] : Array.isArray(v) ? v : [v]);
       const idText = (v) => (typeof v === 'number' && Number.isFinite(v) ? String(v) : v);
+      const rowId = (v) => {
+        const s = idText(v);
+        return typeof s === 'string' && s.trim() !== '' ? s : null;
+      };
+      function itemRowsOf(d, links) {
+        const listed = util.rows(d.items).filter((r) => util.isObject(r) && rowId(r.id) !== null);
+        if (listed.length) return listed.map((r) => ({ ...r, id: rowId(r.id) }));
+        const seen = new Set();
+        const out = [];
+        for (const l of links) {
+          const id = rowId(l.item);
+          if (id !== null && !seen.has(id)) {
+            seen.add(id);
+            out.push({ id });
+          }
+        }
+        return out;
+      }
       function readHighlight(value, cards, links, items) {
         const none = { ids: [], links: [], item_ids: [] };
         const no = (problem) => ({ ...none, problem: `"highlight" ${problem}` });
@@ -6688,11 +6775,10 @@
       }
       const traceable = (d) => {
         const links = listOf(d.links).filter(util.isObject);
-        const listed = listOf(d.items).filter(util.isObject);
         return {
           cards: listOf(d.nodes).filter(util.isObject).map((n) => idText(n.id)),
           links: links.map((l) => ({ from: idText(l.from), to: idText(l.to), kind: l.kind === undefined || l.kind === null ? null : idText(l.kind) })),
-          items: [...new Set((listed.length ? listed.map((r) => r.id) : links.map((l) => l.item)).map(asText).filter(Boolean))],
+          items: [...new Set(itemRowsOf(d, links).map((r) => r.id))],
         };
       };
 
@@ -6771,12 +6857,47 @@
         return { active, card: (n) => (n.pill ? n.cards.some(card) : card(n)), link: (l) => (l.of ? l.of.some(link) : link(l)) };
       }
       const filtered = (m) => ({ kinds: [...m.filter.kinds], statuses: [...m.filter.statuses], field: m.filter.field, values: [...m.filter.values] });
+      const PLURAL = new Intl.PluralRules('en-GB');
+      const WORDS = Object.freeze({
+        cards: { one: '{n} card', other: '{n} cards' },
+        links: { one: '{n} link', other: '{n} links' },
+        stages: { one: '{n} stage', other: '{n} stages' },
+        lanes: { one: '{n} lane', other: '{n} lanes' },
+        items: { one: '{n} item', other: '{n} items' },
+        inside: { one: '{n} link inside', other: '{n} links inside' },
+        insideKpi: 'Inside',
+        insideDetail: '{summary}: {list}',
+        noStatus: 'no status',
+        badgeCount: '×{n}',
+        more: '+{n}',
+        unfold: 'Unfold',
+        stage: 'stage',
+        lane: 'lane',
+        and: 'and',
+        cardsHead: 'Cards:',
+        pillLabel: '{cards} in {where}',
+        pillName: '{unfold} {groups}. {title}. {cardsHead} {cards}.',
+        pillMeta: '{where}, folded. Click it, or press Enter, to unfold.',
+        pillCards: 'Cards:\n{names}',
+        visitWarnItem: { one: '"links": {n} row names an unknown "item" (skipped)', other: '"links": {n} rows name an unknown "item" (skipped)' },
+        visitWarnCard: { one: '"links": {n} row names an unknown card (skipped)', other: '"links": {n} rows name an unknown card (skipped)' },
+        visitWarnStep: { one: '"links": {n} row names an unknown "step" (skipped)', other: '"links": {n} rows name an unknown "step" (skipped)' },
+        visitWarnOrder: { one: '"links": {n} row has a "step" before an earlier row\'s step for that item', other: '"links": {n} rows have a "step" before an earlier row\'s step for that item' },
+        visitWarnImplied: { one: '"links": {n} item starts from a card with no visit yet (added implied visits)', other: '"links": {n} items start from a card with no visit yet (added implied visits)' },
+        visitWarnMore: ' and {n} more',
+      });
+      function sayWord(key, values = {}) {
+        const entry = WORDS[key];
+        const tpl = typeof entry === 'string' ? entry : (entry[PLURAL.select(values.n ?? 0)] ?? entry.other);
+        return tpl.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? ''));
+      }
+
       function filterWords(m) {
         const real = m.real ?? m;
         const cards = real.nodes.filter((n) => !(m.levels && n === m.target));
-        if (!m.keep.active) return `Showing all ${many(cards.length, 'card')}`;
-        const links = real.links.length ? ` and ${real.links.filter(m.keep.link).length} of ${many(real.links.length, 'link')}` : '';
-        return `Showing ${cards.filter(m.keep.card).length} of ${many(cards.length, 'card')}${links}`;
+        if (!m.keep.active) return `Showing all ${sayWord('cards', { n: cards.length })}`;
+        const links = real.links.length ? ` and ${real.links.filter(m.keep.link).length} of ${sayWord('links', { n: real.links.length })}` : '';
+        return `Showing ${cards.filter(m.keep.card).length} of ${sayWord('cards', { n: cards.length })}${links}`;
       }
       function syncFilter(ctx, m, say) {
         const f = m.filter;
@@ -6841,7 +6962,8 @@
         if (cards) out.nodes = d.cards;
         delete out.cards;
         const text = (row, key) => {
-          if (typeof row[key] === 'number' && Number.isFinite(row[key])) row[key] = String(row[key]);
+          const v = idText(row[key]);
+          if (v !== row[key]) row[key] = v;
         };
         for (const name of Object.keys(LISTS)) {
           if (out[name] === undefined || out[name] === null) continue;
@@ -6928,12 +7050,12 @@
                 p.push(`${at}: "${key}" is missing`);
                 continue;
               }
-              const [ok, what] = key === 'status' ? statusRule : (key === 'id' || JOINS[name]?.[key] ? ID : RULES[key] || TEXT);
-              if (!ok(row[key])) p.push(`${at}: "${key}" must be ${what}, not ${show(row[key])}`);
+              const [ok, what, words] = key === 'status' ? statusRule : (key === 'id' || JOINS[name]?.[key] ? ID : RULES[key] || TEXT);
+              if (!ok(row[key])) p.push(`${at}: "${key}" must be ${what}, not ${show(row[key])}${words ? hint(row[key], words) : ''}`);
             }
             for (const key of spec.optional.filter((k) => filled(spec, row, k))) {
-              const [ok, what] = key === 'status' ? statusRule : (JOINS[name]?.[key] ? ID : RULES[key] || TEXT);
-              if (!ok(row[key])) p.push(`${at}: "${key}" must be ${what}, not ${show(row[key])}`);
+              const [ok, what, words] = key === 'status' ? statusRule : (JOINS[name]?.[key] ? ID : RULES[key] || TEXT);
+              if (!ok(row[key])) p.push(`${at}: "${key}" must be ${what}, not ${show(row[key])}${words ? hint(row[key], words) : ''}`);
             }
             if (given(row, 'code_lines') && given(row, 'highlight'))
               p.push(`${at}: give "code_lines" or "highlight", its old name, not both`);
@@ -7089,7 +7211,11 @@
         skipped: 'M-3.4,0H3.4',
       };
       const DOT_GLYPH = 'M-1.8,0a1.8,1.8 0 1,0 3.6,0a1.8,1.8 0 1,0 -3.6,0Z';
-      const DEFAULT_KIND = { id: '', label: 'link', line: 'solid', end: 'arrow', quiet: false, colour_from: null };
+      const effectOf = (k) => {
+        const w = k && typeof k.effect === 'string' ? k.effect.trim() : '';
+        return EFFECTS.includes(w) ? w : 'move';
+      };
+      const DEFAULT_KIND = { id: '', label: 'link', line: 'solid', end: 'arrow', quiet: false, colour_from: null, effect: 'move' };
       const WARNED_ICONS = new Set();
 
       function drawGlyph(parent, st, x = 0, y = 0) {
@@ -7270,7 +7396,7 @@
         const stages = byId(d.stages.map((s) => ({ ...s })));
         const relay = o.layout === 'relay';
         const lanes = byId(relay ? [{ id: RELAY_LANE, label: '' }] : d.lanes.map((l) => ({ ...l })));
-        const kinds = byId((d.kinds || []).map((k) => ({ ...k, line: k.line ?? 'solid', end: k.end ?? 'arrow', quiet: k.quiet === true, colour_from: k.colour_from ?? null })));
+        const kinds = byId((d.kinds || []).map((k) => ({ ...k, line: k.line ?? 'solid', end: k.end ?? 'arrow', quiet: k.quiet === true, colour_from: k.colour_from ?? null, effect: effectOf(k) })));
         const zones = byId((d.zones || []).map((z) => ({ ...z })));
         const nodes = byId(
           d.nodes.map((n) => ({ ...n, stage: stages.get(n.stage), lane: lanes.get(relay ? RELAY_LANE : n.lane), zone: zones.get(n.zone), pill: undefined, wide: undefined, next: undefined, [ROW]: n })),
@@ -7281,13 +7407,11 @@
           from: nodes.get(l.from),
           to: nodes.get(l.to),
           kind: kinds.get(l.kind) || DEFAULT_KIND,
-          item: asText(l.item) || null,
+          item: rowId(l.item),
           of: undefined,
           [ROW]: l,
         }));
-        const itemRows = util.rows(d.items).length
-          ? util.rows(d.items).map((r) => ({ ...r, id: String(r.id) }))
-          : [...new Set(links.map((l) => l.item).filter((x) => x !== null))].map((id) => ({ id }));
+        const itemRows = itemRowsOf(d, links);
         const items = byId(itemRows.map((r) => ({ ...r, label: asText(r.label) || r.id, group: asText(r.group) || null })));
         for (const n of nodes.values()) n.items = [];
         for (const l of links) {
@@ -7418,6 +7542,238 @@
         };
       }
 
+      const WARNED_VISITS = new Set();
+      const VISIT_WARN_KEY = {
+        item: 'visitWarnItem',
+        card: 'visitWarnCard',
+        step: 'visitWarnStep',
+        order: 'visitWarnOrder',
+        implied: 'visitWarnImplied',
+      };
+      function visitWarningLines(groups) {
+        const lines = [];
+        for (const [kind, list] of groups) {
+          if (list.length === 1) {
+            lines.push(list[0].text);
+            continue;
+          }
+          const head = sayWord(VISIT_WARN_KEY[kind], { n: list.length });
+          const first = list.slice(0, 3).map((e) => `row ${e.row} (item ${show(e.item)})`).join(', ');
+          const rest = list.length > 3 ? sayWord('visitWarnMore', { n: list.length - 3 }) : '';
+          lines.push(`${head}: ${first}${rest}.`);
+        }
+        return lines;
+      }
+      function computeVisits(data, variant) {
+        if (!util.isObject(data)) return { visits: [], notes: [], warnings: [], groups: new Map() };
+        const d = normalise(data);
+        const warnings = [];
+        const groups = new Map();
+        const warn = (kind, row, item, message) => {
+          warnings.push(message);
+          let list = groups.get(kind);
+          if (!list) {
+            list = [];
+            groups.set(kind, list);
+          }
+          list.push({ row, item, text: message });
+        };
+        const rawNodes = Array.isArray(d.nodes) ? d.nodes : [];
+        const rawLinks = Array.isArray(d.links) ? d.links : [];
+        const rawSteps = Array.isArray(d.steps) ? d.steps : [];
+        const rawKinds = Array.isArray(d.kinds) ? d.kinds : [];
+        const hasItemsList = d.items !== undefined && d.items !== null;
+        const vIds = Array.isArray(d.variants)
+          ? d.variants.filter((v) => util.isObject(v) && rowId(v.id) !== null).map((v) => rowId(v.id))
+          : [];
+        const variantId =
+          variant === undefined
+            ? [d.options?.variant, vIds[0]].find((id) => typeof id === 'string' && vIds.includes(id)) || null
+            : variant === null
+              ? null
+              : rowId(variant);
+        const isLevels = d.options?.layout === 'levels';
+        const targetId = isLevels && util.isObject(d.options) && given(d.options, 'target') ? rowId(d.options.target) : null;
+        const keepRow = (row) => !variantId || !text(row.variants) || several(row.variants).includes(variantId);
+        const cardSet = new Set();
+        const keptCards = new Set();
+        for (const n of rawNodes) {
+          if (!util.isObject(n) || !given(n, 'id')) continue;
+          const id = rowId(n.id);
+          if (id === null) continue;
+          cardSet.add(id);
+          if ((isLevels && id === targetId) || keepRow(n)) keptCards.add(id);
+        }
+        const stepIndex = new Map();
+        rawSteps.forEach((s, i) => {
+          if (!util.isObject(s) || !given(s, 'id')) return;
+          const id = rowId(s.id);
+          if (id !== null && !stepIndex.has(id)) stepIndex.set(id, i);
+        });
+        const kindEffect = new Map();
+        for (const k of rawKinds) {
+          if (!util.isObject(k) || !given(k, 'id')) continue;
+          const id = rowId(k.id);
+          if (id !== null) kindEffect.set(id, effectOf(k));
+        }
+        const itemOrder = [];
+        const seenItems = new Set();
+        const itemRows = hasItemsList ? itemRowsOf(d, []) : itemRowsOf(d, rawLinks);
+        for (const it of itemRows) {
+          if (!seenItems.has(it.id)) {
+            seenItems.add(it.id);
+            itemOrder.push(it.id);
+          }
+        }
+        const knownItems = hasItemsList ? seenItems : null;
+        const byItem = new Map();
+        for (let idx = 0; idx < rawLinks.length; idx++) {
+          const l = rawLinks[idx];
+          if (!util.isObject(l)) continue;
+          const itemId = given(l, 'item') ? rowId(l.item) : null;
+          if (itemId === null) continue;
+          const rowNum = idx + 1;
+          const linkId = String(rowNum);
+          if (knownItems && !knownItems.has(itemId)) {
+            warn('item', rowNum, itemId, `"links" row ${rowNum} (item ${show(itemId)}): "item" is ${show(itemId)}, which is not in "items"; skipped.`);
+            continue;
+          }
+          const from = given(l, 'from') ? rowId(l.from) : null;
+          const to = given(l, 'to') ? rowId(l.to) : null;
+          if (from === null || !cardSet.has(from)) {
+            warn('card', rowNum, itemId, `"links" row ${rowNum} (item ${show(itemId)}): "from" is ${show(from ?? '')}, which is not a card in this data; skipped.`);
+            continue;
+          }
+          if (to === null || !cardSet.has(to)) {
+            warn('card', rowNum, itemId, `"links" row ${rowNum} (item ${show(itemId)}): "to" is ${show(to ?? '')}, which is not a card in this data; skipped.`);
+            continue;
+          }
+          const stepWord = given(l, 'step') ? rowId(l.step) : null;
+          let ownStep = null;
+          if (stepWord !== null) {
+            if (!stepIndex.has(stepWord)) {
+              warn('step', rowNum, itemId, `"links" row ${rowNum} (item ${show(itemId)}): "step" is ${show(stepWord)}, which is not in "steps"; skipped.`);
+              continue;
+            }
+            ownStep = stepIndex.get(stepWord);
+          }
+          if (variantId && (!keepRow(l) || !keptCards.has(from) || !keptCards.has(to))) continue;
+          const kindId = given(l, 'kind') ? rowId(l.kind) : null;
+          const effect = kindId !== null ? (kindEffect.get(kindId) ?? 'move') : 'move';
+          let list = byItem.get(itemId);
+          if (!list) {
+            list = [];
+            byItem.set(itemId, list);
+          }
+          list.push({ linkId, from, to, ownStep, stepWord, effect, rowNum, step: -1 });
+        }
+        const visits = [];
+        const notes = [];
+        for (const itemId of itemOrder) {
+          const list = byItem.get(itemId);
+          if (!list || !list.length) continue;
+          let prevStep = -1;
+          let maxStep = -1;
+          for (const link of list) {
+            if (link.ownStep !== null) {
+              if (link.ownStep < maxStep) {
+                warn('order', link.rowNum, itemId, `"links" row ${link.rowNum} (item ${show(itemId)}): "step" ${show(link.stepWord)} is before an earlier row's step for this item.`);
+              }
+              link.step = link.ownStep;
+              prevStep = link.ownStep;
+              if (link.ownStep > maxStep) maxStep = link.ownStep;
+            } else {
+              link.step = prevStep;
+            }
+          }
+          if (list.length > 1) list.sort((a, b) => a.step - b.step || a.rowNum - b.rowNum);
+          let seq = 0;
+          const openByCard = new Map();
+          const visited = new Set();
+          let warnedImplied = false;
+          const openVisit = (card, step, linkIn) => {
+            const ret = visited.has(card);
+            visited.add(card);
+            const v = {
+              item: itemId,
+              card,
+              seq: ++seq,
+              step,
+              until_step: null,
+              open: true,
+              return: ret,
+              implied: false,
+              ended: false,
+              link_in: linkIn,
+              link_out: null,
+              start: null,
+              end: null,
+              state: null,
+            };
+            visits.push(v);
+            openByCard.set(card, v);
+            return v;
+          };
+          const closeVisit = (v, step, linkOut, ended = false) => {
+            v.until_step = step;
+            v.open = false;
+            if (linkOut !== null) v.link_out = linkOut;
+            if (ended) v.ended = true;
+            openByCard.delete(v.card);
+          };
+          openVisit(list[0].from, -1, null);
+          for (const link of list) {
+            const { from: F, to: T, step: s, linkId, effect } = link;
+            if (effect === 'ask' || effect === 'stay') {
+              const target = openByCard.get(F) ?? openByCard.get(T) ?? null;
+              notes.push({ item: itemId, seq: target ? target.seq : null, link: linkId, effect });
+              continue;
+            }
+            const openF = openByCard.get(F);
+            if (openF) {
+              closeVisit(openF, s, linkId);
+            } else if (!visited.has(F)) {
+              visited.add(F);
+              visits.push({
+                item: itemId,
+                card: F,
+                seq: ++seq,
+                step: s,
+                until_step: s,
+                open: false,
+                return: false,
+                implied: true,
+                ended: false,
+                link_in: null,
+                link_out: linkId,
+                start: null,
+                end: null,
+                state: null,
+              });
+              if (!warnedImplied) {
+                warnedImplied = true;
+                warn('implied', link.rowNum, itemId, `"links" row ${link.rowNum} (item ${show(itemId)}): starts from ${show(F)}, which has no visit yet; added an implied visit.`);
+              }
+            }
+            if (!openByCard.get(T)) openVisit(T, s, linkId);
+            if (effect === 'end') {
+              for (const [card, v] of openByCard) {
+                v.until_step = s;
+                v.open = false;
+                if (card === T) v.ended = true;
+                else v.link_out = linkId;
+              }
+              openByCard.clear();
+            }
+          }
+        }
+        return { visits, notes, warnings, groups };
+      }
+      function visitsOf(data, variant) {
+        const { visits, notes, warnings } = computeVisits(data, variant);
+        return { visits, notes, warnings };
+      }
+
       const r1 = (v) => Math.round(v * 10) / 10;
       const pt = ([x, y]) => `${r1(x)},${r1(y)}`;
       const curve = (segs) =>
@@ -7527,6 +7883,12 @@
           who: 10,
           line: 16,
           nextLine: 15,
+          pillHead: 6,
+          pillChip: 26,
+          pillMore: 10,
+          pillInside: 4,
+          pillGap: 6,
+          badge: 14,
         },
         letters: {
           px: 13,
@@ -7535,6 +7897,8 @@
           flatName: 7.3,
           flatSmall: 6.2,
           flatZone: 6.6,
+          smallPx: 11.5,
+          headFit: 7.2,
         },
         gaps: {
           sharedGap: 22,
@@ -7569,6 +7933,25 @@
           relayLabelCard: 136,
           lvCard: 150,
           lvCardH: 50,
+          badgeH: 17,
+          pillMoreMin: 26,
+        },
+        zone: {
+          landRoom: 16,
+          landX: 10,
+          landY: 14,
+          landBoxX0: 9,
+          landBoxY0: 2,
+          landBoxRight: 11,
+          landBoxBottom: 18,
+          line: 12,
+          portraitX: 6,
+          portraitY: 15,
+          portraitBoxX0: 3,
+          portraitBoxY0: 5,
+          portraitBoxRight: 5,
+          portraitBoxBottom: 6,
+          portraitBoxPad: 2,
         },
         route: {
           form: null,
@@ -7666,6 +8049,13 @@
         const h = lines.length * 12 + 6;
         const turned = F.orientation === 'portrait';
         return { lines, w, h, along: turned ? h : w, across: turned ? w : h };
+      }
+
+      function badgeBox(word, F, P = PROFILE_DEFAULT) {
+        const w = Math.ceil(word.length * P.letters.flatSmall + (P.pad.badge ?? 14));
+        const h = P.sizes.badgeH ?? 17;
+        const turned = F?.orientation === 'portrait';
+        return { word, w, h, along: turned ? h : w, across: turned ? w : h };
       }
 
       function densityOf(m, P = profileOf(m)) {
@@ -8943,7 +9333,7 @@
         }
         return on.map((at, i) => [Math.abs(i - (on.length - 1) / 2), at]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
       }
-      function placeLabels(m, paths, F = null) {
+      function placeLabels(m, paths, F = null, zones = [], P = profileOf(m)) {
         const frame = F ?? { orientation: 'landscape' };
         const boxes = m.nodes.map((n) => [n.x - 2, n.y - 2, n.x + n.w + 2, n.y + n.h + 2]);
         const marks = [];
@@ -8957,12 +9347,12 @@
           marks.push([cx - 4.5, cy - 4.5, cx + 4.5, cy + 4.5]);
         }
         const points = paths.map((path) => path.segs.flatMap((seg) => d3.range(17).map((k) => bezier(seg, k / 16))));
+        const over = (b, list) => d3.sum(list, (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])));
         m.links.forEach((l, i) => {
           if (!l.label || l.offLine) return;
           const path = paths[i];
           const { lines, w, h, along: lw, across: lh } = labelBox(l.label, frame);
           const box = ([x, y]) => [x - lw / 2, y - lh / 2, x + lw / 2, y + lh / 2];
-          const over = (b, list) => d3.sum(list, (o) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])));
           const cover = (b) => over(b, boxes) + MARK_WEIGHT * over(b, marks);
           const crossed = (b) => d3.sum(points, (list, j) => (j !== i && list.some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 1 : 0));
           const hits = (b) => cover(b) > 0 || crossed(b) > 0;
@@ -8974,6 +9364,62 @@
           }
           spot ??= path.spots[0] ?? path.mark;
           Object.assign(path, { mark: spot, lines, w, h });
+          boxes.push(box(spot));
+        });
+        if (!F) return;
+        for (const [z, zboxes] of zones) {
+          const b = zboxes[0];
+          if (b) boxes.push(zoneLabelLayout(z, b, F, P).box);
+        }
+        const isStraight = ([p, c1, c2, q]) => {
+          const dx = q[0] - p[0];
+          const dy = q[1] - p[1];
+          const len = Math.hypot(dx, dy);
+          if (len < 0.01) return Math.hypot(c1[0] - p[0], c1[1] - p[1]) < 0.01 && Math.hypot(c2[0] - q[0], c2[1] - q[1]) < 0.01;
+          const onLine = (pt) => {
+            const t = (pt[0] - p[0]) * dx + (pt[1] - p[1]) * dy;
+            return Math.abs((pt[0] - p[0]) * dy - (pt[1] - p[1]) * dx) <= 0.01 * len && t >= -0.01 * len && t <= len * len + 0.01 * len;
+          };
+          return onLine(c1) && onLine(c2);
+        };
+        const segHits = ([p, q], [x0, y0, x1, y1]) => {
+          let t0 = 0;
+          let t1 = 1;
+          const dx = q[0] - p[0];
+          const dy = q[1] - p[1];
+          for (const [c, r] of [[-dx, p[0] - x0], [dx, x1 - p[0]], [-dy, p[1] - y0], [dy, y1 - p[1]]]) {
+            if (Math.abs(c) < 1e-9) {
+              if (r < 0) return false;
+            } else {
+              const t = r / c;
+              if (c < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+              else { if (t < t0) return false; if (t < t1) t1 = t; }
+            }
+          }
+          return t0 <= t1;
+        };
+        const hitsLink = (b, own) =>
+          paths.some(
+            (p, j) =>
+              !own.has(j) &&
+              (points[j].some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]) || p.segs.some((seg) => isStraight(seg) && segHits([seg[0], seg[3]], b))),
+          );
+        const seenBundles = new Set();
+        m.links.forEach((l, i) => {
+          if (l.label || l.offLine) return;
+          const group = l.bundle;
+          if (group && seenBundles.has(group)) return;
+          const count = group ? d3.sum(group.links, (k) => k.of?.length ?? 1) : (l.of?.length ?? 1);
+          if (count < 2) return;
+          if (group) seenBundles.add(group);
+          const path = paths[i];
+          const { word, w, h, along: bw, across: bh } = badgeBox(sayWord('badgeCount', { n: count }), frame, P);
+          const box = ([x, y]) => [x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2];
+          const own = group ? new Set(m.links.map((k, j) => (k.bundle === group ? j : -1)).filter((j) => j >= 0)) : new Set([i]);
+          const candidates = group ? [path.mark] : [path.mark, ...path.spots];
+          const spot = candidates.find((s) => s && over(box(s), boxes) === 0 && over(box(s), marks) === 0 && !hitsLink(box(s), own));
+          if (!spot) return;
+          path.badge = { at: spot, word, w, h };
           boxes.push(box(spot));
         });
       }
@@ -9095,7 +9541,14 @@
         l.parts.push(one.node());
         group?.parts.push(one.node());
         if (!l.label || l.offLine) {
-          if (l.to.stage.i > l.from.stage.i) one.append('circle').attr('class', 'v-sm-hand').attr('cx', r1(x)).attr('cy', r1(y)).attr('r', 2.6);
+          if (path.badge) {
+            const { at: [bx, by], word, w, h } = path.badge;
+            const badge = one.append('g').attr('class', tone ? null : ui.toneClass('muted')).attr('data-part', 'badge');
+            badge.append('rect').attr('class', 'sm-chip-bg').attr('x', r1(bx - w / 2)).attr('y', r1(by - h / 2)).attr('width', r1(w)).attr('height', h).attr('rx', rxOf(m, 'badge', h));
+            badge.append('text').attr('class', 'sm-chip-txt').attr('x', r1(bx)).attr('y', r1(by + 3.7)).attr('text-anchor', 'middle').text(word);
+          } else if (l.to.stage.i > l.from.stage.i) {
+            one.append('circle').attr('class', 'v-sm-hand').attr('cx', r1(x)).attr('cy', r1(y)).attr('r', 2.6);
+          }
           return;
         }
         const { lines, w, h } = path;
@@ -9143,18 +9596,55 @@
         return fit(z.label, Math.max(4, Math.floor(room / P.letters.flatZone)), 3);
       }
 
+      function zoneLabelLayout(z, b, F = null, P = PROFILE_DEFAULT) {
+        const zp = P.zone ?? PROFILE_DEFAULT.zone;
+        if (F?.orientation === 'portrait') {
+          const lines = zoneLabelLines(z, F, P);
+          const pitch = zp.line ?? 12;
+          const maxW = Math.max(0, ...lines.map((s) => s.length)) * P.letters.flatZone + (zp.portraitBoxPad ?? 2);
+          return {
+            portrait: true,
+            lines,
+            x: b.x0 + (zp.portraitX ?? 6),
+            y: b.y0 + (zp.portraitY ?? 15),
+            pitch,
+            box: [
+              b.x0 + (zp.portraitBoxX0 ?? 3),
+              b.y0 + (zp.portraitBoxY0 ?? 5),
+              b.x0 + (zp.portraitBoxRight ?? 5) + lines.length * pitch,
+              b.y0 + (zp.portraitBoxBottom ?? 6) + maxW,
+            ],
+          };
+        }
+        const txt = fit(z.label, Math.floor((b.x1 - b.x0 - (zp.landRoom ?? 16)) / P.letters.flatZone), 1)[0];
+        return {
+          portrait: false,
+          lines: [txt],
+          x: b.x0 + (zp.landX ?? 10),
+          y: b.y0 + (zp.landY ?? 14),
+          pitch: 0,
+          box: [
+            b.x0 + (zp.landBoxX0 ?? 9),
+            b.y0 + (zp.landBoxY0 ?? 2),
+            b.x0 + (zp.landBoxRight ?? 11) + txt.length * P.letters.flatZone,
+            b.y0 + (zp.landBoxBottom ?? 18),
+          ],
+        };
+      }
+
       function drawZone(parent, z, boxes, m, P = profileOf(m), F = null) {
         const g = parent.append('g').attr('class', z.tone ? `v-sm-toned ${ui.toneClass(z.tone)}` : null);
         boxes.forEach((b, k) => {
           g.append('rect').attr('class', 'v-sm-zone').attr('x', b.x0).attr('y', b.y0).attr('width', b.x1 - b.x0).attr('height', b.y1 - b.y0).attr('rx', rxOf(m, 'zone'));
           if (k === 0) {
-            if (F?.orientation === 'portrait') {
-              const t = g.append('text').attr('class', 'v-sm-zonelabel');
-              zoneLabelLines(z, F, P).forEach((line, j) => {
-                t.append('tspan').attr('x', b.x0 + 6).attr('y', b.y0 + 15 + j * 12).text(line);
+            const spec = zoneLabelLayout(z, b, F, P);
+            const t = g.append('text').attr('class', 'v-sm-zonelabel');
+            if (spec.portrait) {
+              spec.lines.forEach((line, j) => {
+                t.append('tspan').attr('x', spec.x).attr('y', spec.y + j * spec.pitch).text(line);
               });
             } else {
-              g.append('text').attr('class', 'v-sm-zonelabel').attr('x', b.x0 + 10).attr('y', b.y0 + 14).text(fit(z.label, Math.floor((b.x1 - b.x0 - 16) / P.letters.flatZone), 1)[0]);
+              t.attr('x', spec.x).attr('y', spec.y).text(spec.lines[0]);
             }
           }
         });
@@ -9239,6 +9729,7 @@
                 trunk: segs(p.trunk),
                 branch: segs(p.branch),
                 mark: swap(p.mark),
+                badge: p.badge ? { ...p.badge, at: swap(p.badge.at) } : undefined,
                 spots: p.spots.map(swap),
                 poly: p.poly?.map(swap),
               }))
@@ -9258,7 +9749,7 @@
         const F = frameOf(m, P, width);
         const { grid, paths } = routeGrid(m, width, P, F);
         const zoneList = m.zones.filter((k) => m.nodes.some((n) => n.zone === k)).map((z) => [z, zoneBoxes(z, m.nodes, F)]);
-        placeLabels(m, paths, F);
+        placeLabels(m, paths, F, zoneList, P);
         const screen = orient(m, grid, paths, zoneList, F);
         const G = screen.grid;
         m.gridH = G.H;
@@ -9782,7 +10273,7 @@
             let at = top + 12 + names.length * P.gaps.laneLine + oy;
             list.forEach((n, k) => {
               if (n.zone && n.zone !== list[k - 1]?.zone) at += P.gaps.zoneRoomStack;
-              const h = n.pill ? Math.max(P.sizes.pillH, pillRows(m, n, cardW - 16 - 16 - 46, 3, P).length * P.sizes.pillPitch + 10) : D.card + (n.lines.length - 1) * P.pad.line + n.next.length * P.pad.nextLine;
+              const h = n.pill ? Math.max(P.sizes.pillH, pillRows(m, n, cardW - 16 - 16 - 46, 3, P, true).length * P.sizes.pillPitch + 10) : D.card + (n.lines.length - 1) * P.pad.line + n.next.length * P.pad.nextLine;
               Object.assign(n, { x: left, y: at, w: cardW, h });
               at += h + cardGap;
             });
@@ -10386,6 +10877,7 @@
             }
             const s = m.steps[i];
             const arriving = new Set((m.every || m.links).filter((l) => playsAt(l, i)).map((l) => l.to));
+            for (const n of m.nodes) if (n.pill) for (const x of n.inside ?? []) if (playsAt(x, i)) arriving.add(m.real?.pillOf?.get(x.to) ?? n);
             const now = !s ? [] : m.nodes.filter((n) => (arriving.size ? arriving.has(n) : n.stage === s.stage));
             const names = now.map((n) => n.label).join(', ');
             ctx.select('.v-sm-summary').textContent =
@@ -10742,6 +11234,16 @@
           data: { rows: m.steps.map((s) => ({ id: s.id, label: s.label, ...(s.text ? { text: s.text } : {}) })) },
           options: { select: 'none' },
         }));
+        ctx.handle('visits', () => {
+          const { visits, notes, groups } = computeVisits(m.source, m.variant);
+          for (const line of visitWarningLines(groups)) {
+            if (!WARNED_VISITS.has(line)) {
+              WARNED_VISITS.add(line);
+              console.warn(`stagemap stage-map: ${line}`);
+            }
+          }
+          return { visits, notes };
+        });
         const size = sizeOf(m, P);
         ctx.handle('size', () => size);
         if (ctx.state.size?.needs !== size.needs || ctx.state.size?.stack_below !== size.stack_below) {
@@ -10862,10 +11364,31 @@
         const by = new Map();
         for (const c of cards) by.set(c.status || '', (by.get(c.status || '') ?? 0) + 1);
         const list = m.statuses.filter((st) => by.has(st.id)).map((st) => ({ st, count: by.get(st.id), word: st.label }));
-        if (by.has('')) list.push({ st: null, count: by.get(''), word: 'no status' });
+        if (by.has('')) list.push({ st: null, count: by.get(''), word: sayWord('noStatus') });
         return list;
       }
-      const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+      const STATUS_TONE = { failed: 'bad', waiting: 'warn', running: 'teal', skipped: 'muted', done: 'good' };
+      const TONE_RANK = { bad: 0, warn: 1, orange: 1, muted: 3, grey: 3, good: 4 };
+      function statusRank(st) {
+        if (!st) return 3;
+        const tone = st.toneOverride && st.tone ? st.tone : (st.tone ?? STATUS_TONE[st.id] ?? null);
+        return Object.hasOwn(TONE_RANK, tone) ? TONE_RANK[tone] : 2;
+      }
+
+      function proxySummary(m, n) {
+        const counts = n.counts ?? pillCounts(m, n.cards);
+        const inside = n.inside ?? [];
+        const cardsWord = sayWord('cards', { n: n.cards.length });
+        const says = counts.map((c) => `${c.count} ${c.word}`);
+        const title = `${cardsWord}${says.length ? `: ${says.join(', ')}` : ''}`;
+        const insideWord = inside.length ? sayWord('inside', { n: inside.length }) : '';
+        const cardNames = n.cards.map((c) => c.label).join(', ');
+        const groups = n.groups.map((g) => `${sayWord(g.kind)} ${g.label}`).join(` ${sayWord('and')} `);
+        const base = sayWord('pillName', { unfold: sayWord('unfold'), groups, title, cardsHead: sayWord('cardsHead'), cards: cardNames });
+        const ariaLabel = insideWord ? `${base} ${insideWord}.` : base;
+        return { cards: n.cards.length, cardsWord, counts, inside, insideCount: inside.length, insideWord, title, ariaLabel };
+      }
 
       const playsAt = (l, i) => l.at === i || (l.of ?? []).some((x) => x.at === i);
 
@@ -10887,15 +11410,15 @@
           const wide = spanning(first);
           const counts = pillCounts(m, cards);
           const where = wide ? first.stage.label : `${first.lane.label}, ${first.stage.label}`;
-          const says = counts.map((c) => `${c.count} ${c.word}`);
           const pill = {
             pill: true,
             wide,
             id: `fold:${JSON.parse(key).join(':')}`,
-            label: `${many(cards.length, 'card')} in ${where}`,
-            title: `${many(cards.length, 'card')}${says.length ? `: ${says.join(', ')}` : ''}`,
+            label: sayWord('pillLabel', { cards: sayWord('cards', { n: cards.length }), where }),
+            title: '',
             cards,
             counts,
+            inside: [],
             stage: first.stage,
             lane: first.lane,
             i: Math.min(...cards.map((c) => c.i)),
@@ -10929,7 +11452,10 @@
             continue;
           }
           const same = (l.from.stage === l.to.stage && l.from.stage.folded === true) || (l.from.lane === l.to.lane && l.from.lane.folded === true);
-          if (same || a === b) continue;
+          if (same || a === b) {
+            if (a.pill) for (const orig of l.of ?? [l]) a.inside.push(orig);
+            continue;
+          }
           const key = JSON.stringify([a.id, b.id, l.kind.id ?? null]);
           const one = merged.get(key);
           if (one) {
@@ -10942,18 +11468,32 @@
             links.push(link);
           }
         }
+        for (const pill of placed) pill.title = proxySummary(m, pill).title;
         links.forEach((l, i) => {
           l.i = i;
         });
-        m.real = { nodes: m.nodes, links: m.links };
+        m.real = { nodes: m.nodes, links: m.links, pillOf: standIn };
         m.nodes = nodes;
         m.links = links;
       }
 
-      function pillRows(m, n, room, rows, P = profileOf(m)) {
+      function pillRows(m, n, room, rows, P = profileOf(m), grow = false) {
+        const p = proxySummary(m, n);
         const px = measureOf(m, P);
-        const head = { head: many(n.cards.length, 'card'), w: px(many(n.cards.length, 'card')) + 6 };
-        const chip = (c, full) => ({ c, full, w: Math.ceil((full ? `${c.count} ${c.word}`.length : String(c.count).length) * P.letters.flatSmall + 26) });
+        const smallPx = (text) => Math.ceil([...text].reduce((sum, c) => sum + P.letters.em(c), 0) * (P.letters.smallPx ?? 11.5));
+        const padHead = P.pad.pillHead ?? 6;
+        const padChip = P.pad.pillChip ?? 26;
+        const padMore = P.pad.pillMore ?? 10;
+        const minMore = P.sizes.pillMoreMin ?? 26;
+        const padInside = P.pad.pillInside ?? 4;
+        const itemGap = P.pad.pillGap ?? 6;
+        const headFit = P.letters.headFit ?? 7.2;
+        const head = { head: p.cardsWord, w: px(p.cardsWord) + padHead };
+        const chip = (c, full) => ({ c, full, w: Math.ceil((full ? `${c.count} ${c.word}`.length : String(c.count).length) * P.letters.flatSmall + padChip) });
+        const more = (left) => {
+          const word = sayWord('more', { n: d3.sum(left, (c) => c.count) });
+          return { more: word, w: Math.max(minMore, Math.ceil(word.length * P.letters.flatSmall + padMore)) };
+        };
         const flow = (items) => {
           const out = [[]];
           let x = 0;
@@ -10963,15 +11503,32 @@
               x = 0;
             }
             out[out.length - 1].push({ ...item, x });
-            x += item.w + 6;
+            x += item.w + itemGap;
           }
           return out;
         };
-        let out = flow([head, ...n.counts.map((c) => chip(c, true))]);
-        if (out.length > rows) out = flow([head, ...n.counts.map((c) => chip(c, false))]);
-        for (let keep = n.counts.length - 1; out.length > rows && keep >= 0; keep--)
-          out = flow([head, ...n.counts.slice(0, keep).map((c) => chip(c, false)), { more: `+${n.counts.length - keep}`, w: 26 }]);
-        if (out.length > rows) out = [[{ ...head, head: head.w > room ? fit(head.head, Math.max(1, Math.floor(room / 7.2)), 1)[0] : head.head, x: 0 }]];
+        const ranked = p.counts.map((c, i) => ({ c, i, rank: statusRank(c.st) })).sort((a, b) => a.rank - b.rank || a.i - b.i);
+        let out = flow([head, ...p.counts.map((c) => chip(c, true))]);
+        if (out.length > rows) out = flow([head, ...p.counts.map((c) => chip(c, false))]);
+        for (let keep = ranked.length - 1; out.length > rows && keep >= 1; keep--) {
+          const kept = ranked.slice(0, keep).sort((a, b) => a.i - b.i).map((x) => x.c);
+          const left = ranked.slice(keep).map((x) => x.c);
+          out = flow([head, ...kept.map((c) => chip(c, false)), more(left)]);
+        }
+        if (out.length > rows && ranked.length) {
+          const worst = chip(ranked[0].c, false);
+          const rest = ranked.slice(1).map((x) => x.c);
+          if (rest.length) out = flow([worst, more(rest)]);
+          if ((out.length > rows || !rest.length) && worst.w <= room) out = [[{ ...worst, x: 0 }]];
+        }
+        if (out.length > rows) out = [[{ ...head, head: head.w > room ? fit(head.head, Math.max(1, Math.floor(room / headFit)), 1)[0] : head.head, x: 0 }]];
+        if (p.insideWord) {
+          const item = { inside: p.insideWord, w: smallPx(p.insideWord) + padInside };
+          const last = out[out.length - 1];
+          const nextX = last.length ? last[last.length - 1].x + last[last.length - 1].w + itemGap : 0;
+          if (nextX + item.w <= room) last.push({ ...item, x: nextX });
+          else if ((grow || out.length < rows) && item.w <= room) out.push([{ ...item, x: 0 }]);
+        }
         return out;
       }
 
@@ -11000,7 +11557,7 @@
         const room = n.w - 16 - chev - word;
         const pitch = P.sizes.pillPitch;
         const rows = Math.max(1, Math.floor((n.h - 6) / pitch));
-        const flow = pillRows(m, n, room, rows, P);
+        const flow = pillRows(m, n, room, unfold ? 3 : rows, P, unfold);
         const top = n.y + (n.h - flow.length * pitch + (pitch - PILL_CHIP)) / 2;
         c.append('rect').attr('class', 'v-sm-card v-sm-foldbox').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'foldBox', n.h));
         flow.forEach((row, r) => {
@@ -11008,7 +11565,7 @@
           for (const item of row) {
             const x = n.x + 10 + item.x;
             if (item.head) c.append('text').attr('class', 'v-sm-name v-sm-foldhead').attr('x', x).attr('y', r1(y + 12)).text(item.head);
-            else if (item.more) c.append('text').attr('class', 'v-sm-who').attr('x', x).attr('y', r1(y + 12)).text(item.more);
+            else if (item.more || item.inside) c.append('text').attr('class', 'v-sm-who').attr('x', x).attr('y', r1(y + 12)).text(item.more || item.inside);
             else {
               const chip = c.append('g').attr('class', statusLook(item.c.st)).attr('data-part', 'chip');
               chip.append('rect').attr('class', 'sm-chip-bg').attr('x', x).attr('y', r1(y)).attr('width', item.w - 4).attr('height', PILL_CHIP).attr('rx', rxOf(m, 'foldChip', PILL_CHIP));
@@ -11019,7 +11576,7 @@
           }
         });
         const cy = n.y + n.h / 2;
-        if (unfold) c.append('text').attr('class', 'v-sm-who v-sm-foldword').attr('x', n.x + n.w - chev - word + 6).attr('y', r1(cy + 4)).text('Unfold');
+        if (unfold) c.append('text').attr('class', 'v-sm-who v-sm-foldword').attr('x', n.x + n.w - chev - word + 6).attr('y', r1(cy + 4)).text(sayWord('unfold'));
         c.append('path').attr('class', 'v-sm-foldglyph').attr('d', 'M-1.5,-3.5L2,0L-1.5,3.5').attr('transform', `translate(${r1(n.x + n.w - 12)},${r1(cy)})`);
       }
 
@@ -11230,6 +11787,7 @@
           m.filter = filterOf(ctx, m);
           m.keep = keepers(m, m.filter);
         };
+        const variantOf = (target) => [ctx.state.variant, target.o.variant, target.variants[0]?.id].find((id) => target.variants.some((v) => v.id === id)) || null;
         if (!seen.nodes.length) {
           flowPause(ctx, false);
           ctx.handle('show', (value) => host.show(value));
@@ -11250,6 +11808,7 @@
           });
           const bare = model(seen);
           bare.source = source;
+          bare.variant = variantOf(bare);
           bare.hosted = hosted;
           bare.profile = profileOf(bare);
           tracing(bare);
@@ -11327,8 +11886,7 @@
         q('.v-sm-zones').hidden = m.hosted.has('zones');
         q('.v-sm-title').textContent = text(m.o.title);
         stagemap.markdown(q('.v-sm-sub'), text(m.o.sub) || null, { inline: true, field: 'options.sub' });
-        const hasVariant = (id) => m.variants.some((v) => v.id === id);
-        m.variant = [ctx.state.variant, m.o.variant, m.variants[0]?.id].find(hasVariant) || null;
+        m.variant = variantOf(m);
         m.allCards = cardCount(m);
         inVariant(m, m.variant);
         if (m.levels) {
@@ -11470,9 +12028,9 @@
             tiles.append(div);
           };
           tile(String(cardCount(m)), cardCount(m) === 1 ? 'card' : 'cards');
-          tile(`${m.stages[0].label} → ${m.stages.at(-1).label}`, many(m.stages.length, 'stage'));
+          tile(`${m.stages[0].label} → ${m.stages.at(-1).label}`, sayWord('stages', { n: m.stages.length }));
           if (m.relay) tile(String(relayRows(m).length), relayRows(m).length === 1 ? 'item' : 'items');
-          else tile(m.lanes.map((l) => l.label).join(' / '), many(m.lanes.length, 'lane'));
+          else tile(m.lanes.map((l) => l.label).join(' / '), sayWord('lanes', { n: m.lanes.length }));
         }
 
         const real = m.real ?? m;
@@ -11502,7 +12060,7 @@
         } else if (m.relay) {
           const rows = relayRows(m);
           m.summary =
-            `A relay map of ${many(rows.length, 'item')} (${listed(rows)}) through ${m.stages.length} stages (${listed(m.stages)}), ` +
+            `A relay map of ${sayWord('items', { n: rows.length })} (${listed(rows)}) through ${m.stages.length} stages (${listed(m.stages)}), ` +
             `with ${real.nodes.length} cards and ${real.links.length} links; each item has its own row.` +
             variantNote +
             (statuses ? ` ${statuses}.` : '');
@@ -11587,7 +12145,7 @@
         const hostMade = Boolean(ctx.state.hostBy);
         const blockFacts = (b) => {
           const steps = b.steps.map((s) => (s.link && linkWords(s.link) ? `(${linkWords(s.link)}) ` : '') + s.card.label);
-          return { title: b.label, meta: [b.group, many(b.cards.length, 'card')].filter(Boolean).join(', '), text: b.text, kpis: [['Steps', steps.join(' → ')]] };
+          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length })].filter(Boolean).join(', '), text: b.text, kpis: [['Steps', steps.join(' → ')]] };
         };
         const factsOf = (n) => {
           if (n.block) return blockFacts(n);
@@ -11595,12 +12153,18 @@
           const ins = all.filter((l) => l.to === n);
           const outs = all.filter((l) => l.from === n);
           if (n.pill) {
+            const p = proxySummary(m, n);
             const names = n.cards.map((c) => `- ${stagemap.markdown.escape(c.label)}${c.status ? ` (${m.word(c.status)})` : ''}`);
+            const insideList = p.inside.map((l) => `${l.from.label} → ${end(l, (x) => x.to)}`).join('; ');
             return {
-              title: n.title,
-              meta: `${n.wide ? n.stage.label : `${n.stage.label}, ${n.lane.label}`}, folded. Click it, or press Enter, to unfold.`,
-              text: `Cards:\n${names.join('\n')}`,
-              kpis: [...(ins.length ? [['From', ends(ins, (l) => l.from)]] : []), ...(outs.length ? [['To', ends(outs, (l) => l.to)]] : [])],
+              title: p.title,
+              meta: sayWord('pillMeta', { where: n.wide ? n.stage.label : `${n.stage.label}, ${n.lane.label}` }),
+              text: sayWord('pillCards', { names: names.join('\n') }),
+              kpis: [
+                ...(ins.length ? [['From', ends(ins, (l) => l.from)]] : []),
+                ...(outs.length ? [['To', ends(outs, (l) => l.to)]] : []),
+                ...(p.insideCount ? [[sayWord('insideKpi'), sayWord('insideDetail', { summary: p.insideWord, list: insideList })]] : []),
+              ],
             };
           }
           const st = n.status ? m.statusLookup.get(n.status) : null;
@@ -11692,7 +12256,7 @@
           if (!n.pill) continue;
           el.removeAttribute('aria-pressed');
           el.setAttribute('aria-expanded', 'false');
-          el.setAttribute('aria-label', `Unfold ${n.groups.map((g) => `${g.kind} ${g.label}`).join(' and ')}. ${n.title}. Cards: ${n.cards.map((c) => c.label).join(', ')}.`);
+          el.setAttribute('aria-label', proxySummary(m, n).ariaLabel);
         }
         const resting = () => {
           const s = m.player ? m.steps[ctx.state.player?.i ?? -1] : null;
@@ -11797,8 +12361,10 @@
         draw,
         roles: ['target', 'card-line', 'card-fill', 'band', 'selected', 'hover', 'disabled'],
         skeleton: { class: 'viz sm v-sm', html: SKELETON },
-        commands: ['select', 'highlight', 'filter', 'hosted', 'size', 'history', 'show', 'hide', 'disable', 'enable', 'state', 'fold', 'unfold'],
+        commands: ['select', 'highlight', 'filter', 'hosted', 'size', 'history', 'visits', 'show', 'hide', 'disable', 'enable', 'state', 'fold', 'unfold'],
       };
+      visual._placeLabels = placeLabels;
+      visual._visits = visitsOf;
       stagemap.define('stage-map', visual);
       const root = document.currentScript?.closest('[data-stagemap-visual]');
       if (root) stagemap.mount(root, visual);

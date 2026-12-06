@@ -130,7 +130,6 @@ reserved_names <- list(
   text = list(tables = "links", feature = "the details of a link"),
   item = list(tables = c("links", "visits"), feature = "items that travel between cards"),
   group = list(tables = "links", feature = "branch groups of links"),
-  effect = list(tables = "kinds", feature = "what a kind of link means for an item, such as a move or an ask"),
   need = list(tables = "groups", feature = "how many branches of a group are needed"),
   card = list(tables = "visits", feature = "items that travel between cards"),
   start = list(tables = "visits", feature = "items that travel between cards"),

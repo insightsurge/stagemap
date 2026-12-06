@@ -26,6 +26,18 @@ rows_text <- function(index) {
   if (length(index) > 5L) paste0("[", shown, ", ...]") else paste0("[", shown, "]")
 }
 
+# For a `word` that is nearly one of `values` (one or two letters to change, and no more than half of that value's
+# length), the question that names it, with a space before it; else "". A blank is near nothing.
+near_word_hint <- function(word, values) {
+  typed <- trimws(word)
+  if (!nzchar(typed)) {
+    return("")
+  }
+  near <- nearest_name(typed, values)
+  changes <- utils::adist(typed, near, ignore.case = TRUE)[1L, 1L]
+  if (changes > min(2L, nchar(near) %/% 2L)) "" else sprintf(" Did you mean \"%s\"?", near)
+}
+
 # Problems of one column (scalar = FALSE) or one value (scalar = TRUE), judged by its field's type. A vector that is
 # only NA counts as left out, whatever type R gave it (readr types an empty column as logical).
 vector_problems <- function(x, spec, label, scalar) {
@@ -50,8 +62,10 @@ vector_problems <- function(x, spec, label, scalar) {
   bad <- !missing
   bad[bad] <- rule$bad(x[bad], spec)
   if (any(bad)) {
-    got <- encodeString(as.character(x[bad][[1]]), quote = "\"")
-    out <- c(out, sprintf("`%s` must be %s, not %s.", at(which(bad)), rule$want(spec), got))
+    word <- as.character(x[bad][[1]])
+    got <- encodeString(word, quote = "\"")
+    hint <- if (spec$type == "enum") near_word_hint(word, spec$values) else ""
+    out <- c(out, sprintf("`%s` must be %s, not %s.%s", at(which(bad)), rule$want(spec), got, hint))
   }
   out
 }

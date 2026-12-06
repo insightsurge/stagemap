@@ -99,7 +99,7 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "description": "Starts the stage folded: its cards are drawn as pills, one for each lane that has cards here, in one narrow column (112 px, whatever the stage's own `width` or the density says), each pill saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words, never colour alone). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a stage only when its `folded` value changed from the data's last word, so the reader's own fold stays through other updates. Ignored in the levels and dates layouts."
+          "description": "Starts the stage folded: its cards are drawn as pills, one for each lane that has cards here, in one narrow column (112 px, whatever the stage's own `width` or the density says), each pill saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words, never colour alone; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). Unlabelled merged fold links of 2 or more show a \"×N\" badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a stage only when its `folded` value changed from the data's last word, so the reader's own fold stays through other updates. Ignored in the levels and dates layouts."
         }
       }
     },
@@ -152,7 +152,7 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns. Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts."
+          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns; unlabelled merged fold links of 2 or more show a \"×N\" badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts."
         }
       }
     },
@@ -368,7 +368,8 @@
         "step": {
           "type": "scalar",
           "required": false,
-          "example": "sent-back"
+          "example": "sent-back",
+          "description": "Id of the step in `steps` when this link happens. Left out or blank for an item's link, it takes the step of that item's previous link row (or before any step if none)."
         },
         "variants": {
           "type": "string",
@@ -378,7 +379,8 @@
         "item": {
           "type": "id",
           "required": false,
-          "example": "T14.1.1"
+          "example": "T14.1.1",
+          "description": "Id of the item travelling along this link (matching `items` when given, or ordered by first use across all links). Left out or blank when the link carries no item."
         }
       }
     },
@@ -447,6 +449,20 @@
             "to"
           ],
           "description": "Take the link's colour from its start (from) or end (to) card's tone (or its lane's tone, else the kind's own tone); the dash and end mark stay the kind's. Left out for the kind's own colour."
+        },
+        "effect": {
+          "type": "enum",
+          "required": false,
+          "default": "move",
+          "values": [
+            "move",
+            "back",
+            "ask",
+            "stay",
+            "end",
+            "reopen"
+          ],
+          "description": "What a link of this kind does to an item's visits (changes no drawing). \"move\" (the default, also when left out, null or blank, or on a link with no kind) closes an open visit at the start card (or adds an implied visit if the item has not been there) and opens one at the end card if it has none open; \"back\" and \"reopen\" act as \"move\"; \"ask\" and \"stay\" open and close nothing and record a note on the start card's open visit (else the end card's, else with seq null); \"end\" acts as \"move\" and then closes every open visit of the item, marking the one at the end card as ended."
         }
       }
     },
@@ -780,7 +796,7 @@
         ],
         "example": "trunk",
         "default": "none",
-        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only). The map still reads false and true, the option's earlier values, as \"none\" and \"trunk\" when it draws, for this version; the type takes the words only."
+        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only), showing one \"×N\" badge (the total links, including any merged fold links) at its hand-over mark where room is free and falling back to a dot when none is. The map still reads false and true, the option's earlier values, as \"none\" and \"trunk\" when it draws, for this version; the type takes the words only."
       },
       "full_screen": {
         "type": "boolean",
@@ -906,6 +922,7 @@
     "hosted",
     "size",
     "history",
+    "visits",
     "show",
     "hide",
     "disable",
@@ -997,6 +1014,14 @@
       "required": false,
       "answer": "record",
       "about": "Gives back an answer record (a `list` visual with one row per step) for a host to show in a pop-up."
+    },
+    "visits": {
+      "data": {
+        "type": "none"
+      },
+      "required": false,
+      "answer": "record",
+      "about": "Gives back `{ visits, notes }` worked out from the links that carry an item, in every layout and even when every card is hidden, and announces nothing. Switching the variant changes the answer (in `levels` the target card always stays); steps, the legend filter, the lens, folds, `changes` and the host's `hide` do not, and cards marked `hidden` in the data still count. `visits` has one row per visit, ordered by item (the `items` list order, else first use across all links) then `seq` (1, 2, … in the order visits are made); `notes` has one row per `ask` or `stay` link in the same item and link order (`step`, then link row). Each visit has `item`, `card` (ids as text), `seq`, `step` (0-based step position in `steps` matching the player's step index, or -1 before any step), `until_step` (0-based step position in `steps` that closed it, or null while open), `open` (true while not closed), `return` (true when the item had an earlier visit at this card), `implied` (true when a link started from a card with no visit yet, adding a closed visit with `step` and `until_step` equal), `ended` (true for the visit at the target card when closed by an `end` link), `link_in` and `link_out` (1-based row ids from `links` counted before variant filtering, as text, or null), and `start`, `end`, `state` (always null). Where an item is at step `i` (0-based, or -1 before any step) is every visit of that item with `step <= i` and (`until_step` null or `i < until_step`), or every `open` visit when there are no `steps`. Each note has `item`, `seq` (the open visit's `seq` on `from`, else `to`, or null if neither is open), `link` (1-based row id as text) and `effect` (`\"ask\"` or `\"stay\"`)."
     },
     "show": {
       "data": {
@@ -1576,7 +1601,7 @@
     "--stagemap-stage-map-card-fill": "Every card's and target's fill (default: the page's panel). The words on them stay ink and muted, so a fill must keep 4.5:1 with both, in light and dark. The dates layout's chips keep their status fill.",
     "--stagemap-stage-map-card-radius": "Corner radius of cards and their accent stripes, and the fallback for every other part's radius variable when unset (default: each shape's built-in radius; unitless non-zero values, percentages and invalid words fall back).",
     "--stagemap-stage-map-chip-radius": "Corner radius of status chips on cards, fold pills and in dates (default: --stagemap-stage-map-card-radius, else built-in 8.5px for card chips, 8px for fold chips and --stagemap-radius-m in dates; SVG chips cap at half height).",
-    "--stagemap-stage-map-badge-radius": "Corner radius of stage header flag badges (default: --stagemap-stage-map-card-radius, else built-in 8.5px in SVG capped at half height, and --stagemap-radius-pill in dates).",
+    "--stagemap-stage-map-badge-radius": "Corner radius of stage header flag badges and link count badges (default: --stagemap-stage-map-card-radius, else built-in 8.5px in SVG capped at half height, and --stagemap-radius-pill in dates).",
     "--stagemap-stage-map-pill-radius": "Corner radius of fold boxes, fold pills and link label pills (default: --stagemap-stage-map-card-radius, else built-in 14px for fold boxes and 6px for link pills, capped at half height).",
     "--stagemap-stage-map-band-radius": "Corner radius of lane bands and level bands (default: --stagemap-stage-map-card-radius, else built-in 6px for lane bands and 8px for level bands, capped at 24px).",
     "--stagemap-stage-map-zone-radius": "Corner radius of zone boxes and legend zone swatches (default: --stagemap-stage-map-card-radius, else built-in 12px capped at 18px for zone boxes and 4px capped at 5px for swatches).",
@@ -1584,7 +1609,7 @@
     "--stagemap-stage-map-target-radius": "Corner radius of the target box in the levels layout (default: --stagemap-stage-map-card-radius, else built-in 10px capped at 24px).",
     "--stagemap-stage-map-card-stroke": "Stroke width of cards and relay list cards (default: --stagemap-line-width, 2px on milestones, 1px on list cards; unitless non-zero values, percentages and invalid words fall back).",
     "--stagemap-stage-map-chip-stroke": "Stroke width of SVG status chips on cards and fold pills (default: built-in 1px; takes a stroke colour from CSS).",
-    "--stagemap-stage-map-badge-stroke": "Stroke width of SVG stage header flag badges (default: built-in 1px; takes a stroke colour from CSS).",
+    "--stagemap-stage-map-badge-stroke": "Stroke width of SVG stage header flag badges and link count badges (default: built-in 1px; takes a stroke colour from CSS).",
     "--stagemap-stage-map-pill-stroke": "Stroke width of fold boxes and link label pills (default: --stagemap-line-width on fold boxes, 1px on link pills).",
     "--stagemap-stage-map-band-stroke": "Stroke width of lane bands and level bands (default: built-in 1px; takes a stroke colour from CSS).",
     "--stagemap-stage-map-zone-stroke": "Stroke width of zone boxes and legend zone swatches (default: built-in 1.2px).",
@@ -2955,6 +2980,26 @@
       ],
       "required": false,
       "default": null
+    },
+    {
+      "block": "data",
+      "field": "kinds.effect",
+      "r_name": "effect",
+      "segments": [
+        "records"
+      ],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "move",
+        "back",
+        "ask",
+        "stay",
+        "end",
+        "reopen"
+      ],
+      "required": false,
+      "default": "move"
     },
     {
       "block": "data",
