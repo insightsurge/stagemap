@@ -1760,9 +1760,21 @@
 }
 
 .v-sm .sm-picked .v-sm-card,
-.v-sm .sm-picked .v-sm-target {
+.v-sm .sm-picked .v-sm-target,
+.v-sm .v-sm-holds .v-sm-foldbox {
   stroke: var(--stagemap-stage-map-target, var(--stagemap-accent-line));
   stroke-width: 2.5;
+}
+
+.v-sm .v-sm-holds .v-sm-foldbox {
+  stroke-dasharray: none;
+}
+
+.v-sm .v-sm-foldline {
+  display: block;
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .v-sm .v-sm-chip.sm-picked {
   box-shadow: 0 0 0 2px var(--stagemap-accent-line);
@@ -2678,6 +2690,9 @@
   .v-sm .v-sm-foldbox {
     fill: Canvas;
     stroke: CanvasText;
+  }
+  .v-sm .v-sm-holds .v-sm-foldbox {
+    stroke: Highlight;
   }
 
   .v-sm .v-sm-legbtn[aria-pressed='true'] {

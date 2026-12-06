@@ -18,6 +18,7 @@ apps live in `tests/testthat/apps/` and exist for the browser tests.
 | `stage-map-engine` | `tests/testthat/apps/stage-map-engine/` | filter, fold, lens, flow, density and full screen | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
 | `stage-map-dynamic` | `tests/testthat/apps/stage-map-dynamic/` | maps drawn late: `renderUI()`, `insertUI()`, hidden tabs, a modal and two copies of a module | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
 | `shiny-practices` | `tests/testthat/apps/shiny-practices/` | maps built on the server: `renderUI()`, `insertUI()`, modules, tabs, hidden containers, a modal, background tasks, page scripts, a Content-Security-Policy, bookmarking and leak counts | `shiny`, `jsonlite`, `htmlwidgets`, `promises` | `tests/testthat/test-shiny-browser.R` |
+| `stage-map-keep-pick` | `tests/testthat/apps/stage-map-keep-pick/` | a pick kept across folds and steps: numeric ids, steps that hide, move and restyle cards | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
 | `stage-map-wrappers` | `tests/testthat/apps/stage-map-wrappers/` | `board_map()`, `level_map()` and `date_map()` in plain UI, `renderUI()`, `insertUI()`, nested modules and `conditionalPanel()`, with `map_theme()` and verbs | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-wrappers-browser.R` |
 
 The browser tests also need `shinytest2`, `chromote`, `withr` and Chrome or Chromium, and skip without them.

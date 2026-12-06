@@ -52,12 +52,17 @@ takes the proxy first and returns it invisibly, so calls pipe. They change what 
 }
 \details{
 \itemize{
-\item \code{sm_select()} selects the cards in \code{ids}, the last as the lead, and lets go of what was selected before.
+\item \code{sm_select()} selects the cards in \code{ids}, the last as the lead, and lets go of what was selected before. It opens
+the stage and lane of a card inside a fold first; in the grid layout, a card that a step hides is selected and
+stays hidden until a step shows it, and its fold stays shut. A card that the data hides (\code{hidden} in \code{cards}) is
+taken only while a step shows it, and is let go of when the step is left.
 \item \code{sm_highlight()} keeps the cards in \code{ids} and the links between them clear and fades the rest.
 \item \code{sm_show()} and \code{sm_hide()} show a card again and hide it.
 \item \code{sm_enable()} and \code{sm_disable()} take a card out of use and put it back. A disabled card is greyed
 out, the reader cannot select it, and the map shows the \code{reason}.
 }
+
+A selected card that \code{sm_hide()} or \code{sm_disable()} takes is let go of, folded away or not.
 
 \code{sm_highlight()} also takes a \code{\link[=stage_map]{stage_map()}} widget, to light cards from the first draw: it checks the ids
 against the map, replaces what an earlier call lit, and returns the widget. The other five need a map that is

@@ -42,7 +42,10 @@ has one step per stage and shows no player. Adding steps brings the step player,
 A step can also change cards. \code{changes} lists, for each step, the cards whose status, stage or visibility change
 when the reader reaches it, and they keep the change in the steps after it. A card moved to another stage glides
 there, following the map's motion (see \code{\link[=stage_map]{stage_map()}}). The change shows in the picture as a map drawn again at that
-step.
+step. In the \code{"grid"} layout a picked card stays picked while a step hides, moves or restyles it, and
+\verb{input$<id>_pick} does not change; a chosen stage is let go of when the reader moves the player. The \code{"levels"} and
+\code{"dates"} layouts let go of a picked card that a step hides, and report it again, by \code{"data"}, when a step changes
+its status.
 }
 \section{Columns}{
 
