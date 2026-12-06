@@ -44,51 +44,6 @@ layer_rename <- function(tables, column_names, call) {
   apply_column_names(tables, column_names[intersect(names(column_names), adds)], call)
 }
 
-# `kinds` (a data frame or NULL) with its `effect` column read as the engine reads it: a blank is left out (NA). A word
-# the engine does not take is a `stagemap_error_data` that names it, lists the effects and suggests a near one. A column
-# that is not text is the converter's to refuse.
-stage_map_effects <- function(kinds, call) {
-  checkmate::assert_data_frame(kinds, null.ok = TRUE)
-  checkmate::assert_environment(call)
-  effect <- kinds[["effect"]]
-  if (!is.character(effect) && !is.factor(effect)) {
-    return(kinds)
-  }
-  words <- as.character(effect)
-  blank <- !is.na(words) & !nzchar(trimws(words))
-  words[blank] <- NA
-  known <- sm_spec()$fields$kinds$fields$effect$values
-  wrong <- unique(words[!is.na(words) & !words %in% known])
-  if (length(wrong) > 0L) {
-    lines <- vapply(
-      wrong,
-      function(word) {
-        # A near one only: a word far from every effect is not a typo of one.
-        near <- nearest_name(trimws(word), known)
-        close <- utils::adist(trimws(word), near, ignore.case = TRUE)[1L, 1L] <= 2L
-        paste0(
-          cli::format_inline("{.field kinds$effect}: {.val {word}} is not an effect."),
-          if (close) cli::format_inline(" Did you mean {.val {near}}?")
-        )
-      },
-      character(1)
-    )
-    sm_abort(
-      c(
-        "{.field kinds$effect} holds a word the map does not take.",
-        stats::setNames(cli_escape(unname(lines)), rep("x", length(lines))),
-        "i" = "The effects are {.val {known}}."
-      ),
-      class = "stagemap_error_data",
-      call = call
-    )
-  }
-  if (any(blank)) {
-    kinds$effect <- words
-  }
-  kinds
-}
-
 # A data frame with no rows (also `data.frame()`, which has no columns) as NULL, which a layer reads as "none": a
 # pipeline that filters its links down to nothing can still call add_links().
 none_if_empty <- function(x) {
@@ -110,9 +65,9 @@ none_if_empty <- function(x) {
 #'   left out, it is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture.
 #'   `colour_from` (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take
 #'   the colour of their kind. `effect` says what a link of the kind does for an item that travels along it: `"move"`
-#'   (the default, also when left out or blank), `"back"`, `"ask"`, `"stay"`, `"end"` or `"reopen"`. Any other word is
-#'   an error of class `stagemap_error_data` that suggests a near one. It changes nothing in the picture, and a map
-#'   takes no items yet: `links$item` is a reserved name.
+#'   (the default, also when left out or `NA`), `"back"`, `"ask"`, `"stay"`, `"end"` or `"reopen"`. As in the other
+#'   columns that take a set of words, any other value, `""` included, is an error of class `stagemap_error_data`. It
+#'   changes nothing in the picture, and a map takes no items yet: `links$item` is a reserved name.
 #'
 #' A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
 #'
@@ -170,7 +125,6 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   }
   # The kinds belong to the links: with no links there is nothing to name, so none are added (a later call can).
   kinds <- if (!is.null(links)) none_if_empty(kinds)
-  kinds <- stage_map_effects(kinds, call)
   added <- sm_add_data(map, list(links = links, kinds = kinds), call = call)
   # After the data's own checks, so a wrong type or a missing column comes first.
   stage_map_check_data(sm_widget_data(added), call)

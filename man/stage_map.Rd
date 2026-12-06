@@ -268,7 +268,7 @@ the engine's \code{stagemap.addIcon()}. R cannot see those, so any other name is
 \code{stagemap_warning_unknown_icon} that suggests the nearest of the engine's; a value that cannot be a name at all,
 which is lower-case words joined with \code{-}, is an error of class \code{stagemap_error_data}). A row whose \code{id} is a
 built-in id restyles that status (its label, colour and icon), and does not add a sixth. A row with any other id
-adds a status of your own, such as \code{"blocked"}.
+adds a status of your own, such as \code{"blocked"}; given no \code{tone}, it is \code{"muted"}.
 }
 
 \code{cards$status} (and the \code{status} of \code{\link[=add_steps]{add_steps()}}'s \code{changes}) may then use any id from \code{statuses}; any other id is
@@ -282,11 +282,15 @@ given twice in a \code{statuses} data frame is an error too. A \code{tone} is ch
 A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
 severe ones first, so the worst stays: a tone of \code{"bad"} is the most severe, then \code{"warn"} or \code{"orange"}, then
 \code{"teal"}, \code{"blue"}, \code{"violet"}, \code{"pink"} or \code{"gold"}, then \code{"muted"} or \code{"grey"} (and cards with no status), then
-\code{"good"}. A built-in status given no tone keeps its own; any other status without one counts with \code{"teal"}. A "+n"
-counts the cards left out. Where a fold merges several links without a label into one line, the line shows how many
-it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does not; links
-with both ends inside a fold are counted on its pill as "N links inside". The trunk that \code{bundle_links = "trunk"}
-draws shows its number of links in the same way.
+\code{"good"}. A "+n" counts the cards left out. Links with both ends inside a fold are not drawn: the pill's name for
+screen readers and its details say "N links inside", and the pill shows those words too where it has room.
+
+A fold draws the links of one kind that then run from the same end to the same end as one line. It keeps a label the
+links share, and has none where their labels differ or only some have one. In the grid layout, landscape or
+portrait, a line without a label that stands for several links shows their number, written after a multiplication
+sign, where there is room. Where there is none, a forward line has the dot that forward lines without a label have,
+and a line running back shows neither. The trunk that \code{bundle_links = "trunk"} draws is counted in the same way.
+The view that stacks stage by stage in a narrow box shows no counts.
 }
 
 \section{Scrolling and moving}{

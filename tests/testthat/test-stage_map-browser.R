@@ -239,6 +239,75 @@ describe("a folded map and a trunk bundle in a browser", {
     expect_identical(page$messages$seen, character())
   })
 
+  # Five cards in a stage that can fold, one with a status of the map's own that is given no tone
+  fold_cards <- data.frame(
+    id = c("a", "b", "c", "d", "e", "f", "g"),
+    label = c("A", "B", "C", "D", "E", "F", "G"),
+    stage = c("s1", "s2", "s2", "s2", "s2", "s2", "s3"),
+    lane = "l",
+    status = c("done", "done", "parked", "failed", "waiting", "skipped", "done")
+  )
+  fold_stages <- data.frame(id = c("s1", "s2", "s3"), label = c("One", "Two", "Three"))
+  parked <- data.frame(id = "parked", label = "Parked")
+  # The chips of the folded pills, by class and the count each shows, the pills' other words, and what lines show
+  pills_js <- paste0(
+    "(() => { const q = (s) => [...document.querySelectorAll('#map [data-card^=\"fold:\"] ' + s)]; return {",
+    " chips: q('[data-part=chip]').map((c) => c.getAttribute('class')),",
+    " counts: q('[data-part=chip]').map((c) => Number.parseInt(c.textContent.replace('\u2013', ''), 10)),",
+    " words: q('text.v-sm-who').map((t) => t.textContent),",
+    " dots: document.querySelectorAll('#map .v-sm-hand').length,",
+    " badges: [...document.querySelectorAll('#map [data-part=badge]')].map((b) => b.textContent) }; })()"
+  )
+  drawn <- function(map, width = 1200) {
+    page <- open_widget(map, viewport = c(width, 900))
+    wait_for_page(page, "document.querySelector('#map [data-card]') !== null")
+    page_settle(page$session)
+    seen <- lapply(page_js(page, pills_js), function(x) unlist(x))
+    expect_identical(page$messages$seen, character())
+    seen
+  }
+  folded_stage <- function(...) {
+    stages <- fold_stages
+    stages$folded <- c(FALSE, TRUE, FALSE)
+    stage_map(fold_cards, stages, statuses = parked, element_id = "map", ...) |>
+      add_links(data.frame(from = "a", to = c("b", "c")))
+  }
+
+  it("keeps the worst statuses in a narrow fold, a status of your own with no tone among the muted", {
+    seen <- drawn(folded_stage())
+    expect_true("sm-s-failed" %in% seen$chips)
+    expect_lt(length(seen$chips), 5L)
+    # The statuses of equal rank leave in the order of their list, so a muted one of your own goes before "skipped"
+    if ("sm-s-skipped" %in% seen$chips) {
+      expect_false("sm-t-muted" %in% seen$chips)
+    }
+    expect_true(paste0("+", 5L - sum(seen$counts)) %in% seen$words)
+    # With no room for the count of the two merged links, the line has the dot of a forward line
+    expect_identical(seen$dots, 1L)
+    expect_null(seen$badges)
+  })
+
+  it("draws a status of your own with no tone as muted, in the stacked view of a narrow box", {
+    seen <- drawn(folded_stage(), width = 420)
+    expect_true("sm-t-muted" %in% seen$chips)
+    expect_null(seen$badges)
+  })
+
+  it("shows the count of merged links where there is room", {
+    seen <- drawn(folded_stage(density = "comfortable"))
+    expect_identical(seen$badges, "\u00d72")
+  })
+
+  it("keeps the worst status of a narrow folded lane and counts the cards left out", {
+    cards <- fold_cards
+    cards$lane <- c("top", "l", "l", "l", "l", "l", "top")
+    lanes <- data.frame(id = c("top", "l"), label = c("Top", "Low"), folded = c(FALSE, TRUE))
+    cards$stage <- c("s1", "s1", "s1", "s1", "s1", "s1", "s3")
+    seen <- drawn(stage_map(cards, fold_stages, lanes, statuses = parked, element_id = "map"), width = 700)
+    expect_true("sm-s-failed" %in% seen$chips)
+    expect_true(paste0("+", 5L - sum(seen$counts)) %in% seen$words)
+  })
+
   it("counts the links of a trunk where the gap leaves room", {
     cards <- data.frame(
       id = c("a", "b", "c", "d", "e"),

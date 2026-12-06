@@ -80,7 +80,7 @@
 #'   `stagemap_warning_unknown_icon` that suggests the nearest of the engine's; a value that cannot be a name at all,
 #'   which is lower-case words joined with `-`, is an error of class `stagemap_error_data`). A row whose `id` is a
 #'   built-in id restyles that status (its label, colour and icon), and does not add a sixth. A row with any other id
-#'   adds a status of your own, such as `"blocked"`.
+#'   adds a status of your own, such as `"blocked"`; given no `tone`, it is `"muted"`.
 #'
 #' `cards$status` (and the `status` of [add_steps()]'s `changes`) may then use any id from `statuses`; any other id is
 #' an error of class `stagemap_error_data` that names it, lists the ids allowed and says to add it to `statuses`. An id
@@ -91,11 +91,15 @@
 #' A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
 #' severe ones first, so the worst stays: a tone of `"bad"` is the most severe, then `"warn"` or `"orange"`, then
 #' `"teal"`, `"blue"`, `"violet"`, `"pink"` or `"gold"`, then `"muted"` or `"grey"` (and cards with no status), then
-#' `"good"`. A built-in status given no tone keeps its own; any other status without one counts with `"teal"`. A "+n"
-#' counts the cards left out. Where a fold merges several links without a label into one line, the line shows how many
-#' it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does not; links
-#' with both ends inside a fold are counted on its pill as "N links inside". The trunk that `bundle_links = "trunk"`
-#' draws shows its number of links in the same way.
+#' `"good"`. A "+n" counts the cards left out. Links with both ends inside a fold are not drawn: the pill's name for
+#' screen readers and its details say "N links inside", and the pill shows those words too where it has room.
+#'
+#' A fold draws the links of one kind that then run from the same end to the same end as one line. It keeps a label the
+#' links share, and has none where their labels differ or only some have one. In the grid layout, landscape or
+#' portrait, a line without a label that stands for several links shows their number, written after a multiplication
+#' sign, where there is room. Where there is none, a forward line has the dot that forward lines without a label have,
+#' and a line running back shows neither. The trunk that `bundle_links = "trunk"` draws is counted in the same way.
+#' The view that stacks stage by stage in a narrow box shows no counts.
 #'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
