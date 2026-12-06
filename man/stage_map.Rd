@@ -282,9 +282,11 @@ given twice in a \code{statuses} data frame is an error too. A \code{tone} is ch
 A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
 severe ones first, so the worst stays: a tone of \code{"bad"} is the most severe, then \code{"warn"} or \code{"orange"}, then
 \code{"teal"}, \code{"blue"}, \code{"violet"}, \code{"pink"} or \code{"gold"}, then \code{"muted"} or \code{"grey"} (and cards with no status), then
-\code{"good"}. A "+n" counts the cards left out. Where a fold merges several links without a label into one line, the line
-shows how many it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does
-not; links with both ends inside a fold are counted on its pill as "N links inside". The trunk that \code{bundle_links = "trunk"} draws shows its number of links in the same way.
+\code{"good"}. A built-in status given no tone keeps its own; any other status without one counts with \code{"teal"}. A "+n"
+counts the cards left out. Where a fold merges several links without a label into one line, the line shows how many
+it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does not; links
+with both ends inside a fold are counted on its pill as "N links inside". The trunk that \code{bundle_links = "trunk"}
+draws shows its number of links in the same way.
 }
 
 \section{Scrolling and moving}{

@@ -91,10 +91,11 @@
 #' A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
 #' severe ones first, so the worst stays: a tone of `"bad"` is the most severe, then `"warn"` or `"orange"`, then
 #' `"teal"`, `"blue"`, `"violet"`, `"pink"` or `"gold"`, then `"muted"` or `"grey"` (and cards with no status), then
-#' `"good"`. A "+n" counts the cards left out. Where a fold merges several links without a label into one line, the line
-#' shows how many it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does
-#' not; links with both ends inside a fold are counted on its pill as "N links inside". The trunk that `bundle_links =
-#' "trunk"` draws shows its number of links in the same way.
+#' `"good"`. A built-in status given no tone keeps its own; any other status without one counts with `"teal"`. A "+n"
+#' counts the cards left out. Where a fold merges several links without a label into one line, the line shows how many
+#' it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does not; links
+#' with both ends inside a fold are counted on its pill as "N links inside". The trunk that `bundle_links = "trunk"`
+#' draws shows its number of links in the same way.
 #'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
