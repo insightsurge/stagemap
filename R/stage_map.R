@@ -87,6 +87,15 @@
 #' given twice in a `statuses` data frame is an error too. A `tone` is checked against the tones listed under
 #' "Columns", and the error names the value and lists the ones allowed. Give `statuses` in one form per call.
 #'
+#' @section Folding and merged links:
+#' A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
+#' severe ones first, so the worst stays: a tone of `"bad"` is the most severe, then `"warn"` or `"orange"`, then
+#' `"teal"`, `"blue"`, `"violet"`, `"pink"` or `"gold"`, then `"muted"` or `"grey"` (and cards with no status), then
+#' `"good"`. A "+n" counts the cards left out. Where a fold merges several links without a label into one line, the line
+#' shows how many it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does
+#' not; links with both ends inside a fold are counted on its pill as "N links inside". The trunk that `bundle_links =
+#' "trunk"` draws shows its number of links in the same way.
+#'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 #' that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
@@ -163,9 +172,9 @@
 #'   back to one column in every lane.
 #' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
 #'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-#'   label; other links are drawn as usual. Only the `"grid"` layout uses it, and a box under 500 pixels wide ignores
-#'   it. `"pair"`, all links between the same two cards as one line with a count, is not available yet: it stops with an
-#'   error of class `stagemap_error_not_yet_available`.
+#'   label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the `"grid"`
+#'   layout uses it, and a box under 500 pixels wide ignores it. `"pair"`, all links between the same two cards as one
+#'   line with a count, is not available yet: it stops with an error of class `stagemap_error_not_yet_available`.
 #' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
 #'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the step being played,

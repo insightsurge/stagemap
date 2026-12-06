@@ -5,7 +5,6 @@ reserved <- list(
   lanes = c("parent", "gate"),
   statuses = "severity",
   links = c("value", "id", "text", "item", "group"),
-  kinds = "effect",
   groups = "need",
   visits = c("item", "card", "start", "end", "state")
 )
@@ -38,7 +37,7 @@ describe("the reserved column names", {
       help$taken,
       paste0(
         "`cards` (`actor`, `planned_stage`, `value`), `stages` (`parent`, `gate`), `lanes` (`parent`, `gate`), ",
-        "`statuses` (`severity`), `links` (`value`, `id`, `text`, `item`, `group`), `kinds` (`effect`)"
+        "`statuses` (`severity`), `links` (`value`, `id`, `text`, `item`, `group`)"
       )
     )
     expect_identical(help$later, "`visits` (`item`, `card`, `start`, `end`, `state`), `groups` (`need`)")
@@ -97,7 +96,6 @@ describe("the reserved column names", {
     for (name in names(reserved_names)) {
       expect_true(nzchar(reserved_names[[name]]$feature), info = name)
     }
-    expect_identical(reserved_names$effect$feature, "what a kind of link means for an item, such as a move or an ask")
     expect_identical(reserved_names$group$feature, "branch groups of links")
     expect_identical(reserved_names$need$feature, "how many branches of a group are needed")
   })
@@ -126,14 +124,13 @@ describe("the reserved column names", {
     )
     links <- reserved_messages(add_links(
       map,
-      data.frame(from = "a", to = "b", kind = "k", text = "n"),
-      kinds = data.frame(id = "k", label = "K", effect = "e")
+      data.frame(from = "a", to = "b", text = "n", group = "g")
     ))
     expect_length(links$messages, 2L)
     expect_match(links$messages[[1]], "links$text", fixed = TRUE)
-    expect_match(links$messages[[2]], "kinds$effect", fixed = TRUE)
-    expect_identical(names(data_of(links$value)$links[[1]]), c("from", "to", "kind"))
-    steps <- reserved_messages(add_steps(links$value, data.frame(id = "p", label = "P", effect = "e")))
+    expect_match(links$messages[[2]], "links$group", fixed = TRUE)
+    expect_identical(names(data_of(links$value)$links[[1]]), c("from", "to"))
+    steps <- reserved_messages(add_steps(links$value, data.frame(id = "p", label = "P", value = "v")))
     expect_length(steps$messages, 0L)
     expect_length(reserved_messages(sm_highlight(steps$value, "a"))$messages, 0L)
   })
@@ -294,6 +291,7 @@ describe("the registry's columns", {
     expect_identical(states$links[["item"]], "reserved")
     expect_identical(states$cards[["text"]], "in use")
     expect_identical(states$kinds[["end"]], "in use")
+    expect_identical(states$kinds[["effect"]], "in use")
     expect_false("order" %in% unlist(lapply(states, names)))
     expect_identical(states$cards[["label"]], "in use")
   })

@@ -111,9 +111,9 @@ back to one column in every lane.}
 
 \item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
 as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-label; other links are drawn as usual. Only the \code{"grid"} layout uses it, and a box under 500 pixels wide ignores
-it. \code{"pair"}, all links between the same two cards as one line with a count, is not available yet: it stops with an
-error of class \code{stagemap_error_not_yet_available}.}
+label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the \code{"grid"}
+layout uses it, and a box under 500 pixels wide ignores it. \code{"pair"}, all links between the same two cards as one
+line with a count, is not available yet: it stops with an error of class \code{stagemap_error_not_yet_available}.}
 
 \item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
 the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
@@ -245,7 +245,7 @@ Markdown, so \verb{*word*}, backticks and \verb{[words](https://example.org)} dr
 are one line.
 
 Some column names are reserved, each only in certain tables, those of the \verb{add_*()} functions among them:
-\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{item}, \code{group}), \code{kinds} (\code{effect}). In any other table such a name is free. A column with a reserved name stays in R and
+\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{item}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
 is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
 \code{stagemap_message_reserved_column} that says what the name is set aside for. \code{lens} sends the column it names from
 \code{cards} whatever its name; a links column of that name is sent only when the name is not reserved in \code{links}. Names
@@ -275,6 +275,16 @@ adds a status of your own, such as \code{"blocked"}.
 an error of class \code{stagemap_error_data} that names it, lists the ids allowed and says to add it to \code{statuses}. An id
 given twice in a \code{statuses} data frame is an error too. A \code{tone} is checked against the tones listed under
 "Columns", and the error names the value and lists the ones allowed. Give \code{statuses} in one form per call.
+}
+
+\section{Folding and merged links}{
+
+A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
+severe ones first, so the worst stays: a tone of \code{"bad"} is the most severe, then \code{"warn"} or \code{"orange"}, then
+\code{"teal"}, \code{"blue"}, \code{"violet"}, \code{"pink"} or \code{"gold"}, then \code{"muted"} or \code{"grey"} (and cards with no status), then
+\code{"good"}. A "+n" counts the cards left out. Where a fold merges several links without a label into one line, the line
+shows how many it stands for, written after a multiplication sign, where the gap leaves room, and a dot where it does
+not; links with both ends inside a fold are counted on its pill as "N links inside". The trunk that \code{bundle_links = "trunk"} draws shows its number of links in the same way.
 }
 
 \section{Scrolling and moving}{

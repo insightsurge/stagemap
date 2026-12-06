@@ -836,6 +836,17 @@
       ],
       "may_grow": false
     },
+    "kinds$effect": {
+      "values": [
+        "move",
+        "back",
+        "ask",
+        "stay",
+        "end",
+        "reopen"
+      ],
+      "may_grow": true
+    },
     "zones$tone": {
       "values": [
         "teal",
@@ -927,7 +938,7 @@
       "tone": "in use",
       "quiet": "in use",
       "colour_from": "in use",
-      "effect": "reserved"
+      "effect": "in use"
     },
     "zones": {
       "id": "in use",

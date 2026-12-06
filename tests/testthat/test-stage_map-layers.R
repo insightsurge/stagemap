@@ -424,3 +424,67 @@ describe("column_names on the add_*() functions", {
     expect_error(layer_rename("a", NULL, environment()), "tables")
   })
 })
+
+describe("add_links(kinds = ) effect", {
+  map <- function() stage_map(data.frame(id = c("a", "b"), label = c("A", "B"), stage = "s", lane = "l"))
+  linked <- function(effect) {
+    add_links(
+      map(),
+      data.frame(from = "a", to = "b", kind = "k"),
+      kinds = data.frame(id = "k", label = "K", effect = effect)
+    )
+  }
+  said <- function(expr) {
+    error <- expect_error(expr, class = "stagemap_error_data")
+    gsub("\\s+", " ", cli::ansi_strip(conditionMessage(error)))
+  }
+
+  it("sends every effect the engine's contract lists, from text or a factor, with no message", {
+    effects <- sm_spec()$fields$kinds$fields$effect$values
+    expect_identical(effects, c("move", "back", "ask", "stay", "end", "reopen"))
+    for (effect in effects) {
+      expect_no_message(out <- linked(effect))
+      expect_identical(data_of(out)$kinds[[1]]$effect, effect)
+    }
+    expect_identical(data_of(linked(factor("end")))$kinds[[1]]$effect, "end")
+    expect_identical(sm_value_lists()[["kinds$effect"]], list(values = effects, may_grow = TRUE))
+  })
+
+  it("reads a blank or an NA as left out, as the engine does", {
+    for (effect in list("", "  ", NA_character_, NA)) {
+      out <- linked(effect)
+      expect_null(data_of(out)$kinds[[1]]$effect)
+      # sm_code() leaves out a column that holds only NA
+      expect_code_rebuilds(out, exact = FALSE)
+    }
+  })
+
+  it("refuses another word, with a near effect where there is one, and the list", {
+    message <- said(linked("bak"))
+    expect_match(message, "\"bak\" is not an effect. Did you mean \"back\"?", fixed = TRUE)
+    expect_match(message, "The effects are", fixed = TRUE)
+    for (effect in c(" back", "Move")) {
+      expect_match(said(linked(effect)), "Did you mean", fixed = TRUE, info = effect)
+    }
+    far <- said(linked("transfer"))
+    expect_no_match(far, "Did you mean", fixed = TRUE)
+    expect_match(far, "\"transfer\" is not an effect.", fixed = TRUE)
+    expect_match(said(linked("m{ve")), "m{ve", fixed = TRUE)
+  })
+
+  it("leaves a column that is not text to the data's own checks, and checks its arguments", {
+    expect_match(said(linked(1)), "effect", fixed = TRUE)
+    expect_null(stage_map_effects(NULL, environment()))
+    expect_error(stage_map_effects("move", environment()), "kinds")
+  })
+
+  it("renames a developer's effect column with column_names", {
+    out <- add_links(
+      map(),
+      data.frame(from = "a", to = "b", kind = "k"),
+      kinds = data.frame(id = "k", label = "K", does = "ask"),
+      column_names = list(kinds = c(effect = "does"))
+    )
+    expect_identical(data_of(out)$kinds[[1]]$effect, "ask")
+  })
+})
