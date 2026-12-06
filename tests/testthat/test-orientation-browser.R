@@ -71,7 +71,8 @@ orientation_click <- function(app, selector) {
   page_settle(app)
   list(
     seen = orientation_seen(app),
-    status = app$get_js("document.querySelector('#map [role=\"status\"]')?.textContent.trim() || ''")
+    say = app$get_js("document.querySelector('#map .v-sm-say')?.textContent.trim() || ''"),
+    detail = app$get_js("document.querySelector('#map .sm-detail')?.textContent.trim() || ''")
   )
 }
 
@@ -103,7 +104,8 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
       state_selected = res$seen$state$selected,
       state_lead = res$seen$state$lead,
       state_stage = res$seen$state$stage,
-      status = res$status
+      say = res$say,
+      detail = res$detail
     )
   })
 
@@ -138,7 +140,7 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
 }
 
 # Compares the landscape and portrait results on structure, focus order, screen-reader text and Shiny pick values.
-expect_same_across_orientations <- function(landscape, portrait) {
+expect_same_across_orientations <- function(landscape, portrait, expect_say = TRUE) {
   expect_identical(portrait$errors, character())
   expect_identical(landscape$errors, character())
   expect_identical(grep("(no card)", unlist(portrait$structure$links), fixed = TRUE, value = TRUE), character())
@@ -158,6 +160,10 @@ expect_same_across_orientations <- function(landscape, portrait) {
   expect_identical(portrait$structure$label, landscape$structure$label)
   expect_identical(portrait$structure$summary, landscape$structure$summary)
   expect_identical(portrait$clicks, landscape$clicks)
+  expect_true(any(nzchar(vapply(landscape$clicks, function(cl) cl$detail, ""))))
+  if (isTRUE(expect_say)) {
+    expect_true(any(nzchar(vapply(landscape$clicks, function(cl) cl$say, ""))))
+  }
 
   # Stages run left-to-right in landscape and top-to-bottom in portrait.
   stage_pos <- function(x, axis) vapply(x$structure$stages, function(st) st$box[[axis]], 0)
@@ -248,6 +254,7 @@ describe("orientation across map functions in a browser", {
     stages <- data.frame(
       id = c("intake", "bind", "shelve"),
       label = c("Intake", "Binding", "Shelving"),
+      text = c("Parcel bench check.", "Sewing and press.", "Archive shelf."),
       folded = c(FALSE, FALSE, TRUE)
     )
     lanes <- data.frame(id = c("repair", "archive"), label = c("Repair bench", "Archive vault"))
@@ -326,7 +333,7 @@ describe("orientation across map functions in a browser", {
       list(start = "k1", keys = c("ArrowDown", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"))
     )
 
-    expect_same_across_orientations(landscape, portrait)
+    expect_same_across_orientations(landscape, portrait, expect_say = FALSE)
     expect_identical(landscape$arrow_trace, c("k2", "k3", "k2", "k5", "k2"))
     expect_identical(portrait$arrow_trace, c("k2", "k3", "k2", "k5", "k2"))
   })
