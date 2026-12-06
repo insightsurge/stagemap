@@ -51,18 +51,17 @@ server. \code{sm_proxy()} makes the proxy that the verbs (\code{\link[=sm_select
 again.
 }
 \details{
-The map is drawn again whenever the expression of \code{sm_render()} gives a new map, in place. The reader's pick
-stays while its card is still in the new map, and is let go when the card is gone: \code{input$map_pick} then reports it
-with \code{by = "data"}. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that over what the new
-map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
-new map's own state). Lit cards from \code{\link[=sm_highlight]{sm_highlight()}} stay lit, but only the cards and links that the new map
-has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
-the new map lacks (and, when the new map names another \code{lens} column or none, without the values picked in the old
-one), and a fold stays until the new map gives that stage or lane another \code{folded} value. A map in a tab that is not
-shown yet is drawn when the tab is shown, and one inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, \code{\link[shiny:insertUI]{shiny::insertUI()}}, a module or a
-modal works as it does anywhere else.
-In a module, give the output \code{ns("map")} and the proxy \code{"map"} (the plain or the namespaced id both work); the inputs
-below keep the module's own names, so the server reads \code{input$map_selected}.
+The map is drawn again whenever the expression of \code{sm_render()} gives a new map, in place. The reader's pick stays
+while its card is still in the new map, folded away or not, and is let go when the card is gone: \code{input$map_pick}
+then reports it with \code{by = "data"}. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that
+over what the new map says, for as long as the card is in it, and is forgotten once the card is gone (a card that
+comes back has the new map's own state). Lit cards from \code{\link[=sm_highlight]{sm_highlight()}} stay lit, but only the cards and links that
+the new map has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and
+statuses the new map lacks (and, when the new map names another \code{lens} column or none, without the values picked in
+the old one), and a fold stays until the new map gives that stage or lane another \code{folded} value. A map in a tab that
+is not shown yet is drawn when the tab is shown, and one inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, \code{\link[shiny:insertUI]{shiny::insertUI()}}, a module or
+a modal works as it does anywhere else. In a module, give the output \code{ns("map")} and the proxy \code{"map"} (the plain or
+the namespaced id both work); the inputs below keep the module's own names, so the server reads \code{input$map_selected}.
 }
 \section{Inputs}{
 
@@ -74,19 +73,21 @@ picks or lets go of something, or new data changes the pick.
 \item \code{input$map_selected}: the ids of the selected cards, the lead (the one whose details show) last. It changes when
 the selection changes, whether the reader, a verb or new data changed it, and it is \code{character(0)} while nothing
 is selected. When the reader picks a card, \code{input$map_pick} changes in the same message, so an observer of the
-pick reads the new selection.
+pick reads the new selection. A selected card that is folded away stays selected, and so does one
+that a step hides in the grid layout.
 \item \code{input$map_hovered} \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}: the id of the card under the pointer, or \code{character(0)}
 when there is none. A stage under the pointer is not reported.
-\item \code{input$map_pick}: the reader's last pick, as a list of \code{kind} (\code{"card"}, \code{"stage"} or \code{"all"} when the reader let
-go of everything; more values may be added later), \code{id} (the lead card), \code{ids} (the picked cards, the lead last),
-\code{stage} (the picked stage's id), \code{from} (the id that was picked before), \code{label}, \code{still} and \code{by} (\code{"reader"}, or
-\code{"data"} when new data changed the pick). \code{id} and \code{ids} hold card ids only and \code{stage} a stage id only, so a stage
-pick has no \code{id} and no \code{ids}: read the stage from \code{stage} and the selected cards from \code{input$map_selected}. \code{ids}
-and \code{stage} are \code{character(0)} when there is none, and any other field with nothing to say is \code{NULL}. \code{still} is
-\code{NULL}, or, when the reader lets go of one kind while the other stays picked (a card stays picked when the stage is
-let go), a list of \code{kind}, \code{id}, \code{ids} and \code{stage} for what stays, filled as above. The pick changes when the
-reader picks or lets go, and when new data changes it, never for a verb. Fields may be added later and none will be
-removed.
+\item \code{input$map_pick}: the reader's last pick, as a list of \code{kind} (\code{"card"} or \code{"stage"}, for what was picked or let
+go, or \code{"all"} when a card and a stage are let go together; more values may be added later), \code{id} (the lead card,
+\code{NULL} when the cards are let go), \code{ids} (the picked cards, the lead last), \code{stage} (the picked stage's id), \code{from}
+(the id that was picked before), \code{label}, \code{still} and \code{by} (\code{"reader"}, or \code{"data"} when new data changed the
+pick). \code{id} and \code{ids} hold card ids only and \code{stage} a stage id only, so a stage pick has no \code{id} and no \code{ids}:
+read the stage from \code{stage} and the selected cards from \code{input$map_selected}. \code{ids} and \code{stage} are \code{character(0)}
+when there is none, and any other field with nothing to say is \code{NULL}. \code{still} is \code{NULL}, or, when the reader lets
+go of one kind while the other stays picked (a card stays picked when the stage is let go), a list of \code{kind}, \code{id},
+\code{ids} and \code{stage} for what stays, filled as above. The pick changes when the reader picks or lets go, and when new
+data changes it, never for a verb. Folding or unfolding a stage or lane changes no pick, and neither does the step
+player in the grid layout (see \code{\link[=add_steps]{add_steps()}}). Fields may be added later and none will be removed.
 \item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{lead}
 (the lead card's id, or \code{character(0)}), \code{stage} (the chosen stage's id, or \code{character(0)}), \code{step} (the step the
 player shows, counting from 1; \code{0} at the start or without a player), \code{highlighted} (a list of \code{ids} and \code{links}, a
@@ -100,7 +101,8 @@ the experimental ones, none will be removed. \code{sm_highlight(proxy, state$hig
 }
 
 Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
-save \code{input$map_selected} yourself and give it to \code{\link[=sm_select]{sm_select()}} when the app is restored.
+save \code{input$map_selected} yourself and give it to \code{\link[=sm_select]{sm_select()}} when the app is restored. \code{\link[=sm_select]{sm_select()}} opens the
+stage and lane of a card inside a fold, so put folds back after the selection.
 }
 
 \examples{

@@ -25,7 +25,8 @@ The proxy, invisibly. A \code{map} that is not a proxy is an error of class \cod
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{sm_fold()} folds stages and lanes of a map already on the page: their
 cards are drawn as counts by status, and the links that reached them attach to those. \code{sm_unfold()} draws the
 cards again. The reader can do the same with the buttons on the stage headings and lane names, and
-\verb{input$<id>_state$folded} reports what is folded (see \code{\link[=sm_output]{sm_output()}}).
+\verb{input$<id>_state$folded} reports what is folded (see \code{\link[=sm_output]{sm_output()}}). A selected card inside a fold stays selected,
+and the fold's pill shows it.
 }
 \details{
 \code{stages = TRUE} folds or unfolds every stage and \code{lanes = TRUE} every lane, without naming them. Each id sends one

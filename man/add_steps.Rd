@@ -43,6 +43,8 @@ A step can also change cards. \code{changes} lists, for each step, the cards who
 when the reader reaches it, and they keep the change in the steps after it. A card moved to another stage glides
 there, following the map's motion (see \code{\link[=stage_map]{stage_map()}}). The change shows in the picture as a map drawn again at that
 step.
+In the \code{"grid"} layout a picked card stays picked while a step hides, moves or restyles it, and
+\verb{input$<id>_pick} does not change. The \code{"levels"} and \code{"dates"} layouts let go of a picked card that a step hides.
 }
 \section{Columns}{
 

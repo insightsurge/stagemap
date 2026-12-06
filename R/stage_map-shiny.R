@@ -134,18 +134,17 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' [sm_fold()] and [sm_unfold()]) send their commands through, so the map changes without being drawn
 #' again.
 #'
-#' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. The reader's pick
-#' stays while its card is still in the new map, and is let go when the card is gone: `input$map_pick` then reports it
-#' with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that over what the new
-#' map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
-#' new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that the new map
-#' has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
-#' the new map lacks (and, when the new map names another `lens` column or none, without the values picked in the old
-#' one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that is not
-#' shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or a
-#' modal works as it does anywhere else.
-#' In a module, give the output `ns("map")` and the proxy `"map"` (the plain or the namespaced id both work); the inputs
-#' below keep the module's own names, so the server reads `input$map_selected`.
+#' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. The reader's pick stays
+#' while its card is still in the new map, folded away or not, and is let go when the card is gone: `input$map_pick`
+#' then reports it with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that
+#' over what the new map says, for as long as the card is in it, and is forgotten once the card is gone (a card that
+#' comes back has the new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that
+#' the new map has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and
+#' statuses the new map lacks (and, when the new map names another `lens` column or none, without the values picked in
+#' the old one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that
+#' is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or
+#' a modal works as it does anywhere else. In a module, give the output `ns("map")` and the proxy `"map"` (the plain or
+#' the namespaced id both work); the inputs below keep the module's own names, so the server reads `input$map_selected`.
 #'
 #' @section Inputs:
 #' For an output with the id `map`, the server reads these inputs. A value that holds ids is a character vector, and
@@ -156,19 +155,21 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' * `input$map_selected`: the ids of the selected cards, the lead (the one whose details show) last. It changes when
 #'   the selection changes, whether the reader, a verb or new data changed it, and it is `character(0)` while nothing
 #'   is selected. When the reader picks a card, `input$map_pick` changes in the same message, so an observer of the
-#'   pick reads the new selection.
+#'   pick reads the new selection. A selected card that is folded away stays selected, and so does one
+#'   that a step hides in the grid layout.
 #' * `input$map_hovered` `r lifecycle::badge("experimental")`: the id of the card under the pointer, or `character(0)`
 #'   when there is none. A stage under the pointer is not reported.
-#' * `input$map_pick`: the reader's last pick, as a list of `kind` (`"card"`, `"stage"` or `"all"` when the reader let
-#'   go of everything; more values may be added later), `id` (the lead card), `ids` (the picked cards, the lead last),
-#'   `stage` (the picked stage's id), `from` (the id that was picked before), `label`, `still` and `by` (`"reader"`, or
-#'   `"data"` when new data changed the pick). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage
-#'   pick has no `id` and no `ids`: read the stage from `stage` and the selected cards from `input$map_selected`. `ids`
-#'   and `stage` are `character(0)` when there is none, and any other field with nothing to say is `NULL`. `still` is
-#'   `NULL`, or, when the reader lets go of one kind while the other stays picked (a card stays picked when the stage is
-#'   let go), a list of `kind`, `id`, `ids` and `stage` for what stays, filled as above. The pick changes when the
-#'   reader picks or lets go, and when new data changes it, never for a verb. Fields may be added later and none will be
-#'   removed.
+#' * `input$map_pick`: the reader's last pick, as a list of `kind` (`"card"` or `"stage"`, for what was picked or let
+#'   go, or `"all"` when a card and a stage are let go together; more values may be added later), `id` (the lead card,
+#'   `NULL` when the cards are let go), `ids` (the picked cards, the lead last), `stage` (the picked stage's id), `from`
+#'   (the id that was picked before), `label`, `still` and `by` (`"reader"`, or `"data"` when new data changed the
+#'   pick). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage pick has no `id` and no `ids`:
+#'   read the stage from `stage` and the selected cards from `input$map_selected`. `ids` and `stage` are `character(0)`
+#'   when there is none, and any other field with nothing to say is `NULL`. `still` is `NULL`, or, when the reader lets
+#'   go of one kind while the other stays picked (a card stays picked when the stage is let go), a list of `kind`, `id`,
+#'   `ids` and `stage` for what stays, filled as above. The pick changes when the reader picks or lets go, and when new
+#'   data changes it, never for a verb. Folding or unfolding a stage or lane changes no pick, and neither does the step
+#'   player in the grid layout (see [add_steps()]). Fields may be added later and none will be removed.
 #' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `lead`
 #'   (the lead card's id, or `character(0)`), `stage` (the chosen stage's id, or `character(0)`), `step` (the step the
 #'   player shows, counting from 1; `0` at the start or without a player), `highlighted` (a list of `ids` and `links`, a
@@ -183,7 +184,8 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)` puts back the filter.
 #'
 #' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
-#' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored.
+#' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored. [sm_select()] opens the
+#' stage and lane of a card inside a fold, so put folds back after the selection.
 #'
 #' @param output_id The output's id, as one string. In a module, give `ns("map")` to `sm_output()`; the proxy
 #'   takes the plain `"map"` or the namespaced id.
@@ -280,11 +282,15 @@ sm_proxy <- function(
 #' `input$<id>_selected` and `input$<id>_state` report (see [sm_output()]); a verb never changes
 #' `input$<id>_pick`, which is the reader's.
 #'
-#' * `sm_select()` selects the cards in `ids`, the last as the lead, and lets go of what was selected before.
+#' * `sm_select()` selects the cards in `ids`, the last as the lead, and lets go of what was selected before. It opens
+#'   the stage and lane of a card inside a fold first; in the grid layout, a card that a step hides is selected and
+#'   stays hidden until a step shows it.
 #' * `sm_highlight()` keeps the cards in `ids` and the links between them clear and fades the rest.
 #' * `sm_show()` and `sm_hide()` show a card again and hide it.
 #' * `sm_enable()` and `sm_disable()` take a card out of use and put it back. A disabled card is greyed
 #'   out, the reader cannot select it, and the map shows the `reason`.
+#'
+#' A selected card that `sm_hide()` or `sm_disable()` takes is let go of, folded away or not.
 #'
 #' `sm_highlight()` also takes a [stage_map()] widget, to light cards from the first draw: it checks the ids
 #' against the map, replaces what an earlier call lit, and returns the widget. The other five need a map that is
@@ -496,7 +502,8 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #' `r lifecycle::badge("experimental")` `sm_fold()` folds stages and lanes of a map already on the page: their
 #' cards are drawn as counts by status, and the links that reached them attach to those. `sm_unfold()` draws the
 #' cards again. The reader can do the same with the buttons on the stage headings and lane names, and
-#' `input$<id>_state$folded` reports what is folded (see [sm_output()]).
+#' `input$<id>_state$folded` reports what is folded (see [sm_output()]). A selected card inside a fold stays selected,
+#' and the fold's pill shows it.
 #'
 #' `stages = TRUE` folds or unfolds every stage and `lanes = TRUE` every lane, without naming them. Each id sends one
 #' command, and `TRUE` one command for all of that kind. The `"levels"` and `"dates"` layouts have no folds: there, and

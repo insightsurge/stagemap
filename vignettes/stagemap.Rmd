@@ -251,7 +251,7 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-The server can also filter a drawn map with `sm_filter()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it.
+The server can also filter a drawn map with `sm_filter()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a step hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
 
 Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
 

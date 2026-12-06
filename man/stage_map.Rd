@@ -149,7 +149,8 @@ the whole window; the button or Escape closes it. \code{FALSE}, the default, sho
 \code{"no_outside"} keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a
 bookmark button can save it. \code{"any"} lets go of the pick on any click outside the map, as the engine does when
 given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or a click
-on empty space in the map. One of the values the engine lists.}
+on empty space in the map. Folding and unfolding keep it, and so does the step player in the grid
+layout. One of the values the engine lists.}
 
 \item{player}{The step player: its buttons, caption and step list. \code{NULL} shows it once the map has steps from
 \code{\link[=add_steps]{add_steps()}} and hides it before. \code{TRUE} always shows it (without steps, the engine plays one step per stage), and
@@ -291,6 +292,12 @@ portrait, a line without a label that stands for several links shows their numbe
 sign, where there is room. Where there is none, a forward line has the dot that forward lines without a label have,
 and a line running back shows neither. The trunk that \code{bundle_links = "trunk"} draws is counted in the same way.
 The view that stacks stage by stage in a narrow box shows no counts.
+
+Folding keeps what is picked. The pill that holds a picked card is ringed, says "1 picked inside" (shorter, or the
+ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While no picked card is
+on view, the details panel stays on the lead one, with a line that says where it is folded. In the grid layout, a
+step of \code{\link[=add_steps]{add_steps()}} that hides, moves or restyles a picked card keeps the pick too. Whatever lets go of the pick of
+a card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one that a fold or a step has taken from view.
 }
 
 \section{Scrolling and moving}{
