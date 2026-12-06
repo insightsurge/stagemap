@@ -26,7 +26,7 @@ rows_text <- function(index) {
   if (length(index) > 5L) paste0("[", shown, ", ...]") else paste0("[", shown, "]")
 }
 
-# For a `word` that is nearly one of `values` (one or two letters to change, and no more than half of that word's
+# For a `word` that is nearly one of `values` (one or two letters to change, and no more than half of that value's
 # length), the question that names it, with a space before it; else "". A blank is near nothing.
 near_word_hint <- function(word, values) {
   typed <- trimws(word)

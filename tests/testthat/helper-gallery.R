@@ -1303,7 +1303,11 @@ gallery_cases <- function() {
         {
           by_edge <- stats::setNames(m$links_meta, vapply(m$links_meta, `[[`, "", "edge"))
           looks <- lapply(ef_fx$edges, function(edge) by_edge[[edge]][c("group_classes", "line_classes", "rail_count")])
-          if (length(unique(looks)) != 1L) "kinds$effect changed how a link is drawn"
+          if (any(vapply(looks, function(look) is.null(look$line_classes), logical(1)))) {
+            "kinds$effect: a link was not found"
+          } else if (length(unique(looks)) != 1L) {
+            "kinds$effect changed how a link is drawn"
+          }
         }
     }
   )
