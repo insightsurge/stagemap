@@ -66,7 +66,7 @@ server <- function(input, output, session) {
   verb("disable_2", function() sm_disable(proxy, 2, "Out of use"))
   verb("select_6", function() sm_select(proxy, 6))
   verb("unfold_all", function() sm_unfold(proxy, stages = TRUE))
-  verb("select_state", function() sm_select(proxy, input$map_state$selected))
+  verb("select_state", function() sm_select(proxy, input$map_state$ids))
   verb("hide_1", function() sm_hide(proxy, 1))
   verb("hide_2", function() sm_hide(proxy, 2))
   observeEvent(input$fold_by_data, folded(TRUE))

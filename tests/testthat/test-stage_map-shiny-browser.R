@@ -70,7 +70,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
       c(
         "kind",
         "id",
-        "selected",
+        "ids",
         "items",
         "links",
         "stage",
@@ -86,12 +86,12 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
       )
     )
     expect_identical(d$state$paused, list(FALSE))
-    expect_identical(d$state$moment, list())
-    expect_identical(d$state$stage, list())
+    expect_null(d$state$moment)
+    expect_null(d$state$stage)
     expect_identical(d$state$highlight$links, list())
   })
 
-  it("puts the selected cards in input$map_selected and the reader's pick in input$map_pick, ten fields", {
+  it("puts the selected cards in input$map_selected and the reader's pick in input$map_pick, eleven fields", {
     app <- open_app("stage-map-verbs")
     click_card(app, "b")
     wait_for_server(app, "d.picks === 1")
@@ -99,14 +99,14 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_identical(ids(d$selected), "b")
     expect_identical(
       names(d$pick),
-      c("kind", "id", "ids", "stage", "links", "items", "previous", "label", "kept", "by")
+      c("kind", "id", "ids", "items", "links", "stage", "previous", "label", "kept", "by", "cleared")
     )
-    expect_identical(d$pick$stage, list())
+    expect_null(d$pick$stage)
     expect_identical(ids(d$pick[c("kind", "id", "previous", "by")]), c(kind = "card", id = "b", by = "reader"))
     expect_identical(ids(d$pick$ids), "b")
     expect_identical(ids(d$pick$label), "Review")
     expect_null(d$pick$kept)
-    expect_identical(ids(d$state$selected), "b")
+    expect_identical(ids(d$state$ids), "b")
   })
 
   it("sends the new selection in the same message as the pick, so an observer of the pick reads it", {
@@ -188,7 +188,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     d <- seen_by_server(app)
     expect_identical(ids(d$pick$kind), "card")
     expect_identical(d$pick$ids, list())
-    expect_identical(d$pick$stage, list())
+    expect_null(d$pick$stage)
     expect_identical(ids(d$pick$kept$kind), "stage")
     expect_null(d$pick$kept$id)
     expect_identical(ids(d$pick$kept$stage), "check")
@@ -281,7 +281,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     press(app, "select_c")
     wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'c'")
     d <- seen_by_server(app)
-    expect_identical(ids(d$state$selected), "c")
+    expect_identical(ids(d$state$ids), "c")
     # The pick is still the reader's click on a, and no pick came for the verb
     expect_identical(d$picks, 1L)
     expect_identical(ids(d$pick$id), "a")
@@ -369,7 +369,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     app <- open_app("stage-map-verbs")
     # The server's first report can land a moment after the cards draw
     wait_for_server(app, "d.state && d.state.moment !== undefined")
-    expect_identical(seen_by_server(app)$state$moment, list())
+    expect_null(seen_by_server(app)$state$moment)
     app$run_js("document.querySelector('#map [data-k=\"step-1\"]').click()")
     wait_for_server(app, "d.state.moment[0] === 'two'")
     app$run_js("document.querySelector('#map [data-k=\"step-0\"]').click()")
@@ -438,7 +438,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     press(app, "disable_c")
     press(app, "light")
     click_card(app, "a")
-    wait_for_server(app, "d.state.hidden.length === 1 && d.state.disabled.length === 1 && d.state.selected[0] === 'a'")
+    wait_for_server(app, "d.state.hidden.length === 1 && d.state.disabled.length === 1 && d.state.ids[0] === 'a'")
     # When a new map comes without card b
     click_now(app, "#redraw")
     wait_for_server(app, "d.state.hidden.length === 0 && d.state.highlight.ids.length === 2")
@@ -448,7 +448,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(ids(d$state$disabled), "c")
     expect_identical(ids(d$state$highlight$ids), c("a", "c"))
     expect_identical(d$state$highlight$links, list())
-    expect_identical(ids(d$state$selected), "a")
+    expect_identical(ids(d$state$ids), "a")
     # And when card b comes back, it is not hidden any more, and it is lit again with its link
     click_now(app, "#redraw")
     wait_for_server(app, "d.state.highlight.ids.length === 3")
@@ -904,7 +904,7 @@ describe("a picked card that a fold or a moment takes from view, in a Shiny app"
     expect_identical(d$pick, before$pick)
     expect_identical(sent_events(app), before$events)
     expect_identical(ids(d$selected), "2")
-    expect_identical(ids(d$state$selected), "2")
+    expect_identical(ids(d$state$ids), "2")
     expect_identical(d$selected_runs, before$selected_runs)
   }
   pill_names <- function(app) {

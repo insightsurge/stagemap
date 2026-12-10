@@ -494,7 +494,7 @@ describe("a map in a container that is hidden", {
     map_drawn(app, "cond")
     wait_selected(app, "cond", "b")
     expect_identical(marked(app, "cond"), "b")
-    expect_identical(unlist(practice_seen(app)$cond$state$selected), "b")
+    expect_identical(unlist(practice_seen(app)$cond$state$ids), "b")
     expect_identical(
       app$get_js(
         "(() => { const r = document.querySelector('#cond > div'); const p = r.appendChild(document.createElement('span')); p.style.color = 'var(--stagemap-accent)'; const c = getComputedStyle(p).color; p.remove(); return c; })()"

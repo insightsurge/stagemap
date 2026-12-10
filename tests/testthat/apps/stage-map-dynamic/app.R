@@ -96,7 +96,7 @@ server <- function(input, output, session) {
       extra = input$extra_selected,
       modal = input$modal_map_selected,
       many_hidden = if (!is.null(input$many_map_state)) jsonlite::unbox(length(input$many_map_state$hidden)),
-      eager_state = input$eager_map_state$selected,
+      eager_state = input$eager_map_state$ids,
       eager_selected = input$eager_map_selected,
       draws = jsonlite::unbox(draws())
     )
