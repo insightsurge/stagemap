@@ -130,7 +130,7 @@ own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has
 in \code{links}, such as \code{"value"} (see "Columns"), the links' column is not sent, so every link follows its cards. The
 column holds text or numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards}, or in
 links where it is sent), and a name the engine uses for its own drawing
-(\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename such a column) are errors of class
+(\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lid}, \code{lines}, \code{listed}, \code{loose}, \code{next}, \code{pill}, \code{plan}, \code{right}, \code{row}, \code{say}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename such a column) are errors of class
 \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny, \code{\link[=sm_focus]{sm_focus()}} picks values from the
 server.}
 

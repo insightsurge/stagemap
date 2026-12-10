@@ -653,7 +653,8 @@ stage_map_check_blank_labels <- function(data, call) {
 # The names a `focus_column` cannot have: the engine writes each of them on its own copy of a card or a link (where it
 # draws it, and what it joins), over a column of that name, so the focus would read the engine's value, keep nothing
 # clear, or stop the drawing. Found in inst/kit/stage-map.js by drawing every property name it uses as a focus column,
-# in each layout, with folds and moments. Look again when the engine is copied.
+# in each layout, with folds and moments; `lid`, `listed`, `loose`, `plan` and `say` came with a later copy, found in
+# the script (what it writes on a card or a link copy) and not drawn. Look again when the engine is copied.
 stage_map_focus_reserved <- c(
   "aboveY",
   "aIn",
@@ -665,11 +666,16 @@ stage_map_focus_reserved <- c(
   "from",
   "h",
   "i",
+  "lid",
   "lines",
+  "listed",
+  "loose",
   "next",
   "pill",
+  "plan",
   "right",
   "row",
+  "say",
   "slotN",
   "to",
   "w",

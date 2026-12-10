@@ -166,3 +166,11 @@ An entry is a heading with the date and the reason, then one line for each thing
 
 - `stage_map()`: the default of `outside_click` changed from "keep" to "drop".
 - `input$<id>_state`: the field `lead` is gone (removed or renamed).
+
+## 2026-12-10: the engine's final names: the state's pick record and highlight, the effect note
+
+- The values of `kinds$effect` lost `ask` (removed or renamed).
+- `input$<id>_state`: the field `highlighted` is gone (removed or renamed).
+- `input$<id>_state`: the field `highlighted$ids` is gone (removed or renamed).
+- `input$<id>_state`: the field `highlighted$links` is gone (removed or renamed).
+- `input$<id>_state`: the field `highlighted$items` is gone (removed or renamed).

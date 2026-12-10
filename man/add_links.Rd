@@ -45,7 +45,7 @@ hovers over, focuses or picks them, or a moment plays them; in print and in forc
 left out, it is \code{FALSE}). Use it for a kind that would otherwise crowd the picture.
 \code{colour_from} (\code{"from"} or \code{"to"}) colours each link of the kind after its start or end card; left out, links take
 the colour of their kind. \code{effect} says what a link of the kind does for an item that travels along it: \code{"move"}
-(the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"ask"}, \code{"stay"}, \code{"end"} or \code{"reopen"}. As in the
+(the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"note"}, \code{"stay"}, \code{"end"} or \code{"reopen"}. As in the
 other columns that take a set of words, any other value is an error of class \code{stagemap_error_data}. It changes
 nothing in the picture yet.
 }

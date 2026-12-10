@@ -854,7 +854,7 @@
       "values": [
         "move",
         "back",
-        "ask",
+        "note",
         "stay",
         "end",
         "reopen"
@@ -1070,7 +1070,23 @@
       }
     },
     "state": {
+      "kind": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "id": {
+        "type": "text",
+        "empty": "NULL"
+      },
       "selected": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "items": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "links": {
         "type": "ids",
         "empty": "character(0)"
       },
@@ -1086,27 +1102,19 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "links": {
-        "type": "ids",
-        "empty": "character(0)"
-      },
-      "items": {
-        "type": "ids",
-        "empty": "character(0)"
-      },
-      "highlighted": {
+      "highlight": {
         "type": "record",
         "empty": "NULL"
       },
-      "highlighted$ids": {
+      "highlight$ids": {
         "type": "ids",
         "empty": "character(0)"
       },
-      "highlighted$links": {
+      "highlight$links": {
         "type": "ids",
         "empty": "character(0)"
       },
-      "highlighted$items": {
+      "highlight$items": {
         "type": "ids",
         "empty": "character(0)"
       },

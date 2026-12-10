@@ -32,7 +32,7 @@ length zero for none. It has no default.}
 \item{links}{The ids of links, given like \code{ids}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number there. It
 lights exactly those links instead of every link between two lit cards. Both ends of each must be in \code{ids}, so
 \code{links} with no \code{ids} is an error; \code{NULL}, the default, or a vector of length zero lights every link between two
-lit cards. The \code{links} of \verb{input$<id>_state$highlighted} can be given back as they are.}
+lit cards. The \code{links} of \verb{input$<id>_state$highlight} can be given back as they are.}
 
 \item{reason}{Why the card is disabled, shown to the reader: one string for all the ids, or one for each id. It has
 no default and cannot be blank.}
