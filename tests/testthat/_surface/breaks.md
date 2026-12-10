@@ -102,3 +102,62 @@ An entry is a heading with the date and the reason, then one line for each thing
 - The column `variants$state` was reserved and is now free (removed or renamed).
 - The column `variants$effect` was reserved and is now free (removed or renamed).
 - The column `variants$need` was reserved and is now free (removed or renamed).
+
+## 2026-12-10: names follow the drawing engine's: moments, into, outside_click, focus_column, sm_focus(), fg, heading_font, the pick's previous and kept, the state's focus and moment id, link ids in highlights
+
+- The function `add_steps()` is gone (removed or renamed).
+- `level_map()`: the argument `target` is gone (removed or renamed).
+- `level_map()`: the new argument `into` has no default, so old calls would fail.
+- `map_theme()`: the argument `text` is gone (removed or renamed).
+- `map_theme()`: the argument `display_font` is gone (removed or renamed).
+- The function `sm_filter()` is gone (removed or renamed).
+- `stage_map()`: the argument `target` is gone (removed or renamed).
+- `stage_map()`: the argument `lens` is gone (removed or renamed).
+- `stage_map()`: the argument `dismiss` is gone (removed or renamed).
+- The values of `stage_map(dismiss)` are gone (removed or renamed).
+- The values of `map_theme(roles)` lost `target` (removed or renamed).
+- The values of `statuses (built in)` lost `running` (removed or renamed).
+- The values of `cards$tone` lost `teal` (removed or renamed).
+- The values of `stages$tone` lost `teal` (removed or renamed).
+- The values of `lanes$tone` lost `teal` (removed or renamed).
+- The values of `statuses$tone` lost `teal` (removed or renamed).
+- The values of `kinds$tone` lost `teal` (removed or renamed).
+- The values of `zones$tone` lost `teal` (removed or renamed).
+- The column `cards$list_items` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `cards$appearance` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stages$kicker` was in use and is now free (removed or renamed).
+- The column `stages$file` was in use and is now free (removed or renamed).
+- The column `stages$code` was in use and is now free (removed or renamed).
+- The column `stages$code_lines` was in use and is now free (removed or renamed).
+- The column `stages$overline` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stages$subtitle` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stages$shade` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stages$snippet_title` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stages$snippet` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stages$snippet_lines` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `statuses$appearance` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `links$step` was in use and is now free (removed or renamed).
+- The column `links$moment` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `kinds$strong` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `zones$note` was in use and is now free (removed or renamed).
+- The table `steps` is gone (removed or renamed).
+- The column `changes$step` was in use and is now free (removed or renamed).
+- The column `changes$moment` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The table `visits` is gone (removed or renamed).
+- `input$<id>_pick`: the field `from` is gone (removed or renamed).
+- `input$<id>_pick`: the field `still` is gone (removed or renamed).
+- `input$<id>_pick`: the field `still$kind` is gone (removed or renamed).
+- `input$<id>_pick`: the field `still$id` is gone (removed or renamed).
+- `input$<id>_pick`: the field `still$ids` is gone (removed or renamed).
+- `input$<id>_pick`: the field `still$stage` is gone (removed or renamed).
+- `input$<id>_state`: the field `step` is gone (removed or renamed).
+- `input$<id>_state`: the type of `highlighted$links` changed from data frame to ids.
+- `input$<id>_state`: the empty value of `highlighted$links` changed from a data frame with no rows: from, to, kind to character(0).
+- `input$<id>_state`: the field `filter` is gone (removed or renamed).
+- `input$<id>_state`: the field `filter$kinds` is gone (removed or renamed).
+- `input$<id>_state`: the field `filter$statuses` is gone (removed or renamed).
+- `input$<id>_state`: the field `filter$values` is gone (removed or renamed).
+- `input$<id>_state`: the field `filter$by` is gone (removed or renamed).
+- A pick of kind `card` no longer fills `from`, `still`.
+- A pick of kind `stage` no longer fills `from`, `still`.
+- A pick of kind `all` no longer fills `from`.

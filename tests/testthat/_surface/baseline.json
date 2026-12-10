@@ -22,13 +22,13 @@
         "default": "NULL"
       }
     ],
-    "add_steps": [
+    "add_moments": [
       {
         "name": "map",
         "default": null
       },
       {
-        "name": "steps",
+        "name": "moments",
         "default": null
       },
       {
@@ -150,7 +150,7 @@
         "default": "NULL"
       },
       {
-        "name": "target",
+        "name": "into",
         "default": null
       }
     ],
@@ -172,7 +172,7 @@
         "default": "NULL"
       },
       {
-        "name": "text",
+        "name": "fg",
         "default": "NULL"
       },
       {
@@ -180,7 +180,7 @@
         "default": "NULL"
       },
       {
-        "name": "display_font",
+        "name": "heading_font",
         "default": "NULL"
       },
       {
@@ -222,7 +222,7 @@
         "default": null
       }
     ],
-    "sm_filter": [
+    "sm_focus": [
       {
         "name": "map",
         "default": null
@@ -244,7 +244,7 @@
         "default": "NULL"
       },
       {
-        "name": "by",
+        "name": "column",
         "default": "NULL"
       }
     ],
@@ -476,7 +476,7 @@
         "default": "\"landscape\""
       },
       {
-        "name": "target",
+        "name": "into",
         "default": "NULL"
       },
       {
@@ -508,7 +508,7 @@
         "default": "\"off\""
       },
       {
-        "name": "lens",
+        "name": "focus_column",
         "default": "NULL"
       },
       {
@@ -520,8 +520,8 @@
         "default": "FALSE"
       },
       {
-        "name": "dismiss",
-        "default": "\"no_outside\""
+        "name": "outside_click",
+        "default": "\"keep\""
       },
       {
         "name": "player",
@@ -609,10 +609,10 @@
       ],
       "may_grow": true
     },
-    "stage_map(dismiss)": {
+    "stage_map(outside_click)": {
       "values": [
-        "any",
-        "no_outside"
+        "drop",
+        "keep"
       ],
       "may_grow": true
     },
@@ -648,6 +648,7 @@
         "warn-soft",
         "bad",
         "bad-soft",
+        "info",
         "mark-muted",
         "focus",
         "cat-1",
@@ -663,11 +664,13 @@
         "div-lo",
         "div-mid",
         "div-hi",
-        "target",
+        "into",
+        "fg",
         "card-line",
         "card-fill",
         "band",
         "selected",
+        "active",
         "hover",
         "disabled"
       ],
@@ -676,7 +679,7 @@
     "statuses (built in)": {
       "values": [
         "done",
-        "running",
+        "active",
         "waiting",
         "failed",
         "skipped"
@@ -719,7 +722,10 @@
       "values": [
         "card",
         "stage",
-        "all"
+        "all",
+        "link",
+        "bundle",
+        "item"
       ],
       "may_grow": true
     },
@@ -732,7 +738,7 @@
     },
     "cards$tone": {
       "values": [
-        "teal",
+        "accent",
         "good",
         "warn",
         "bad",
@@ -746,9 +752,17 @@
       ],
       "may_grow": true
     },
+    "cards$list_items": {
+      "values": [
+        "aligned",
+        "TRUE",
+        "FALSE"
+      ],
+      "may_grow": true
+    },
     "stages$tone": {
       "values": [
-        "teal",
+        "accent",
         "good",
         "warn",
         "bad",
@@ -764,7 +778,7 @@
     },
     "lanes$tone": {
       "values": [
-        "teal",
+        "accent",
         "good",
         "warn",
         "bad",
@@ -780,7 +794,7 @@
     },
     "statuses$tone": {
       "values": [
-        "teal",
+        "accent",
         "good",
         "warn",
         "bad",
@@ -815,7 +829,7 @@
     },
     "kinds$tone": {
       "values": [
-        "teal",
+        "accent",
         "good",
         "warn",
         "bad",
@@ -849,7 +863,7 @@
     },
     "zones$tone": {
       "values": [
-        "teal",
+        "accent",
         "good",
         "warn",
         "bad",
@@ -880,6 +894,8 @@
       "hidden": "in use",
       "disabled": "in use",
       "reason": "in use",
+      "list_items": "in use",
+      "appearance": "in use",
       "actor": "reserved",
       "planned_stage": "reserved",
       "value": "reserved"
@@ -887,14 +903,16 @@
     "stages": {
       "id": "in use",
       "label": "in use",
-      "kicker": "in use",
+      "overline": "in use",
+      "subtitle": "in use",
       "text": "in use",
       "date": "in use",
       "flag": "in use",
       "tone": "in use",
-      "file": "in use",
-      "code": "in use",
-      "code_lines": "in use",
+      "shade": "in use",
+      "snippet_title": "in use",
+      "snippet": "in use",
+      "snippet_lines": "in use",
       "width": "in use",
       "folded": "in use",
       "parent": "reserved",
@@ -915,19 +933,20 @@
       "label": "in use",
       "tone": "in use",
       "icon": "in use",
+      "appearance": "in use",
       "severity": "reserved"
     },
     "links": {
+      "id": "in use",
       "from": "in use",
       "to": "in use",
       "kind": "in use",
       "label": "in use",
-      "step": "in use",
+      "text": "in use",
+      "moment": "in use",
       "variants": "in use",
       "item": "in use",
       "value": "reserved",
-      "id": "reserved",
-      "text": "reserved",
       "group": "reserved"
     },
     "kinds": {
@@ -938,27 +957,27 @@
       "tone": "in use",
       "quiet": "in use",
       "colour_from": "in use",
-      "effect": "in use"
+      "effect": "in use",
+      "strong": "in use"
     },
     "zones": {
       "id": "in use",
       "label": "in use",
       "text": "in use",
-      "note": "in use",
       "tone": "in use"
     },
-    "steps": {
+    "moments": {
       "id": "in use",
       "label": "in use",
-      "kicker": "in use",
+      "overline": "in use",
       "text": "in use",
       "stage": "in use",
-      "file": "in use",
-      "code": "in use",
-      "code_lines": "in use"
+      "snippet_title": "in use",
+      "snippet": "in use",
+      "snippet_lines": "in use"
     },
     "changes": {
-      "step": "in use",
+      "moment": "in use",
       "card": "in use",
       "status": "in use",
       "stage": "in use",
@@ -968,7 +987,7 @@
       "id": "in use",
       "label": "in use"
     },
-    "visits": {
+    "stays": {
       "item": "reserved",
       "card": "reserved",
       "start": "reserved",
@@ -1009,7 +1028,15 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "from": {
+      "links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "items": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "previous": {
         "type": "text",
         "empty": "NULL"
       },
@@ -1017,23 +1044,23 @@
         "type": "text",
         "empty": "NULL"
       },
-      "still": {
+      "kept": {
         "type": "list",
         "empty": "NULL"
       },
-      "still$kind": {
+      "kept$kind": {
         "type": "text",
         "empty": "NULL"
       },
-      "still$id": {
+      "kept$id": {
         "type": "text",
         "empty": "NULL"
       },
-      "still$ids": {
+      "kept$ids": {
         "type": "ids",
         "empty": "character(0)"
       },
-      "still$stage": {
+      "kept$stage": {
         "type": "ids",
         "empty": "character(0)"
       },
@@ -1055,9 +1082,21 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "step": {
-        "type": "count",
-        "empty": "0L"
+      "moment": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "variant": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "items": {
+        "type": "ids",
+        "empty": "character(0)"
       },
       "highlighted": {
         "type": "record",
@@ -1068,8 +1107,12 @@
         "empty": "character(0)"
       },
       "highlighted$links": {
-        "type": "data frame",
-        "empty": "a data frame with no rows: from, to, kind"
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "highlighted$items": {
+        "type": "ids",
+        "empty": "character(0)"
       },
       "hidden": {
         "type": "ids",
@@ -1079,23 +1122,23 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "filter": {
+      "focus": {
         "type": "record",
         "empty": "NULL"
       },
-      "filter$kinds": {
+      "focus$kinds": {
         "type": "ids",
         "empty": "character(0)"
       },
-      "filter$statuses": {
+      "focus$statuses": {
         "type": "ids",
         "empty": "character(0)"
       },
-      "filter$values": {
+      "focus$values": {
         "type": "ids",
         "empty": "character(0)"
       },
-      "filter$by": {
+      "focus$column": {
         "type": "ids",
         "empty": "character(0)"
       },
@@ -1125,20 +1168,46 @@
     "card": [
       "id",
       "ids",
-      "from",
+      "items",
+      "previous",
       "label",
-      "still",
+      "kept",
       "by"
     ],
     "stage": [
       "stage",
-      "from",
+      "previous",
       "label",
-      "still",
+      "kept",
       "by"
     ],
     "all": [
-      "from",
+      "previous",
+      "by"
+    ],
+    "link": [
+      "ids",
+      "links",
+      "items",
+      "previous",
+      "label",
+      "kept",
+      "by"
+    ],
+    "bundle": [
+      "ids",
+      "links",
+      "items",
+      "label",
+      "kept",
+      "by"
+    ],
+    "item": [
+      "ids",
+      "items",
+      "previous",
+      "label",
+      "kept",
       "by"
     ]
   }
