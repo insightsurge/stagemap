@@ -18,8 +18,8 @@ a label that differs from the id, or to check the spelling.}
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-choose lanes that follow the links (a topic, a place, a person who hands things on), not lanes that most links
-have to cross; show who owns a card with its \code{sub} column instead.}
+choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
+card with its \code{sub} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant}, \code{theme} or \code{class}.
 \code{layout} is set by this function. \code{orientation = "portrait"} is not drawn on levels yet: it stops with an error

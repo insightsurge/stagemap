@@ -142,18 +142,18 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' [sm_fold()] and [sm_unfold()]) send their commands through, so the map changes without being drawn
 #' again.
 #'
-#' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. What the reader selected
-#' stays while its card is still in the new map, folded away or not, and is let go when the card is gone:
-#' `input$map_pick` then reports it with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or
-#' enabled keeps that over what the new map says, for as long as the card is in it, and is forgotten once the card is
-#' gone (a card that comes back has the new map's own state). Lit cards from [sm_highlight()] stay lit, but only the
-#' cards and links that the new map has are lit; the ones left out are lit again if they come back. A focus stays too,
-#' without the kinds and statuses the new map lacks (and, when the new map names another `focus_column` or none, without
-#' the values focused on in the old one), and a fold stays until the new map gives that stage or lane another `folded`
-#' value. A map in a tab that is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()],
-#' [shiny::insertUI()], a module or a modal works as it does anywhere else. In a module, give the output `ns("map")` and
-#' the proxy `"map"` (the plain or the namespaced id both work); the inputs below keep the module's own names, so the
-#' server reads `input$map_selected`.
+#' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. A selected card stays
+#' selected while it is still in the new map, folded away or not, and is let go when the card is gone: `input$map_pick`
+#' then reports it with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that
+#' over what the new map says, for as long as the card is in it, and is forgotten once the card is gone (a card that
+#' comes back has the new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that
+#' the new map has are lit; the ones left out are lit again if they come back. A focus stays too, without the kinds and
+#' statuses the new map lacks (and, when the new map names another `focus_column` or none, without the values focused on
+#' in the old one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab
+#' that is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a
+#' module or a modal works as it does anywhere else. In a module, give the output `ns("map")` and the proxy `"map"` (the
+#' plain or the namespaced id both work); the inputs below keep the module's own names, so the server reads
+#' `input$map_selected`.
 #'
 #' @section Inputs:
 #' For an output with the id `map`, the server reads these inputs. A set of ids is a character vector, and no ids is
@@ -161,12 +161,12 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' `NULL`. Until the map has been drawn in the browser, every input is `NULL`; `input$map_pick` stays `NULL` until the
 #' reader picks or lets go of something, or new data changes the pick.
 #'
-#' The pick record, which `input$map_pick` and `input$map_state` both start with, is a list of `kind` (what is picked:
+#' The pick record, which `input$map_pick` and `input$map_state` both start with, is a list of `kind` (what is selected:
 #' `"card"`, `"stage"`, `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a
 #' fold stands for) or `"item"` (an item a link carries); in a pick also `"all"`, when a card and a stage are let go
 #' together; more values may be added later), `id` (the lead card of a card pick, the one whose details show, else
-#' `NULL`), `ids` (the cards picked: for a card pick the lead last, for a link its two cards, for a bundle or an item
-#' their cards), `items` (the ids of the items behind the pick), `links` (the ids of the picked links: a link's `id`
+#' `NULL`), `ids` (the cards selected: for a card pick the lead last, for a link its two cards, for a bundle or an item
+#' their cards), `items` (the ids of the items behind the pick), `links` (the ids of the selected links: a link's `id`
 #' in [add_links()], else its row number, or `"row:<n>"` while another link has that number as its `id`) and `stage`
 #' (the selected stage's id). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage pick has no `id`
 #' and no `ids`.

@@ -46,8 +46,8 @@ a label that differs from the id, or to check the spelling.}
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-choose lanes that follow the links (a topic, a place, a person who hands things on), not lanes that most links
-have to cross; show who owns a card with its \code{sub} column instead.}
+choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
+card with its \code{sub} column instead.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 error that names it.}
@@ -184,14 +184,13 @@ into an \verb{add_*()} function. A problem in the data, an id that does not join
 class \code{stagemap_error_data}: a problem in the data lists up to ten problems with their paths.
 }
 \description{
-A stage map shows cards, each one a thing such as a step, a place or a person, placed in stages and lanes, with a
-status on each card. The stages are
-columns and the lanes rows; \code{orientation = "portrait"} draws the stages as rows and the lanes as columns.
-\code{stage_map()} draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
-panel for the selected stage and the notes of the zones. It shows no title unless given one, and no player unless
-it has moments. Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play
-through with \code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from
-the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
+A stage map places cards in stages and lanes, each card with a status. The stages are columns and the lanes rows;
+\code{orientation = "portrait"} draws the stages as rows and the lanes as columns. \code{stage_map()} draws the cards, stages
+and lanes, with a legend, the details of the card under the pointer, a side panel for the selected stage and the
+notes of the zones. It shows no title unless given one, and no player unless it has moments. Add the rest with the
+pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with \code{\link[=add_moments]{add_moments()}} (which brings
+the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a
+Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data

@@ -2514,7 +2514,7 @@ recipe_arg_notes <- function() {
     density = list(kind = "choice", help = "How much room the grid takes."),
     full_screen = list(kind = "flag", help = "Whether the map has a Full screen button."),
     outside_click = kept(
-      "Whether a click outside the map lets go of the selected card.",
+      "Whether a click outside the map lets go of the selected card or stage.",
       "A click on the app's own buttons must not let go of the selected card, so this stays as written."
     ),
     player = kept(

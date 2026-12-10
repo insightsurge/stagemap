@@ -1,13 +1,12 @@
 #' Draw cards placed in stages and lanes
 #'
-#' A stage map shows cards, each one a thing such as a step, a place or a person, placed in stages and lanes, with a
-#' status on each card. The stages are
-#' columns and the lanes rows; `orientation = "portrait"` draws the stages as rows and the lanes as columns.
-#' `stage_map()` draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
-#' panel for the selected stage and the notes of the zones. It shows no title unless given one, and no player unless
-#' it has moments. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play
-#' through with [add_moments()] (which brings the player) and variants with [add_variants()]. Light some cards from
-#' the first draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
+#' A stage map places cards in stages and lanes, each card with a status. The stages are columns and the lanes rows;
+#' `orientation = "portrait"` draws the stages as rows and the lanes as columns. `stage_map()` draws the cards, stages
+#' and lanes, with a legend, the details of the card under the pointer, a side panel for the selected stage and the
+#' notes of the zones. It shows no title unless given one, and no player unless it has moments. Add the rest with the
+#' pipe: links with [add_links()], zones with [add_zones()], moments to play through with [add_moments()] (which brings
+#' the player) and variants with [add_variants()]. Light some cards from the first draw with [sm_highlight()]; in a
+#' Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
@@ -139,8 +138,8 @@
 #' @param lanes A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". `NULL`
 #'   takes the lanes from the `lane` column of `cards`, in the same way as `stages`; give the table for another order,
 #'   for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-#'   choose lanes that follow the links (a topic, a place, a person who hands things on), not lanes that most links
-#'   have to cross; show who owns a card with its `sub` column instead.
+#'   choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
+#'   card with its `sub` column instead.
 #' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 #'   error that names it.
 #' @param column_names Your own column names, so a table can keep them: a list named by table (`"cards"`, `"stages"`,
