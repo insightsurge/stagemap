@@ -227,9 +227,9 @@ describe("a folded map and a trunk bundle in a browser", {
     page <- open_widget(map, viewport = c(1200, 900))
     wait_for_page(page, "document.querySelector('#map [data-card]') !== null")
     page_settle(page$session)
-    words <- page_js(page, "document.querySelector('#map .v-sm-picture').textContent")
+    badges <- unlist(page_js(page, "[...document.querySelectorAll('#map .v-sm-badge')].map((b) => b.textContent)"))
     # Three links from Draft end in the fold as one line, and one link runs inside it
-    expect_match(words, "×3", fixed = TRUE)
+    expect_identical(badges, "3")
     inside <- page_js(
       page,
       "[...document.querySelectorAll('#map [data-card^=\"fold:\"]')].map((p) => p.getAttribute('aria-label')).join()"
@@ -295,7 +295,7 @@ describe("a folded map and a trunk bundle in a browser", {
 
   it("shows the count of merged links where there is room", {
     seen <- drawn(folded_stage(density = "comfortable"))
-    expect_identical(seen$badges, "\u00d72")
+    expect_identical(seen$badges, "2")
   })
 
   it("keeps the worst status of a narrow folded lane and counts the cards left out", {
@@ -321,7 +321,8 @@ describe("a folded map and a trunk bundle in a browser", {
     page <- open_widget(map, viewport = c(1200, 900))
     wait_for_page(page, "document.querySelector('#map [data-card]') !== null")
     page_settle(page$session)
-    expect_match(page_js(page, "document.querySelector('#map .v-sm-picture').textContent"), "\u00d73", fixed = TRUE)
+    badges <- unlist(page_js(page, "[...document.querySelectorAll('#map .v-sm-badge')].map((b) => b.textContent)"))
+    expect_identical(badges, "3")
     expect_identical(page$messages$seen, character())
   })
 })
