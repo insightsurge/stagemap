@@ -191,11 +191,6 @@ describe("the check for empty and blank ids", {
       fixed = TRUE
     )
     expect_match(
-      conditionMessage(data_error(add_links(small(), data.frame(from = "a", to = "b", kind = "")))),
-      "links$kind[1]",
-      fixed = TRUE
-    )
-    expect_match(
       conditionMessage(data_error(add_links(
         small(),
         data.frame(from = "a", to = "b"),
@@ -226,5 +221,39 @@ describe("the check for empty and blank ids", {
     cards <- data.frame(id = c(3e9, 1e12), label = c("A", "B"), stage = "s", lane = "l")
     map <- stage_map(cards) |> add_links(data.frame(from = 3e9, to = 1e12))
     expect_identical(data_of(map)$links, list(list(from = "3000000000", to = "1000000000000")))
+  })
+})
+
+describe("the blank rule in the checks across tables", {
+  it("reads a blank in an optional column that names another table's row as no row", {
+    # Given a blank zone, status and link kind, with no zones and no kinds
+    cards <- data.frame(
+      id = c("a", "b"),
+      label = "A",
+      stage = "s",
+      lane = "l",
+      zone = c("", " "),
+      status = c("", "done")
+    )
+    # When the map is built and linked
+    map <- expect_no_error(slim(cards = cards) |> add_links(data.frame(from = "a", to = "b", kind = "\t")))
+    # Then each blank is sent as left out
+    sent <- data_of(map)
+    expect_null(sent$cards[[1]]$zone)
+    expect_null(sent$cards[[1]]$status)
+    expect_identical(sent$cards[[2]]$status, "done")
+    expect_null(sent$links[[1]]$kind)
+  })
+
+  it("still reports an id that the other table lacks beside a blank", {
+    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", status = c("", "dun"))
+    error <- expect_error(slim(cards = cards), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "\"dun\"", fixed = TRUE)
+    expect_no_match(conditionMessage(error), "\"\"", fixed = TRUE)
+  })
+
+  it("leaves blanks and NA out of the ids a column holds, split or not", {
+    expect_identical(column_ids(c("a", "", " ", NA, "a"), split = FALSE), "a")
+    expect_identical(column_ids(c("v1, ,v2", "", NA), split = TRUE), c("v1", "v2"))
   })
 })

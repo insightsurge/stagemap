@@ -4,7 +4,7 @@ reserved <- list(
   stages = c("parent", "gate"),
   lanes = c("parent", "gate"),
   statuses = "severity",
-  links = c("value", "id", "text", "item", "group"),
+  links = c("value", "id", "text", "group"),
   groups = "need",
   visits = c("item", "card", "start", "end", "state")
 )
@@ -37,7 +37,7 @@ describe("the reserved column names", {
       help$taken,
       paste0(
         "`cards` (`actor`, `planned_stage`, `value`), `stages` (`parent`, `gate`), `lanes` (`parent`, `gate`), ",
-        "`statuses` (`severity`), `links` (`value`, `id`, `text`, `item`, `group`)"
+        "`statuses` (`severity`), `links` (`value`, `id`, `text`, `group`)"
       )
     )
     expect_identical(help$later, "`visits` (`item`, `card`, `start`, `end`, `state`), `groups` (`need`)")
@@ -104,7 +104,7 @@ describe("the reserved column names", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
     expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `lens` to send it", fixed = TRUE)
     map <- suppressMessages(stage_map(cards))
-    links <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", item = "x")))$messages
+    links <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", group = "x")))$messages
     expect_match(links, "Give it another name", fixed = TRUE)
     expect_match(links, "`lens` is a column of the cards", fixed = TRUE)
     expect_no_match(links, "Name it in", fixed = TRUE)
@@ -151,8 +151,8 @@ describe("the reserved column names", {
   })
 
   it("holds back a links column of the lens name where the name is reserved in the links, and says so", {
-    # value is reserved in both tables, item and id in the links only
-    for (name in c("value", "item", "id")) {
+    # value is reserved in both tables, id in the links only
+    for (name in c("value", "id")) {
       cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
       cards[[name]] <- if (name == "id") c("a", "b") else c("x", "y")
       map <- reserved_messages(stage_map(cards, lens = name))
@@ -288,7 +288,8 @@ describe("the registry's columns", {
       expect_setequal(names(states[[table]]), reserved[[table]])
       expect_true(all(states[[table]] == "reserved"))
     }
-    expect_identical(states$links[["item"]], "reserved")
+    expect_identical(states$links[["item"]], "in use")
+    expect_identical(states$visits[["item"]], "reserved")
     expect_identical(states$cards[["text"]], "in use")
     expect_identical(states$kinds[["end"]], "in use")
     expect_identical(states$kinds[["effect"]], "in use")

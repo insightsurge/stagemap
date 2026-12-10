@@ -206,3 +206,104 @@ describe("the id check of an argument", {
     expect_identical(as.character(error$call[[1]]), "caller")
   })
 })
+
+describe("the blank rule", {
+  blanks <- list(
+    rows = field(
+      "list",
+      TRUE,
+      fields = list(
+        id = field("id", TRUE),
+        ref = field("id"),
+        kind = field("enum", values = c("a", "b")),
+        day = field("date"),
+        text = field("markdown"),
+        label = field("string")
+      )
+    )
+  )
+
+  it("reads blank text in an optional id, enum or date as left out, and writes it as null", {
+    data <- list(rows = data.frame(id = c("x", "y"), ref = c("", "r"), kind = c(" ", "a"), day = c("\t", NA)))
+    expect_identical(convert_problems(data, blanks), character())
+    sent <- as_list(convert_json(data, blanks))
+    expect_null(sent$rows[[1]]$ref)
+    expect_null(sent$rows[[1]]$kind)
+    expect_null(sent$rows[[1]]$day)
+    expect_identical(sent$rows[[2]]$ref, "r")
+    expect_identical(sent$rows[[2]]$kind, "a")
+  })
+
+  it("takes a blank factor level as left out too", {
+    data <- list(rows = data.frame(id = "x", kind = factor("")))
+    expect_identical(convert_problems(data, blanks), character())
+    expect_null(as_list(convert_json(data, blanks))$rows[[1]]$kind)
+  })
+
+  it("keeps a blank in text and Markdown as it is, for the engine to read", {
+    sent <- as_list(convert_json(list(rows = data.frame(id = "x", text = "", label = " ")), blanks))
+    expect_identical(sent$rows[[1]]$text, "")
+    expect_identical(sent$rows[[1]]$label, " ")
+  })
+
+  it("still refuses a blank in a required id", {
+    expect_match(convert_problems(list(rows = data.frame(id = " ")), blanks), "rows$id[1]", fixed = TRUE)
+  })
+
+  it("leaves a blank value of a record out of what is written", {
+    sent <- as_list(convert_json(list(rows = list(list(id = "x", kind = ""), list(id = "y", kind = "b"))), blanks))
+    expect_identical(names(sent$rows[[1]]), "id")
+    expect_identical(sent$rows[[2]]$kind, "b")
+  })
+
+  it("says which values are blanks, and gives them as NA", {
+    expect_identical(blank_cells(c("", " ", "a", NA), field("id")), c(TRUE, TRUE, FALSE, FALSE))
+    expect_identical(blank_cells(c("", "a"), field("id", TRUE)), c(FALSE, FALSE))
+    expect_identical(blank_cells(c("", "a"), field("string")), c(FALSE, FALSE))
+    expect_identical(blank_cells(1:2, field("id")), c(FALSE, FALSE))
+    expect_identical(blank_as_na(c("", "a"), field("id")), c(NA, "a"))
+    expect_identical(blank_as_na(factor("a"), field("id")), factor("a"))
+    expect_error(blank_cells("a", "id"), "spec")
+    expect_error(blank_as_na("a", "id"), "spec")
+  })
+})
+
+describe("an enum whose values hold TRUE and FALSE beside words", {
+  mixed <- list(
+    rows = field(
+      "list",
+      TRUE,
+      fields = list(
+        id = field("id", TRUE),
+        shown = normalise_field(list(type = "enum", values = list("aligned", TRUE, FALSE)))
+      )
+    )
+  )
+
+  it("takes logical values, the text TRUE and FALSE and the words, and writes booleans as booleans", {
+    for (shown in list(c(TRUE, NA, FALSE), c("TRUE", "aligned", "FALSE"), factor(c("aligned", "FALSE", NA)))) {
+      data <- list(rows = data.frame(id = c("x", "y", "z"), shown = shown))
+      expect_identical(convert_problems(data, mixed), character())
+    }
+    sent <- as_list(convert_json(list(rows = data.frame(id = 1:4, shown = c("TRUE", "aligned", NA, "FALSE"))), mixed))
+    expect_identical(lapply(sent$rows, function(row) row$shown), list(TRUE, "aligned", NULL, FALSE))
+    sent <- as_list(convert_json(list(rows = data.frame(id = 1:2, shown = c(FALSE, TRUE))), mixed))
+    expect_identical(lapply(sent$rows, function(row) row$shown), list(FALSE, TRUE))
+  })
+
+  it("writes a record's value the same way, and leaves a blank out", {
+    sent <- as_list(convert_json(list(rows = list(list(id = "a", shown = TRUE), list(id = "b", shown = ""))), mixed))
+    expect_identical(sent$rows[[1]]$shown, TRUE)
+    expect_identical(names(sent$rows[[2]]), "id")
+  })
+
+  it("refuses another word, naming the booleans without quotes", {
+    problems <- convert_problems(list(rows = data.frame(id = "x", shown = "yes")), mixed)
+    expect_identical(problems, "`rows$shown[1]` must be one of \"aligned\", TRUE, FALSE, not \"yes\".")
+  })
+
+  it("refuses a logical column where the values are words only", {
+    words <- list(rows = field("list", TRUE, fields = list(id = field("id", TRUE), kind = field("enum", values = "a"))))
+    expect_match(convert_problems(list(rows = data.frame(id = "x", kind = TRUE)), words), "not logical", fixed = TRUE)
+  })
+})

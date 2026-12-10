@@ -448,8 +448,8 @@ describe("add_links(kinds = ) effect", {
     expect_identical(sm_value_lists()[["kinds$effect"]], list(values = effects, may_grow = TRUE))
   })
 
-  it("reads an NA as left out, and sm_code() rebuilds the map exactly", {
-    for (effect in list(NA_character_, NA)) {
+  it("reads an NA or a blank as left out, and sm_code() rebuilds the map exactly", {
+    for (effect in list(NA_character_, NA, "", "  ", factor(""))) {
       expect_null(data_of(linked(effect))$kinds[[1]]$effect)
     }
     out <- add_links(
@@ -461,14 +461,14 @@ describe("add_links(kinds = ) effect", {
     expect_code_rebuilds(out)
   })
 
-  it("refuses a blank or another word, with a near effect where there is one, and the list", {
+  it("refuses another word, with a near effect where there is one, and the list", {
     message <- said(linked("bak"))
     expect_match(message, "`kinds$effect[1]` must be one of \"move\"", fixed = TRUE)
     expect_match(message, "not \"bak\". Did you mean \"back\"?", fixed = TRUE)
     for (effect in c(" back", "Move", "moev")) {
       expect_match(said(linked(effect)), "Did you mean", fixed = TRUE, info = effect)
     }
-    for (effect in c("", "  ", "transfer", "xyz")) {
+    for (effect in c("transfer", "xyz")) {
       expect_no_match(said(linked(effect)), "Did you mean", fixed = TRUE, info = effect)
     }
     expect_match(said(linked("m{ve")), "m{ve", fixed = TRUE)
@@ -491,5 +491,52 @@ describe("add_links(kinds = ) effect", {
       column_names = list(kinds = c(effect = "does"))
     )
     expect_identical(data_of(out)$kinds[[1]]$effect, "ask")
+  })
+})
+
+describe("what a map sends", {
+  it("sends only the fields of the engine's contract, and the lens column, from every table and layer", {
+    # Given a map with every table, a lens, a statuses data frame and a column the engine has no field for in each
+    extra <- function(table) cbind(table, own_note = "kept in R")
+    cards <- data.frame(
+      id = c("a", "b", "c"),
+      label = c("Sow", "Water", "Pick"),
+      stage = c("s1", "s2", "s2"),
+      lane = "l1",
+      status = c("done", "fresh", NA),
+      zone = c(NA, "z", "z"),
+      variants = c(NA, "v1", NA),
+      owner = c("Ana", "Ben", "Cai")
+    )
+    map <- stage_map(
+      extra(cards),
+      stages = extra(data.frame(id = c("s1", "s2"), label = c("Start", "End"))),
+      lanes = extra(data.frame(id = "l1", label = "Row")),
+      statuses = extra(data.frame(id = "fresh", label = "Fresh", tone = "good")),
+      lens = "owner"
+    ) |>
+      add_links(
+        extra(data.frame(from = c("a", "b"), to = c("b", "c"), kind = "k", step = c("m1", NA), owner = "Ana")),
+        kinds = extra(data.frame(id = "k", label = "Feeds"))
+      ) |>
+      add_zones(extra(data.frame(id = "z", label = "Bed"))) |>
+      add_steps(extra(data.frame(id = "m1", label = "First")), changes = extra(data.frame(step = "m1", card = "a"))) |>
+      add_variants(extra(data.frame(id = "v1", label = "Wet year")))
+    # When the data the page receives is read
+    sent <- data_of(map)
+    fields <- sm_spec()$fields
+    # Then every table and row holds only the contract's names, the lens column beside them
+    for (table in setdiff(names(sent), "options")) {
+      known <- c(names(fields[[table]]$fields), if (table %in% c("cards", "links")) "owner")
+      for (row in sent[[table]]) {
+        expect_true(all(names(row) %in% known), info = paste(table, toString(setdiff(names(row), known))))
+      }
+    }
+    expect_true(all(names(sent$options) %in% names(fields$options$fields)))
+    expect_setequal(
+      setdiff(names(sent), "options"),
+      c("cards", "stages", "lanes", "statuses", "links", "kinds", "zones", "steps", "changes", "variants")
+    )
+    expect_identical(sm_tables(map)$cards$own_note, rep("kept in R", 3))
   })
 })

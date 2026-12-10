@@ -87,6 +87,63 @@ describe("normalise_field()", {
   })
 })
 
+describe("normalise_field() on the contract's conditions and mixed values", {
+  it("keeps required_unless, and the TRUE and FALSE of a set of values apart as flags", {
+    field <- normalise_field(list(
+      type = "enum",
+      required = TRUE,
+      required_unless = list(layout = "relay"),
+      values = list("aligned", TRUE, FALSE)
+    ))
+    expect_identical(field$required_unless, list(layout = "relay"))
+    expect_identical(field$values, c("aligned", "TRUE", "FALSE"))
+    expect_identical(field$flags, c(TRUE, FALSE))
+    expect_length(normalise_field(list(type = "enum", values = list("a")))$flags, 0L)
+    expect_null(normalise_field(list(type = "id"))$values)
+  })
+})
+
+describe("sm_required_for()", {
+  fields <- list(
+    lanes = list(type = "list", required = TRUE, required_unless = list(layout = "relay"), fields = NULL),
+    cards = list(
+      type = "list",
+      required = FALSE,
+      fields = list(
+        lane = list(type = "id", required = TRUE, required_unless = list(layout = "relay")),
+        id = list(type = "id", required = TRUE)
+      )
+    )
+  )
+
+  it("makes a field optional, at any depth, where the options match its condition", {
+    out <- sm_required_for(fields, list(layout = "relay"))
+    expect_false(out$lanes$required)
+    expect_false(out$cards$fields$lane$required)
+    expect_true(out$cards$fields$id$required)
+  })
+
+  it("leaves it required where they do not, or say nothing", {
+    for (options in list(list(layout = "grid"), list(), NULL)) {
+      out <- sm_required_for(fields, options)
+      expect_true(out$lanes$required)
+      expect_true(out$cards$fields$lane$required)
+    }
+  })
+
+  it("does so for every condition of the engine's contract", {
+    out <- sm_required_for(sm_spec()$fields, list(layout = "relay"))
+    expect_false(out$lanes$required)
+    expect_false(out$cards$fields$lane$required)
+    expect_true(sm_required_for(sm_spec()$fields, list(layout = "grid"))$lanes$required)
+  })
+
+  it("checks its arguments", {
+    expect_error(sm_required_for("x", NULL), "fields")
+    expect_error(sm_required_for(fields, "relay"), "options")
+  })
+})
+
 describe("local_spec()", {
   it("changes the spec for one test and puts it back", {
     before <- sm_spec()$commands
