@@ -1232,25 +1232,25 @@ describe("rc_pick_event()", {
 })
 
 describe("rc_followed_state() and rc_state_events()", {
-  none <- list(kinds = list(), statuses = list(), values = list(), by = list())
-  state <- function(filter = none, folded = list(stages = list(), lanes = list()), full = FALSE) {
-    app$rc_followed_state(list(filter = filter, folded = folded, full_screen = full, highlighted = list(ids = "a")))
+  none <- list(kinds = list(), statuses = list(), values = list(), column = list())
+  state <- function(focus = none, folded = list(stages = list(), lanes = list()), full = FALSE) {
+    app$rc_followed_state(list(focus = focus, folded = folded, full_screen = full, highlighted = list(ids = "a")))
   }
 
-  it("follows the filter, the folds and full screen, and no lit card", {
+  it("follows the focus, the folds and full screen, and no lit card", {
     expect_named(state(), c("focus", "folded", "full_screen"))
     expect_identical(app$rc_state_events(state(), state()), list())
     expect_identical(app$rc_followed_state(NULL)$full_screen, FALSE)
   })
 
-  it("writes the call that filters the same, and the one that lets go", {
-    kept <- state(filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()))
+  it("writes the call that focuses the same, and the one that lets go", {
+    kept <- state(focus = list(kinds = list(), statuses = list("done"), values = list(), column = list()))
     entry <- app$rc_state_events(state(), kept)[[1]]
     expect_identical(entry$input, "input$map_state$focus")
     expect_identical(entry$value, "statuses = \"done\"")
     expect_match(entry$drive, "sm_focus(statuses = \"done\")", fixed = TRUE)
     entry <- app$rc_state_events(kept, state())[[1]]
-    expect_identical(entry$value, "nothing filtered")
+    expect_identical(entry$value, "nothing focused on")
     expect_match(entry$drive, "sm_focus()", fixed = TRUE)
   })
 
@@ -1267,9 +1267,9 @@ describe("rc_followed_state() and rc_state_events()", {
     expect_null(full$drive)
   })
 
-  it("clears the filter and the folds of a followed state, and keeps full screen", {
+  it("clears the focus and the folds of a followed state, and keeps full screen", {
     held <- state(
-      filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()),
+      focus = list(kinds = list(), statuses = list("done"), values = list(), column = list()),
       folded = list(stages = list("w"), lanes = list()),
       full = TRUE
     )
@@ -1314,10 +1314,10 @@ describe("rc_check_sections()", {
     sections <- app$rc_check_sections(linked)
     map <- app$recipes$recipe_build(linked)
     expect_match(sections[[1]]$note, "Two checks", fixed = TRUE)
-    expect_identical(sections[[2]]$call, "sm_orphans(map)")
-    expect_identical(sections[[2]]$cards$id, sm_orphans(map)$id)
+    expect_identical(sections[[2]]$call, "sm_unlinked(map)")
+    expect_identical(sections[[2]]$cards$id, sm_unlinked(map)$id)
     expect_length(sections, nrow(sm_tables(map)$stages) + 1L)
-    expect_identical(sections[[3]]$cards$id, sm_missing(map, "spec", linked_to = "build")$id)
+    expect_identical(sections[[3]]$cards$id, sm_unlinked(map, stage = "spec", linked_to = "build")$id)
     expect_identical(sections[[3]]$title, "Specify: cards with no link to Build")
   })
 
@@ -1340,7 +1340,7 @@ describe("rc_check_sections()", {
     sections <- app$rc_check_sections(full)
     expect_length(sections, 2L)
     expect_match(sections[[1]]$note, "One check", fixed = TRUE)
-    expect_identical(sections[[2]]$call, "sm_orphans(map)")
+    expect_identical(sections[[2]]$call, "sm_unlinked(map)")
   })
 
   it("says in one line that a map with no links has nothing to check, and why a map cannot be checked", {
@@ -1517,13 +1517,13 @@ describe("the server's results and events", {
     })
   })
 
-  it("takes what the page last sent as seen when another recipe is chosen, with nothing filtered or folded", {
+  it("takes what the page last sent as seen when another recipe is chosen, with nothing focused on or folded", {
     shiny::testServer(server_app, {
       start(session)
       state <- function(statuses) {
         none <- list()
         list(
-          filter = list(kinds = none, statuses = statuses, values = none, by = none),
+          focus = list(kinds = none, statuses = statuses, values = none, column = none),
           folded = list(stages = none, lanes = none),
           full_screen = FALSE
         )
@@ -1539,7 +1539,7 @@ describe("the server's results and events", {
   it("logs picks and changes of the state, newest first and no more than it keeps, and starts again with a recipe", {
     shiny::testServer(server_app, {
       start(session)
-      state <- function(full) list(filter = list(), folded = list(), full_screen = full)
+      state <- function(full) list(focus = list(), folded = list(), full_screen = full)
       session$setInputs(map_state = state(FALSE))
       expect_length(events(), 0L)
       session$setInputs(map_state = state(TRUE))
