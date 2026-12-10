@@ -15,7 +15,9 @@ kit_relied_on <- list(
     "state",
     "focus",
     "fold",
-    "unfold"
+    "unfold",
+    "moment",
+    "variant"
   ),
   # What the engine announces, with the package's prefix.
   events = c(
@@ -34,6 +36,8 @@ kit_relied_on <- list(
     "layout",
     "orientation",
     "title",
+    "subtitle",
+    "alt",
     "intro",
     "motion",
     "into",
@@ -48,7 +52,11 @@ kit_relied_on <- list(
     "flow",
     "focus_column",
     "density",
-    "full_screen"
+    "full_screen",
+    "selected",
+    "focus",
+    "folded",
+    "moment"
   ),
   # The fields of an event the page hands to R, as the contract names them: the ten of `input$<id>_pick`, the three
   # that the browser tests check are empty on a lone map (`via`, `at` and `seq`), and the two of a hover that

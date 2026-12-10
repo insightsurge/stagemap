@@ -7,7 +7,15 @@ describe("sm_code() on many maps", {
   it("rebuilds every combination of arguments worth having", {
     cases <- list(
       list(title = "T", layout = "levels", into = "a"),
-      list(layout = "dates"),
+      list(
+        layout = "dates",
+        stages = data.frame(
+          id = c("write", "check", "ship"),
+          label = c("Write", "Check", "Ship"),
+          date = c("2026-03-02", "2026-03-03", "2026-03-04")
+        )
+      ),
+      list(subtitle = "Under *the* title", alt = "A small map"),
       list(motion = "off", legend = FALSE, bundle_links = "trunk", outside_click = "keep"),
       list(cell_columns = "auto"),
       list(cell_columns = 6L),

@@ -154,6 +154,60 @@
         "default": null
       }
     ],
+    "map_options": [
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "orientation",
+        "default": "NULL"
+      },
+      {
+        "name": "motion",
+        "default": "NULL"
+      },
+      {
+        "name": "legend",
+        "default": "NULL"
+      },
+      {
+        "name": "summary",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_columns",
+        "default": "NULL"
+      },
+      {
+        "name": "bundle_links",
+        "default": "NULL"
+      },
+      {
+        "name": "flow",
+        "default": "NULL"
+      },
+      {
+        "name": "density",
+        "default": "NULL"
+      },
+      {
+        "name": "full_screen",
+        "default": "NULL"
+      },
+      {
+        "name": "outside_click",
+        "default": "NULL"
+      },
+      {
+        "name": "player",
+        "default": "NULL"
+      },
+      {
+        "name": "panels",
+        "default": "NULL"
+      }
+    ],
     "map_theme": [
       {
         "name": "preset",
@@ -334,6 +388,16 @@
         "default": "NULL"
       }
     ],
+    "sm_moment": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "id",
+        "default": null
+      }
+    ],
     "sm_output": [
       {
         "name": "output_id",
@@ -418,6 +482,14 @@
       {
         "name": "...",
         "default": null
+      },
+      {
+        "name": "stage",
+        "default": "NULL"
+      },
+      {
+        "name": "link",
+        "default": "NULL"
       }
     ],
     "sm_show": [
@@ -514,6 +586,16 @@
         "default": "NULL"
       }
     ],
+    "sm_variant": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "id",
+        "default": null
+      }
+    ],
     "stage_map": [
       {
         "name": "cards",
@@ -540,19 +622,19 @@
         "default": "NULL"
       },
       {
+        "name": "subtitle",
+        "default": "NULL"
+      },
+      {
+        "name": "alt",
+        "default": "NULL"
+      },
+      {
         "name": "layout",
         "default": "\"grid\""
       },
       {
-        "name": "orientation",
-        "default": "\"landscape\""
-      },
-      {
         "name": "into",
-        "default": "NULL"
-      },
-      {
-        "name": "variant",
         "default": "NULL"
       },
       {
@@ -560,48 +642,12 @@
         "default": "NULL"
       },
       {
-        "name": "motion",
-        "default": "\"on\""
-      },
-      {
-        "name": "legend",
-        "default": "TRUE"
-      },
-      {
-        "name": "cell_columns",
-        "default": "1"
-      },
-      {
-        "name": "bundle_links",
-        "default": "\"none\""
-      },
-      {
-        "name": "flow",
-        "default": "\"off\""
-      },
-      {
         "name": "focus_column",
         "default": "NULL"
       },
       {
-        "name": "density",
-        "default": "\"auto\""
-      },
-      {
-        "name": "full_screen",
-        "default": "FALSE"
-      },
-      {
-        "name": "outside_click",
-        "default": "\"drop\""
-      },
-      {
-        "name": "player",
+        "name": "options",
         "default": "NULL"
-      },
-      {
-        "name": "panels",
-        "default": "TRUE"
       },
       {
         "name": "theme",
@@ -644,35 +690,35 @@
       ],
       "may_grow": true
     },
-    "stage_map(orientation)": {
+    "map_options(orientation)": {
       "values": [
         "landscape",
         "portrait"
       ],
       "may_grow": true
     },
-    "stage_map(motion)": {
+    "map_options(motion)": {
       "values": [
         "on",
         "off"
       ],
       "may_grow": true
     },
-    "stage_map(bundle_links)": {
+    "map_options(bundle_links)": {
       "values": [
         "none",
         "trunk"
       ],
       "may_grow": true
     },
-    "stage_map(flow)": {
+    "map_options(flow)": {
       "values": [
         "off",
         "on"
       ],
       "may_grow": true
     },
-    "stage_map(density)": {
+    "map_options(density)": {
       "values": [
         "auto",
         "compact",
@@ -681,7 +727,7 @@
       ],
       "may_grow": true
     },
-    "stage_map(outside_click)": {
+    "map_options(outside_click)": {
       "values": [
         "drop",
         "keep"

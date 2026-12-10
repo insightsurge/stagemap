@@ -39,10 +39,14 @@ sm_value_lists <- function() {
     recursive = FALSE
   )
   lists <- c(
-    stats::setNames(drawn, sprintf("stage_map(%s)", names(drawn))),
+    # The layout is stage_map()'s; the other choices are switches of map_options().
+    stats::setNames(
+      drawn,
+      sprintf("%s(%s)", ifelse(names(drawn) == "layout", "stage_map", "map_options"), names(drawn))
+    ),
     list(
-      "stage_map(density)" = options$density$values,
-      "stage_map(outside_click)" = options$outside_click$values,
+      "map_options(density)" = options$density$values,
+      "map_options(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "sm_check(checks)" = check_names,
       "map_theme(roles)" = theme_role_names(),
@@ -70,22 +74,13 @@ argument_draws <- list(
   stage_map = c(
     column_names = FALSE,
     title = TRUE,
+    subtitle = TRUE,
+    alt = FALSE,
     layout = TRUE,
-    orientation = TRUE,
     into = TRUE,
-    variant = TRUE,
     statuses = TRUE,
-    motion = TRUE,
-    legend = TRUE,
-    cell_columns = TRUE,
-    bundle_links = TRUE,
-    flow = TRUE,
     focus_column = TRUE,
-    density = TRUE,
-    full_screen = TRUE,
-    outside_click = FALSE,
-    player = TRUE,
-    panels = TRUE,
+    options = TRUE,
     theme = TRUE,
     class = FALSE,
     width = TRUE,
@@ -99,6 +94,20 @@ argument_draws <- list(
   add_zones = c(column_names = FALSE),
   add_moments = c(intro = TRUE, column_names = FALSE),
   add_variants = c(column_names = FALSE),
+  map_options = c(
+    orientation = TRUE,
+    motion = TRUE,
+    legend = TRUE,
+    summary = TRUE,
+    cell_columns = TRUE,
+    bundle_links = TRUE,
+    flow = TRUE,
+    density = TRUE,
+    full_screen = TRUE,
+    outside_click = FALSE,
+    player = TRUE,
+    panels = TRUE
+  ),
   map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, fg = TRUE, font = TRUE, heading_font = TRUE, roles = TRUE)
 )
 

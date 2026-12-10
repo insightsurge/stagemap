@@ -369,6 +369,21 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(app$get_js("document.querySelectorAll('#map .v-sm-node.v-sm-dim').length"), 2L)
   })
 
+  it("shows a moment and a variant that the server names, and reports both in the state", {
+    app <- open_app("stage-map-verbs")
+    wait_for_server(app, "d.state && d.state.variant !== undefined")
+    expect_identical(ids(seen_by_server(app)$state$variant), "full")
+    press(app, "moment_two")
+    wait_for_server(app, "d.state.moment && d.state.moment[0] === 'two'")
+    press(app, "moment_start")
+    wait_for_server(app, "d.state.moment === null")
+    press(app, "variant_short")
+    wait_for_server(app, "d.state.variant[0] === 'short'")
+    # The short variant leaves card d out of the picture
+    wait_page(app, "document.querySelector('#map [data-card=\"d\"]') === null")
+    expect_identical(ids(seen_by_server(app)$state$variant), "short")
+  })
+
   it("gives the id of the moment the player shows, and none at the start", {
     app <- open_app("stage-map-verbs")
     # The server's first report can land a moment after the cards draw
@@ -1135,5 +1150,20 @@ describe("the default outside_click, \"drop\", beside the app's own buttons", {
     wait_for_server(app, "d.sent === 1")
     expect_identical(seen_by_server(app)$read, list("a"))
     expect_identical(seen_by_server(app)$selected, list("a"))
+  })
+})
+
+describe("a map whose first draw the verbs set", {
+  it("reports the start pick, fold, focus and moment in the state at the first draw", {
+    app <- open_app("stage-map-start")
+    wait_for_server(app, "d.state && d.state.moment !== undefined && d.selected !== null")
+    d <- seen_by_server(app)
+    expect_identical(ids(d$selected), "b")
+    expect_identical(ids(d$state$moment), "two")
+    expect_identical(ids(d$state$folded$lanes), "m")
+    expect_identical(ids(d$state$focus$statuses), "done")
+    # The start pick reaches input$map_pick once, as new data's pick, not the reader's
+    expect_identical(d$picks, 1L)
+    expect_identical(ids(d$pick[c("kind", "id", "by")]), c(kind = "card", id = "b", by = "data"))
   })
 })

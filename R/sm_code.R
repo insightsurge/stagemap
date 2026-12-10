@@ -4,17 +4,20 @@
 #' The R code that builds a stage map
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
-#' [stage_map()] and the `add_*()` functions. Run the code and you get a map that sends the same data to the engine,
-#' and that [sm_trace()] and [sm_unlinked()] answer in the same way.
+#' [stage_map()] and the `add_*()` functions, and the verbs that set its first draw ([sm_variant()], [sm_moment()],
+#' [sm_unfold()] and [sm_fold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you
+#' get a map that sends the same data to the engine, and that [sm_trace()] and [sm_unlinked()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
 #' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
 #' except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
-#' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. A column
-#' that holds only `NA` is not written: the map reads it as left out, so it is the one column [sm_tables()] of
-#' the rebuilt map lacks (the `focus_column` is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
-#' are written as you would type them; a column of another class is written as its values inside `structure()`, with its
-#' attributes.
+#' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. The
+#' switches of [map_options()] are written as `options = map_options(...)`: those that differ from their defaults, and
+#' those that the option `stagemap.options` sets where the code is written, so the code builds the same map in a session
+#' without that option (as `theme` is written when `stagemap.theme` is set). A column that holds only `NA` is not
+#' written: the map reads it as left out, so it is the one column [sm_tables()] of the rebuilt map lacks (the
+#' `focus_column` is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates are written as you would
+#' type them; a column of another class is written as its values inside `structure()`, with its attributes.
 #'
 #' The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 #' bytes as they are and parse the file as UTF-8, as the example does: `writeLines(code, path, useBytes = TRUE)`, then
@@ -128,8 +131,12 @@ code_map_calls <- function(tables, args) {
     if (write_lanes) stats::setNames(list(table("lanes")), if (write_stages) "" else "lanes")
   )
   names(map_args) <- names(map_args) %||% rep("", length(map_args))
-  options <- args[setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))]
-  names(options) <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", "options"))
+  options <- args[own]
+  names(options) <- own
+  options$options <- code_map_switches(args)
+  # In the order of stage_map()'s arguments, `options` among them.
+  options <- options[intersect(names(formals(stage_map)), names(options))]
   if (has("statuses")) {
     options$statuses <- table("statuses")
   }
@@ -156,6 +163,7 @@ code_map_calls <- function(tables, args) {
   if (has("variants")) {
     calls <- c(calls, list(list(fn = "add_variants", args = list(table("variants")))))
   }
+  calls <- c(calls, code_map_start_calls(tables, args))
   highlight <- args$highlight
   if (!is.null(highlight) && length(highlight$ids) > 0L) {
     lit <- list(highlight$ids, links = highlight$links)
@@ -168,6 +176,102 @@ code_map_calls <- function(tables, args) {
     calls[[i]]$suffix <- if (i < n) " |>" else ""
   }
   calls
+}
+
+# The calls of the state verbs that set what `args` holds for the first draw (`variant`, `moment`, `folded`, `focus`
+# and `selected`; see sm_start.R), each `list(fn, args)`, in that order, after the layers that add what they name.
+code_map_start_calls <- function(tables, args) {
+  checkmate::assert_list(args)
+  calls <- list()
+  call_of <- function(fn, fn_args) list(list(fn = fn, args = fn_args))
+  if (!is.null(args$variant)) {
+    calls <- c(calls, call_of("sm_variant", list(args$variant)))
+  }
+  if (!is.null(args$moment)) {
+    calls <- c(calls, call_of("sm_moment", list(args$moment)))
+  }
+  folded <- args$folded
+  if (!is.null(folded)) {
+    rows <- widget_folded(c(tables, list(options = list())))
+    target <- list(stages = folded$stages %||% character(), lanes = folded$lanes %||% character())
+    within <- all(rows$stages %in% target$stages) && all(rows$lanes %in% target$lanes)
+    some <- length(target$stages) + length(target$lanes) > 0L
+    # Folding adds to the rows' own folds: unfold everything first when the set leaves one of them out, or is empty.
+    if (!within || !some) {
+      calls <- c(calls, call_of("sm_unfold", list(stages = TRUE, lanes = TRUE)))
+    }
+    if (some) {
+      folds <- drop_nulls(list(
+        stages = if (length(target$stages) > 0L) target$stages,
+        lanes = if (length(target$lanes) > 0L) target$lanes
+      ))
+      calls <- c(calls, call_of("sm_fold", folds))
+    }
+  }
+  if (!is.null(args$focus)) {
+    focus <- args$focus[intersect(c("kinds", "statuses", "values", "column"), names(args$focus))]
+    calls <- c(calls, call_of("sm_focus", focus))
+  }
+  selected <- args$selected
+  if (!is.null(selected)) {
+    # The short forms sm_select() builds (cards with a stage beside them, a stage, one link with a stage beside it)
+    # are written as such; any other record, a lead card or a link's two cards among them, is written whole.
+    fields <- names(selected)
+    kind <- selected$kind
+    one <- function(field) if (length(selected[[field]]) > 0L) selected[[field]]
+    short <- switch(
+      kind,
+      card = all(fields %in% c("kind", "ids", "stage")),
+      stage = all(fields %in% c("kind", "stage")),
+      link = all(fields %in% c("kind", "links", "stage")) && length(selected$links) == 1L,
+      FALSE
+    )
+    select_args <- if (!short) {
+      list(selected)
+    } else if (identical(kind, "card")) {
+      drop_nulls(list(selected$ids, stage = one("stage")))
+    } else if (identical(kind, "link")) {
+      drop_nulls(list(link = selected$links, stage = one("stage")))
+    } else {
+      list(stage = selected$stage)
+    }
+    calls <- c(calls, call_of("sm_select", select_args))
+  }
+  calls
+}
+
+# The switches of `args` (see map_parts()) to write as `options = map_options(...)`, as a `stagemap_options` object, or
+# NULL when there are none: each switch that differs from its default, and each that the option `stagemap.options`
+# sets where the code is written, so the code builds the same map wherever that option is set otherwise. The order is
+# map_options()'s.
+code_map_switches <- function(args) {
+  checkmate::assert_list(args)
+  global <- getOption("stagemap.options")
+  pinned <- if (inherits(global, "stagemap_options")) names(global) else character()
+  keep <- vapply(
+    names(map_option_defaults),
+    function(name) {
+      default <- map_option_defaults[[name]]
+      # A switch the session's option sets is written at the map's value, its default when the map has none.
+      value <- args[[name]] %||% if (name %in% pinned) default %||% FALSE
+      if (is.null(value)) {
+        return(FALSE)
+      }
+      if (name %in% pinned || is.null(default)) {
+        return(TRUE)
+      }
+      if (is.numeric(value) && is.numeric(default)) !isTRUE(value == default) else !identical(value, default)
+    },
+    logical(1)
+  )
+  if (!any(keep)) {
+    return(NULL)
+  }
+  written <- names(map_option_defaults)[keep]
+  values <- lapply(stats::setNames(nm = written), function(name) {
+    args[[name]] %||% map_option_defaults[[name]] %||% FALSE
+  })
+  structure(values, class = "stagemap_options")
 }
 
 # `args` without the named arguments that equal their default in `formals(fn)` (a number compares by value, so `1L`
@@ -231,6 +335,9 @@ code_map_node <- function(call, tables, variables, focus_column = NULL) {
   args <- lapply(call$args, function(value) {
     if (inherits(value, "stagemap_theme")) {
       return(code_map_theme(value))
+    }
+    if (inherits(value, "stagemap_options")) {
+      return(code_call("map_options", lapply(unclass(value), code_value)))
     }
     if (!code_map_is_table(value)) {
       return(code_value(value))

@@ -10,7 +10,7 @@ board_map(cards, ..., column_names = NULL, lanes = NULL, columns = NULL)
 \item{cards}{A data frame with one row per card, with the columns of "Columns" in \code{\link[=stage_map]{stage_map()}}. Every card needs a
 \code{status}; \code{stage} is not needed, and a \code{stage} column is replaced by the status. It has no default.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{orientation}, \code{theme} or
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{options}, \code{theme} or
 \code{class}. \code{stages}, \code{layout} and \code{into} cannot be given: this function makes the stages and draws a grid. A value
 with no name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class
 \code{stagemap_error_dots}.}
@@ -34,7 +34,7 @@ that name them.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{board_map()} draws a board: the stages of the map are the statuses, so each
-card sits in the column of its \code{status}, or in its row with \code{orientation = "portrait"}. It returns the widget
+card sits in the column of its \code{status}, or in its row in portrait (see \code{\link[=map_options]{map_options()}}). It returns the widget
 \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function and every Shiny verb works on it. The stages are made once, from
 the cards as given: a status that changes later, at a moment of \code{\link[=add_moments]{add_moments()}}, does not move the card unless the
 moment gives its \code{stage} too (the status id). \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the
@@ -71,6 +71,7 @@ Other stage map:
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},

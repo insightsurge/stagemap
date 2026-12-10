@@ -31,7 +31,7 @@ then a card linked to a card of its own stage counts as linked. \code{NULL}, the
 
 \item{variant}{The id of one variant (see \code{\link[=add_variants]{add_variants()}}), as text or a whole number: only its cards and links
 count. A card or a link belongs to a variant when its \code{variants} column lists it, or is empty. \code{NULL}, the
-default, is the variant the reader sees first: the map's own \code{variant}, else its first variant; on a map with no
+default, is the variant the reader sees first: the one \code{\link[=sm_variant]{sm_variant()}} set, else its first variant; on a map with no
 variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{

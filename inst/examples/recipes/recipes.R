@@ -1815,7 +1815,27 @@ recipe_assert_parts <- function(parts, cards = TRUE) {
 
 # The arguments of stage_map() that the app edits or shows: all but the tables and the dots.
 recipe_arg_names <- function() {
-  setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  # The switches of map_options() are arguments of the map in the app, where stage_map() takes `options`.
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  at <- match("options", own)
+  c(own[seq_len(at - 1L)], names(map_option_defaults), own[-seq_len(at)])
+}
+
+# `args` (named, in any order) with the switches of map_options() among them gathered into one `options` value, made by
+# map_options(), at the place of `options` in stage_map()'s arguments. Callers: recipe_build() and recipe_chain_calls().
+recipe_nest_switches <- function(args) {
+  checkmate::assert_list(args)
+  switch_names <- names(map_option_defaults)
+  is_switch <- names(args) %in% switch_names
+  if (!any(is_switch)) {
+    return(args)
+  }
+  switches <- args[is_switch]
+  switches <- switches[order(match(names(switches), switch_names))]
+  rest <- args[!is_switch]
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  before <- names(rest) %in% own[seq_len(match("options", own) - 1L)] | !names(rest) %in% own
+  c(rest[before], list(options = do.call(map_options, switches)), rest[!before])
 }
 
 # --- The map ------------------------------------------------------------------------------------------------------
@@ -1831,6 +1851,7 @@ recipe_build <- function(parts) {
   if (has("statuses")) {
     options$statuses <- tables$statuses
   }
+  options <- recipe_nest_switches(options)
   map <- do.call(
     stage_map,
     c(
@@ -1852,6 +1873,9 @@ recipe_build <- function(parts) {
   }
   if (has("variants")) {
     map <- add_variants(map, variants = tables$variants)
+    if (!is.null(args$variant)) {
+      map <- sm_variant(map, args$variant)
+    }
   }
   if (!is.null(args$highlight) && length(args$highlight$ids) > 0L) {
     map <- do.call(sm_highlight, drop_nulls(list(map, ids = args$highlight$ids, links = args$highlight$links)))
@@ -1993,6 +2017,9 @@ recipe_arg_key <- function(call, i, j) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
   checkmate::assert_count(j, positive = TRUE)
+  if (!is.null(call$arg_key)) {
+    return(call$arg_key)
+  }
   name <- names(call$args)[[j]]
   value <- call$args[[j]]
   if (!nzchar(name)) {
@@ -2024,13 +2051,24 @@ recipe_chain_calls <- function(tables, args) {
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
   checkmate::assert_list(args, names = "unique")
   calls <- code_map_calls(tables, args)
+  # The variant of sm_variant() is set in the app on add_variants(), so its span carries that call's key.
+  fns <- vapply(calls, function(call) call$fn, "")
+  if ("sm_variant" %in% fns) {
+    calls[[match("sm_variant", fns)]]$arg_key <- paste0(match("add_variants", fns), ":variant")
+  }
   first <- calls[[1L]]$args
+  # The map's switches come back flat, so a default the parts hold is written too, then nest again in map_options().
+  nested <- first[["options"]]
+  first[["options"]] <- NULL
+  if (!is.null(nested)) {
+    first <- c(first, unclass(nested))
+  }
   option <- names(first) %in% recipe_arg_names()
   given <- first[option]
   extra <- drop_nulls(args[setdiff(intersect(recipe_arg_names(), names(args)), names(given))])
   options <- c(given, extra)
   options <- options[order(match(names(options), recipe_arg_names()))]
-  calls[[1L]]$args <- c(first[!option], options)
+  calls[[1L]]$args <- c(first[!option], recipe_nest_switches(options))
   calls
 }
 
@@ -2076,6 +2114,37 @@ recipe_layout <- function(parts, indent = 0L) {
 # One call of the pipeline laid out as code_lines() does: on one line when it fits, else its name, one argument on
 # each line (every line of an argument as code_lines() writes it), and the closing bracket.
 recipe_layout_call <- function(call, i, tables, variables) {
+  laid <- recipe_layout_call_plain(call, i, tables, variables)
+  nested <- Filter(function(value) inherits(value, "stagemap_options"), call$args)
+  if (length(nested) == 0L) {
+    return(laid)
+  }
+  recipe_key_switches(laid, nested[[1L]], i)
+}
+
+# `laid` (lines and keys, see recipe_layout_call()) with each `name = value` of the switches `switches`, written inside
+# `map_options()`, keyed `<i>:<name>`, so the app opens each switch as an argument of the map.
+recipe_key_switches <- function(laid, switches, i) {
+  checkmate::assert_list(laid)
+  checkmate::assert_class(switches, "stagemap_options")
+  checkmate::assert_count(i, positive = TRUE)
+  line <- 1L
+  for (name in names(switches)) {
+    text <- paste0(code_name(name), " = ", code_flat(code_value(switches[[name]])))
+    while (line <= length(laid$lines)) {
+      at <- regexpr(text, laid$lines[[line]], fixed = TRUE)
+      if (at > 0L) {
+        laid$keys[[line]][seq(at, length.out = nchar(text))] <- paste0(i, ":", name)
+        break
+      }
+      line <- line + 1L
+    }
+  }
+  laid
+}
+
+# recipe_layout_call() before the switches are keyed: each argument of `call` keyed by recipe_arg_key().
+recipe_layout_call_plain <- function(call, i, tables, variables) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
@@ -2490,6 +2559,8 @@ recipe_arg_notes <- function() {
   kept <- function(help, why) list(kind = "kept", help = help, why = why)
   list(
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
+    subtitle = list(kind = "text", help = "One line drawn under the title; leave it empty for none."),
+    alt = list(kind = "text", help = "The map's name for screen readers; leave it empty to use the title."),
     layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into one card, or dates."),
     orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     into = list(kind = "choice", help = "The card the levels layout flows into."),
@@ -2507,6 +2578,7 @@ recipe_arg_notes <- function() {
       "Motion follows the reader's own reduced-motion setting, so the app leaves it as the recipe writes it."
     ),
     legend = list(kind = "flag", help = "Whether the legend is shown."),
+    summary = list(kind = "flag", help = "Whether summary tiles above the map count its cards, stages and lanes."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
     bundle_links = list(kind = "choice", help = "Whether links of one kind that leave a card share a trunk."),
     flow = list(kind = "choice", help = "Whether dots run along the links to show work going on."),
@@ -2552,6 +2624,19 @@ recipe_arg_notes <- function() {
   )
 }
 
+# Whether the recipe `parts` can be drawn in `layout`: the dates layout needs a day for each stage, and the others can
+# always be drawn (the levels layout takes a card to flow into when the layout is set).
+recipe_can_lay_out <- function(parts, layout) {
+  checkmate::assert_list(parts)
+  checkmate::assert_string(layout, min.chars = 1L)
+  if (!identical(layout, "dates")) {
+    return(TRUE)
+  }
+  stages <- parts$tables$stages
+  is.data.frame(stages) &&
+    !inherits(try(stage_map_check_layout("dates", stages, NULL, rlang::current_env()), silent = TRUE), "try-error")
+}
+
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
 # densities and outside_click values it accepts, the recipe's cards for into, their columns for focus_column and its
 # variants for the variant.
@@ -2563,7 +2648,11 @@ recipe_arg_choices <- function(name, parts) {
     name,
     outside_click = options$outside_click$values,
     density = options$density$values,
-    layout = ,
+    # The dates layout needs a day for each stage: a recipe whose stages have none is not offered it.
+    layout = Filter(
+      function(layout) recipe_can_lay_out(parts, layout),
+      setdiff(stage_map_choices$layout, stage_map_later$layout)
+    ),
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
     # Only a grid draws portrait, so another layout offers the default alone.
@@ -2600,6 +2689,13 @@ recipe_is_default <- function(name, value) {
   if (is.null(value)) {
     return(TRUE)
   }
+  if (name %in% names(map_option_defaults)) {
+    default <- map_option_defaults[[name]]
+    return(
+      !is.null(default) &&
+        if (is.numeric(value) && is.numeric(default)) isTRUE(value == default) else identical(value, default)
+    )
+  }
   if (!name %in% names(formals(stage_map))) {
     return(FALSE)
   }
@@ -2612,8 +2708,12 @@ recipe_fn_args <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
   # Read from the function itself, so a new argument appears here until it is described.
   # A layer's `column_names` is left out: the app's tables already use the map's column names.
-  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else c("map", "column_names")
-  setdiff(names(formals(match.fun(fn))), c(tables, "..."))
+  if (identical(fn, "stage_map")) {
+    return(recipe_arg_names())
+  }
+  tables <- c("map", "column_names")
+  # The variant to start on is sm_variant()'s, written after add_variants(): the app keeps it with that call.
+  c(setdiff(names(formals(match.fun(fn))), c(tables, "...")), if (identical(fn, "add_variants")) "variant")
 }
 
 # One row of recipe_args(): the argument `name` of the call `fn`, described by `note`.
@@ -2638,7 +2738,11 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value <- parts$args[[name]]
     # Written is being in the parts, even at the default: the code writes it (see recipe_chain_calls()).
     written <- !is.null(value)
-    default <- eval(formals(match.fun(fn))[[name]])
+    default <- if (name %in% names(map_option_defaults)) {
+      map_option_defaults[[name]]
+    } else {
+      eval(formals(match.fun(fn))[[name]])
+    }
     text <- recipe_text(if (written) value else default)
   }
   data.frame(
@@ -2647,7 +2751,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value = text,
     kind = note$kind,
     help = note$help,
-    levels_only = identical(fn, "stage_map") && name %in% c("into", "variant"),
+    levels_only = identical(fn, "stage_map") && identical(name, "into"),
     grid_only = identical(fn, "stage_map") && identical(name, "orientation"),
     why = if (identical(note$kind, "kept")) note$why else NA_character_,
     stringsAsFactors = FALSE
@@ -2714,6 +2818,14 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
   }
   keep <- !is.null(value) && (keep_default || !recipe_is_default(name, value))
   parts$args[[name]] <- if (keep) value
+  # The levels layout flows into one card: without one named, the last card of the table. A layout the recipe still
+  # cannot be drawn in (dates without a day for each stage) is refused, so the edit says why and the map stays.
+  if (identical(name, "layout")) {
+    if (identical(parts$args$layout, "levels") && is.null(parts$args$into)) {
+      parts$args$into <- utils::tail(as.character(parts$tables$cards$id), 1L)
+    }
+    stage_map_check_layout(parts$args$layout %||% "grid", parts$tables$stages, parts$args$into, rlang::current_env())
+  }
   # Only a grid draws portrait: another layout takes it out, so the map never turns into an error card.
   if (identical(name, "layout") && !identical(parts$args$layout %||% "grid", "grid")) {
     if (identical(parts$args$orientation, "portrait")) {

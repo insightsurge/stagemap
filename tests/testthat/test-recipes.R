@@ -19,21 +19,23 @@ expected_keys <- function(parts) {
   calls <- calls_of(parts)
   unlist(lapply(seq_along(calls), function(i) {
     call <- calls[[i]]
-    args <- vapply(
+    args <- unlist(lapply(
       seq_along(call$args),
       function(j) {
         name <- names(call$args)[[j]]
-        if (nzchar(name)) {
+        if (inherits(call$args[[j]], "stagemap_options")) {
+          c(name, names(call$args[[j]]))
+        } else if (nzchar(name)) {
           name
         } else if (is.list(call$args[[j]])) {
           call$args[[j]]$table
         } else {
           "ids"
         }
-      },
-      ""
-    )
-    c(as.character(i), paste0(i, ":", args))
+      }
+    ))
+    # sm_variant()'s variant is keyed to add_variants(), where the app sets it
+    c(as.character(i), if (!is.null(call$arg_key)) call$arg_key else paste0(i, ":", args))
   }))
 }
 
@@ -497,7 +499,7 @@ describe("recipe_code()", {
       c("1:cards", "1:stages", "1:lanes", "2:links", "2:kinds", "3:zones", "4:moments", "4:changes", "4:intro") %in%
         span_keys(code)
     ))
-    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:into", "1:variant") %in% span_keys(code)))
+    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:into", "5:variant") %in% span_keys(code)))
     expect_true("1:statuses" %in% span_keys(recipes$recipe_code(all_recipes$qc$parts)))
   })
 
@@ -658,7 +660,10 @@ describe("recipe_args()", {
   it("has one row for each stage_map() argument but the tables and the dots, in the order of the function", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(args, recipes$recipe_args(all_recipes$sample$parts, "stage_map"))
-    expect_identical(args$name, setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")))
+    # stage_map()'s own arguments, with the switches of map_options() where it takes `options`
+    own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+    at <- match("options", own)
+    expect_identical(args$name, c(own[seq_len(at - 1L)], names(formals(map_options))[-1L], own[-seq_len(at)]))
     expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
     expect_type(args$choices, "list")
     expect_type(args$written, "logical")
@@ -669,7 +674,8 @@ describe("recipe_args()", {
     parts <- all_recipes$sample$parts
     for (fn in recipes$recipe_fns[-1L]) {
       args <- recipes$recipe_args(parts, fn)
-      expect_identical(args$name, setdiff(names(formals(match.fun(fn))), c("map", "...", "column_names")), info = fn)
+      own <- setdiff(names(formals(match.fun(fn))), c("map", "...", "column_names"))
+      expect_identical(args$name, c(own, if (fn == "add_variants") "variant"), info = fn)
       expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
       expect_false(any(args$written), info = fn)
       expect_true(all(args$value == "NULL"), info = fn)
@@ -699,8 +705,10 @@ describe("recipe_args()", {
   it("gives each stage_map() argument its kind", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     kind <- stats::setNames(args$kind, args$name)
-    expect_identical(unname(kind[c("title")]), "text")
-    expect_identical(unname(kind[c("layout", "orientation", "into", "variant")]), rep("choice", 4L))
+    expect_identical(unname(kind[c("title", "subtitle", "alt")]), rep("text", 3L))
+    expect_identical(unname(kind[c("layout", "orientation", "into")]), rep("choice", 3L))
+    variants <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
+    expect_identical(variants$kind[variants$name == "variant"], "choice")
     expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
     expect_identical(unname(kind[c("bundle_links", "flow", "focus_column", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
@@ -723,9 +731,9 @@ describe("recipe_args()", {
     }
   })
 
-  it("marks into and variant as levels only, and explains every kept argument without naming the studio", {
+  it("marks into as levels only, and explains every kept argument without naming the studio", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
-    expect_identical(args$name[args$levels_only], c("into", "variant"))
+    expect_identical(args$name[args$levels_only], "into")
     kept <- args[args$kind == "kept", ]
     expect_true(all(!is.na(kept$why) & nzchar(kept$why)))
     expect_true(all(is.na(args$why[args$kind != "kept"])))
@@ -736,8 +744,10 @@ describe("recipe_args()", {
   it("gives the choices the function accepts and the recipe's own cards and variants", {
     args <- recipes$recipe_args(all_recipes$validation$parts)
     choices <- stats::setNames(args$choices, args$name)
-    # The layouts stage_map() draws, not every one the engine's contract lists
-    expect_identical(choices$layout, c("grid", "levels", "dates"))
+    # The layouts stage_map() draws, not every one the engine's contract lists, and dates only with a day for each stage
+    expect_identical(choices$layout, c("grid", "levels"))
+    dated <- recipes$recipe_args(all_recipes$startup$parts)
+    expect_identical(dated$choices[[which(dated$name == "layout")]], c("grid", "levels", "dates"))
     # A levels recipe: only a grid draws portrait
     expect_identical(choices$orientation, "landscape")
     expect_identical(choices$outside_click, character(0))
@@ -749,9 +759,10 @@ describe("recipe_args()", {
     expect_true(all(choices$focus_column %in% setdiff(names(cards), "id")))
     expect_true("lane" %in% choices$focus_column)
     expect_identical(choices$into, all_recipes$validation$parts$tables$cards$id)
-    expect_identical(choices$variant, c("low", "high"))
+    on_variants <- recipes$recipe_args(all_recipes$validation$parts, "add_variants")
+    expect_identical(on_variants$choices[on_variants$name == "variant"][[1L]], c("low", "high"))
     expect_identical(choices$title, character(0))
-    sample <- recipes$recipe_args(all_recipes$sample$parts)
+    sample <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
     expect_identical(sample$choices[sample$name == "variant"][[1L]], character(0))
   })
 
@@ -765,7 +776,7 @@ describe("recipe_args()", {
     expect_identical(row("legend")$value, "TRUE")
     expect_identical(row("cell_columns")$value, "1")
     expect_identical(row("outside_click")$value, "\"drop\"")
-    sample <- recipes$recipe_args(all_recipes$sample$parts)
+    sample <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
     expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
     expect_identical(crowd$value[crowd$name == "cell_columns"], "2")
@@ -852,7 +863,16 @@ describe("recipe_set_arg()", {
     args <- recipes$recipe_args(kept)
     expect_true(args$written[args$name == "legend"])
     code <- recipes$recipe_code(kept)
-    expect_identical(code$lines, "stage_map(cards, title = \"A lab sample's journey\", legend = TRUE)")
+    expect_identical(
+      code$lines,
+      c(
+        "stage_map(",
+        "  cards,",
+        "  title = \"A lab sample's journey\",",
+        "  options = map_options(legend = TRUE)",
+        ")"
+      )
+    )
     expect_true("1:legend" %in% span_keys(code))
     expect_identical(span_text(code), code$lines)
     expect_true(any(grepl("legend = TRUE", recipes$recipe_copy_text(kept), fixed = TRUE)))
@@ -879,8 +899,7 @@ describe("recipe_set_arg()", {
         "  cards,",
         "  title = \"A lab sample's journey\",",
         "  layout = \"grid\",",
-        "  cell_columns = 1,",
-        "  bundle_links = \"none\"",
+        "  options = map_options(cell_columns = 1, bundle_links = \"none\")",
         ")"
       )
     )
@@ -930,7 +949,7 @@ describe("recipe_set_arg()", {
     expect_identical(choices(sample), c("landscape", "portrait"))
     expect_identical(recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only], "orientation")
     portrait <- recipes$recipe_set_arg(sample, "orientation", "portrait")
-    for (layout in c("levels", "dates")) {
+    for (layout in "levels") {
       other <- recipes$recipe_set_arg(portrait, "layout", layout)
       expect_false("orientation" %in% names(other$args), info = layout)
       expect_identical(choices(other), "landscape", info = layout)

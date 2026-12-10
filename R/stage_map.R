@@ -1,18 +1,18 @@
 #' Draw cards placed in stages and lanes
 #'
 #' A stage map places cards in stages and lanes, each card with a status. The stages are columns and the lanes rows;
-#' `orientation = "portrait"` draws the stages as rows and the lanes as columns. `stage_map()` draws the cards, stages
-#' and lanes, with a legend, the details of the card under the pointer, a side panel for the selected stage and the
-#' notes of the zones. It shows no title unless given one, and no player unless it has moments. Add the rest with the
-#' pipe: links with [add_links()], zones with [add_zones()], moments to play through with [add_moments()] (which brings
-#' the player) and variants with [add_variants()]. Light some cards from the first draw with [sm_highlight()]; in a
-#' Shiny app, [sm_output()] shows the map.
+#' `options = map_options(orientation = "portrait")` draws the stages as rows and the lanes as columns. `stage_map()`
+#' draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side panel for the
+#' selected stage and the notes of the zones. It shows no title unless given one, and no player unless it has moments.
+#' Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play through with
+#' [add_moments()] (which brings the player) and variants with [add_variants()]. Light some cards from the first draw
+#' with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
 #' table, when both tables are there, in whichever order they come, and stops with an error of class
-#' `stagemap_error_data` that names the ids. A card's `zone` or `variants`, a link's `moment` and a map's `variant` name
-#' tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
+#' `stagemap_error_data` that names the ids. A card's `zone` or `variants` and a link's `moment` name tables that a
+#' later call may add: until it does they are not checked in R, and a table that is never added leaves
 #' the engine to show the problem inside the widget.
 #'
 #' Column names are the engine's field names; `column_names` lets a table keep its own. A column the engine has no field
@@ -121,13 +121,13 @@
 #' stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a moment
 #' that names one, scrolls the map sideways to it.
 #'
-#' With `orientation = "portrait"`, in a box of 500 pixels or more, neither the stage names down the left nor the lane
+#' In portrait (see [map_options()]), in a box of 500 pixels or more, neither the stage names down the left nor the lane
 #' names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
 #' names move sideways with the picture, out of view. Choosing a stage, or reaching a moment that names one, does not
 #' scroll the map to it.
 #'
 #' When a moment of [add_moments()] moves a card to another stage, the card glides there, and a card that appears fades
-#' in. The glide follows the reader's reduced-motion setting. `motion = "off"` turns it off.
+#' in. The glide follows the reader's reduced-motion setting. `map_options(motion = "off")` turns it off.
 #'
 #' @param cards A data frame with one row per card. Columns are listed under "Columns". It has no default.
 #' @param stages A data frame with one row per stage (a column of the picture; a row in portrait). See "Columns". `NULL`
@@ -150,57 +150,29 @@
 #'   already holds are errors of class `stagemap_error_data` that name both. Each `add_*()` function has a
 #'   `column_names` of its own, for the tables it takes. An error about a missing column offers the `column_names` that
 #'   renames a column likely meant. `NULL`, the default, renames nothing.
-#' @param title The map's title, as one string, drawn above it. `NULL` draws no title; the drawing is then named "Stage
-#'   map" for screen readers.
+#' @param title The map's title, as one string, drawn above it. `NULL` draws no title.
+#' @param subtitle One line drawn under the title, as one string; Markdown such as `*words*` or `[a link](url)` is
+#'   drawn inline. `NULL` draws none.
+#' @param alt The map's name for screen readers, as one string, for a map whose picture says more than its title.
+#'   `NULL` names it by its title, else "Stage map".
 #' @param layout `"grid"` (the default), `"levels"` or `"dates"`. The grid places cards by stage and lane (see
-#'   `orientation`); `"levels"` draws each lane as a band flowing into `into`; `"dates"` draws a table of lanes by
-#'   stages with one stage per day and no links. [level_map()] and [date_map()] make those two and ask for what each
-#'   needs, and [board_map()] makes a grid with a column for each status (a row in portrait).
-#'   `r lifecycle::badge("experimental")` The `"levels"` and `"dates"` layouts, and `into` and `variant` that go with
-#'   them, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
+#'   `orientation` in [map_options()]); `"levels"` draws each lane as a band flowing into `into`; `"dates"` draws a
+#'   table of lanes by stages with one stage per day and no links. Each layout checks what it needs, whichever function
+#'   asks for it: `"levels"` needs `into`, and `"dates"` needs `stages` with a `date` column of `Date` values or text
+#'   such as `"2026-03-02"`, a real day in each row, each day once and in date order. [level_map()] and [date_map()]
+#'   are the short ways to these two, and [board_map()] makes a grid with a column for each status (a row in
+#'   portrait).
+#'   `r lifecycle::badge("experimental")` The `"levels"` and `"dates"` layouts, and `into` that goes with the levels
+#'   layout, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
 #'   error of class `stagemap_error_not_yet_available`.
-#' @param orientation Which way the stages run. `"landscape"`, the default, draws the stages as columns from left to
-#'   right and the lanes as rows. `"portrait"` draws the stages as rows from top to bottom and the lanes as columns,
-#'   with the text upright. Only the `"grid"` layout draws portrait so far: `"portrait"` with the `"levels"` or
-#'   `"dates"` layout stops with an error of class `stagemap_error_not_yet_available`. A box under 500 pixels wide
-#'   keeps the stacked drawing, stage by stage. A portrait map reads no stage `width` and no lane `height`, and says so
-#'   in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
-#'   scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.
 #' @param into `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
-#' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as
-#'   text or a whole number. It must be a variant of the map once [add_variants()] has added them. `NULL` lets the
-#'   engine choose.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
 #'   `label`, `tone`, `appearance` and `icon`, one row per status. A data frame row with a built-in id restyles that
 #'   status, and any other id adds a status. `NULL`, a named character vector of length zero or a data frame with no
 #'   rows uses the engine's default words; a status you leave out keeps its default. A label that is blank is an error.
 #'   A missing label (`NA`, or no `label` column) leaves the built-in word, or shows the id for a status of your own.
-#' @param motion `"on"`, the default, allows travelling dots between moments and the card gliding to its new stage;
-#'   `"off"` moves between moments without them. `"once"`, motion on the first draw only, is not available yet: it stops
-#'   with an error of class `stagemap_error_not_yet_available`. The reader's own reduced-motion setting is always
-#'   respected.
-#' @param legend `FALSE` hides the legend; `TRUE`, the default, shows it.
-#' @param cell_columns How many columns of cards a cell holds when a stage has several cards in one lane: a whole
-#'   number from 1 to 6, or `"auto"` to let the map's width decide (up to 6). The default is `1`. Six is the most
-#'   because six cards side by side are wider than a screen and would scroll. It is one number for the whole map, and a
-#'   stage with several columns is wider than the others. Only the `"grid"` layout uses it, and a box under 500
-#'   pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
-#'   fit the box, `"auto"` takes columns away, a lane at a time, until they do or every lane has one, and a number falls
-#'   back to one column in every lane.
-#' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
-#'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-#'   label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the `"grid"`
-#'   layout uses it, and a box under 500 pixels wide ignores it. `"pair"`, all links between the same two cards as one
-#'   line with a count, is not available yet: it stops with an error of class `stagemap_error_not_yet_available`.
-#' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
-#'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
-#'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
-#'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
-#'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
-#'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with
-#'   an error of class `stagemap_error_not_yet_available`.
 #' @param focus_column `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
 #'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 #'   a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
@@ -211,27 +183,11 @@
 #'   (`r paste0("\x60", stage_map_focus_reserved, "\x60", collapse = ", ")`; rename such a column) are errors of class
 #'   `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny, [sm_focus()] picks values from the
 #'   server.
-#' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
-#'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
-#'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a
-#'   stage's own `width` wins; in portrait it is each lane's column that takes the width its longest card label needs,
-#'   when they all fit the box, the lanes share one card width when they do not, and a stage's `width` is not read).
-#'   A box under 500 pixels wide changes only the cards' height and the gaps, and the
-#'   `"levels"` and `"dates"` layouts ignore it. The list of values may grow.
-#' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
-#'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
-#' @param outside_click What a click outside the map does to what the reader has selected (a card or a stage).
-#'   `"drop"`, the default, lets go of it on any click outside the map, as the engine does. `"keep"` keeps it, so a
-#'   click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save it. With
-#'   either value the reader still lets go with Escape, a second click on what is selected, or a click on empty space in
-#'   the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
-#'   of a selected stage. One of the values the engine lists.
-#' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
-#'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per
-#'   stage), and `FALSE` never does.
-#' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
-#'   under the pointer or selected, the side panel of the selected stage and the notes of the zones. `FALSE` hides all
-#'   three, for a page that shows them itself or none at all.
+#' @param options The switches for how the map looks and behaves, from [map_options()]: its orientation, motion,
+#'   legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
+#'   does, the player and the panels. `NULL`, the default, sets none: each switch then comes from the option
+#'   `stagemap.options` when it sets it, else takes its default (see [map_options()]). A value made otherwise is an
+#'   error of class `stagemap_error_options`.
 #' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
 #'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
 #'   `NULL`, the map follows the colours and font of the page.
@@ -248,8 +204,9 @@
 #'   map is drawn inside [shiny::renderUI()], so its inputs have a known name.
 #'
 #' @returns An HTML widget (class `stagemap_widget`). Print it to view it, use it in R Markdown or Quarto, or pipe it
-#'   into an `add_*()` function. A problem in the data, an id that does not join and an id given twice are errors of
-#'   class `stagemap_error_data`: a problem in the data lists up to ten problems with their paths.
+#'   into an `add_*()` function. A problem in the data, an id that does not join, an id given twice and a layout
+#'   without what it needs (see `layout`) are errors of class `stagemap_error_data`: a problem in the data lists up to
+#'   ten problems with their paths.
 #' @family stage map
 #' @examples
 #' # A house move: boxes packed in the old house and opened in the new one
@@ -279,22 +236,13 @@ stage_map <- function(
   ...,
   column_names = NULL,
   title = NULL,
+  subtitle = NULL,
+  alt = NULL,
   layout = "grid",
-  orientation = "landscape",
   into = NULL,
-  variant = NULL,
   statuses = NULL,
-  motion = "on",
-  legend = TRUE,
-  cell_columns = 1,
-  bundle_links = "none",
-  flow = "off",
   focus_column = NULL,
-  density = "auto",
-  full_screen = FALSE,
-  outside_click = "drop",
-  player = NULL,
-  panels = TRUE,
+  options = NULL,
   theme = getOption("stagemap.theme"),
   class = NULL,
   width = NULL,
@@ -306,39 +254,29 @@ stage_map <- function(
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   assert_text(title, "title", null_ok = TRUE)
+  assert_text(subtitle, "subtitle", null_ok = TRUE)
+  assert_text(alt, "alt", null_ok = TRUE)
   checkmate::assert_choice(layout, stage_map_choices$layout)
-  checkmate::assert_choice(orientation, stage_map_choices$orientation)
   assert_id_values(into, "into", len = 1L, null_ok = TRUE)
-  assert_id_values(variant, "variant", len = 1L, null_ok = TRUE)
   checkmate::assert(
     checkmate::check_character(statuses, any.missing = FALSE, names = "unique", null.ok = TRUE),
     checkmate::check_data_frame(statuses),
     .var.name = "statuses (a named character vector or a data frame)"
   )
-  checkmate::assert_choice(motion, stage_map_choices$motion)
-  checkmate::assert_flag(legend)
-  checkmate::assert(
-    checkmate::check_int(cell_columns, lower = 1L, upper = 6L),
-    checkmate::check_choice(cell_columns, "auto"),
-    .var.name = "cell_columns (a whole number from 1 to 6, or \"auto\")"
-  )
-  checkmate::assert_choice(bundle_links, stage_map_choices$bundle_links)
-  checkmate::assert_choice(flow, stage_map_choices$flow)
   assert_text(focus_column, "focus_column", null_ok = TRUE)
-  checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values)
-  checkmate::assert_flag(full_screen)
-  assert_outside_click(outside_click)
-  checkmate::assert_flag(player, null.ok = TRUE)
-  checkmate::assert_flag(panels)
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
   checkmate::assert_character(class, any.missing = FALSE, null.ok = TRUE)
   assert_widget_args(width, height, element_id)
   check_dots(...)
   call <- rlang::current_env()
-  stage_map_check_available(
-    list(layout = layout, orientation = orientation, motion = motion, bundle_links = bundle_links, flow = flow),
-    call
-  )
+  # The switches: this map's `options` over the option `stagemap.options`, switch by switch, then the defaults.
+  switches <- map_options_merge(options, getOption("stagemap.options"), call)$values
+  orientation <- switches$orientation
+  # The widget keeps NULL for "auto", the player that comes with moments, as add_moments() reads it.
+  player <- if (!identical(switches$player, "auto")) switches$player
+  panels <- switches$panels
+  cell_columns <- switches$cell_columns
+  stage_map_check_available(list(layout = layout, orientation = orientation), call)
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
   renamed <- apply_column_names(own, column_names, call)
   cards <- renamed$cards
@@ -346,6 +284,7 @@ stage_map <- function(
   lanes <- renamed$lanes
   statuses <- renamed$statuses %||% statuses
   stage_map_check_focus_column(cards, focus_column, call)
+  stage_map_check_layout(layout, stages, into, call)
   statuses <- normalise_statuses(statuses)
   class <- normalise_class(class, call)
   # A table left out is taken from the cards' own columns.
@@ -358,26 +297,29 @@ stage_map <- function(
   hosted <- c(if (!panels) stage_map_panel_regions, if (!isTRUE(player)) "moments")
   # The two forms of `statuses`: words for the built-in statuses go to the engine's options, rows go to its data.
   rows <- if (is.data.frame(statuses) && nrow(statuses) > 0L) statuses
-  options <- list(
+  sent <- list(
     layout = layout,
     orientation = orientation,
     title = title,
-    motion = motion,
+    subtitle = subtitle,
+    alt = alt,
+    motion = switches$motion,
     into = into,
-    variant = variant,
     statuses = if (is.character(statuses)) statuses,
-    legend = legend,
+    legend = switches$legend,
+    # Sent only when on: off is the engine's own default, so a map that turns it off sends what one that does not sends.
+    summary = if (isTRUE(switches$summary)) TRUE,
     cell_columns = if (is.numeric(cell_columns)) as.integer(cell_columns) else cell_columns,
-    bundle_links = bundle_links,
-    flow = flow,
+    bundle_links = switches$bundle_links,
+    flow = switches$flow,
     focus_column = focus_column,
-    density = density,
-    full_screen = full_screen,
-    outside_click = outside_click,
+    density = switches$density,
+    full_screen = switches$full_screen,
+    outside_click = switches$outside_click,
     hosted = if (length(hosted) > 0L) hosted
   )
   data <- list(
-    options = drop_nulls(options),
+    options = drop_nulls(sent),
     stages = stages,
     lanes = lanes,
     cards = cards,
@@ -399,6 +341,32 @@ stage_map <- function(
   inform_reserved_columns(given, focus_column)
   inform_unsent_columns(given, focus_column)
   widget
+}
+
+# Refuses what a layout cannot be drawn without: the levels layout needs `into`, and the dates layout needs `stages`
+# with a day in each row (see date_map_check_stages()). `stages` has the map's own column names. `call` is stage_map().
+stage_map_check_layout <- function(layout, stages, into, call) {
+  checkmate::assert_choice(layout, stage_map_choices$layout)
+  checkmate::assert_data_frame(stages, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  if (identical(layout, "levels") && is.null(into)) {
+    sm_abort(
+      c("{.arg into} is needed.", "i" = "Name the card the levels flow into, such as {.code into = \"finish\"}."),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  if (identical(layout, "dates")) {
+    if (is.null(stages)) {
+      sm_abort(
+        c("{.arg stages} is needed.", "i" = "Give one row for each day, with a {.field date} column."),
+        class = "stagemap_error_data",
+        call = call
+      )
+    }
+    date_map_check_stages(stages, call)
+  }
+  invisible(NULL)
 }
 
 # Refuses a value the map cannot draw yet. `given` is a list of arguments of stage_map() by name, each already one of

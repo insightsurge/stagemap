@@ -80,7 +80,7 @@ map_parts <- function(map, call = rlang::caller_env()) {
     column_names = NULL,
     statuses = if (is.character(options[["statuses"]])) options[["statuses"]],
     cell_columns = if (is.numeric(cell_columns)) as.numeric(cell_columns) else cell_columns,
-    player = player,
+    player = player %||% "auto",
     panels = panels,
     theme = map$stagemap$keep$theme,
     class = map$stagemap$keep$class,
@@ -89,7 +89,11 @@ map_parts <- function(map, call = rlang::caller_env()) {
     element_id = map$elementId
   )
   # Read from the function itself, so no argument is left out.
-  given <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  # The switches of map_options() come back as arguments of their own, beside stage_map()'s, as the map holds them.
+  given <- setdiff(
+    c(names(formals(stage_map)), names(map_option_defaults)),
+    c("cards", "stages", "lanes", "...", "options")
+  )
   args <- lapply(stats::setNames(nm = given), function(name) {
     if (name %in% names(elsewhere)) elsewhere[[name]] else options[[name]]
   })
@@ -102,10 +106,26 @@ map_parts <- function(map, call = rlang::caller_env()) {
           ids = as.character(unclass(highlight$ids)),
           links = if (!is.null(highlight$links)) as.character(unclass(highlight$links))
         )
-      }
+      },
+      # What the state verbs set for the first draw (see sm_start.R), as plain lists of text.
+      selected = start_plain(options[["selected"]]),
+      focus = start_plain(options[["focus"]]),
+      folded = start_plain(options[["folded"]]),
+      moment = options[["moment"]],
+      variant = options[["variant"]]
     )
   )
   list(tables = tables, args = args)
+}
+
+# A start option of the widget (a list of fields, each text or ids) as a plain list: each field's values as text,
+# without the class that keeps a single id an array. NULL stays NULL.
+start_plain <- function(value) {
+  if (is.null(value)) {
+    return(NULL)
+  }
+  checkmate::assert_list(value, names = "unique")
+  lapply(value, function(field) as.character(unclass(unlist(field))))
 }
 
 # Refuses a `hosted` option that stage_map() and add_moments() would not give with `panels` and `player`: the three

@@ -20,18 +20,17 @@ the map's column names are checked all the same. \code{NULL}, the default, renam
 }
 \value{
 The widget, with the variants added. A widget that has variants already is an error of class
-\code{stagemap_error_layer}. A variant id of a card or a link, or the \code{variant} of \code{\link[=stage_map]{stage_map()}}, that is not in
-\code{variants}, and an id given twice in \code{variants}, are errors of class \code{stagemap_error_data} that name the ids.
+\code{stagemap_error_layer}. A variant id of a card or a link that is not in \code{variants}, and an id given twice in
+\code{variants}, are errors of class \code{stagemap_error_data} that name the ids.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
-Variants are versions of one map that the reader switches between, such as a concert's full set and its short
-one. A
+Variants are versions of one map that the reader switches between, such as a concert's full set and its short one. A
 card or a link lists the variants it belongs to in its \code{variants} column, and one that lists none is in every
-variant. The map draws the cards and links of the selected variant, in every layout; \code{\link[=stage_map]{stage_map()}}'s \code{variant} says
-which to start on.
+variant. The map draws the cards and links of the selected variant, in every layout; it starts on the first, or on
+the one that \code{\link[=sm_variant]{sm_variant()}} names.
 }
 \section{Columns}{
 
@@ -51,10 +50,10 @@ map <- stage_map(
     lane = "stage",
     variants = c(NA, "full", "full")
   ),
-  stages = data.frame(id = c("first", "last"), label = c("First half", "Second half")),
-  variant = "short"
+  stages = data.frame(id = c("first", "last"), label = c("First half", "Second half"))
 ) |>
-  add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set")))
+  add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set"))) |>
+  sm_variant("short")
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
@@ -68,6 +67,7 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},

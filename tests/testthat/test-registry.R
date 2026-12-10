@@ -203,9 +203,9 @@ describe("the reserved column names", {
 
 describe("the registry's arguments", {
   # The functions that draw, extend or theme a map, from the exports themselves
-  makers <- function() grep("_map$|^add_|^map_theme$", getNamespaceExports("stagemap"), value = TRUE)
+  makers <- function() grep("_map$|^add_|^map_theme$|^map_options$", getNamespaceExports("stagemap"), value = TRUE)
 
-  it("has every argument of every function that makes, extends or themes a map, but for the tables and ...", {
+  it("has every argument of every function that makes, extends, themes or sets the switches of a map, but for the tables and ...", {
     expect_setequal(names(argument_draws), makers())
     for (fn in makers()) {
       own <- setdiff(names(formals(getExportedValue("stagemap", fn))), c(table_arguments, "..."))
@@ -240,13 +240,13 @@ describe("the registry's value lists", {
   it("holds the values stage_map() draws, and none it only names", {
     values <- lapply(sm_value_lists(), function(one) one$values)
     expect_identical(values[["stage_map(layout)"]], c("grid", "levels", "dates"))
-    expect_identical(values[["stage_map(orientation)"]], c("landscape", "portrait"))
-    expect_true(sm_value_lists()[["stage_map(orientation)"]]$may_grow)
-    expect_identical(values[["stage_map(motion)"]], c("on", "off"))
-    expect_identical(values[["stage_map(bundle_links)"]], c("none", "trunk"))
-    expect_identical(values[["stage_map(flow)"]], c("off", "on"))
+    expect_identical(values[["map_options(orientation)"]], c("landscape", "portrait"))
+    expect_true(sm_value_lists()[["map_options(orientation)"]]$may_grow)
+    expect_identical(values[["map_options(motion)"]], c("on", "off"))
+    expect_identical(values[["map_options(bundle_links)"]], c("none", "trunk"))
+    expect_identical(values[["map_options(flow)"]], c("off", "on"))
     expect_identical(values[["sm_trace(direction)"]], eval(formals(sm_trace)$direction))
-    expect_identical(values[["stage_map(density)"]], sm_spec()$fields$options$fields$density$values)
+    expect_identical(values[["map_options(density)"]], sm_spec()$fields$options$fields$density$values)
     expect_identical(values[["input$<id>_pick$kind"]], c("card", "stage", "all", "link", "bundle", "item"))
     expect_identical(values[["input$<id>_pick$by"]], c("reader", "data"))
   })

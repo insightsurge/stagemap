@@ -121,7 +121,7 @@ describe("date_map()", {
   })
 
   it("names itself in an error of stage_map()", {
-    error <- expect_error(date_map(flow_cards, days, legend = "x"), "legend")
+    error <- expect_error(date_map(flow_cards, days, title = c("a", "b")), "title")
     expect_identical(error$call[[1]], quote(date_map))
   })
 
@@ -258,7 +258,7 @@ describe("board_map()", {
   it("names itself in an error of stage_map()", {
     error <- expect_error(board_map(transform(board_cards, tone = "purple")), class = "stagemap_error_data")
     expect_identical(error$call[[1]], quote(board_map))
-    error <- expect_error(board_map(board_cards, legend = "x"), "legend")
+    error <- expect_error(board_map(board_cards, title = c("a", "b")), "title")
     expect_identical(error$call[[1]], quote(board_map))
   })
 
@@ -433,7 +433,7 @@ describe("orientation on level_map(), date_map() and board_map()", {
   stages <- data.frame(id = "s", label = "S", date = "2026-03-02")
 
   it("draws a board in portrait or landscape, and writes portrait back in its code", {
-    map <- board_map(cards, orientation = "portrait")
+    map <- board_map(cards, options = map_options(orientation = "portrait"))
     expect_identical(data_of(map)$options$orientation, "portrait")
     expect_code_rebuilds(map)
     expect_identical(data_of(board_map(cards))$options$orientation, "landscape")
@@ -441,26 +441,32 @@ describe("orientation on level_map(), date_map() and board_map()", {
 
   it("takes landscape on a levels map and a dates map", {
     expect_identical(
-      data_of(level_map(cards, into = "a", orientation = "landscape"))$options$orientation,
+      data_of(level_map(cards, into = "a", options = map_options(orientation = "landscape")))$options$orientation,
       "landscape"
     )
-    expect_identical(data_of(date_map(cards, stages, orientation = "landscape"))$options$orientation, "landscape")
+    expect_identical(
+      data_of(date_map(cards, stages, options = map_options(orientation = "landscape")))$options$orientation,
+      "landscape"
+    )
   })
 
   it("stops for portrait on levels and dates, naming the function the user called", {
     error <- expect_error(
-      level_map(cards, into = "a", orientation = "portrait"),
+      level_map(cards, into = "a", options = map_options(orientation = "portrait")),
       class = "stagemap_error_not_yet_available"
     )
     expect_identical(error$call[[1]], quote(level_map))
     expect_match(conditionMessage(error), "Only grid maps draw portrait so far.", fixed = TRUE)
-    error <- expect_error(date_map(cards, stages, orientation = "portrait"), class = "stagemap_error_not_yet_available")
+    error <- expect_error(
+      date_map(cards, stages, options = map_options(orientation = "portrait")),
+      class = "stagemap_error_not_yet_available"
+    )
     expect_identical(error$call[[1]], quote(date_map))
   })
 
   it("refuses an orientation that is not one of its names", {
-    expect_error(board_map(cards, orientation = "sideways"), "orientation")
-    expect_error(level_map(cards, into = "a", orientation = "sideways"), "orientation")
-    expect_error(date_map(cards, stages, orientation = "sideways"), "orientation")
+    expect_error(board_map(cards, options = map_options(orientation = "sideways")), "orientation")
+    expect_error(level_map(cards, into = "a", options = map_options(orientation = "sideways")), "orientation")
+    expect_error(date_map(cards, stages, options = map_options(orientation = "sideways")), "orientation")
   })
 })

@@ -42,7 +42,7 @@ The widget, with the moments added. A widget that has moments already is an erro
 }
 \description{
 Turns the map into a story the reader plays step by step, with a caption for each moment. Without moments, the map
-has one moment per stage and shows no player. Adding moments brings the player, unless \code{\link[=stage_map]{stage_map()}} was given
+has one moment per stage and shows no player. Adding moments brings the player, unless \code{\link[=map_options]{map_options()}} has
 \code{player = FALSE}.
 }
 \details{
@@ -101,6 +101,7 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},

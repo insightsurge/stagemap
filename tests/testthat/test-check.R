@@ -199,9 +199,10 @@ describe("summary() of a map", {
 
 describe("the checks in the variant the reader sees first, and done", {
   two_ways <- function(variant = NULL) {
-    stage_map(data.frame(id = c("a", "b"), label = "X", stage = c("s1", "s2"), lane = "l"), variant = variant) |>
+    map <- stage_map(data.frame(id = c("a", "b"), label = "X", stage = c("s1", "s2"), lane = "l")) |>
       add_links(data.frame(from = c("a", "b"), to = c("b", "a"), variants = c("A", "B"))) |>
       add_variants(data.frame(id = c("A", "B"), label = c("A", "B")))
+    if (is.null(variant)) map else sm_variant(map, variant)
   }
 
   it("sees no loop where each variant has one way only", {

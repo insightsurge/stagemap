@@ -41,13 +41,15 @@ describe("map_parts()", {
   it("gives back each argument of stage_map() set to a value that is not its default", {
     given <- list(
       title = "T",
+      subtitle = "S",
+      alt = "A map",
       layout = "levels",
       orientation = "landscape",
       into = "a",
-      variant = "v",
       statuses = c(done = "Pass"),
       motion = "off",
       legend = FALSE,
+      summary = TRUE,
       cell_columns = 3,
       bundle_links = "trunk",
       flow = "on",
@@ -66,15 +68,27 @@ describe("map_parts()", {
     map <- do.call(slim, given)
     args <- map_parts(map)$args
     expect_identical(args[names(given)], given)
-    # Every argument is given above but column_names, which is not kept: a new argument joins the list.
+    # Every argument and switch is given above but column_names, which is not kept, and options, which comes back as
+    # its switches: a new argument joins the list.
     expect_identical(
       setdiff(names(formals(stage_map)), c(names(given), "cards", "stages", "lanes", "...")),
-      "column_names"
+      c("column_names", "options")
     )
+    expect_identical(setdiff(names(map_option_defaults), names(given)), character())
     expect_null(args$column_names)
     expect_identical(
       names(args),
-      c(setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")), "intro", "highlight")
+      c(
+        setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", "options")),
+        names(map_option_defaults),
+        "intro",
+        "highlight",
+        "selected",
+        "focus",
+        "folded",
+        "moment",
+        "variant"
+      )
     )
   })
 
@@ -85,7 +99,7 @@ describe("map_parts()", {
     expect_identical(args$cell_columns, 1)
     expect_true(args$panels)
     expect_null(args$title)
-    expect_null(args$player)
+    expect_identical(args$player, "auto")
     expect_null(args$class)
     expect_null(args$statuses)
     expect_null(args$intro)

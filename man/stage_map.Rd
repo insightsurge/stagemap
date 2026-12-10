@@ -11,22 +11,13 @@ stage_map(
   ...,
   column_names = NULL,
   title = NULL,
+  subtitle = NULL,
+  alt = NULL,
   layout = "grid",
-  orientation = "landscape",
   into = NULL,
-  variant = NULL,
   statuses = NULL,
-  motion = "on",
-  legend = TRUE,
-  cell_columns = 1,
-  bundle_links = "none",
-  flow = "off",
   focus_column = NULL,
-  density = "auto",
-  full_screen = FALSE,
-  outside_click = "drop",
-  player = NULL,
-  panels = TRUE,
+  options = NULL,
   theme = getOption("stagemap.theme"),
   class = NULL,
   width = NULL,
@@ -61,31 +52,27 @@ already holds are errors of class \code{stagemap_error_data} that name both. Eac
 \code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
 renames a column likely meant. \code{NULL}, the default, renames nothing.}
 
-\item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title; the drawing is then named "Stage
-map" for screen readers.}
+\item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title.}
+
+\item{subtitle}{One line drawn under the title, as one string; Markdown such as \verb{*words*} or \verb{[a link](url)} is
+drawn inline. \code{NULL} draws none.}
+
+\item{alt}{The map's name for screen readers, as one string, for a map whose picture says more than its title.
+\code{NULL} names it by its title, else "Stage map".}
 
 \item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see
-\code{orientation}); \code{"levels"} draws each lane as a band flowing into \code{into}; \code{"dates"} draws a table of lanes by
-stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each
-needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait).
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} and \code{variant} that go with
-them, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
+\code{orientation} in \code{\link[=map_options]{map_options()}}); \code{"levels"} draws each lane as a band flowing into \code{into}; \code{"dates"} draws a
+table of lanes by stages with one stage per day and no links. Each layout checks what it needs, whichever function
+asks for it: \code{"levels"} needs \code{into}, and \code{"dates"} needs \code{stages} with a \code{date} column of \code{Date} values or text
+such as \code{"2026-03-02"}, a real day in each row, each day once and in date order. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}}
+are the short ways to these two, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in
+portrait).
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} that goes with the levels
+layout, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
 error of class \code{stagemap_error_not_yet_available}.}
-
-\item{orientation}{Which way the stages run. \code{"landscape"}, the default, draws the stages as columns from left to
-right and the lanes as rows. \code{"portrait"} draws the stages as rows from top to bottom and the lanes as columns,
-with the text upright. Only the \code{"grid"} layout draws portrait so far: \code{"portrait"} with the \code{"levels"} or
-\code{"dates"} layout stops with an error of class \code{stagemap_error_not_yet_available}. A box under 500 pixels wide
-keeps the stacked drawing, stage by stage. A portrait map reads no stage \code{width} and no lane \code{height}, and says so
-in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
-scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.}
 
 \item{into}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}
-
-\item{variant}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the variant to start on, from \code{\link[=add_variants]{add_variants()}}, as
-text or a whole number. It must be a variant of the map once \code{\link[=add_variants]{add_variants()}} has added them. \code{NULL} lets the
-engine choose.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},
@@ -93,35 +80,6 @@ vector giving your word for a built-in status, such as \code{c(done = "Pass")}, 
 status, and any other id adds a status. \code{NULL}, a named character vector of length zero or a data frame with no
 rows uses the engine's default words; a status you leave out keeps its default. A label that is blank is an error.
 A missing label (\code{NA}, or no \code{label} column) leaves the built-in word, or shows the id for a status of your own.}
-
-\item{motion}{\code{"on"}, the default, allows travelling dots between moments and the card gliding to its new stage;
-\code{"off"} moves between moments without them. \code{"once"}, motion on the first draw only, is not available yet: it stops
-with an error of class \code{stagemap_error_not_yet_available}. The reader's own reduced-motion setting is always
-respected.}
-
-\item{legend}{\code{FALSE} hides the legend; \code{TRUE}, the default, shows it.}
-
-\item{cell_columns}{How many columns of cards a cell holds when a stage has several cards in one lane: a whole
-number from 1 to 6, or \code{"auto"} to let the map's width decide (up to 6). The default is \code{1}. Six is the most
-because six cards side by side are wider than a screen and would scroll. It is one number for the whole map, and a
-stage with several columns is wider than the others. Only the \code{"grid"} layout uses it, and a box under 500
-pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
-fit the box, \code{"auto"} takes columns away, a lane at a time, until they do or every lane has one, and a number falls
-back to one column in every lane.}
-
-\item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
-as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the \code{"grid"}
-layout uses it, and a box under 500 pixels wide ignores it. \code{"pair"}, all links between the same two cards as one
-line with a count, is not available yet: it stops with an error of class \code{stagemap_error_not_yet_available}.}
-
-\item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
-the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
-with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
-have a dot. There are no dots in the \code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with
-\code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a
-moment changes) and \code{"picked"} (dots only on the links of the selected card) are not available yet: they stop with
-an error of class \code{stagemap_error_not_yet_available}.}
 
 \item{focus_column}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
 \code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
@@ -134,31 +92,11 @@ links where it is sent), and a name the engine uses for its own drawing
 \code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny, \code{\link[=sm_focus]{sm_focus()}} picks values from the
 server.}
 
-\item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
-lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards with the label on one line), \code{"comfortable"}
-(taller, wider cards and more room for links) or \code{"fit"} (each stage as wide as its longest card label needs; a
-stage's own \code{width} wins; in portrait it is each lane's column that takes the width its longest card label needs,
-when they all fit the box, the lanes share one card width when they do not, and a stage's \code{width} is not read).
-A box under 500 pixels wide changes only the cards' height and the gaps, and the
-\code{"levels"} and \code{"dates"} layouts ignore it. The list of values may grow.}
-
-\item{full_screen}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} shows a "Full screen" button that puts the map over
-the whole window; the button or Escape closes it. \code{FALSE}, the default, shows none.}
-
-\item{outside_click}{What a click outside the map does to what the reader has selected (a card or a stage).
-\code{"drop"}, the default, lets go of it on any click outside the map, as the engine does. \code{"keep"} keeps it, so a
-click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save it. With
-either value the reader still lets go with Escape, a second click on what is selected, or a click on empty space in
-the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
-of a selected stage. One of the values the engine lists.}
-
-\item{player}{The player: its buttons, caption and moment list. \code{NULL} shows it once the map has moments from
-\code{\link[=add_moments]{add_moments()}} and hides it before. \code{TRUE} always shows it (without moments, the engine plays one moment per
-stage), and \code{FALSE} never does.}
-
-\item{panels}{\code{TRUE}, the default, shows what the map holds below and beside the picture: the details of the card
-under the pointer or selected, the side panel of the selected stage and the notes of the zones. \code{FALSE} hides all
-three, for a page that shows them itself or none at all.}
+\item{options}{The switches for how the map looks and behaves, from \code{\link[=map_options]{map_options()}}: its orientation, motion,
+legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
+does, the player and the panels. \code{NULL}, the default, sets none: each switch then comes from the option
+\code{stagemap.options} when it sets it, else takes its default (see \code{\link[=map_options]{map_options()}}). A value made otherwise is an
+error of class \code{stagemap_error_options}.}
 
 \item{theme}{The map's colours and font, from \code{\link[=map_theme]{map_theme()}}. The default takes the option \code{stagemap.theme}, so a
 theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no option set, and with
@@ -180,24 +118,25 @@ map is drawn inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, so its inpu
 }
 \value{
 An HTML widget (class \code{stagemap_widget}). Print it to view it, use it in R Markdown or Quarto, or pipe it
-into an \verb{add_*()} function. A problem in the data, an id that does not join and an id given twice are errors of
-class \code{stagemap_error_data}: a problem in the data lists up to ten problems with their paths.
+into an \verb{add_*()} function. A problem in the data, an id that does not join, an id given twice and a layout
+without what it needs (see \code{layout}) are errors of class \code{stagemap_error_data}: a problem in the data lists up to
+ten problems with their paths.
 }
 \description{
 A stage map places cards in stages and lanes, each card with a status. The stages are columns and the lanes rows;
-\code{orientation = "portrait"} draws the stages as rows and the lanes as columns. \code{stage_map()} draws the cards, stages
-and lanes, with a legend, the details of the card under the pointer, a side panel for the selected stage and the
-notes of the zones. It shows no title unless given one, and no player unless it has moments. Add the rest with the
-pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with \code{\link[=add_moments]{add_moments()}} (which brings
-the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a
-Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
+\code{options = map_options(orientation = "portrait")} draws the stages as rows and the lanes as columns. \code{stage_map()}
+draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side panel for the
+selected stage and the notes of the zones. It shows no title unless given one, and no player unless it has moments.
+Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with
+\code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw
+with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 frames: a card's \code{stage} and \code{lane} name a stage id and a lane id. R checks each join, and an id given twice in a
 table, when both tables are there, in whichever order they come, and stops with an error of class
-\code{stagemap_error_data} that names the ids. A card's \code{zone} or \code{variants}, a link's \code{moment} and a map's \code{variant} name
-tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
+\code{stagemap_error_data} that names the ids. A card's \code{zone} or \code{variants} and a link's \code{moment} name tables that a
+later call may add: until it does they are not checked in R, and a table that is never added leaves
 the engine to show the problem inside the widget.
 
 Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no field
@@ -315,13 +254,13 @@ that scrolls itself; a page that scrolls as a whole does not keep them in view. 
 stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a moment
 that names one, scrolls the map sideways to it.
 
-With \code{orientation = "portrait"}, in a box of 500 pixels or more, neither the stage names down the left nor the lane
+In portrait (see \code{\link[=map_options]{map_options()}}), in a box of 500 pixels or more, neither the stage names down the left nor the lane
 names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
 names move sideways with the picture, out of view. Choosing a stage, or reaching a moment that names one, does not
 scroll the map to it.
 
 When a moment of \code{\link[=add_moments]{add_moments()}} moves a card to another stage, the card glides there, and a card that appears fades
-in. The glide follows the reader's reduced-motion setting. \code{motion = "off"} turns it off.
+in. The glide follows the reader's reduced-motion setting. \code{map_options(motion = "off")} turns it off.
 }
 
 \examples{
@@ -355,6 +294,7 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}}

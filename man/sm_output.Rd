@@ -45,10 +45,9 @@ output; anything but a \code{\link[=stage_map]{stage_map()}} widget (or \code{NU
 }
 \description{
 \code{sm_output()} puts a map in the user interface and \code{sm_render()} draws a \code{\link[=stage_map]{stage_map()}} in it from the
-server. \code{sm_proxy()} makes the proxy that the verbs (\code{\link[=sm_select]{sm_select()}}, \code{\link[=sm_highlight]{sm_highlight()}},
-\code{\link[=sm_show]{sm_show()}}, \code{\link[=sm_hide]{sm_hide()}}, \code{\link[=sm_enable]{sm_enable()}}, \code{\link[=sm_disable]{sm_disable()}}, \code{\link[=sm_focus]{sm_focus()}},
-\code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}}) send their commands through, so the map changes without being drawn
-again.
+server. \code{sm_proxy()} makes the proxy that the verbs (\code{\link[=sm_select]{sm_select()}}, \code{\link[=sm_highlight]{sm_highlight()}}, \code{\link[=sm_show]{sm_show()}}, \code{\link[=sm_hide]{sm_hide()}},
+\code{\link[=sm_enable]{sm_enable()}}, \code{\link[=sm_disable]{sm_disable()}}, \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}}, \code{\link[=sm_unfold]{sm_unfold()}}, \code{\link[=sm_moment]{sm_moment()}} and \code{\link[=sm_variant]{sm_variant()}}) send
+their commands through, so the map changes without being drawn again.
 }
 \details{
 The map is drawn again whenever the expression of \code{sm_render()} gives a new map, in place. A selected card stays
@@ -94,8 +93,10 @@ is a pick of kind \code{"card"} with no cards), so \code{cleared} is the test fo
 \code{observeEvent(input$map_pick, if (isTRUE(input$map_pick$cleared)) shown(NULL))}. \code{kept} is \code{NULL}, or, when the
 reader lets go of one kind while another stays selected (a card stays selected when the stage is let go), the pick
 record of what stays. The pick changes when the reader picks or lets go, and when new data changes it, never for a
-verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
-selected card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a selected stage, as a pick of kind \code{"stage"} with no stage.
+verb sent through a proxy. A pick that \code{\link[=sm_select]{sm_select()}} set on the widget before the first draw is reported once,
+with \code{by = "data"}. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid
+layout for a selected card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a selected stage, as a pick of kind \code{"stage"} with
+no stage.
 Fields may be added later and none will be removed.
 \item \code{input$map_state}: what the map holds now: the pick record, then \code{moment} (the id of the moment the player shows;
 \code{NULL} at the start or without a player), \code{variant} (the id of the variant shown), \code{highlight} (a list of \code{ids},
@@ -154,6 +155,7 @@ shinyApp(ui, server)
 Other shiny:
 \code{\link[=sm_focus]{sm_focus()}},
 \code{\link[=sm_fold]{sm_fold()}},
+\code{\link[=sm_moment]{sm_moment()}},
 \code{\link[=sm_select]{sm_select()}}
 }
 \concept{shiny}

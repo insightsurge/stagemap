@@ -14,7 +14,7 @@ cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s1", "s2")
 sm_output("map")
 actionButton("pick", "Select b")
 verbatimTextOutput("picked")
-output$map <- sm_render(stage_map(cards, outside_click = "keep"))
+output$map <- sm_render(stage_map(cards, options = map_options(outside_click = "keep")))
 output$picked <- renderText(paste(input$map_selected, collapse = " "))
 observeEvent(input$pick, sm_select(sm_proxy("map"), "b"))
 ```

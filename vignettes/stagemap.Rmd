@@ -103,7 +103,7 @@ map
 
 ## What you see
 
-Columns show stages from left to right, and rows group cards into lanes (`orientation = "portrait"` runs the stages from top to bottom instead). Arrows follow the `links` table, and the legend above the grid matches each line style to its kind label. Hover over a card, or tap it, to read its stage, lane and status in the panel below the map. A click picks the card; a second click lets go. In Shiny the pick reaches the server (see "Stage maps in Shiny" below).
+Columns show stages from left to right, and rows group cards into lanes (`options = map_options(orientation = "portrait")` runs the stages from top to bottom instead). Arrows follow the `links` table, and the legend above the grid matches each line style to its kind label. Hover over a card, or tap it, to read its stage, lane and status in the panel below the map. A click picks the card; a second click lets go. In Shiny the pick reaches the server (see "Stage maps in Shiny" below).
 
 The player at the top right plays the moments: Play, Back, Next and Reset, and a list of the moments below. Each moment changes the statuses of some cards, so the map shows the analysis as it moved from requirement to result.
 
@@ -171,7 +171,7 @@ board_map(
 
 ## Room, flow and picking by a column
 
-Four arguments of `stage_map()` change how a map is read. They are experimental. `focus_column` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = "on"` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
+A few settings change how a map is read. They are experimental. `focus_column`, an argument of `stage_map()`, names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. The others are switches of `map_options()`, given to `stage_map()` as `options`: `flow = "on"` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion; `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`); and `full_screen = TRUE` adds a button that puts the map over the whole window. Set a switch for every map of a document once, with `options(stagemap.options = map_options(...))`; a map's own `options` win over it, switch by switch.
 
 ```{r focus_column}
 cards_owned <- cards
@@ -181,9 +181,7 @@ stage_map(
   cards_owned,
   stages,
   focus_column = "owner",
-  flow = "on",
-  density = "compact",
-  full_screen = TRUE
+  options = map_options(flow = "on", density = "compact", full_screen = TRUE)
 ) |>
   add_links(links, kinds = kinds)
 ```
@@ -253,7 +251,7 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-The server can also focus a drawn map on some of its marks with `sm_focus()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is focused on and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a moment hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
+The server can also focus a drawn map on some of its marks with `sm_focus()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one), and show a moment or a variant with `sm_moment()` and `sm_variant()`. Each verb also takes the widget itself, before it is drawn, and then sets what the first draw shows: `stage_map(cards) |> sm_select("b") |> sm_fold(stages = "plan")`. `input$map_state` says what is focused on and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a moment hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
 
 Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_unlinked()` and `sm_trace()` find.
 

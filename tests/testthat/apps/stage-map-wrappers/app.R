@@ -35,8 +35,7 @@ make_board <- function(title = "Board", theme = theme_a) {
     title = title,
     theme = theme,
     focus_column = "owner",
-    full_screen = TRUE,
-    outside_click = "keep"
+    options = map_options(full_screen = TRUE, outside_click = "keep")
   ) |>
     add_links(links, kinds = kinds)
 }
@@ -47,15 +46,14 @@ make_levels <- function(title = "Levels", theme = theme_a) {
     stages,
     lanes,
     into = "c",
-    variant = "v1",
     title = title,
     theme = theme,
     focus_column = "owner",
-    full_screen = TRUE,
-    outside_click = "keep"
+    options = map_options(full_screen = TRUE, outside_click = "keep")
   ) |>
     add_links(links, kinds = kinds) |>
-    add_variants(variants)
+    add_variants(variants) |>
+    sm_variant("v1")
 }
 
 make_dates <- function(title = "Dates", theme = theme_a) {
@@ -66,8 +64,7 @@ make_dates <- function(title = "Dates", theme = theme_a) {
     title = title,
     theme = theme,
     focus_column = "owner",
-    full_screen = TRUE,
-    outside_click = "keep"
+    options = map_options(full_screen = TRUE, outside_click = "keep")
   )
 }
 

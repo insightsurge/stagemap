@@ -200,3 +200,27 @@ An entry is a heading with the date and the reason, then one line for each thing
 
 - `sm_check()`: the default of `checks` changed from check_names to c("unlinked", "dead_end", "loop", "done_before_input").
 - `sm_unlinked()`: the argument `stage` is gone (removed or renamed).
+
+## 2026-12-10: stage_map() takes no variant: sm_variant() names the variant to start on
+
+- `stage_map()`: the argument `variant` is gone (removed or renamed).
+
+## 2026-12-10: the switches of a map leave stage_map() for map_options(), given as options
+
+- `stage_map()`: the argument `orientation` is gone (removed or renamed).
+- `stage_map()`: the argument `motion` is gone (removed or renamed).
+- `stage_map()`: the argument `legend` is gone (removed or renamed).
+- `stage_map()`: the argument `cell_columns` is gone (removed or renamed).
+- `stage_map()`: the argument `bundle_links` is gone (removed or renamed).
+- `stage_map()`: the argument `flow` is gone (removed or renamed).
+- `stage_map()`: the argument `density` is gone (removed or renamed).
+- `stage_map()`: the argument `full_screen` is gone (removed or renamed).
+- `stage_map()`: the argument `outside_click` is gone (removed or renamed).
+- `stage_map()`: the argument `player` is gone (removed or renamed).
+- `stage_map()`: the argument `panels` is gone (removed or renamed).
+- The values of `stage_map(orientation)` are gone (removed or renamed).
+- The values of `stage_map(motion)` are gone (removed or renamed).
+- The values of `stage_map(bundle_links)` are gone (removed or renamed).
+- The values of `stage_map(flow)` are gone (removed or renamed).
+- The values of `stage_map(density)` are gone (removed or renamed).
+- The values of `stage_map(outside_click)` are gone (removed or renamed).
