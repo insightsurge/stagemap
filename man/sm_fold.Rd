@@ -37,15 +37,16 @@ outside Shiny starts folded through the \code{folded} column of \code{stages} an
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 library(shiny)
+# A football club's season, match by match
 cards <- data.frame(
-  id = c("draft", "review", "publish"),
-  label = c("Draft", "Review", "Publish"),
-  stage = c("write", "check", "ship"),
-  lane = "docs"
+  id = c("home", "away", "cup"),
+  label = c("Home match", "Away match", "Cup final"),
+  stage = c("autumn", "winter", "spring"),
+  lane = "first_team"
 )
 ui <- fluidPage(
-  actionButton("fold", "Fold Write"),
-  actionButton("unfold", "Unfold Write"),
+  actionButton("fold", "Fold autumn"),
+  actionButton("unfold", "Unfold autumn"),
   actionButton("fold_all", "Fold all stages"),
   actionButton("unfold_all", "Unfold everything"),
   sm_output("map", height = "420px")
@@ -53,8 +54,8 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   output$map <- sm_render(stage_map(cards))
   proxy <- sm_proxy("map")
-  observeEvent(input$fold, sm_fold(proxy, stages = "write"))
-  observeEvent(input$unfold, sm_unfold(proxy, stages = "write"))
+  observeEvent(input$fold, sm_fold(proxy, stages = "autumn"))
+  observeEvent(input$unfold, sm_unfold(proxy, stages = "autumn"))
   observeEvent(input$fold_all, sm_fold(proxy, stages = TRUE))
   observeEvent(input$unfold_all, sm_unfold(proxy, stages = TRUE, lanes = TRUE))
 }

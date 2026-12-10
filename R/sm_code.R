@@ -30,11 +30,17 @@
 #'   of class `stagemap_error_widget`.
 #' @family stage map
 #' @examples
+#' # A village fair: the stalls go up before the gates open
 #' map <- stage_map(
-#'   data.frame(id = c("a", "b"), label = c("Draft", "Review"), stage = c("w", "c"), lane = "docs"),
-#'   title = "A small piece of work"
+#'   data.frame(
+#'     id = c("stalls", "gates"),
+#'     label = c("Set up stalls", "Open the gates"),
+#'     stage = c("am", "pm"),
+#'     lane = "fair"
+#'   ),
+#'   title = "The village fair"
 #' ) |>
-#'   add_links(data.frame(from = "a", to = "b"))
+#'   add_links(data.frame(from = "stalls", to = "gates"))
 #' code <- sm_code(map)
 #' code
 #' # Save it as a script, and run it to get the map back.

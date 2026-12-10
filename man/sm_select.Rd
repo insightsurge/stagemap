@@ -83,41 +83,42 @@ command for each id.
 \code{sm_disable()} may change.
 }
 \examples{
+# A river from its spring to the sea
 map <- stage_map(
   cards = data.frame(
-    id = c("draft", "review", "publish"),
-    label = c("Draft", "Review", "Publish"),
-    stage = c("write", "check", "ship"),
-    lane = "docs"
+    id = c("spring", "mill", "harbour"),
+    label = c("Spring", "Mill", "Harbour"),
+    stage = c("hills", "valley", "coast"),
+    lane = "river"
   )
 ) |>
-  add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+  add_links(data.frame(from = c("spring", "mill"), to = c("mill", "harbour")))
 # Light two cards from the first draw; the link between them stays clear and the rest fades.
-lit <- sm_highlight(map, c("draft", "review"))
+lit <- sm_highlight(map, c("spring", "mill"))
 class(lit)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 library(shiny)
 cards <- data.frame(
-  id = c("draft", "review", "publish"),
-  label = c("Draft", "Review", "Publish"),
-  stage = c("write", "check", "ship"),
-  lane = "docs"
+  id = c("spring", "mill", "harbour"),
+  label = c("Spring", "Mill", "Harbour"),
+  stage = c("hills", "valley", "coast"),
+  lane = "river"
 )
 ui <- fluidPage(
   sm_output("map", height = "420px"),
-  actionButton("hide", "Hide Review"),
-  actionButton("show", "Show Review"),
-  actionButton("block", "Disable Publish")
+  actionButton("hide", "Hide the mill"),
+  actionButton("show", "Show the mill"),
+  actionButton("block", "Close the harbour")
 )
 server <- function(input, output, session) {
   output$map <- sm_render(
     stage_map(cards) |>
-      add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+      add_links(data.frame(from = c("spring", "mill"), to = c("mill", "harbour")))
   )
   proxy <- sm_proxy("map")
-  observeEvent(input$hide, sm_hide(proxy, "review"))
-  observeEvent(input$show, sm_show(proxy, "review"))
-  observeEvent(input$block, sm_disable(proxy, "publish", reason = "Waiting for the review"))
+  observeEvent(input$hide, sm_hide(proxy, "mill"))
+  observeEvent(input$show, sm_show(proxy, "mill"))
+  observeEvent(input$block, sm_disable(proxy, "harbour", reason = "Closed for repairs"))
   # Light the cards that are selected, and let go when nothing is.
   observeEvent(input$map_selected, ignoreNULL = FALSE, {
     sm_highlight(proxy, input$map_selected)

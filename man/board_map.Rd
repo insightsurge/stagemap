@@ -45,10 +45,11 @@ Each column (a row in portrait) is headed by the word of its status: the one \co
 \code{\link[=stage_map]{stage_map()}}), or else the engine's own word, which for a status of your own is its id.
 }
 \examples{
+# A dress being sewn: the pattern is cut, the seams are being sewn, the hem waits
 cards <- data.frame(
-  id = c("draft", "review", "publish"),
-  label = c("Draft", "Review", "Publish"),
-  lane = "docs",
+  id = c("pattern", "seams", "hem"),
+  label = c("Cut the pattern", "Sew the seams", "Turn up the hem"),
+  lane = "dress",
   status = c("done", "active", "waiting")
 )
 map <- board_map(
@@ -56,7 +57,7 @@ map <- board_map(
   columns = c("waiting", "active", "done", "failed"),
   class = "board-view"
 ) |>
-  add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+  add_links(data.frame(from = c("pattern", "seams"), to = c("seams", "hem")))
 sm_tables(map)$stages
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map

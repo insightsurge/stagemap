@@ -26,10 +26,16 @@ as a named character vector, it is an argument, not a table. \code{\link[=sm_cod
 again.
 }
 \examples{
+# A beekeeper's year: the hive is checked in summer, the honey jarred in autumn
 map <- stage_map(
-  data.frame(id = c("a", "b"), label = c("Draft", "Review"), stage = c("w", "c"), lane = "docs")
+  data.frame(
+    id = c("hive", "jars"),
+    label = c("Check the hive", "Fill the jars"),
+    stage = c("summer", "autumn"),
+    lane = "bees"
+  )
 ) |>
-  add_links(data.frame(from = "a", to = "b"))
+  add_links(data.frame(from = "hive", to = "jars"))
 tables <- sm_tables(map)
 names(tables)
 tables$stages

@@ -21,7 +21,7 @@ an error of class \code{stagemap_error_not_yet_available}. Every other argument 
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
-\item{accent}{The main colour, used for the chosen card, the focus ring, buttons and the first link kind. One
+\item{accent}{The main colour, used for the selected card, the focus ring, buttons and the first link kind. One
 colour: a hex code such as \code{"#b03a2e"} or \code{"#b3e"}, or a name R knows, such as \code{"firebrick"}. \code{NULL}, the default,
 keeps the page's.}
 
@@ -90,11 +90,12 @@ its mark.
 theme <- map_theme(accent = "#b03a2e", font = "Inter")
 theme
 
+# A bakery's morning: the dough is mixed and the loaves are in the oven
 cards <- data.frame(
-  id = c("draft", "review"),
-  label = c("Draft", "Review"),
-  stage = c("write", "check"),
-  lane = "docs",
+  id = c("dough", "loaf"),
+  label = c("Mix the dough", "Bake the loaves"),
+  stage = c("mix", "bake"),
+  lane = "bread",
   status = c("done", "active")
 )
 map <- stage_map(cards, theme = theme)

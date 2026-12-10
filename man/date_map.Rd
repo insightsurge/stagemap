@@ -17,8 +17,8 @@ days given, not every day between them. It has no default.}
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-choose lanes that follow the work's flow (a topic, a product, a team that hands work on), not lanes that most links
-have to cross; show who owns a card with its \code{sub} column instead.}
+choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
+card with its \code{sub} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
 \code{into} cannot be given: this function sets the layout, and the dates layout flows into no card.
@@ -48,19 +48,20 @@ stages, one stage for each day, with no links drawn. It takes the same tables an
 \code{stage_map(layout = "dates", ...)}, which builds the same map.
 }
 \examples{
+# Two days of a camping trip
 map <- date_map(
   cards = data.frame(
-    id = c("plan", "run"),
-    label = c("Plan", "Run"),
+    id = c("tent", "lake"),
+    label = c("Pitch the tent", "Walk to the lake"),
     stage = c("mon", "tue"),
-    lane = "study"
+    lane = "camp"
   ),
   stages = data.frame(
     id = c("mon", "tue"),
     label = c("Monday", "Tuesday"),
     date = as.Date(c("2026-03-02", "2026-03-03"))
   ),
-  class = "schedule-map"
+  class = "camp-map"
 )
 class(map)
 sm_code(map)

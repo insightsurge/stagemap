@@ -26,7 +26,7 @@ The apps are:
 \itemize{
 \item \code{recipes}: pick a recipe, see its map and the code that builds it, change the code by clicking its arguments, and
 copy it as code or as an app with the map in a \code{shiny} module.
-\item \code{shiny-demo}: a small garden shed project, to try the functions for \code{shiny} by hand.
+\item \code{shiny-demo}: a garden shed built in four stages, to try the functions for \code{shiny} by hand.
 }
 }
 \examples{

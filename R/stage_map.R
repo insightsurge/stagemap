@@ -1,12 +1,12 @@
-#' Draw work moving through stages and lanes
+#' Draw cards placed in stages and lanes
 #'
-#' A stage map shows pieces of work (cards) placed in stages and lanes, with a status on each card. The stages are
-#' columns and the lanes rows; `orientation = "portrait"` draws the stages as rows and the lanes as columns.
-#' `stage_map()` draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
-#' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no player unless
-#' it has moments. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play
-#' through with [add_moments()] (which brings the player) and variants with [add_variants()]. Light chosen cards from
-#' the first draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
+#' A stage map places cards in stages and lanes, each card with a status. The stages are columns and the lanes rows;
+#' `orientation = "portrait"` draws the stages as rows and the lanes as columns. `stage_map()` draws the cards, stages
+#' and lanes, with a legend, the details of the card under the pointer, a side panel for the selected stage and the
+#' notes of the zones. It shows no title unless given one, and no player unless it has moments. Add the rest with the
+#' pipe: links with [add_links()], zones with [add_zones()], moments to play through with [add_moments()] (which brings
+#' the player) and variants with [add_variants()]. Light some cards from the first draw with [sm_highlight()]; in a
+#' Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
@@ -36,7 +36,7 @@
 #'   status: one of the five built-in ones, `"done"`, `"active"`, `"waiting"`, `"failed"` and `"skipped"`, or an id
 #'   you add with `statuses`), `tone`, `text` (shown in the card's details), `zone` (a zone id, see [add_zones()]),
 #'   `milestone` (`TRUE` to draw the card as a milestone; left out, it is `r sm_default("cards", "milestone")`),
-#'   `variants` (variant ids separated by commas, such as `"full, docs"`; left out, the card is in every variant; see
+#'   `variants` (variant ids separated by commas, such as `"full, short"`; left out, the card is in every variant; see
 #'   [add_variants()]), `appearance` (how the card is drawn, over its status's `appearance`: words from `"plain"`,
 #'   `"tint"` (a wash in the status's colour), `"dashed"` (a dashed edge), `"strikethrough"` (the name struck) and
 #'   `"fill"` (a wash in the card's own tone), separated by spaces; `"plain"` stands alone), `list_items` (relay maps
@@ -58,7 +58,7 @@
 #' is no value.
 #'
 #' A `cards` row can also have `hidden` (`TRUE` leaves the card out of the picture), `disabled` (`TRUE` dims it and
-#' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
+#' stops it being picked) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
 #' `hidden` and `disabled` are `r sm_default("cards", "hidden")` and `r sm_default("cards", "disabled")`.
 #'
 #' The `text` columns of `cards`, `stages`, `lanes`, `moments` and `zones` are read as Markdown, so `*word*`, backticks
@@ -108,12 +108,12 @@
 #' and a line running back shows neither. The trunk that `bundle_links = "trunk"` draws is counted in the same way.
 #' The view that stacks stage by stage in a narrow box shows no counts.
 #'
-#' Folding keeps what is picked. The pill that holds a picked card is ringed, says "1 picked inside" (shorter, or the
-#' ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card is
-#' out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment of
-#' [add_moments()] that hides, moves or restyles a picked card keeps the pick too, but moving the player lets go of a
-#' chosen stage. Whatever lets go of the pick of a card on view, such as Escape or [sm_hide()], also lets go of one that
-#' a fold or a moment has taken from view.
+#' Folding keeps what is selected. The pill that holds a selected card is ringed, says "1 picked inside" (shorter, or
+#' the ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card
+#' is out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment
+#' of [add_moments()] that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go
+#' of a selected stage. Whatever lets go of a selected card on view, such as Escape or [sm_hide()], also lets go of one
+#' that a fold or a moment has taken from view.
 #'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
@@ -138,8 +138,8 @@
 #' @param lanes A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". `NULL`
 #'   takes the lanes from the `lane` column of `cards`, in the same way as `stages`; give the table for another order,
 #'   for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-#'   choose lanes that follow the work's flow (a topic, a product, a team that hands work on), not lanes that most links
-#'   have to cross; show who owns a card with its `sub` column instead.
+#'   choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
+#'   card with its `sub` column instead.
 #' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 #'   error that names it.
 #' @param column_names Your own column names, so a table can keep them: a list named by table (`"cards"`, `"stages"`,
@@ -199,8 +199,8 @@
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 #'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
 #'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
-#'   moment changes) and `"picked"` (dots only on the links of the picked card) are not available yet: they stop with an
-#'   error of class `stagemap_error_not_yet_available`.
+#'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with
+#'   an error of class `stagemap_error_not_yet_available`.
 #' @param focus_column `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
 #'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 #'   a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
@@ -220,17 +220,17 @@
 #'   `"levels"` and `"dates"` layouts ignore it. The list of values may grow.
 #' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
 #'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
-#' @param outside_click What a click outside the map does to the reader's pick (a chosen card or stage).
-#'   `"drop"`, the default, lets go of the pick on any click outside the map, as the engine does. `"keep"` keeps the
-#'   pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save
-#'   it. With either value the reader still lets go of a pick with Escape, a second click on it, or
-#'   a click on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
-#'   layout; the player lets go of a chosen stage. One of the values the engine lists.
+#' @param outside_click What a click outside the map does to what the reader has selected (a card or a stage).
+#'   `"drop"`, the default, lets go of it on any click outside the map, as the engine does. `"keep"` keeps it, so a
+#'   click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save it. With
+#'   either value the reader still lets go with Escape, a second click on what is selected, or a click on empty space in
+#'   the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
+#'   of a selected stage. One of the values the engine lists.
 #' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
 #'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per
 #'   stage), and `FALSE` never does.
 #' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
-#'   under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. `FALSE` hides all
+#'   under the pointer or selected, the side panel of the selected stage and the notes of the zones. `FALSE` hides all
 #'   three, for a page that shows them itself or none at all.
 #' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
 #'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
@@ -238,7 +238,7 @@
 #' @param class CSS class names for the widget's outer box, as a character vector or text separated by white space.
 #'   `NULL`, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a `div`; to set
 #'   the engine's variables, name the drawing inside the box, as in
-#'   `.release-map [data-stagemap-visual] { --stagemap-stage-map-card-radius: 0px; }` for square corners. What
+#'   `.move-map [data-stagemap-visual] { --stagemap-stage-map-card-radius: 0px; }` for square corners. What
 #'   [map_theme()] sets, through `theme` or the option `stagemap.theme`, wins over such a rule for the same variables,
 #'   such as `--stagemap-font-body` when the theme names a `font`. Repeated names are dropped. A value that is empty or
 #'   only white space is an error of class `stagemap_error_arg`.
@@ -252,20 +252,21 @@
 #'   class `stagemap_error_data`: a problem in the data lists up to ten problems with their paths.
 #' @family stage map
 #' @examples
+#' # A house move: boxes packed in the old house and opened in the new one
 #' map <- stage_map(
 #'   cards = data.frame(
-#'     id = c("draft", "review"),
-#'     label = c("Draft", "Review"),
-#'     stage = c("write", "check"),
-#'     lane = c("docs", "docs"),
+#'     id = c("pack", "unpack"),
+#'     label = c("Pack the books", "Unpack the books"),
+#'     stage = c("old", "new"),
+#'     lane = c("books", "books"),
 #'     status = c("done", "active")
 #'   ),
-#'   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
-#'   lanes = data.frame(id = "docs", label = "Docs"),
-#'   title = "A small piece of work",
-#'   class = "release-map"
+#'   stages = data.frame(id = c("old", "new"), label = c("Old house", "New house")),
+#'   lanes = data.frame(id = "books", label = "Books"),
+#'   title = "Moving house",
+#'   class = "move-map"
 #' ) |>
-#'   add_links(data.frame(from = "draft", to = "review"))
+#'   add_links(data.frame(from = "pack", to = "unpack"))
 #' class(map)
 #' sm_code(map)
 #' @examplesIf interactive()

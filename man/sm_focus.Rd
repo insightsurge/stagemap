@@ -45,21 +45,22 @@ no card holds is not an error: no card stays clear. \verb{input$<id>_state$focus
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 library(shiny)
+# A school play: who makes what
 cards <- data.frame(
-  id = c("draft", "review", "publish"),
-  label = c("Draft", "Review", "Publish"),
-  stage = c("write", "check", "ship"),
-  lane = "docs",
-  owner = c("Ann", "Bo", "Ann")
+  id = c("script", "costumes", "scenery"),
+  label = c("Learn the lines", "Sew the costumes", "Paint the scenery"),
+  stage = c("autumn", "winter", "winter"),
+  lane = "play",
+  maker = c("Ann", "Bo", "Ann")
 )
 ui <- fluidPage(
-  selectInput("owner", "Owner", c("Everyone" = "", "Ann", "Bo")),
+  selectInput("maker", "Who", c("Everyone" = "", "Ann", "Bo")),
   sm_output("map", height = "420px")
 )
 server <- function(input, output, session) {
-  output$map <- sm_render(stage_map(cards, focus_column = "owner"))
-  observeEvent(input$owner, {
-    sm_proxy("map") |> sm_focus(values = if (nzchar(input$owner)) input$owner)
+  output$map <- sm_render(stage_map(cards, focus_column = "maker"))
+  observeEvent(input$maker, {
+    sm_proxy("map") |> sm_focus(values = if (nzchar(input$maker)) input$maker)
   })
 }
 shinyApp(ui, server)

@@ -49,9 +49,9 @@ has one moment per stage and shows no player. Adding moments brings the player, 
 A moment can also change cards. \code{changes} lists, for each moment, the cards whose status, stage or visibility change
 when the reader reaches it, and they keep the change in the moments after it. A card moved to another stage glides
 there, following the map's motion (see \code{\link[=stage_map]{stage_map()}}). The change shows in the picture as a map drawn again at that
-moment. In the \code{"grid"} layout a picked card stays picked while a moment hides, moves or restyles it, and
-\verb{input$<id>_pick} does not change; a chosen stage is let go of when the reader moves the player. The \code{"levels"} and
-\code{"dates"} layouts let go of a picked card that a moment hides, and report it again, by \code{"data"}, when a moment
+moment. In the \code{"grid"} layout a selected card stays selected while a moment hides, moves or restyles it, and
+\verb{input$<id>_pick} does not change; a selected stage is let go of when the reader moves the player. The \code{"levels"} and
+\code{"dates"} layouts let go of a selected card that a moment hides, and report it again, by \code{"data"}, when a moment
 changes its status.
 }
 \section{Columns}{
@@ -68,15 +68,25 @@ property as it was; a status can be changed to another, but not cleared.
 }
 
 \examples{
+# Birds that spend the summer in the north and fly south for the winter
 map <- stage_map(
-  cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", status = "active"),
-  stages = data.frame(id = c("w", "c"), label = c("Write", "Check")),
-  lanes = data.frame(id = "docs", label = "Docs")
+  cards = data.frame(
+    id = "flock",
+    label = "Swallows",
+    stage = "north",
+    lane = "sky",
+    status = "active"
+  ),
+  stages = data.frame(id = c("north", "south"), label = c("North", "South")),
+  lanes = data.frame(id = "sky", label = "Sky")
 ) |>
   add_moments(
-    data.frame(id = c("one", "two"), label = c("The draft starts", "The draft moves on")),
-    changes = data.frame(moment = "two", card = "a", status = "done", stage = "c"),
-    intro = "How the notes were written"
+    data.frame(
+      id = c("summer", "autumn"),
+      label = c("Summer in the north", "The flock flies south")
+    ),
+    changes = data.frame(moment = "autumn", card = "flock", status = "done", stage = "south"),
+    intro = "A swallow's year"
   )
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

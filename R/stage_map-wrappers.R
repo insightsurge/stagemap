@@ -57,14 +57,15 @@ check_map_dots <- function(dots, why, call) {
 #' @returns The widget [stage_map()] returns. A call without `into` is an error of class `stagemap_error_data`.
 #' @family stage map
 #' @examples
+#' # A garden wall: the footing and the bricks go into the finished wall
 #' cards <- data.frame(
-#'   id = c("unit", "system", "release"),
-#'   label = c("Unit checks", "System checks", "Release"),
-#'   stage = c("build", "check", "ship"),
-#'   lane = c("code", "code", "code")
+#'   id = c("footing", "bricks", "wall"),
+#'   label = c("Footing", "Bricks", "Finished wall"),
+#'   stage = c("ground", "courses", "top"),
+#'   lane = c("wall", "wall", "wall")
 #' )
-#' map <- level_map(cards, into = "release", class = "release-map") |>
-#'   add_links(data.frame(from = c("unit", "system"), to = "release"))
+#' map <- level_map(cards, into = "wall", class = "wall-map") |>
+#'   add_links(data.frame(from = c("footing", "bricks"), to = "wall"))
 #' class(map)
 #' sm_code(map)
 #' @examplesIf interactive()
@@ -115,19 +116,20 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
 #'   `stagemap_error_data`; the last four name the rows.
 #' @family stage map
 #' @examples
+#' # Two days of a camping trip
 #' map <- date_map(
 #'   cards = data.frame(
-#'     id = c("plan", "run"),
-#'     label = c("Plan", "Run"),
+#'     id = c("tent", "lake"),
+#'     label = c("Pitch the tent", "Walk to the lake"),
 #'     stage = c("mon", "tue"),
-#'     lane = "study"
+#'     lane = "camp"
 #'   ),
 #'   stages = data.frame(
 #'     id = c("mon", "tue"),
 #'     label = c("Monday", "Tuesday"),
 #'     date = as.Date(c("2026-03-02", "2026-03-03"))
 #'   ),
-#'   class = "schedule-map"
+#'   class = "camp-map"
 #' )
 #' class(map)
 #' sm_code(map)
@@ -269,10 +271,11 @@ date_map_day_problems <- function(date) {
 #'   that name them.
 #' @family stage map
 #' @examples
+#' # A dress being sewn: the pattern is cut, the seams are being sewn, the hem waits
 #' cards <- data.frame(
-#'   id = c("draft", "review", "publish"),
-#'   label = c("Draft", "Review", "Publish"),
-#'   lane = "docs",
+#'   id = c("pattern", "seams", "hem"),
+#'   label = c("Cut the pattern", "Sew the seams", "Turn up the hem"),
+#'   lane = "dress",
 #'   status = c("done", "active", "waiting")
 #' )
 #' map <- board_map(
@@ -280,7 +283,7 @@ date_map_day_problems <- function(date) {
 #'   columns = c("waiting", "active", "done", "failed"),
 #'   class = "board-view"
 #' ) |>
-#'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+#'   add_links(data.frame(from = c("pattern", "seams"), to = c("seams", "hem")))
 #' sm_tables(map)$stages
 #' @examplesIf interactive()
 #' map

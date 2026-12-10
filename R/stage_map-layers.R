@@ -53,7 +53,8 @@ none_if_empty <- function(x) {
 
 #' Add links between cards to a stage map
 #'
-#' Draws an arrow, or another kind of line, from one card to another: who handed what to whom.
+#' Draws an arrow, or another kind of line, from one card to another: what leads to what, or what
+#' passes from one to the next.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -96,19 +97,20 @@ none_if_empty <- function(x) {
 #'   either order.
 #' @family stage map
 #' @examples
+#' # A bike repair shop: the part is needed before the tyre is fitted
 #' map <- stage_map(
 #'   cards = data.frame(
-#'     id = c("a", "b"),
-#'     label = c("Draft", "Review"),
-#'     stage = c("w", "c"),
-#'     lane = "docs"
+#'     id = c("part", "tyre"),
+#'     label = c("Order the part", "Fit the tyre"),
+#'     stage = c("in", "fix"),
+#'     lane = "bench"
 #'   ),
-#'   stages = data.frame(id = c("w", "c"), label = c("Write", "Check")),
-#'   lanes = data.frame(id = "docs", label = "Docs")
+#'   stages = data.frame(id = c("in", "fix"), label = c("Booked in", "Repair")),
+#'   lanes = data.frame(id = "bench", label = "Bench")
 #' ) |>
 #'   add_links(
-#'     data.frame(from = "a", to = "b", kind = "hand"),
-#'     kinds = data.frame(id = "hand", label = "Handed over", line = "dashed")
+#'     data.frame(from = "part", to = "tyre", kind = "needed"),
+#'     kinds = data.frame(id = "needed", label = "Needed for", line = "dashed")
 #'   )
 #' class(map)
 #' @examplesIf interactive()
@@ -140,7 +142,7 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 
 #' Add zones to a stage map
 #'
-#' Draws a labelled outline around a group of cards, such as "Needs sign-off". A card joins a zone through its `zone`
+#' Draws a labelled outline around a group of cards, such as "On loan". A card joins a zone through its `zone`
 #' column. The map shows the zone notes beside the picture unless [stage_map()] was given `panels = FALSE`.
 #'
 #' @section Columns:
@@ -159,12 +161,19 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 #'   class `stagemap_error_data` that name the ids.
 #' @family stage map
 #' @examples
+#' # A museum: a vase another museum has lent for a show
 #' map <- stage_map(
-#'   cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", zone = "sign"),
-#'   stages = data.frame(id = "w", label = "Write"),
-#'   lanes = data.frame(id = "docs", label = "Docs")
+#'   cards = data.frame(
+#'     id = "vase",
+#'     label = "Blue vase",
+#'     stage = "show",
+#'     lane = "hall",
+#'     zone = "lent"
+#'   ),
+#'   stages = data.frame(id = "show", label = "On show"),
+#'   lanes = data.frame(id = "hall", label = "East hall")
 #' ) |>
-#'   add_zones(data.frame(id = "sign", label = "Needs sign-off"))
+#'   add_zones(data.frame(id = "lent", label = "On loan"))
 #' class(map)
 #' @examplesIf interactive()
 #' map
@@ -189,9 +198,9 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' A moment can also change cards. `changes` lists, for each moment, the cards whose status, stage or visibility change
 #' when the reader reaches it, and they keep the change in the moments after it. A card moved to another stage glides
 #' there, following the map's motion (see [stage_map()]). The change shows in the picture as a map drawn again at that
-#' moment. In the `"grid"` layout a picked card stays picked while a moment hides, moves or restyles it, and
-#' `input$<id>_pick` does not change; a chosen stage is let go of when the reader moves the player. The `"levels"` and
-#' `"dates"` layouts let go of a picked card that a moment hides, and report it again, by `"data"`, when a moment
+#' moment. In the `"grid"` layout a selected card stays selected while a moment hides, moves or restyles it, and
+#' `input$<id>_pick` does not change; a selected stage is let go of when the reader moves the player. The `"levels"` and
+#' `"dates"` layouts let go of a selected card that a moment hides, and report it again, by `"data"`, when a moment
 #' changes its status.
 #'
 #' @section Columns:
@@ -223,15 +232,25 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #'   `moments`, and an id given twice in `moments`, are errors of class `stagemap_error_data` that name the ids.
 #' @family stage map
 #' @examples
+#' # Birds that spend the summer in the north and fly south for the winter
 #' map <- stage_map(
-#'   cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", status = "active"),
-#'   stages = data.frame(id = c("w", "c"), label = c("Write", "Check")),
-#'   lanes = data.frame(id = "docs", label = "Docs")
+#'   cards = data.frame(
+#'     id = "flock",
+#'     label = "Swallows",
+#'     stage = "north",
+#'     lane = "sky",
+#'     status = "active"
+#'   ),
+#'   stages = data.frame(id = c("north", "south"), label = c("North", "South")),
+#'   lanes = data.frame(id = "sky", label = "Sky")
 #' ) |>
 #'   add_moments(
-#'     data.frame(id = c("one", "two"), label = c("The draft starts", "The draft moves on")),
-#'     changes = data.frame(moment = "two", card = "a", status = "done", stage = "c"),
-#'     intro = "How the notes were written"
+#'     data.frame(
+#'       id = c("summer", "autumn"),
+#'       label = c("Summer in the north", "The flock flies south")
+#'     ),
+#'     changes = data.frame(moment = "autumn", card = "flock", status = "done", stage = "south"),
+#'     intro = "A swallow's year"
 #'   )
 #' class(map)
 #' @examplesIf interactive()
@@ -358,9 +377,10 @@ stage_map_twice_problems <- function(changes) {
 #'
 #' `r lifecycle::badge("experimental")`
 #'
-#' Variants are versions of one map that the reader switches between, such as a full release and a docs-only one. A
+#' Variants are versions of one map that the reader switches between, such as a concert's full set and its short
+#' one. A
 #' card or a link lists the variants it belongs to in its `variants` column, and one that lists none is in every
-#' variant. The map draws the cards and links of the chosen variant, in every layout; [stage_map()]'s `variant` says
+#' variant. The map draws the cards and links of the selected variant, in every layout; [stage_map()]'s `variant` says
 #' which to start on.
 #'
 #' @section Columns:
@@ -379,13 +399,19 @@ stage_map_twice_problems <- function(changes) {
 #'   `variants`, and an id given twice in `variants`, are errors of class `stagemap_error_data` that name the ids.
 #' @family stage map
 #' @examples
+#' # A concert: the short set leaves out the ballad and the encore
 #' map <- stage_map(
-#'   cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", variants = "full"),
-#'   stages = data.frame(id = "w", label = "Write"),
-#'   lanes = data.frame(id = "docs", label = "Docs"),
-#'   variant = "full"
+#'   cards = data.frame(
+#'     id = c("opener", "ballad", "encore"),
+#'     label = c("Opening song", "Slow ballad", "Encore"),
+#'     stage = c("first", "first", "last"),
+#'     lane = "stage",
+#'     variants = c(NA, "full", "full")
+#'   ),
+#'   stages = data.frame(id = c("first", "last"), label = c("First half", "Second half")),
+#'   variant = "short"
 #' ) |>
-#'   add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only")))
+#'   add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set")))
 #' class(map)
 #' @examplesIf interactive()
 #' map
