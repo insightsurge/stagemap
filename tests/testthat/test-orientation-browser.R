@@ -163,7 +163,7 @@ expect_same_across_orientations <- function(landscape, portrait, expect_say = TR
   expect_identical(group_facts(portrait), group_facts(landscape))
   # Every pickable mark is a Tab stop, and the two orientations draw different trunks: the other stops match, and each
   # orientation has one stop for each line mark it draws.
-  line_stop <- function(x) startsWith(x$structure$focus, "g \"Pick ")
+  line_stop <- function(x) startsWith(as.character(unlist(x$structure$focus)), "g \"Pick ")
   expect_identical(portrait$structure$focus[!line_stop(portrait)], landscape$structure$focus[!line_stop(landscape)])
   for (x in list(landscape, portrait)) {
     expect_identical(sum(line_stop(x)), as.integer(x$line_marks))
