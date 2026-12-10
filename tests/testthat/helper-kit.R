@@ -7,7 +7,7 @@ kit_relied_on <- list(
     "select",
     "highlight",
     "size",
-    "history",
+    "moments",
     "show",
     "hide",
     "disable",
@@ -26,7 +26,8 @@ kit_relied_on <- list(
     "stagemap:focus",
     "stagemap:open",
     "stagemap:close",
-    "stagemap:variant"
+    "stagemap:variant",
+    "stagemap:moment"
   ),
   # The options the package sends or checks, by their names in the contract's `options`.
   options = c(
@@ -58,7 +59,8 @@ kit_relied_on <- list(
   ),
   # The other fields of the state R reads, with the focus's own.
   state_other = c(
-    "`selected`",
+    "`kind`",
+    "`id`",
     "`items`",
     "`links`",
     "`moment`",
@@ -75,9 +77,9 @@ kit_relied_on <- list(
     "stages",
     "lanes"
   ),
-  # The fields of the state that hold ids, and the others R reads (`selected`, `stage`, `moment`, `highlighted`,
+  # The fields of the state that hold ids, and the others R reads (`selected`, `stage`, `moment`, `highlight`,
   # `hidden`, `disabled`): the contract says "lists of ids" in the words of the `state` command.
-  state_id_lists = c("selected", "hidden", "disabled", "highlighted"),
+  state_id_lists = c("ids", "hidden", "disabled", "highlight"),
   # How the build is named: the global, the prefix of its attributes, tokens and events, the CSS class prefix and the
   # attribute on the element a map is drawn in.
   names = list(

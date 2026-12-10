@@ -119,7 +119,7 @@ describe("board_map(), level_map() and date_map() in a plain Shiny app", {
       wrap_press(app, paste0(kind$id, "_select_c"))
       wrap_wait(app, sprintf("d.%s.selected[0] === 'c'", kind$id))
       wrap_press(app, paste0(kind$id, "_light_ab"))
-      wrap_wait(app, sprintf("d.%s.state.highlighted.ids.length === 2", kind$id))
+      wrap_wait(app, sprintf("d.%s.state.highlight.ids.length === 2", kind$id))
       wrap_press(app, paste0(kind$id, "_hide_b"))
       wrap_wait(app, sprintf("d.%s.state.hidden[0] === 'b'", kind$id))
       wrap_press(app, paste0(kind$id, "_show_b"))

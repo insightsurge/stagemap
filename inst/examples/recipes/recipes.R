@@ -1880,13 +1880,24 @@ recipe_copy_text <- function(parts) {
   c("library(stagemap)", "", laid$defined$lines, if (length(laid$defined$lines) > 0L) "", laid$chain$lines)
 }
 
+# `parts` as a Shiny app draws them: a map beside the app's own buttons and panels keeps the reader's pick on a click
+# outside it, so `outside_click = "keep"` is set unless the recipe says what an outside click does. Callers: the app's
+# map and recipe_module_text(), so the module draws the app's own map.
+recipe_in_app <- function(parts) {
+  recipe_assert_parts(parts)
+  if (is.null(parts$args$outside_click)) {
+    parts$args$outside_click <- "keep"
+  }
+  parts
+}
+
 # What Copy Shiny module copies (see the contract above). The tables and the chain are written by the same writer as
 # the code, so values are quoted as they are there and every edit of the parts is in. Each table the chain takes is a
 # `<name>_data` argument of the server function, and the chain reads it under its own name. The names of the two module
 # functions start with `my_`, so they are not taken for the package's.
 recipe_module_text <- function(parts) {
   recipe_assert_parts(parts)
-  laid <- recipe_layout(parts, indent = 6L)
+  laid <- recipe_layout(recipe_in_app(parts), indent = 6L)
   tables <- laid$variables
   given <- paste0(tables, "_data")
   c(

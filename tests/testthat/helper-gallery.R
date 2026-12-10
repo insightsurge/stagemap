@@ -857,7 +857,7 @@ gallery_cases <- function() {
   known_lines <- c("solid", "dashed", "dotted", "dashdot", "double")
   known_ends <- c("arrow", "ring", "cross", "none")
   known_colour_from <- c("from", "to")
-  known_effects <- c("move", "back", "ask", "stay", "end", "reopen")
+  known_effects <- c("move", "back", "note", "stay", "end", "reopen")
   known_icons <- c(
     "bell",
     "calendar",

@@ -1540,12 +1540,8 @@ server <- function(input, output, session) {
   })
 
   output$map <- stagemap::sm_render({
-    parts <- parts_rv()
-    # The app's own panels sit beside the map, so a click in them keeps the reader's pick, unless the recipe says what
-    # an outside click does. The code panel writes the recipe as it is.
-    if (is.null(parts$args$outside_click)) {
-      parts$args$outside_click <- "keep"
-    }
+    # The app's own panels sit beside the map (see recipe_in_app()); the code panel writes the recipe as it is.
+    parts <- recipes$recipe_in_app(parts_rv())
     tryCatch(
       recipes$recipe_build(parts),
       error = function(error) validate(need(FALSE, cli::ansi_strip(conditionMessage(error))))

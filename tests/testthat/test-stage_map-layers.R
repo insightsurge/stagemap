@@ -458,7 +458,7 @@ describe("add_links(kinds = ) effect", {
 
   it("sends every effect the engine's contract lists, from text or a factor, with no message", {
     effects <- sm_spec()$fields$kinds$fields$effect$values
-    expect_identical(effects, c("move", "back", "ask", "stay", "end", "reopen"))
+    expect_identical(effects, c("move", "back", "note", "stay", "end", "reopen"))
     for (effect in effects) {
       expect_no_message(out <- linked(effect))
       expect_identical(data_of(out)$kinds[[1]]$effect, effect)
@@ -508,10 +508,10 @@ describe("add_links(kinds = ) effect", {
     out <- add_links(
       map(),
       link,
-      kinds = data.frame(id = "k", label = "K", does = "ask"),
+      kinds = data.frame(id = "k", label = "K", does = "note"),
       column_names = list(kinds = c(effect = "does"))
     )
-    expect_identical(data_of(out)$kinds[[1]]$effect, "ask")
+    expect_identical(data_of(out)$kinds[[1]]$effect, "note")
   })
 })
 

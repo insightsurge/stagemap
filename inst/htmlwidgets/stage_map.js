@@ -12,10 +12,10 @@
  */
 (() => {
   const QUEUE_LIMIT = 10000; /* commands kept for a map that is not drawn yet; more is a loop, and the oldest go */
-  /* The engine's events the binding listens to. The last four only say that the state changed: a focus, a fold, an
-     unfold or full screen (open and close), and a switch of variant. */
-  const EVENTS = ['select', 'hover', 'focus', 'open', 'close', 'variant'];
-  const STATE_EVENTS = new Set(['focus', 'open', 'close', 'variant']);
+  /* The engine's events the binding listens to. The last five only say that the state changed: a focus, a fold, an
+     unfold or full screen (open and close), a switch of variant and a move of the player. */
+  const EVENTS = ['select', 'hover', 'focus', 'open', 'close', 'variant', 'moment'];
+  const STATE_EVENTS = new Set(['focus', 'open', 'close', 'variant', 'moment']);
 
   const warned = new Set(); /* console warnings already written, so a repeated mistake is told once */
   const warnOnce = (key, words) => {
@@ -171,7 +171,7 @@
           const answer = view.send('state');
           if (answer === null) notReady = true;
           else if (typeof answer === 'object') {
-            sendInput(`${el.id}_selected:stagemap.ids`, answer.selected ?? []);
+            sendInput(`${el.id}_selected:stagemap.ids`, answer.ids ?? []);
             const text = JSON.stringify(answer);
             if (lastState !== text) {
               lastState = text;

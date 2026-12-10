@@ -178,14 +178,14 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
 #'   (the chosen stage's id, or `character(0)`), `moment` (the id of the moment the player shows; `character(0)` at the
 #'   start or without a player), `variant` (the id of the variant shown, or `character(0)`), `links` and `items` (the
-#'   ids behind a link, bundle or item pick), `highlighted` (a list of `ids`, `links` and `items`, the lit cards, link
+#'   ids behind a link, bundle or item pick), `highlight` (a list of `ids`, `links` and `items`, the lit cards, link
 #'   ids and item ids), `hidden` and `disabled` (card ids), and, experimental (`r lifecycle::badge("experimental")`),
 #'   `focus` (a list of `kinds`, `statuses`, `values` and `column`, the column the values are read in, as the legend,
 #'   the `focus_column` list or [sm_focus()] left it; `character(0)` for what is not focused on), `folded` (a list of
 #'   `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE` while the map is over the whole window) and
 #'   `paused` (`TRUE` while the reader has the dots of `flow` paused). It changes when any of them changes, whether the
 #'   reader or a verb changed it. Fields may be added later and, but for the experimental ones, none will be removed.
-#'   `sm_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)` puts back the lit cards and links,
+#'   `sm_highlight(proxy, state$highlight$ids, links = state$highlight$links)` puts back the lit cards and links,
 #'   and `sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values,
 #'   column = state$focus$column)` puts back the focus.
 #'
@@ -322,7 +322,7 @@ sm_proxy <- function(
 #' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there. It
 #'   lights exactly those links instead of every link between two lit cards. Both ends of each must be in `ids`, so
 #'   `links` with no `ids` is an error; `NULL`, the default, or a vector of length zero lights every link between two
-#'   lit cards. The `links` of `input$<id>_state$highlighted` can be given back as they are.
+#'   lit cards. The `links` of `input$<id>_state$highlight` can be given back as they are.
 #' @param reason Why the card is disabled, shown to the reader: one string for all the ids, or one for each id. It has
 #'   no default and cannot be blank.
 #'

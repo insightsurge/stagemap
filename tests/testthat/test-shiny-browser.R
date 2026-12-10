@@ -379,7 +379,7 @@ describe("modules added while the app runs", {
     click_now(app, "#run-time-2-inner-light")
     wait_page(
       app,
-      "JSON.parse(document.getElementById('run-time-2-inner-dump').textContent).state.highlighted.ids.length === 2"
+      "JSON.parse(document.getElementById('run-time-2-inner-dump').textContent).state.highlight.ids.length === 2"
     )
     pick_card(app, "run-time-2-map", "b")
     page_settle(app)

@@ -60,7 +60,7 @@ describe("sm_send()", {
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select", data = list(kind = "card", id = "a"))
-    sm_send(proxy, "history")
+    sm_send(proxy, "moments")
     # Then nothing has left, and one flush callback is waiting
     expect_length(session$sent, 0L)
     expect_length(session$flush_callbacks, 1L)
@@ -69,7 +69,7 @@ describe("sm_send()", {
     session$flush()
     # Then both leave in order, as one custom message each
     expect_identical(vapply(session$sent, function(m) m$type, ""), c("stagemap:command", "stagemap:command"))
-    expect_identical(vapply(session$sent, function(m) m$message$command, ""), c("select", "history"))
+    expect_identical(vapply(session$sent, function(m) m$message$command, ""), c("select", "moments"))
     expect_identical(unclass(session$sent[[1]]$message$data), "{\"kind\":\"card\",\"id\":\"a\"}")
     expect_identical(session$sent[[1]]$message$id, "mod-map")
   })
@@ -99,16 +99,16 @@ describe("sm_send()", {
   it("starts a new batch after a flush", {
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
-    sm_send(proxy, "history")
+    sm_send(proxy, "moments")
     session$flush()
-    sm_send(proxy, "history")
+    sm_send(proxy, "moments")
     session$flush()
     expect_length(session$sent, 2L)
   })
 
   it("returns the proxy invisibly, so calls pipe", {
     proxy <- new_sm_proxy("map", session = fake_session())
-    expect_invisible(result <- sm_send(proxy, "history"))
+    expect_invisible(result <- sm_send(proxy, "moments"))
     expect_identical(result, proxy)
   })
 
@@ -174,7 +174,7 @@ describe("sm_send()", {
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select")
-    expect_warning(sm_send(proxy, "history"), class = "stagemap_warning_command")
+    expect_warning(sm_send(proxy, "moments"), class = "stagemap_warning_command")
     session$flush()
     expect_identical(vapply(session$sent, function(m) m$message$command, ""), "select")
   })
@@ -330,13 +330,15 @@ describe("the stagemap.state input type", {
   # What the engine answers to `state`, as Shiny hands it over (arrays are lists).
   answered <- function(...) {
     state <- list(
-      selected = list("a", "b"),
+      kind = "card",
+      id = "b",
+      ids = list("a", "b"),
       items = list(),
       links = list(),
       stage = NULL,
       moment = NULL,
       variant = NULL,
-      highlighted = list(ids = list(), links = list(), items = list()),
+      highlight = list(ids = list(), links = list(), items = list()),
       hidden = list(),
       disabled = list("c"),
       host_changes = list(list(id = "c", hidden = NULL, disabled = TRUE, reason = "no"))
@@ -349,13 +351,15 @@ describe("the stagemap.state input type", {
     expect_identical(
       names(out),
       c(
+        "kind",
+        "id",
         "selected",
+        "items",
+        "links",
         "stage",
         "moment",
         "variant",
-        "links",
-        "items",
-        "highlighted",
+        "highlight",
         "hidden",
         "disabled",
         "focus",
@@ -366,18 +370,21 @@ describe("the stagemap.state input type", {
     )
     expect_identical(names(out), top_fields(shiny_inputs$state))
     expect_identical(out$selected, c("a", "b"))
+    expect_identical(c(out$kind, out$id), c("card", "b"))
     expect_identical(out$disabled, "c")
-    expect_identical(names(out$highlighted), c("ids", "links", "items"))
+    expect_identical(names(out$highlight), c("ids", "links", "items"))
   })
 
   it("gives no ids as character(0), and the stage, moment and variant as vectors of length 0 or 1", {
-    out <- sm_state_value(answered(selected = list()), NULL, "view_state")
+    out <- sm_state_value(answered(kind = NULL, id = NULL, ids = list()), NULL, "view_state")
     expect_identical(out$selected, character())
+    expect_null(out$kind)
+    expect_null(out$id)
     expect_identical(out$hidden, character())
     expect_identical(out$stage, character())
     expect_identical(out$moment, character())
     expect_identical(out$variant, character())
-    expect_identical(out$highlighted, list(ids = character(), links = character(), items = character()))
+    expect_identical(out$highlight, list(ids = character(), links = character(), items = character()))
     out <- sm_state_value(answered(stage = "s", moment = "m2", variant = "v1"), NULL, "view_state")
     expect_identical(c(out$stage, out$moment, out$variant), c("s", "m2", "v1"))
   })
@@ -387,14 +394,14 @@ describe("the stagemap.state input type", {
       answered(
         links = list("1"),
         items = list("p1", "p2"),
-        highlighted = list(ids = list("a", "b"), links = list("ab"), items = list("p1"))
+        highlight = list(ids = list("a", "b"), links = list("ab"), items = list("p1"))
       ),
       NULL,
       "view_state"
     )
     expect_identical(out$links, "1")
     expect_identical(out$items, c("p1", "p2"))
-    expect_identical(out$highlighted, list(ids = c("a", "b"), links = "ab", items = "p1"))
+    expect_identical(out$highlight, list(ids = c("a", "b"), links = "ab", items = "p1"))
   })
 
   it("gives the focus with its column, the folds and full screen", {
@@ -444,13 +451,13 @@ describe("the stagemap.state input type", {
 
   it("gives back to sm_highlight() what it holds, so the state can be put back as it is", {
     held <- sm_state_value(
-      answered(highlighted = list(ids = list("a", "b", "c"), links = list("ab", "2"), items = list())),
+      answered(highlight = list(ids = list("a", "b", "c"), links = list("ab", "2"), items = list())),
       NULL,
       "view_state"
     )
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
-    sm_highlight(proxy, held$highlighted$ids, links = held$highlighted$links)
+    sm_highlight(proxy, held$highlight$ids, links = held$highlight$links)
     session$flush()
     expect_identical(
       as_list(session$sent[[1]]$message$data),
@@ -458,7 +465,7 @@ describe("the stagemap.state input type", {
     )
     # A state with nothing lit lets go
     none <- sm_state_value(answered(), NULL, "view_state")
-    sm_highlight(proxy, none$highlighted$ids, links = none$highlighted$links)
+    sm_highlight(proxy, none$highlight$ids, links = none$highlight$links)
     session$flush()
     expect_identical(unclass(session$sent[[2]]$message$data), "null")
   })
@@ -596,7 +603,7 @@ describe("the stagemap.pick input type", {
     expect_null(out$id)
     kept <- sm_pick_value(list(still = list(kind = "card", ids = list("a"))), NULL, "p")$kept
     expect_null(kept$id)
-    expect_identical(sm_state_value(list(selected_ids = list("a", "b")), NULL, "view_state")$selected, character())
+    expect_identical(sm_state_value(list(ids = list("a", "b")), NULL, "view_state")$id, NULL)
   })
 
   it("keeps one id as a vector of one", {
@@ -634,7 +641,7 @@ describe("the input handlers", {
         session$setInputs(
           map_pick = sm_pick_value(list(kind = "card", id = "a", ids = list("a"), by = "reader"), NULL, ""),
           map_selected = sm_ids_value(list("a"), NULL, ""),
-          map_state = sm_state_value(list(selected = list("a")), NULL, "")
+          map_state = sm_state_value(list(ids = list("a")), NULL, "")
         )
         seen <- session$userData$seen()
         expect_identical(seen[[1]]$ids, "a")

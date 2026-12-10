@@ -1234,7 +1234,7 @@ describe("rc_pick_event()", {
 describe("rc_followed_state() and rc_state_events()", {
   none <- list(kinds = list(), statuses = list(), values = list(), column = list())
   state <- function(focus = none, folded = list(stages = list(), lanes = list()), full = FALSE) {
-    app$rc_followed_state(list(focus = focus, folded = folded, full_screen = full, highlighted = list(ids = "a")))
+    app$rc_followed_state(list(focus = focus, folded = folded, full_screen = full, highlight = list(ids = "a")))
   }
 
   it("follows the focus, the folds and full screen, and no lit card", {

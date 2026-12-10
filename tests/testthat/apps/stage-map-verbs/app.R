@@ -86,7 +86,7 @@ server <- function(input, output, session) {
   })
   verb("light_none", function() sm_highlight(proxy, NULL))
   verb("restore", function() {
-    lit <- input$map_state$highlighted
+    lit <- input$map_state$highlight
     sm_highlight(proxy, lit$ids, links = lit$links)
   })
   observeEvent(input$redraw, redraws(redraws() + 1L))

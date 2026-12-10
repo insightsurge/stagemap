@@ -155,7 +155,7 @@ print.stagemap_proxy <- function(x, ...) {
 
 # The fields of the state that hold ids. The contract describes them in words ("lists of ids"), so the names are kept
 # here, and test-kit.R checks that the contract still says so.
-state_id_lists <- c("selected", "hidden", "disabled")
+state_id_lists <- c("ids", "hidden", "disabled")
 
 # Ids as the page sent them (a vector, or a list from an empty or one-item array) as a character vector: `character(0)`
 # for none.
@@ -201,27 +201,29 @@ sm_pick_value <- function(value, shinysession, name) {
 }
 
 # The input handler for `input$<id>_state`: the fields of the state R sees, from what the engine answered to the
-# `state` command. Ids are character vectors (`character(0)` when none); `stage`, `moment` and `variant` have
-# length 0 or 1. `moment` is the id of the moment
-# the player shows (`character(0)` at the start or without a player). `paused` is TRUE while its `flow` is "paused",
-# and its `host_changes` are not passed. Anything that is not a list passes as it is.
+# `state` command. It starts with the engine's pick record: `kind` and `id` (NULL when nothing is picked), `selected`
+# (the engine's `ids`, the picked cards), `items`, `links` and `stage`. Ids are character vectors (`character(0)` when
+# none); `stage`, `moment` and `variant` have length 0 or 1. `moment` is the id of the moment the player shows
+# (`character(0)` at the start or without a player). `paused` is TRUE while its `flow` is "paused", and its
+# `host_changes` are not passed. Anything that is not a list passes as it is.
 sm_state_value <- function(value, shinysession, name) {
   if (!is.list(value)) {
     return(value)
   }
-  # `[[`: `$` would give `selected_ids` (an older engine's name) for a `selected` the page left out.
-  selected <- as_id_vector(value[["selected"]])
   list(
-    selected = selected,
+    kind = pick_text(value$kind),
+    # `[[`: `$` would give `ids` for an `id` the page left out.
+    id = pick_text(value[["id"]]),
+    selected = as_id_vector(value$ids),
+    items = as_id_vector(value$items),
+    links = as_id_vector(value$links),
     stage = as_id_vector(value$stage),
     moment = as_id_vector(value$moment),
     variant = as_id_vector(value$variant),
-    links = as_id_vector(value$links),
-    items = as_id_vector(value$items),
-    highlighted = list(
-      ids = as_id_vector(value$highlighted$ids),
-      links = as_id_vector(value$highlighted$links),
-      items = as_id_vector(value$highlighted$items)
+    highlight = list(
+      ids = as_id_vector(value$highlight$ids),
+      links = as_id_vector(value$highlight$links),
+      items = as_id_vector(value$highlight$items)
     ),
     hidden = as_id_vector(value$hidden),
     disabled = as_id_vector(value$disabled),
