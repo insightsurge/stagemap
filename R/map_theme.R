@@ -7,10 +7,10 @@
 #' that ends in it ([board_map()], [level_map()], [date_map()]). Without a theme, a map follows the colours of the page
 #' it is drawn on.
 #'
-#' Three colours are enough: from `accent`, `bg` and `text` the engine works out every other colour of the map (its
+#' Three colours are enough: from `accent`, `bg` and `fg` the engine works out every other colour of the map (its
 #' panels, lines, muted text, status colours and the colours of link kinds), for light and dark, and moves a derived
 #' colour until it reads on the surfaces it sits on. Give one, two or all three; a colour left out keeps the page's.
-#' `bg` and `text` belong to the mode their lightness suits (a light `bg` to light mode), and the other mode takes their
+#' `bg` and `fg` belong to the mode their lightness suits (a light `bg` to light mode), and the other mode takes their
 #' hue at its own lightness.
 #'
 #' `roles` sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
@@ -18,12 +18,13 @@
 #' behind it (3:1 for a mark, 4.5:1 for words) gives one warning in the browser's console, with the role, the mode, the
 #' ratio and the colours, and the colour is kept. The names, with `_` or `-` between words (`card_line` or `card-line`):
 #'
-#' * Statuses: `good` (done), `warn`, `bad` (failed), and the soft fill behind each, `good_soft`, `warn_soft`,
-#'   `bad_soft`.
+#' * Statuses: `good` (done), `warn`, `bad` (failed), `info` (a blue the status `"active"` takes), and the soft fill
+#'   behind the first three, `good_soft`, `warn_soft`, `bad_soft`.
 #' * Links: `cat_1` to `cat_8`, the colours of the link kinds in order (the first follows `accent`); `seq_lo`,
 #'   `seq_hi`, `div_lo`, `div_mid` and `div_hi` for scales.
 #' * Cards, the map's own: `card_fill` (the fill of cards and targets), `card_line` (a card's edge), `band` (a lane's
-#'   band), `selected`, `hover`, `disabled` and `into` (the card the levels flow into). A `card_fill` must keep the
+#'   band), `selected`, `hover`, `disabled`, `active` (the status `"active"`), `fg` (the map's words and lines) and
+#'   `into` (the card the levels flow into). A `card_fill` must keep the
 #'   words readable, at 4.5:1 or more with both `ink` and `muted`; the map does not check this.
 #' * Text: `ink` (words), `muted` (quieter words), `accent_ink` (words in the accent colour), `on_accent` (words on an
 #'   accent fill).
@@ -49,10 +50,10 @@
 #'   colour: a hex code such as `"#b03a2e"` or `"#b3e"`, or a name R knows, such as `"firebrick"`. `NULL`, the default,
 #'   keeps the page's.
 #' @param bg The background colour, written like `accent`. `NULL` keeps the page's.
-#' @param text The colour of the words, written like `accent`. `NULL` keeps the page's.
+#' @param fg The colour of the words and lines, written like `accent`. `NULL` keeps the page's.
 #' @param font The name of one font family for the map's words, such as `"Inter"`, without quotes. `NULL` keeps the
 #'   page's font.
-#' @param display_font The name of one font family for the map's title and stage headers, written like `font`. `NULL`,
+#' @param heading_font The name of one font family for the map's title and stage headers, written like `font`. `NULL`,
 #'   the default, uses `font`.
 #' @param roles Single colours, as a named list: each name is a colour role (`good` or `card_line`; `_` and `-` both
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
@@ -79,7 +80,7 @@
 #'   cards,
 #'   theme = map_theme(
 #'     bg = "#101418",
-#'     text = "#e8eef2",
+#'     fg = "#e8eef2",
 #'     accent = "#4cc9f0",
 #'     roles = list(good = c(light = "#1a7f37", dark = "#57d07a"))
 #'   )
@@ -97,18 +98,18 @@ map_theme <- function(
   ...,
   accent = NULL,
   bg = NULL,
-  text = NULL,
+  fg = NULL,
   font = NULL,
-  display_font = NULL,
+  heading_font = NULL,
   roles = NULL
 ) {
   checkmate::assert_string(preset, min.chars = 1L, null.ok = TRUE)
   check_dots(...)
   checkmate::assert_string(accent, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(bg, min.chars = 1L, null.ok = TRUE)
-  checkmate::assert_string(text, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(fg, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(font, min.chars = 1L, null.ok = TRUE)
-  checkmate::assert_string(display_font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(heading_font, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
   call <- rlang::current_env()
   if (!is.null(preset)) {
@@ -122,9 +123,9 @@ map_theme <- function(
   theme <- list(
     accent = theme_colour(accent, "accent", call),
     bg = theme_colour(bg, "bg", call),
-    text = theme_colour(text, "text", call),
+    fg = theme_colour(fg, "fg", call),
     font = theme_font(font, "font", call),
-    display_font = theme_font(display_font, "display_font", call),
+    heading_font = theme_font(heading_font, "heading_font", call),
     roles = theme_roles(roles, call)
   )
   structure(drop_nulls(theme), class = "stagemap_theme")
@@ -136,9 +137,9 @@ format.stagemap_theme <- function(x, ...) {
   lines <- c(
     if (!is.null(x$accent)) paste0("accent: ", x$accent),
     if (!is.null(x$bg)) paste0("bg: ", x$bg),
-    if (!is.null(x$text)) paste0("text: ", x$text),
+    if (!is.null(x$fg)) paste0("fg: ", x$fg),
     if (!is.null(x$font)) paste0("font: ", x$font),
-    if (!is.null(x$display_font)) paste0("display_font: ", x$display_font),
+    if (!is.null(x$heading_font)) paste0("heading_font: ", x$heading_font),
     vapply(
       names(x$roles),
       function(role) {
@@ -269,8 +270,8 @@ theme_look <- function(theme) {
   if (is.null(theme)) {
     return(NULL)
   }
-  seeds <- drop_nulls(list(accent = theme$accent, background = theme$bg, foreground = theme$text))
-  heading <- theme$display_font %||% theme$font
+  seeds <- drop_nulls(list(accent = theme$accent, background = theme$bg, foreground = theme$fg))
+  heading <- theme$heading_font %||% theme$font
   fonts <- drop_nulls(list(body = theme$font, display = heading, title = heading))
   mode_roles <- function(mode) {
     if (length(theme$roles) == 0L) {
@@ -313,6 +314,7 @@ theme_engine_roles <- c(
   "warn-soft",
   "bad",
   "bad-soft",
+  "info",
   "mark-muted",
   "focus",
   paste0("cat-", 1:8),

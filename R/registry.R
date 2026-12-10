@@ -98,7 +98,7 @@ argument_draws <- list(
   add_zones = c(column_names = FALSE),
   add_moments = c(intro = TRUE, column_names = FALSE),
   add_variants = c(column_names = FALSE),
-  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, text = TRUE, font = TRUE, display_font = TRUE, roles = TRUE)
+  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, fg = TRUE, font = TRUE, heading_font = TRUE, roles = TRUE)
 )
 
 # The arguments of `argument_draws` as a data frame with a row each: `fn`, `argument`, `draws`, and `may_grow`, which
@@ -255,9 +255,7 @@ text_field <- list(type = "text", empty = NULL)
 ids_field <- list(type = "ids", empty = character())
 list_field <- list(type = "list", empty = NULL)
 record_field <- list(type = "record", empty = NULL)
-count_field <- list(type = "count", empty = 0L)
 flag_field <- list(type = "flag", empty = FALSE)
-links_field <- list(type = "data frame", empty = data.frame(from = character(), to = character(), kind = character()))
 
 # The fields of each input a map gives a Shiny server, by the suffix of `input$<id>_<suffix>`, in order. A field inside
 # another is written `outer$inner`; `value` is an input that is one value.
@@ -269,30 +267,36 @@ shiny_inputs <- list(
     id = text_field,
     ids = ids_field,
     stage = ids_field,
-    from = text_field,
+    links = ids_field,
+    items = ids_field,
+    previous = text_field,
     label = text_field,
-    still = list_field,
-    "still$kind" = text_field,
-    "still$id" = text_field,
-    "still$ids" = ids_field,
-    "still$stage" = ids_field,
+    kept = list_field,
+    "kept$kind" = text_field,
+    "kept$id" = text_field,
+    "kept$ids" = ids_field,
+    "kept$stage" = ids_field,
     by = text_field
   ),
   state = list(
     selected = ids_field,
     lead = ids_field,
     stage = ids_field,
-    moment = count_field,
+    moment = ids_field,
+    variant = ids_field,
+    links = ids_field,
+    items = ids_field,
     highlighted = record_field,
     "highlighted$ids" = ids_field,
-    "highlighted$links" = links_field,
+    "highlighted$links" = ids_field,
+    "highlighted$items" = ids_field,
     hidden = ids_field,
     disabled = ids_field,
-    filter = record_field,
-    "filter$kinds" = ids_field,
-    "filter$statuses" = ids_field,
-    "filter$values" = ids_field,
-    "filter$by" = ids_field,
+    focus = record_field,
+    "focus$kinds" = ids_field,
+    "focus$statuses" = ids_field,
+    "focus$values" = ids_field,
+    "focus$column" = ids_field,
     folded = record_field,
     "folded$stages" = ids_field,
     "folded$lanes" = ids_field,
@@ -307,9 +311,12 @@ pick_fields <- grep("$", names(shiny_inputs$pick), fixed = TRUE, value = TRUE, i
 
 # The fields of a pick, beside `kind`, that each kind of pick can fill; every other field is empty.
 shiny_pick_kinds <- list(
-  card = c("id", "ids", "from", "label", "still", "by"),
-  stage = c("stage", "from", "label", "still", "by"),
-  all = c("from", "by")
+  card = c("id", "ids", "items", "previous", "label", "kept", "by"),
+  stage = c("stage", "previous", "label", "kept", "by"),
+  all = c("previous", "by"),
+  link = c("ids", "links", "items", "previous", "label", "kept", "by"),
+  bundle = c("ids", "links", "items", "label", "kept", "by"),
+  item = c("ids", "items", "previous", "label", "kept", "by")
 )
 
 # --- Style hooks -------------------------------------------------------------------------------------------------

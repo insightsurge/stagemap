@@ -3,8 +3,8 @@
  * render, `view.update` on later ones, `view.destroy` when the element leaves the page, `view.send` for commands from R,
  * and the engine's events, which it passes to Shiny. For an element with the id <id> it writes these inputs, which R
  * shapes (R/shiny.R): <id>_selected (the selected card ids, from the map's state), <id>_hovered (the card under the
- * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state, asked again after a selection, a filter,
- * a fold, full screen, a step or a pause of the dots), and a private <id>_stagemap_revision
+ * pointer), <id>_pick (the reader's last pick) and <id>_state (the map's state, asked again after a selection, a focus,
+ * a fold, full screen, a variant, a moment or a pause of the dots), and a private <id>_stagemap_revision
  * (how many choices the reader has made, which the stale-select rule reads). `x` is { v: 1, engine: { global, prefix, visual }, data, look, class, stamp }: the names of the engine's global, of its
  * events (`<prefix>:select`) and of the visual come from R, which reads them from the engine's contract; `stamp` is for
  * Shiny only. htmlwidgets loads this file before the widget's dependencies, so the engine is touched only inside the
@@ -12,10 +12,10 @@
  */
 (() => {
   const QUEUE_LIMIT = 10000; /* commands kept for a map that is not drawn yet; more is a loop, and the oldest go */
-  /* The engine's events the binding listens to. The last three only say that the state changed: a filter, and a fold,
-     an unfold or full screen (open and close). */
-  const EVENTS = ['select', 'hover', 'filter', 'open', 'close'];
-  const STATE_EVENTS = new Set(['filter', 'open', 'close']);
+  /* The engine's events the binding listens to. The last four only say that the state changed: a focus, a fold, an
+     unfold or full screen (open and close), and a switch of variant. */
+  const EVENTS = ['select', 'hover', 'focus', 'open', 'close', 'variant'];
+  const STATE_EVENTS = new Set(['focus', 'open', 'close', 'variant']);
 
   const warned = new Set(); /* console warnings already written, so a repeated mistake is told once */
   const warnOnce = (key, words) => {
@@ -75,12 +75,15 @@
       });
   }
 
-  /* What R reads of a pick: the engine's event without its details (which R does not pass). */
+  /* What R reads of a pick: the engine's event without its details (which R does not pass), under the engine's names;
+     R names `from` and `still` `previous` and `kept`. */
   const pickOf = (detail) => ({
     kind: detail.kind,
     id: detail.id,
     ids: detail.ids,
     stage: detail.stage,
+    links: detail.links,
+    items: detail.items,
     from: detail.from,
     label: detail.label,
     still: detail.still ? { kind: detail.still.kind, id: detail.still.id, ids: detail.still.ids } : null,
@@ -127,15 +130,15 @@
       let root = null;
       let view = null;
       let visual = null;
-      let shownLens = null; /* the `lens` option of the data drawn last */
+      let shownColumn = null; /* the `focus_column` option of the data drawn last */
       let engine = null; /* the engine's names, as R sent them with the data */
       let listening = []; /* the event types heard on the element */
       let watching = false;
       let pushTimer = 0;
       let lastState = null; /* the state last sent, as text, so only a change is sent */
       let pendingPick = null; /* the reader's last pick, sent with the next push of the state */
-      /* The step player moves and the dots pause without an event of the engine, and only the attributes say so: the
-         current step (aria-current) and the pause button (aria-pressed). A change of either asks for the state again. */
+      /* The player moves and the dots pause without an event of the engine, and only the attributes say so: the
+         current moment (aria-current) and the pause button (aria-pressed). A change of either asks for the state again. */
       let attributeWatch = null;
       /* A map drawn in a hidden element cannot answer `state` until it is shown: a change of its size asks again. */
       let sizeWatch = null;
@@ -168,7 +171,7 @@
           const answer = view.send('state');
           if (answer === null) notReady = true;
           else if (typeof answer === 'object') {
-            sendInput(`${el.id}_selected:stagemap.ids`, answer.selected_ids ?? []);
+            sendInput(`${el.id}_selected:stagemap.ids`, answer.selected ?? []);
             const text = JSON.stringify(answer);
             if (lastState !== text) {
               lastState = text;
@@ -237,14 +240,14 @@
         },
       };
 
-      /* The values picked in the `lens` column mean nothing once new data names another column or none: the engine would
-         go on filtering by a column it is no longer sent, and every card would stay faded. Kinds and statuses stay. A
-         map that is hidden does not answer `state`: the last state sent stands in. */
-      function letGoValues(oldLens) {
+      /* The values picked in the `focus_column` column mean nothing once new data names another column or none: the
+         engine would go on focusing on a column it is no longer sent, and every card would stay faded. Kinds and
+         statuses stay. A map that is hidden does not answer `state`: the last state sent stands in. */
+      function letGoValues(oldColumn) {
         const state = view.send('state') ?? JSON.parse(lastState ?? 'null');
-        const filter = state?.filter;
-        if (!filter?.values?.length || filter.field !== oldLens) return;
-        widget.run({ id: el.id, command: 'filter', data: { kinds: filter.kinds, statuses: filter.statuses } });
+        const focus = state?.focus;
+        if (!focus?.values?.length || focus.column !== oldColumn) return;
+        widget.run({ id: el.id, command: 'focus', data: { kinds: focus.kinds, statuses: focus.statuses } });
       }
 
       function unmount() {
@@ -306,15 +309,15 @@
         if (!kit) throw new Error(`the engine "${x.engine.global}" is not loaded`);
         /* The engine takes a page's look (colours, mode) inside the mount options, as `look`. */
         const options = x.look ? { look: x.look } : undefined;
-        const lens = x.data.options?.lens ?? null;
+        const column = x.data.options?.focus_column ?? null;
         if (view && visual === x.engine.visual) {
-          const oldLens = shownLens;
-          shownLens = lens;
+          const oldColumn = shownColumn;
+          shownColumn = column;
           view.update(x.data, options);
-          if (oldLens !== null && oldLens !== lens) letGoValues(oldLens);
+          if (oldColumn !== null && oldColumn !== column) letGoValues(oldColumn);
           return;
         }
-        shownLens = lens;
+        shownColumn = column;
         unmount();
         root = document.createElement('div');
         el.replaceChildren(root);

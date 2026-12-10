@@ -9,7 +9,7 @@ cards <- data.frame(
   label = c("Draft", "Review", "Publish", "Archive"),
   stage = c("write", "check", "check", "ship"),
   lane = c("docs", "docs", "code", "code"),
-  status = c("done", "running", "waiting", "waiting"),
+  status = c("done", "active", "waiting", "waiting"),
   owner = c("Ann", "Ann", "Bo", "Bo")
 )
 # Only the level map has variants: a card that names one needs add_variants() on its map.
@@ -24,17 +24,17 @@ links <- data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("ha
 kinds <- data.frame(id = c("hand", "send"), label = c("Handed over", "Sent"))
 variants <- data.frame(id = c("v1", "v2"), label = c("V1", "V2"))
 
-theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
-theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", text = "#1a2a28", font = "Georgia")
+theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
+theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", fg = "#1a2a28", font = "Georgia")
 
 make_board <- function(title = "Board", theme = theme_a) {
   board_map(
     cards,
     lanes = lanes,
-    columns = c("waiting", "running", "done"),
+    columns = c("waiting", "active", "done"),
     title = title,
     theme = theme,
-    lens = "owner",
+    focus_column = "owner",
     full_screen = TRUE
   ) |>
     add_links(links, kinds = kinds)
@@ -45,11 +45,11 @@ make_levels <- function(title = "Levels", theme = theme_a) {
     level_cards,
     stages,
     lanes,
-    target = "c",
+    into = "c",
     variant = "v1",
     title = title,
     theme = theme,
-    lens = "owner",
+    focus_column = "owner",
     full_screen = TRUE
   ) |>
     add_links(links, kinds = kinds) |>
@@ -63,7 +63,7 @@ make_dates <- function(title = "Dates", theme = theme_a) {
     lanes,
     title = title,
     theme = theme,
-    lens = "owner",
+    focus_column = "owner",
     full_screen = TRUE
   )
 }
@@ -95,7 +95,7 @@ inner_mod_server <- function(id) {
       sent(sent() + 1L)
     })
     observeEvent(input$filter_ann, {
-      sm_filter(proxy, values = "Ann")
+      sm_focus(proxy, values = "Ann")
       sent(sent() + 1L)
     })
     output$dump <- renderText(
@@ -237,8 +237,8 @@ server <- function(input, output, session) {
     verb("show_b", function() sm_show(proxy, "b"))
     verb("disable_d", function() sm_disable(proxy, "d", "Blocked"))
     verb("enable_d", function() sm_enable(proxy, "d"))
-    verb("filter_ann", function() sm_filter(proxy, values = "Ann"))
-    verb("filter_clear", function() sm_filter(proxy))
+    verb("filter_ann", function() sm_focus(proxy, values = "Ann"))
+    verb("filter_clear", function() sm_focus(proxy))
     if (folds) {
       verb("fold", function() sm_fold(proxy, stages = "waiting", lanes = "code"))
       verb("unfold", function() sm_unfold(proxy, stages = "waiting", lanes = "code"))

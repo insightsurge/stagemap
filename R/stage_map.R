@@ -203,7 +203,7 @@
 #'   column holds text or numbers. A name that is not a column of `cards`, a column of another type (in `cards`, or in
 #'   links where it is sent), and a name the engine uses for its own drawing
 #'   (`r paste0("\x60", stage_map_focus_reserved, "\x60", collapse = ", ")`; rename such a column) are errors of class
-#'   `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny, [sm_filter()] picks values from the
+#'   `stagemap_error_data`. `NULL`, the default, offers no such list. In Shiny, [sm_focus()] picks values from the
 #'   server.
 #' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
 #'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`

@@ -155,7 +155,7 @@ print.stagemap_proxy <- function(x, ...) {
 
 # The fields of the state that hold ids. The contract describes them in words ("lists of ids"), so the names are kept
 # here, and test-kit.R checks that the contract still says so.
-state_id_lists <- c("selected_ids", "hidden", "disabled")
+state_id_lists <- c("selected", "hidden", "disabled")
 
 # Ids as the page sent them (a vector, or a list from an empty or one-item array) as a character vector: `character(0)`
 # for none.
@@ -168,11 +168,12 @@ pick_text <- function(x) if (is.null(x)) NULL else as.character(x)
 # empty list Shiny makes of an empty array (without this, `req()` would let an empty selection through).
 sm_ids_value <- function(value, shinysession, name) as_id_vector(value)
 
-# The input handler for `input$<id>_pick`: the eight fields of `pick_fields` (R/registry.R), whatever else the page
-# sent. A field with nothing to say is NULL (not NA), and `ids` and `stage` are then `character(0)`. `id` and `ids` hold
-# card ids only and `stage` a stage id only. `still` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the
-# pick itself: for a stage that stays picked the engine also puts its id in `id` and `ids`, so `stage` is read from `id`
-# and the other two are left empty.
+# The input handler for `input$<id>_pick`: the fields of `pick_fields` (R/registry.R), whatever else the page sent. A
+# field with nothing to say is NULL (not NA), and `ids`, `stage`, `links` and `items` are then `character(0)`. `id`
+# holds a card id only, `stage` a stage id only, `links` link ids and `items` item ids. The engine's `from` and `still`
+# are `previous` and `kept` here. `kept` is NULL or a list of `kind`, `id`, `ids` and `stage`, as in the pick itself:
+# for a stage that stays picked the engine also puts its id in `id` and `ids`, so `stage` is read from `id` and the
+# other two are left empty.
 sm_pick_value <- function(value, shinysession, name) {
   still <- value$still
   still_stage <- identical(pick_text(still$kind), "stage")
@@ -183,9 +184,11 @@ sm_pick_value <- function(value, shinysession, name) {
     id = if (!identical(kind, "stage")) pick_text(value[["id"]]),
     ids = if (identical(kind, "stage")) character() else as_id_vector(value$ids),
     stage = as_id_vector(value$stage),
-    from = pick_text(value$from),
+    links = as_id_vector(value$links),
+    items = as_id_vector(value$items),
+    previous = pick_text(value$from),
     label = pick_text(value$label),
-    still = if (!is.null(still)) {
+    kept = if (!is.null(still)) {
       list(
         kind = pick_text(still$kind),
         id = if (!still_stage) pick_text(still[["id"]]),
@@ -197,42 +200,36 @@ sm_pick_value <- function(value, shinysession, name) {
   )
 }
 
-# The highlighted links of the state as a data frame with the columns `from`, `to` and `kind` (NA for a link with no
-# kind), and no rows when there are none, so it can be given back to sm_highlight() as it is.
-state_links <- function(links) {
-  column <- function(name) {
-    vapply(links, function(link) as.character(link[[name]] %||% NA_character_), character(1))
-  }
-  data.frame(from = column("from"), to = column("to"), kind = column("kind"))
-}
-
-# The input handler for `input$<id>_state`: the eleven fields of the state R sees, from what the engine answered to the
-# `state` command. Ids are character vectors (`character(0)` when none); `lead` and `stage` have length 0 or 1; `moment`
-# counts from 1, with 0 at the start or without a player (the engine counts from 0 and says -1 for that);
-# `highlighted$links` is a data frame. The engine's `selected_ids` is `selected` here, its `selected` is `lead`,
-# `paused` is TRUE while its `flow` is "paused", and its `host_changes` are not passed. In `filter`, the engine's
-# `field` is `by` (length 0 or 1), as sm_filter() names it. Anything that is not a list passes as it is.
+# The input handler for `input$<id>_state`: the fields of the state R sees, from what the engine answered to the
+# `state` command. Ids are character vectors (`character(0)` when none); `lead`, `stage`, `moment` and `variant` have
+# length 0 or 1. `lead` is the last of `selected`, the card the engine leads with. `moment` is the id of the moment
+# the player shows (`character(0)` at the start or without a player). `paused` is TRUE while its `flow` is "paused",
+# and its `host_changes` are not passed. Anything that is not a list passes as it is.
 sm_state_value <- function(value, shinysession, name) {
   if (!is.list(value)) {
     return(value)
   }
+  selected <- as_id_vector(value$selected)
   list(
-    selected = as_id_vector(value$selected_ids),
-    # `[[`: `$` would give `selected_ids` for a `selected` the page left out.
-    lead = as_id_vector(value[["selected"]]),
+    selected = selected,
+    lead = utils::tail(selected, 1L),
     stage = as_id_vector(value$stage),
-    moment = as.integer(value$moment %||% -1L) + 1L,
+    moment = as_id_vector(value$moment),
+    variant = as_id_vector(value$variant),
+    links = as_id_vector(value$links),
+    items = as_id_vector(value$items),
     highlighted = list(
       ids = as_id_vector(value$highlighted$ids),
-      links = state_links(value$highlighted$links)
+      links = as_id_vector(value$highlighted$links),
+      items = as_id_vector(value$highlighted$items)
     ),
     hidden = as_id_vector(value$hidden),
     disabled = as_id_vector(value$disabled),
-    filter = list(
-      kinds = as_id_vector(value$filter$kinds),
-      statuses = as_id_vector(value$filter$statuses),
-      values = as_id_vector(value$filter$values),
-      by = as_id_vector(value$filter$field)
+    focus = list(
+      kinds = as_id_vector(value$focus$kinds),
+      statuses = as_id_vector(value$focus$statuses),
+      values = as_id_vector(value$focus$values),
+      column = as_id_vector(value$focus$column)
     ),
     folded = list(stages = as_id_vector(value$folded$stages), lanes = as_id_vector(value$folded$lanes)),
     full_screen = isTRUE(value$full_screen),

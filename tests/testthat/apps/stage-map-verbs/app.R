@@ -26,7 +26,7 @@ stage_map_of <- function(cards, links) {
     data.frame(id = c("docs", "code"), label = c("Docs", "Code"))
   ) |>
     add_links(links, kinds = data.frame(id = "hand", label = "Handed over")) |>
-    add_steps(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check")))
+    add_moments(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check")))
 }
 
 ui <- fluidPage(

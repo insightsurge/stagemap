@@ -188,13 +188,13 @@ stage_map(
 
 ## Your own colours and font
 
-A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `text` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `display_font` another one for the title and stage headers.
+A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `text` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `heading_font` another one for the title and stage headers.
 
 ```{r theme}
 stage_map(
   cards,
   stages,
-  theme = map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335")
+  theme = map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335")
 ) |>
   add_links(links, kinds = kinds)
 ```

@@ -12,25 +12,25 @@ cards <- data.frame(
   label = c("A", "B", "C"),
   stage = c("s1", "s1", "s2"),
   lane = "l",
-  status = c("done", "running", "waiting"),
+  status = c("done", "active", "waiting"),
   owner = c("Ann", "Bo", "Ann")
 )
 
-theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
-theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", text = "#1a2a28", font = "Georgia")
+theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
+theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", fg = "#1a2a28", font = "Georgia")
 
 build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
   map <- stage_map(
     cards,
     title = title,
     flow = if (rich) "on" else "off",
-    lens = if (rich) "owner",
+    focus_column = if (rich) "owner",
     full_screen = TRUE,
     theme = theme
   ) |>
     add_links(data.frame(from = c("a", "b"), to = c("c", "c")))
   if (rich) {
-    map <- add_steps(map, data.frame(id = "step1", label = "Step 1", stage = "s1"))
+    map <- add_moments(map, data.frame(id = "step1", label = "Moment 1", stage = "s1"))
   }
   map
 }
@@ -60,7 +60,7 @@ nested_server <- function(id, theme = NULL) {
     proxy <- sm_proxy("map")
     observeEvent(input$pick, sm_select(proxy, "c"))
     observeEvent(input$light, sm_highlight(proxy, c("a", "c")))
-    observeEvent(input$filter_ann, sm_filter(proxy, values = "Ann"))
+    observeEvent(input$filter_ann, sm_focus(proxy, values = "Ann"))
     output$dump <- renderText(
       as.character(jsonlite::toJSON(
         list(
@@ -240,7 +240,7 @@ server <- function(input, output, session) {
     added("Appended")
   })
   observeEvent(input$insert_tab, {
-    insertTab("tabs", tabPanel("Inserted", sm_output("inserted_tab")), target = "Two", select = TRUE)
+    insertTab("tabs", tabPanel("Inserted", sm_output("inserted_tab")), into = "Two", select = TRUE)
     added("Inserted")
   })
   observeEvent(input$remove_tab, {

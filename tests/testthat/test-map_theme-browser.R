@@ -60,7 +60,7 @@ theme_report_js <- "(() => {
 })()"
 
 describe("map_theme() in a browser", {
-  theme <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
+  theme <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
   seeds <- jsonlite::toJSON(theme_look(theme)$seeds, auto_unbox = TRUE)
 
   for (fn in names(themed_maps)) {
@@ -91,8 +91,8 @@ describe("map_theme() in a browser", {
     }
   }
 
-  it("draws the title and the stage headers in display_font, and the cards in font", {
-    theme <- map_theme(font = "Georgia", display_font = "Courier New")
+  it("draws the title and the stage headers in heading_font, and the cards in font", {
+    theme <- map_theme(font = "Georgia", heading_font = "Courier New")
     page <- open_widget(stage_map(themed_cards, title = "Work", theme = theme, element_id = "map"))
     wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
     family <- function(selector) {

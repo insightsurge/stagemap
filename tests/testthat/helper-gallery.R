@@ -646,7 +646,7 @@ gallery_cases <- function() {
     "stage_map",
     "theme",
     "map_theme",
-    theme = stagemap::map_theme(accent = "#1b6b5a", bg = "#f5f7f6", text = "#162421"),
+    theme = stagemap::map_theme(accent = "#1b6b5a", bg = "#f5f7f6", fg = "#162421"),
     check = function(s, m) {
       if (!isTRUE(m$has_look_css)) {
         return("expected look CSS")
@@ -743,13 +743,13 @@ gallery_cases <- function() {
       override = TRUE
     ),
     list(arg = "bg", role = "page", val = "#fbf6ee", theme = stagemap::map_theme(bg = "#fbf6ee"), override = TRUE),
-    list(arg = "text", role = "ink", val = "#2e2335", theme = stagemap::map_theme(text = "#2e2335"), override = TRUE),
+    list(arg = "fg", role = "ink", val = "#2e2335", theme = stagemap::map_theme(fg = "#2e2335"), override = TRUE),
     list(arg = "font", role = NULL, val = "Georgia", theme = stagemap::map_theme(font = "Georgia"), override = FALSE),
     list(
-      arg = "display_font",
+      arg = "heading_font",
       role = NULL,
       val = "Courier New",
-      theme = stagemap::map_theme(font = "Georgia", display_font = "Courier New"),
+      theme = stagemap::map_theme(font = "Georgia", heading_font = "Courier New"),
       override = FALSE
     )
   )) {
@@ -770,7 +770,7 @@ gallery_cases <- function() {
             sprintf("expected default %s, got %s", sp$role, sp$val)
           } else if (identical(sp$arg, "font") && grepl("Georgia", m$card_font, fixed = TRUE)) {
             "expected default card font without Georgia"
-          } else if (identical(sp$arg, "display_font") && grepl("Courier New", m$title_font, fixed = TRUE)) {
+          } else if (identical(sp$arg, "heading_font") && grepl("Courier New", m$title_font, fixed = TRUE)) {
             "expected default title font without Courier New"
           }
         }
@@ -788,7 +788,7 @@ gallery_cases <- function() {
             if (!grepl("Georgia", m$card_font, fixed = TRUE)) {
               sprintf("expected card font Georgia, got '%s'", m$card_font)
             }
-          } else if (identical(sp$arg, "display_font")) {
+          } else if (identical(sp$arg, "heading_font")) {
             if (!grepl("Courier New", m$title_font, fixed = TRUE)) {
               sprintf("expected title font Courier New, got '%s'", m$title_font)
             }
