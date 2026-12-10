@@ -1110,3 +1110,27 @@ describe("stage_map(class = ) in Shiny", {
     expect_false("draft-map" %in% classes())
   })
 })
+
+describe("the default outside_click, \"drop\", beside the app's own buttons", {
+  it("applies the sm_select() a button's observer sends, though the click on the button let go of the pick", {
+    app <- open_app("stage-map-drop")
+    click_card(app, "a")
+    wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'a'")
+    # The click on the button is a click outside the map: the map lets go of "a", then the observer selects "b"
+    click_now(app, "#select_b")
+    wait_for_server(app, "d.sent === 1")
+    wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'b'")
+    expect_identical(seen_by_server(app)$selected, list("b"))
+  })
+
+  it("lets the button's observer read the pick it was pressed for", {
+    skip("needs the engine's rule that a click on a control is not an outside click, which comes with the next copy")
+    app <- open_app("stage-map-drop")
+    click_card(app, "a")
+    wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'a'")
+    click_now(app, "#select_seen")
+    wait_for_server(app, "d.sent === 1")
+    expect_identical(seen_by_server(app)$read, list("a"))
+    expect_identical(seen_by_server(app)$selected, list("a"))
+  })
+})

@@ -149,8 +149,19 @@ column_rename_hint <- function(data, fields) {
   }
 }
 
+# The columns the map once read under another name, by table: each old name, named by itself, gives the new one. An
+# old column is named in the unsent-column message with its new name (see inform_unsent_columns()).
+renamed_columns <- list(
+  stages = c(kicker = "overline", file = "snippet_title", code = "snippet", code_lines = "snippet_lines"),
+  moments = c(kicker = "overline", file = "snippet_title", code = "snippet", code_lines = "snippet_lines"),
+  links = c(step = "moment"),
+  changes = c(step = "moment"),
+  zones = c(note = "text")
+)
+
 # Says which columns of the tables one call was given are not sent although they look meant to be, once for each table:
-# a column whose name is nearly one of the table's columns that the table lacks, and every column of `changes` that the
+# a column whose name is nearly one of the table's columns that the table lacks, or is its old name (renamed_columns),
+# and every column of `changes` that the
 # map does not read, since that table only changes cards. Any other column the map has no field for is kept in R without
 # a word. A column `focus_column` names is passed over in the tables it is sent from (see focus_tables()), and a
 # reserved name has its own message (see inform_reserved_columns()). `tables` is a named list; an item that is not a
@@ -170,6 +181,10 @@ inform_unsent_columns <- function(tables, focus_column = NULL) {
     meant <- vapply(
       free,
       function(column) {
+        old <- unname(renamed_columns[[table]][column])
+        if (length(old) == 1L && !is.na(old) && old %in% missing) {
+          return(old)
+        }
         near <- Filter(function(target) near_name(column, target), missing)
         if (length(near) > 0L) near[[1L]] else NA_character_
       },
@@ -183,10 +198,13 @@ inform_unsent_columns <- function(tables, focus_column = NULL) {
     hints <- vapply(
       near,
       function(column) {
-        cli::format_inline(
-          "Did you mean {.field {meant[[column]]}}? Rename {.field {column}}, or give ",
-          "{.code {column_names_code(stats::setNames(list(stats::setNames(column, meant[[column]])), table))}}."
-        )
+        give <- column_names_code(stats::setNames(list(stats::setNames(column, meant[[column]])), table))
+        if (identical(unname(renamed_columns[[table]][column]), meant[[column]])) {
+          return(cli::format_inline(
+            "The map reads {.field {column}} as {.field {meant[[column]]}} now. Rename it, or give {.code {give}}."
+          ))
+        }
+        cli::format_inline("Did you mean {.field {meant[[column]]}}? Rename {.field {column}}, or give {.code {give}}.")
       },
       character(1)
     )

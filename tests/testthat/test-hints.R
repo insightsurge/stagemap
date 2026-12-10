@@ -280,3 +280,48 @@ describe("a column that is not sent", {
     expect_error(inform_unsent_columns(list(), focus_column = 1), "focus_column")
   })
 })
+
+describe("a column the map reads under a new name", {
+  said <- function(expr) {
+    seen <- character()
+    withCallingHandlers(expr, stagemap_message_unsent_column = function(cnd) {
+      seen <<- c(seen, cli::ansi_strip(conditionMessage(cnd)))
+      rlang::cnd_muffle(cnd)
+    })
+    paste(seen, collapse = "\n")
+  }
+  cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
+
+  it("names the new column for each old one, in every table that had it", {
+    stages <- data.frame(id = "s", label = "S", kicker = "K", file = "f", code = "x", code_lines = "1")
+    message <- said(stage_map(cards, stages = stages))
+    for (pair in list(
+      c("kicker", "overline"),
+      c("file", "snippet_title"),
+      c("code", "snippet"),
+      c("code_lines", "snippet_lines")
+    )) {
+      expect_match(message, sprintf("The map reads %s as %s now", pair[[1]], pair[[2]]), fixed = TRUE)
+    }
+    map <- suppressMessages(stage_map(cards))
+    expect_match(
+      said(add_zones(map, data.frame(id = "z", label = "Z", note = "n"))),
+      "reads note as text",
+      fixed = TRUE
+    )
+    expect_match(
+      said(add_links(map, data.frame(from = "a", to = "b", step = "m"))),
+      "reads step as moment",
+      fixed = TRUE
+    )
+    moments <- data.frame(id = "m", label = "M", kicker = "K")
+    changes <- data.frame(step = "m", card = "a")
+    expect_error(said(add_moments(map, moments, changes = changes)))
+    expect_match(said(add_moments(map, moments)), "reads kicker as overline", fixed = TRUE)
+  })
+
+  it("says nothing of an old name when the table has the new column too", {
+    stages <- data.frame(id = "s", label = "S", overline = "O", kicker = "K")
+    expect_identical(said(stage_map(cards, stages = stages)), "")
+  })
+})

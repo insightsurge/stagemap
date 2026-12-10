@@ -155,6 +155,16 @@
          command, so it is not asked again until something has drawn (new data, or an event from the engine). */
       let notReady = false;
       let addedClasses = [];
+      /* Whether the click going on now started outside the map: a let-go it causes (outside_click "drop") is not a
+         choice that makes a command from R stale, since the click may be on the app's own button whose observer sends
+         that command. Set in the capture phase, before the engine hears the click, and cleared after it. */
+      let clickOutside = false;
+      const onDocumentClick = (event) => {
+        clickOutside = !el.contains(event.target);
+        setTimeout(() => {
+          clickOutside = false;
+        }, 0);
+      };
 
       function applyClasses(next) {
         const wanted = [...new Set(Array.isArray(next) ? next : typeof next === 'string' ? [next] : [])];
@@ -240,6 +250,7 @@
             queues.delete(el.id);
           }
           for (const type of listening) el.removeEventListener(type, onEvent);
+          el.ownerDocument.removeEventListener('click', onDocumentClick, true);
           listening = [];
           attributeWatch?.disconnect();
           attributeWatch = null;
@@ -281,8 +292,9 @@
         /* A pick is the reader's or new data's. A choice by a command (by: 'host') is not, and while a command runs
            the engine does not answer `state`, which is why the push waits for the turn after the event. */
         if (running > 0 || (detail.cause && causes.has(detail.cause)) || detail.by === 'host') return;
-        /* A choice by the reader is numbered, for the stale-select rule. */
-        if (detail.by === 'reader') choices.set(el.id, (choices.get(el.id) ?? 0) + 1);
+        /* A choice by the reader is numbered, for the stale-select rule; a let-go by a click outside the map is not. */
+        const letGo = !detail.ids?.length && !detail.stage && !detail.links?.length && !detail.items?.length;
+        if (detail.by === 'reader' && !(clickOutside && letGo)) choices.set(el.id, (choices.get(el.id) ?? 0) + 1);
         pendingPick = pickOf(detail);
       }
 
@@ -300,6 +312,7 @@
         handles.set(el.id, widget);
         listening = EVENTS.map((name) => `${engine.prefix}:${name}`);
         for (const type of listening) el.addEventListener(type, onEvent);
+        el.ownerDocument.addEventListener('click', onDocumentClick, true);
         sizeWatch = new ResizeObserver(ready);
         sizeWatch.observe(el);
         attributeWatch = new MutationObserver(scheduleState);
