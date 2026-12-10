@@ -130,9 +130,9 @@ describe("the reserved column names", {
     expect_match(links$messages[[1]], "links$text", fixed = TRUE)
     expect_match(links$messages[[2]], "links$group", fixed = TRUE)
     expect_identical(names(data_of(links$value)$links[[1]]), c("from", "to"))
-    steps <- reserved_messages(add_steps(links$value, data.frame(id = "p", label = "P", value = "v")))
-    expect_length(steps$messages, 0L)
-    expect_length(reserved_messages(sm_highlight(steps$value, "a"))$messages, 0L)
+    moments <- reserved_messages(add_moments(links$value, data.frame(id = "p", label = "P", value = "v")))
+    expect_length(moments$messages, 0L)
+    expect_length(reserved_messages(sm_highlight(moments$value, "a"))$messages, 0L)
   })
 
   it("keeps a reserved column out even when a later copy of the engine lists it", {

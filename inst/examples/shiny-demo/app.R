@@ -23,7 +23,7 @@ cards <- data.frame(
   ),
   stage = c("plan", "plan", "build", "build", "build", "finish", "check", "check"),
   lane = c("design", "paper", "build", "build", "build", "build", "paper", "paper"),
-  status = c("done", "done", "done", "running", "waiting", "waiting", "waiting", "waiting"),
+  status = c("done", "done", "done", "active", "waiting", "waiting", "waiting", "waiting"),
   zone = c(NA, NA, NA, NA, NA, NA, "signoff", "signoff"),
   variants = c(NA, NA, NA, NA, NA, "full", NA, NA),
   sub = c("Ana", "Ben", "Cho", "Cho", "Dev", "Eli", "Ben", "Ana")
@@ -45,12 +45,12 @@ kinds <- data.frame(
   label = c("Handed over", "Needs a check"),
   line = c("dashed", "dotted")
 )
-steps <- data.frame(
+moments <- data.frame(
   id = c("s1", "s2", "s3"),
   label = c("Start", "Frame goes up", "Finish"),
   stage = c("plan", "build", "check")
 )
-changes <- data.frame(step = c("s2", "s3"), card = c("frame", "roof"), status = c("done", "running"))
+changes <- data.frame(moment = c("s2", "s3"), card = c("frame", "roof"), status = c("done", "active"))
 zones <- data.frame(id = "signoff", label = "Needs sign-off", note = "Two people read it before the keys change hands.")
 variants <- data.frame(id = c("full", "basic"), label = c("Full finish", "Basic finish"))
 
@@ -65,7 +65,7 @@ build_map <- function(layout) {
   base |>
     add_links(links, kinds = kinds) |>
     add_zones(zones) |>
-    add_steps(steps, changes = changes) |>
+    add_moments(moments, changes = changes) |>
     add_variants(variants)
 }
 

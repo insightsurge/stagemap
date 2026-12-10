@@ -70,7 +70,7 @@
 #'   label = c("Draft", "Review"),
 #'   stage = c("write", "check"),
 #'   lane = "docs",
-#'   status = c("done", "running")
+#'   status = c("done", "active")
 #' )
 #' map <- stage_map(cards, theme = theme)
 #'

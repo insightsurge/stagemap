@@ -10,7 +10,7 @@
         label = c("Draft", "Review", "Publish", "Archive"),
         stage = c("write", "check", "check", "ship"),
         lane = c("docs", "docs", "code", "code"),
-        status = c("done", "running", "waiting", "waiting"),
+        status = c("done", "active", "waiting", "waiting"),
         zone = c(NA, "sign", "sign", NA),
         owner = c("Ann", "Bo", "Cy", "Di")
       )
@@ -48,7 +48,7 @@
         label = c("Draft", "Review", "Publish", "Archive"),
         stage = c("write", "check", "check", "ship"),
         lane = c("docs", "docs", "code", "code"),
-        status = c("done", "running", "waiting", "waiting"),
+        status = c("done", "active", "waiting", "waiting"),
         zone = c(NA, "sign", "sign", NA),
         owner = c("Ann", "Bo", "Cy", "Di")
       )
@@ -69,12 +69,12 @@
         label = "Needs sign-off",
         note = "Two people read it."
       )
-      steps <- data.frame(
+      moments <- data.frame(
         id = c("one", "two"),
         label = c("Start", "Move on"),
         stage = c("write", "check")
       )
-      changes <- data.frame(step = "two", card = "a", stage = "check")
+      changes <- data.frame(moment = "two", card = "a", stage = "check")
       variants <- data.frame(
         id = c("full", "docs"),
         label = c("Full release", "Docs only")
@@ -94,7 +94,7 @@
       ) |>
         add_links(links, kinds = kinds) |>
         add_zones(zones) |>
-        add_steps(steps, changes = changes, intro = "How the notes were written") |>
+        add_moments(moments, changes = changes, intro = "How the notes were written") |>
         add_variants(variants) |>
         sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
 

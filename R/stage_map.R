@@ -3,15 +3,15 @@
 #' A stage map shows pieces of work (cards) placed in stages and lanes, with a status on each card. The stages are
 #' columns and the lanes rows; `orientation = "portrait"` draws the stages as rows and the lanes as columns.
 #' `stage_map()` draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
-#' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
-#' it has steps. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], steps to play through
-#' with [add_steps()] (which brings the player) and variants with [add_variants()]. Light chosen cards from the first
+#' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no player unless
+#' it has moments. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play through
+#' with [add_moments()] (which brings the player) and variants with [add_variants()]. Light chosen cards from the first
 #' draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
 #' table, when both tables are there, in whichever order they come, and stops with an error of class
-#' `stagemap_error_data` that names the ids. A card's `zone` or `variants`, a link's `step` and a map's `variant` name
+#' `stagemap_error_data` that names the ids. A card's `zone` or `variants`, a link's `moment` and a map's `variant` name
 #' tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 #' the engine to show the problem inside the widget.
 #'
@@ -22,7 +22,7 @@
 #' whose name is nearly one of the table's columns the table lacks (another case, a `_`, `-`, `.` or space, a plural
 #' "s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a name of
 #' seven or more with the same first letter, any one letter missing or extra), such as `Status` for `status`; and any
-#' column of the `changes` of [add_steps()], since that table only changes cards. A name with no field inside an option,
+#' column of the `changes` of [add_moments()], since that table only changes cards. A name with no field inside an option,
 #' such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names it. An `NA` in an
 #' optional column counts as left out, and so does a blank cell (`""` or only spaces) in every optional column but free
 #' text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so `7` and `"7"` are
@@ -33,14 +33,14 @@
 #' Required columns are marked with an asterisk.
 #'
 #' * `cards`: `id*`, `label*`, `stage*`, `lane*`, `sub` (a second line, such as a person), `status` (the id of a
-#'   status: one of the five built-in ones, `"done"`, `"running"`, `"waiting"`, `"failed"` and `"skipped"`, or an id
+#'   status: one of the five built-in ones, `"done"`, `"active"`, `"waiting"`, `"failed"` and `"skipped"`, or an id
 #'   you add with `statuses`), `tone`, `text` (shown in the card's details), `zone` (a zone id, see [add_zones()]),
 #'   `milestone` (`TRUE` to draw the card as a milestone; left out, it is `r sm_default("cards", "milestone")`),
 #'   `variants` (variant ids separated by commas, such as `"full, docs"`; left out, the card is in every variant; see
 #'   [add_variants()]).
-#' * `stages`: `id*`, `label*`, `kicker`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
+#' * `stages`: `id*`, `label*`, `overline`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
 #'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `file`, `code` (a file's text, shown in the
-#'   side panel under `file`), `code_lines` (the lines of `code` to mark, such as `"3, 5-7"`), `width` (the width in
+#'   side panel under `file`), `snippet_lines` (the lines of `code` to mark, such as `"3, 5-7"`), `width` (the width in
 #'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
 #'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`).
 #' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
@@ -55,7 +55,7 @@
 #' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
 #' `hidden` and `disabled` are `r sm_default("cards", "hidden")` and `r sm_default("cards", "disabled")`.
 #'
-#' The `text` columns of `cards`, `stages`, `lanes`, `steps` and `zones`, and the `note` of a zone, are read as
+#' The `text` columns of `cards`, `stages`, `lanes`, `moments` and `zones`, and the `note` of a zone, are read as
 #' Markdown, so `*word*`, backticks and `[words](https://example.org)` draw as formatting. A zone's `text` and `note`
 #' are one line.
 #'
@@ -66,11 +66,11 @@
 #' `cards` whatever its name; a links column of that name is sent only when the name is not reserved in `links`. Names
 #' are also reserved for tables that no function takes yet: `r reserved_names_help()$later`.
 #'
-#' A `tone` is one of `"teal"`, `"good"`, `"warn"`, `"bad"`, `"muted"`, `"orange"`, `"blue"`, `"violet"`, `"pink"`,
+#' A `tone` is one of `"accent"`, `"good"`, `"warn"`, `"bad"`, `"muted"`, `"orange"`, `"blue"`, `"violet"`, `"pink"`,
 #' `"gold"` or `"grey"`.
 #'
 #' @section Statuses:
-#' A card's `status` is the id of a status. Five are built in: `"done"`, `"running"`, `"waiting"`, `"failed"` and
+#' A card's `status` is the id of a status. Five are built in: `"done"`, `"active"`, `"waiting"`, `"failed"` and
 #' `"skipped"`. The `statuses` argument takes two forms:
 #'
 #' * A named character vector, such as `c(done = "Pass", failed = "Not passed")`, gives your word for a built-in status
@@ -83,7 +83,7 @@
 #'   built-in id restyles that status (its label, colour and icon), and does not add a sixth. A row with any other id
 #'   adds a status of your own, such as `"blocked"`; given no `tone`, it is `"muted"`.
 #'
-#' `cards$status` (and the `status` of [add_steps()]'s `changes`) may then use any id from `statuses`; any other id is
+#' `cards$status` (and the `status` of [add_moments()]'s `changes`) may then use any id from `statuses`; any other id is
 #' an error of class `stagemap_error_data` that names it, lists the ids allowed and says to add it to `statuses`. An id
 #' given twice in a `statuses` data frame is an error too. A `tone` is checked against the tones listed under
 #' "Columns", and the error names the value and lists the ones allowed. Give `statuses` in one form per call.
@@ -91,7 +91,7 @@
 #' @section Folding and merged links:
 #' A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
 #' severe ones first, so the worst stays: a tone of `"bad"` is the most severe, then `"warn"` or `"orange"`, then
-#' `"teal"`, `"blue"`, `"violet"`, `"pink"` or `"gold"`, then `"muted"` or `"grey"` (and cards with no status), then
+#' `"accent"`, `"blue"`, `"violet"`, `"pink"` or `"gold"`, then `"muted"` or `"grey"` (and cards with no status), then
 #' `"good"`. A "+n" counts the cards left out. Links with both ends inside a fold are not drawn: the pill's name for
 #' screen readers and its details say "N links inside", and the pill shows those words too where it has room.
 #'
@@ -104,23 +104,23 @@
 #'
 #' Folding keeps what is picked. The pill that holds a picked card is ringed, says "1 picked inside" (shorter, or the
 #' ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card is
-#' out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a step of
-#' [add_steps()] that hides, moves or restyles a picked card keeps the pick too, but moving the player lets go of a
+#' out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment of
+#' [add_moments()] that hides, moves or restyles a picked card keeps the pick too, but moving the player lets go of a
 #' chosen stage. Whatever lets go of the pick of a card on view, such as Escape or [sm_hide()], also lets go of one that
-#' a fold or a step has taken from view.
+#' a fold or a moment has taken from view.
 #'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 #' that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
-#' stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a step that
+#' stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a moment that
 #' names one, scrolls the map sideways to it.
 #'
 #' With `orientation = "portrait"`, in a box of 500 pixels or more, neither the stage names down the left nor the lane
 #' names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
-#' names move sideways with the picture, out of view. Choosing a stage, or reaching a step that names one, does not
+#' names move sideways with the picture, out of view. Choosing a stage, or reaching a moment that names one, does not
 #' scroll the map to it.
 #'
-#' When a step of [add_steps()] moves a card to another stage, the card glides there, and a card that appears fades
+#' When a moment of [add_moments()] moves a card to another stage, the card glides there, and a card that appears fades
 #' in. The glide follows the reader's reduced-motion setting. `motion = "off"` turns it off.
 #'
 #' @param cards A data frame with one row per card. Columns are listed under "Columns". It has no default.
@@ -171,8 +171,8 @@
 #'   other id adds a status. `NULL`, a named character vector of length zero or a data frame with no rows uses the
 #'   engine's default words; a status you leave out keeps its default. A label that is blank is an error. A missing
 #'   label (`NA`, or no `label` column) leaves the built-in word, or shows the id for a status of your own.
-#' @param motion `"on"`, the default, allows travelling dots between steps and the card gliding to its new stage;
-#'   `"off"` moves between steps without them. `"once"`, motion on the first draw only, is not available yet: it stops
+#' @param motion `"on"`, the default, allows travelling dots between moments and the card gliding to its new stage;
+#'   `"off"` moves between moments without them. `"once"`, motion on the first draw only, is not available yet: it stops
 #'   with an error of class `stagemap_error_not_yet_available`. The reader's own reduced-motion setting is always
 #'   respected.
 #' @param legend `FALSE` hides the legend; `TRUE`, the default, shows it.
@@ -190,9 +190,9 @@
 #'   line with a count, is not available yet: it stops with an error of class `stagemap_error_not_yet_available`.
 #' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
 #'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
-#'   with more than 40 links, only the links of the card the reader points at or picks, and of the step being played,
+#'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 #'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
-#'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a step
+#'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a moment
 #'   changes) and `"picked"` (dots only on the links of the picked card) are not available yet: they stop with an error
 #'   of class `stagemap_error_not_yet_available`.
 #' @param lens `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
@@ -218,10 +218,10 @@
 #'   `"no_outside"` keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a
 #'   bookmark button can save it. `"any"` lets go of the pick on any click outside the map, as the engine does when
 #'   given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or a click
-#'   on empty space in the map. Folding and unfolding keep a picked card, and so does the step player in the grid
+#'   on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
 #'   layout; the player lets go of a chosen stage. One of the values the engine lists.
-#' @param player The step player: its buttons, caption and step list. `NULL` shows it once the map has steps from
-#'   [add_steps()] and hides it before. `TRUE` always shows it (without steps, the engine plays one step per stage), and
+#' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
+#'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per stage), and
 #'   `FALSE` never does.
 #' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
 #'   under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. `FALSE` hides all
@@ -252,7 +252,7 @@
 #'     label = c("Draft", "Review"),
 #'     stage = c("write", "check"),
 #'     lane = c("docs", "docs"),
-#'     status = c("done", "running")
+#'     status = c("done", "active")
 #'   ),
 #'   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
 #'   lanes = data.frame(id = "docs", label = "Docs"),
@@ -346,9 +346,9 @@ stage_map <- function(
   lanes <- lanes %||% ids_from_cards(cards, "lane")
 
   # The engine's regions the page may host itself: with `panels = FALSE` the three panels go to a host that is not
-  # there, so they do not show; the step player stays out of sight until add_steps() brings it, unless it is asked for.
-  # The player choice is kept with the widget, so add_steps() can follow it.
-  hosted <- c(if (!panels) stage_map_panel_regions, if (!isTRUE(player)) "steps")
+  # there, so they do not show; the player stays out of sight until add_moments() brings it, unless it is asked for.
+  # The player choice is kept with the widget, so add_moments() can follow it.
+  hosted <- c(if (!panels) stage_map_panel_regions, if (!isTRUE(player)) "moments")
   # The two forms of `statuses`: words for the built-in statuses go to the engine's options, rows go to its data.
   rows <- if (is.data.frame(statuses) && nrow(statuses) > 0L) statuses
   options <- list(
@@ -582,7 +582,7 @@ sm_default <- function(block, name) {
   if (is.character(value)) paste0("`\"", value, "\"`") else paste0("`", format(value), "`")
 }
 
-# The map `x` with its step player shown, unless stage_map() was given player = FALSE.
+# The map `x` with its player shown, unless stage_map() was given player = FALSE.
 stage_map_show_player <- function(x, call) {
   checkmate::assert_class(x, "stagemap_widget")
   checkmate::assert_environment(call)
@@ -590,7 +590,7 @@ stage_map_show_player <- function(x, call) {
     return(x)
   }
   data <- sm_widget_data(x)
-  hosted <- setdiff(data$options$hosted, "steps")
+  hosted <- setdiff(data$options$hosted, "moments")
   data$options$hosted <- if (length(hosted) > 0L) hosted
   sm_rebuild(x, data, call = call)
 }
@@ -653,7 +653,7 @@ stage_map_check_blank_labels <- function(data, call) {
 # The names a `lens` column cannot have: the engine writes each of them on its own copy of a card or a link (where it
 # draws it, and what it joins), over a column of that name, so the lens would read the engine's value, keep nothing
 # clear, or stop the drawing. Found in inst/kit/stage-map.js by drawing every property name it uses as a lens column, in
-# each layout, with folds and steps. Look again when the engine is copied.
+# each layout, with folds and moments. Look again when the engine is copied.
 stage_map_lens_reserved <- c(
   "aboveY",
   "aIn",

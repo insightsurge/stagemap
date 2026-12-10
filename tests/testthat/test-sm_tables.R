@@ -2,9 +2,9 @@ describe("sm_tables()", {
   it("gives back the tables the map holds, in their order, with every column", {
     # Given a map with every layer
     map <- full_map() |>
-      add_steps(
+      add_moments(
         data.frame(id = "one", label = "One"),
-        changes = data.frame(step = "one", card = "a", status = "done")
+        changes = data.frame(moment = "one", card = "a", status = "done")
       ) |>
       add_variants(data.frame(id = "v", label = "V"))
     # When
@@ -12,7 +12,7 @@ describe("sm_tables()", {
     # Then
     expect_identical(
       names(tables),
-      c("cards", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
+      c("cards", "stages", "lanes", "links", "kinds", "zones", "moments", "changes", "variants")
     )
     expect_identical(tables$cards$owner, c("Ann", "Bo", "Cy", "Di"))
     expect_identical(tables$zones, data.frame(id = "sign", label = "Needs sign-off", note = "Two people read it."))
@@ -97,14 +97,14 @@ describe("map_parts()", {
     expect_identical(map_parts(slim(orientation = "portrait"))$args$orientation, "portrait")
   })
 
-  it("gives player FALSE back, and keeps the player hidden after steps", {
-    map <- slim(player = FALSE) |> add_steps(data.frame(id = "one", label = "One"))
+  it("gives player FALSE back, and keeps the player hidden after moments", {
+    map <- slim(player = FALSE) |> add_moments(data.frame(id = "one", label = "One"))
     expect_false(map_parts(map)$args$player)
   })
 
-  it("gives the intro of the steps and the highlight", {
+  it("gives the intro of the moments and the highlight", {
     map <- small() |>
-      add_steps(data.frame(id = "one", label = "One"), intro = "Before") |>
+      add_moments(data.frame(id = "one", label = "One"), intro = "Before") |>
       sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
     args <- map_parts(map)$args
     expect_identical(args$intro, "Before")
@@ -113,22 +113,22 @@ describe("map_parts()", {
 
   it("refuses a hosted option that no argument gives, naming it", {
     map <- slim()
-    map$stagemap$data$options$hosted <- c("details", "steps")
+    map$stagemap$data$options$hosted <- c("details", "moments")
     expect_error(map_parts(map), "details", class = "stagemap_error_widget")
-    map$stagemap$data$options$hosted <- c("steps", "menu")
+    map$stagemap$data$options$hosted <- c("moments", "menu")
     expect_error(map_parts(map), "menu", class = "stagemap_error_widget")
-    # A player kept on with "steps" hosted.
+    # A player kept on with "moments" hosted.
     on <- slim(player = TRUE)
-    on$stagemap$data$options$hosted <- "steps"
+    on$stagemap$data$options$hosted <- "moments"
     expect_error(map_parts(on), class = "stagemap_error_widget")
   })
 
   it("checks its arguments", {
     expect_error(map_parts(slim(), call = "x"), "call")
     expect_error(map_check_hosted(1, TRUE, NULL, FALSE, globalenv()), "hosted")
-    expect_error(map_check_hosted("steps", NA, NULL, FALSE, globalenv()), "panels")
-    expect_error(map_check_hosted("steps", TRUE, "yes", FALSE, globalenv()), "player")
-    expect_error(map_check_hosted("steps", TRUE, NULL, NA, globalenv()), "has_steps")
-    expect_error(map_check_hosted("steps", TRUE, NULL, FALSE, "x"), "call")
+    expect_error(map_check_hosted("moments", NA, NULL, FALSE, globalenv()), "panels")
+    expect_error(map_check_hosted("moments", TRUE, "yes", FALSE, globalenv()), "player")
+    expect_error(map_check_hosted("moments", TRUE, NULL, NA, globalenv()), "has_steps")
+    expect_error(map_check_hosted("moments", TRUE, NULL, FALSE, "x"), "call")
   })
 })

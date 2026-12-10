@@ -61,7 +61,7 @@ sm_value_lists <- function() {
 # --- Arguments ---------------------------------------------------------------------------------------------------
 
 # The arguments that take the map or a table of its data.
-table_arguments <- c("map", "cards", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
+table_arguments <- c("map", "cards", "stages", "lanes", "links", "kinds", "zones", "moments", "changes", "variants")
 
 # For each argument of the functions that make, extend or theme a map, but for the tables and `...`: whether another
 # value changes the drawing.
@@ -96,7 +96,7 @@ argument_draws <- list(
   board_map = c(column_names = FALSE, columns = TRUE),
   add_links = c(column_names = FALSE),
   add_zones = c(column_names = FALSE),
-  add_steps = c(intro = TRUE, column_names = FALSE),
+  add_moments = c(intro = TRUE, column_names = FALSE),
   add_variants = c(column_names = FALSE),
   map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, text = TRUE, font = TRUE, display_font = TRUE, roles = TRUE)
 )
@@ -282,7 +282,7 @@ shiny_inputs <- list(
     selected = ids_field,
     lead = ids_field,
     stage = ids_field,
-    step = count_field,
+    moment = count_field,
     highlighted = record_field,
     "highlighted$ids" = ids_field,
     "highlighted$links" = links_field,

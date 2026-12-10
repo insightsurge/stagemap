@@ -34,7 +34,7 @@ canonical <- function(x) {
 hosted_of <- function(widget) unlist(data_of(widget)$options$hosted)
 
 # A map with every kind of data in it, for the browser tests: four cards in two stages and two lanes, a stage with a
-# text (so the side panel has something to show), a zone with a note, links with a kind, steps and variants.
+# text (so the side panel has something to show), a zone with a note, links with a kind, moments and variants.
 full_map <- function(...) {
   args <- list(
     cards = data.frame(
@@ -42,7 +42,7 @@ full_map <- function(...) {
       label = c("Draft", "Review", "Publish", "Archive"),
       stage = c("write", "check", "check", "ship"),
       lane = c("docs", "docs", "code", "code"),
-      status = c("done", "running", "waiting", "waiting"),
+      status = c("done", "active", "waiting", "waiting"),
       zone = c(NA, "sign", "sign", NA),
       owner = c("Ann", "Bo", "Cy", "Di")
     ),

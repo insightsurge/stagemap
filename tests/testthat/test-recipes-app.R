@@ -255,7 +255,7 @@ describe("rc_resolve_key()", {
     expect_false(resolve("1")$removable)
     expect_equal(resolve("2:zones")$call, "2")
     arg <- resolve("4:intro", "overnight")
-    expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_steps", "intro"))
+    expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_moments", "intro"))
   })
 
   it("opens the statuses table from the key of a kept argument that is a table", {
@@ -452,7 +452,7 @@ describe("rc_inspector_ui()", {
   it("draws the control of an argument of another call", {
     html <- ui("4:intro", "overnight", drawing = 4L)
     expect_match(html, 'id="arg_4_intro"', fixed = TRUE)
-    expect_match(html, "An argument of add_steps().", fixed = TRUE)
+    expect_match(html, "An argument of add_moments().", fixed = TRUE)
   })
 
   it("gives the reason for a kept argument and no control", {
@@ -560,14 +560,14 @@ describe("the orientation of a recipe", {
 describe("the table chips", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
-  it("offer stages and lanes when the recipe leaves them out, kinds with links and changes with steps", {
+  it("offer stages and lanes when the recipe leaves them out, kinds with links and changes with moments", {
     sample <- parts_of("sample")
     expect_equal(app$rc_table_chips(sample, app$recipes$recipe_calls(sample))[["1"]], c("stages", "lanes"))
     expect_true(all(c("stages", "lanes") %in% chips_of(sample)[["1"]]))
     links <- app$recipes$recipe_add_call(sample, "add_links")
     expect_equal(app$rc_table_chips(links, app$recipes$recipe_calls(links))[["2"]], "kinds")
-    steps <- app$recipes$recipe_add_call(sample, "add_steps")
-    expect_equal(app$rc_table_chips(steps, app$recipes$recipe_calls(steps))[["2"]], "changes")
+    moments <- app$recipes$recipe_add_call(sample, "add_moments")
+    expect_equal(app$rc_table_chips(moments, app$recipes$recipe_calls(moments))[["2"]], "changes")
     expect_length(app$rc_table_chips(parts_of("overnight"), app$recipes$recipe_calls(parts_of("overnight"))), 0L)
   })
 
@@ -872,9 +872,9 @@ describe("the server", {
       session$setInputs(recipe = "sample")
       session$setInputs(recipe = "overnight")
       session$setInputs(rc_key = "4:intro")
-      set_arg(session, "intro", "Before the first step", drawing())
-      expect_equal(parts_rv()$args$intro, "Before the first step")
-      expect_match(output[["rc-copy-text"]], "Before the first step", fixed = TRUE)
+      set_arg(session, "intro", "Before the first moment", drawing())
+      expect_equal(parts_rv()$args$intro, "Before the first moment")
+      expect_match(output[["rc-copy-text"]], "Before the first moment", fixed = TRUE)
     })
   })
 
@@ -1316,7 +1316,7 @@ describe("rc_check_sections()", {
     full$tables$cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"), lane = "l")
     full$tables$stages <- data.frame(id = c("s", "t"), label = c("S", "T"))
     full$tables$lanes <- data.frame(id = "l", label = "L")
-    full$tables[c("links", "kinds", "zones", "steps", "changes", "variants")] <- NULL
+    full$tables[c("links", "kinds", "zones", "moments", "changes", "variants")] <- NULL
     full$tables$links <- data.frame(from = "a", to = "b")
     full$args <- list()
     sections <- app$rc_check_sections(full)
@@ -1521,7 +1521,7 @@ describe("the server's results and events", {
       session$setInputs(map_state = state(list("done")))
       session$setInputs(recipe = "sample")
       expect_identical(seen_state()$filter$statuses, character())
-      session$setInputs(map_state = state(list("running")))
+      session$setInputs(map_state = state(list("active")))
       expect_length(events(), 1L)
     })
   })

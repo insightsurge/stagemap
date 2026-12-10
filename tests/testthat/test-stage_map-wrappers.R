@@ -11,7 +11,7 @@ board_cards <- data.frame(
   id = c("a", "b", "c"),
   label = c("A", "B", "C"),
   lane = "l",
-  status = c("running", "done", "running")
+  status = c("active", "done", "active")
 )
 
 stage_labels <- function(map) vapply(data_of(map)$stages, function(stage) stage$label, "")
@@ -157,8 +157,8 @@ describe("board_map()", {
   it("draws one column for each status present, in the engine's order, with the engine's words", {
     map <- board_map(board_cards)
     expect_s3_class(map, "stagemap_widget")
-    expect_identical(stage_ids(map), c("done", "running"))
-    expect_identical(stage_labels(map), c("done", "running"))
+    expect_identical(stage_ids(map), c("done", "active"))
+    expect_identical(stage_labels(map), c("done", "active"))
     expect_identical(vapply(data_of(map)$cards, function(card) card$stage, ""), board_cards$status)
     expect_identical(data_of(map)$options$layout, "grid")
   })
@@ -167,12 +167,12 @@ describe("board_map()", {
     fields <- sm_spec()$fields
     fields$options$fields$statuses$fields$done$default <- "Finished"
     local_spec(list(fields = fields))
-    expect_identical(stage_labels(board_map(board_cards)), c("Finished", "running"))
+    expect_identical(stage_labels(board_map(board_cards)), c("Finished", "active"))
   })
 
   it("takes the words and the order from statuses, in either form", {
     map <- board_map(board_cards, statuses = c(running = "Now", done = "Over"))
-    expect_identical(stage_ids(map), c("running", "done"))
+    expect_identical(stage_ids(map), c("active", "done"))
     expect_identical(stage_labels(map), c("Now", "Over"))
     cards <- transform(board_cards, status = c("blocked", "done", "held"))
     rows <- data.frame(id = c("held", "blocked"), label = c(NA, "Blocked"))
@@ -183,16 +183,16 @@ describe("board_map()", {
   })
 
   it("draws the columns named, in order, with an empty one for a status no card has", {
-    map <- board_map(board_cards, columns = c("waiting", "running", "done"))
-    expect_identical(stage_ids(map), c("waiting", "running", "done"))
+    map <- board_map(board_cards, columns = c("waiting", "active", "done"))
+    expect_identical(stage_ids(map), c("waiting", "active", "done"))
   })
 
   it("takes the columns from the levels of a factor status, all of them and in order", {
-    cards <- transform(board_cards, status = factor(status, levels = c("waiting", "running", "done")))
-    expect_identical(stage_ids(board_map(cards)), c("waiting", "running", "done"))
-    expect_identical(stage_ids(board_map(cards, statuses = c(done = "Over"))), c("waiting", "running", "done"))
-    expect_identical(stage_ids(board_map(cards, columns = c("done", "running"))), c("done", "running"))
-    odd <- transform(board_cards, status = factor(status, levels = c("running", "done", "odd")))
+    cards <- transform(board_cards, status = factor(status, levels = c("waiting", "active", "done")))
+    expect_identical(stage_ids(board_map(cards)), c("waiting", "active", "done"))
+    expect_identical(stage_ids(board_map(cards, statuses = c(done = "Over"))), c("waiting", "active", "done"))
+    expect_identical(stage_ids(board_map(cards, columns = c("done", "active"))), c("done", "active"))
+    odd <- transform(board_cards, status = factor(status, levels = c("active", "done", "odd")))
     error <- expect_error(board_map(odd), "levels of", class = "stagemap_error_data")
     expect_match(conditionMessage(error), "odd", fixed = TRUE)
   })
@@ -201,13 +201,13 @@ describe("board_map()", {
     cards <- transform(board_cards, stage = "old", status = factor(status))
     lanes <- data.frame(id = "l", label = "Lane")
     map <- board_map(cards, lanes = lanes) |> add_links(data.frame(from = "a", to = "b"))
-    expect_identical(data_of(map)$cards[[1]]$stage, "running")
+    expect_identical(data_of(map)$cards[[1]]$stage, "active")
     expect_identical(data_of(map)$lanes[[1]]$label, "Lane")
     expect_length(data_of(map)$links, 1L)
   })
 
   it("gives code that builds the same map", {
-    map <- board_map(board_cards, columns = c("waiting", "running", "done"), statuses = c(done = "Over")) |>
+    map <- board_map(board_cards, columns = c("waiting", "active", "done"), statuses = c(done = "Over")) |>
       add_links(data.frame(from = "a", to = "b"))
     code <- expect_code_rebuilds(map)
     expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
@@ -223,19 +223,19 @@ describe("board_map()", {
   })
 
   it("refuses a card whose status is not in columns, naming it", {
-    error <- expect_error(board_map(board_cards, columns = "running"), class = "stagemap_error_data")
+    error <- expect_error(board_map(board_cards, columns = "active"), class = "stagemap_error_data")
     expect_match(conditionMessage(error), "\"b\"", fixed = TRUE)
     expect_identical(error$call[[1]], quote(board_map))
   })
 
   it("refuses a column that is no status or is named twice, and a status it does not know", {
     expect_error(
-      board_map(board_cards, columns = c("done", "running", "doen")),
+      board_map(board_cards, columns = c("done", "active", "doen")),
       "doen",
       class = "stagemap_error_data"
     )
     expect_error(
-      board_map(board_cards, columns = c("done", "running", "done")),
+      board_map(board_cards, columns = c("done", "active", "done")),
       "once",
       class = "stagemap_error_data"
     )

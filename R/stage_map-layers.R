@@ -57,12 +57,12 @@ none_if_empty <- function(x) {
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
-#' * `links`: `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `step` (the id of the step the link plays
-#'   at, see [add_steps()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
+#' * `links`: `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `moment` (the id of the moment the link plays
+#'   at, see [add_moments()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
 #'   item that travels along the link; the relay layout reads it).
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
 #'   `"ring"`, `"cross"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader
-#'   hovers over, focuses or picks them, or a step plays them; in print and in forced colours they are full strength;
+#'   hovers over, focuses or picks them, or a moment plays them; in print and in forced colours they are full strength;
 #'   left out, it is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture.
 #'   `colour_from` (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take
 #'   the colour of their kind. `effect` says what a link of the kind does for an item that travels along it: `"move"`
@@ -87,9 +87,9 @@ none_if_empty <- function(x) {
 #'   the default, renames nothing.
 #' @returns The widget, with the links added. A widget that has links already is an error of class
 #'   `stagemap_error_layer`. A `from` or `to` that is not the id of a card, a `kind` that is not in `kinds` (or a
-#'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `step` that
-#'   [add_steps()] has not given, and an id given twice in `kinds`, are errors of class `stagemap_error_data` that
-#'   name the ids. A `step` or `variants` id is checked when the table it names arrives, in either order.
+#'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `moment` that
+#'   [add_moments()] has not given, and an id given twice in `kinds`, are errors of class `stagemap_error_data` that
+#'   name the ids. A `moment` or `variants` id is checked when the table it names arrives, in either order.
 #' @family stage map
 #' @examples
 #' map <- stage_map(
@@ -176,98 +176,101 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
   added
 }
 
-#' Add steps to play through a stage map
+#' Add moments to play through a stage map
 #'
-#' Turns the map into a story the reader plays step by step, with a caption for each step. Without steps, the map
-#' has one step per stage and shows no player. Adding steps brings the step player, unless [stage_map()] was given
+#' Turns the map into a story the reader plays step by step, with a caption for each moment. Without moments, the map
+#' has one moment per stage and shows no player. Adding moments brings the player, unless [stage_map()] was given
 #' `player = FALSE`.
 #'
-#' A step can also change cards. `changes` lists, for each step, the cards whose status, stage or visibility change
-#' when the reader reaches it, and they keep the change in the steps after it. A card moved to another stage glides
+#' A moment can also change cards. `changes` lists, for each moment, the cards whose status, stage or visibility change
+#' when the reader reaches it, and they keep the change in the moments after it. A card moved to another stage glides
 #' there, following the map's motion (see [stage_map()]). The change shows in the picture as a map drawn again at that
-#' step. In the `"grid"` layout a picked card stays picked while a step hides, moves or restyles it, and
+#' moment. In the `"grid"` layout a picked card stays picked while a moment hides, moves or restyles it, and
 #' `input$<id>_pick` does not change; a chosen stage is let go of when the reader moves the player. The `"levels"` and
-#' `"dates"` layouts let go of a picked card that a step hides, and report it again, by `"data"`, when a step changes
+#' `"dates"` layouts let go of a picked card that a moment hides, and report it again, by `"data"`, when a moment changes
 #' its status.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
-#' * `steps`: `id*`, `label*`, `kicker`, `text`, `stage` (the stage the step is about), `file`, `code`, `code_lines`
+#' * `moments`: `id*`, `label*`, `overline`, `text`, `stage` (the stage the moment is about), `file`, `code`, `snippet_lines`
 #'   (a file's text and the lines to mark, as for a stage).
-#' * `changes`: `step*` (a `steps` id), `card*` (a card id from the map's `cards`), `status` (a status id, see the
+#' * `changes`: `moment*` (a `moments` id), `card*` (a card id from the map's `cards`), `status` (a status id, see the
 #'   "Statuses" section of [stage_map()]), `stage` (a stage id: the card moves there), `hidden` (`TRUE` hides the card,
-#'   `FALSE` shows it again). One row per card per step. `NA` in `status`, `stage` or `hidden` leaves that
+#'   `FALSE` shows it again). One row per card per moment. `NA` in `status`, `stage` or `hidden` leaves that
 #'   property as it was; a status can be changed to another, but not cleared.
 #'
 #' @inheritParams add_links
-#' @param steps A data frame with one row per step, in playing order. See "Columns". `NULL`, or a data frame with no
-#'   rows (such as `data.frame()`), adds no steps and no player.
-#' @param changes A data frame with one row per card per step, or `NULL` (or no rows) for steps that change no card.
-#'   Every `changes$step` must be an id in `steps$id`, every `changes$card` an id in the map's `cards$id`, every
+#' @param moments A data frame with one row per moment, in playing order. See "Columns". `NULL`, or a data frame with no
+#'   rows (such as `data.frame()`), adds no moments and no player.
+#' @param changes A data frame with one row per card per moment, or `NULL` (or no rows) for moments that change no card.
+#'   Every `changes$moment` must be an id in `moments$id`, every `changes$card` an id in the map's `cards$id`, every
 #'   `changes$stage` an id in its `stages$id` and every `changes$status` a status of the map; a card can change once
-#'   at a step. An id that does not match, or a card changed twice at a step, is an error of class
-#'   `stagemap_error_data` that names the ids or rows. `changes` without `steps` is an error of class
+#'   at a moment. An id that does not match, or a card changed twice at a moment, is an error of class
+#'   `stagemap_error_data` that names the ids or rows. `changes` without `moments` is an error of class
 #'   `stagemap_error_layer`. See "Columns". A column of `changes` that the map does not read is named in a message of
 #'   class `stagemap_message_unsent_column`.
-#' @param intro The caption shown before the first step, as one string, or `NULL` for none. Added only with `steps`.
-#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"steps"` or `"changes"`),
+#' @param intro The caption shown before the first moment, as one string, or `NULL` for none. Added only with `moments`.
+#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"moments"` or `"changes"`),
 #'   each item a character vector whose names are the map's columns and whose values are yours, such as `list(changes =
 #'   c(card = "card_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the
 #'   tables and the map's column names are checked all the same. `NULL`, the default, renames nothing.
-#' @returns The widget, with the steps added. A widget that has steps already is an error of class
-#'   `stagemap_error_layer`. A `stage` of a step that is not a stage of the map, a `step` of a link that is not in
-#'   `steps`, and an id given twice in `steps`, are errors of class `stagemap_error_data` that name the ids.
+#' @returns The widget, with the moments added. A widget that has moments already is an error of class
+#'   `stagemap_error_layer`. A `stage` of a moment that is not a stage of the map, a `moment` of a link that is not in
+#'   `moments`, and an id given twice in `moments`, are errors of class `stagemap_error_data` that name the ids.
 #' @family stage map
 #' @examples
 #' map <- stage_map(
-#'   cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", status = "running"),
+#'   cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", status = "active"),
 #'   stages = data.frame(id = c("w", "c"), label = c("Write", "Check")),
 #'   lanes = data.frame(id = "docs", label = "Docs")
 #' ) |>
-#'   add_steps(
+#'   add_moments(
 #'     data.frame(id = c("one", "two"), label = c("The draft starts", "The draft moves on")),
-#'     changes = data.frame(step = "two", card = "a", status = "done", stage = "c"),
+#'     changes = data.frame(moment = "two", card = "a", status = "done", stage = "c"),
 #'     intro = "How the notes were written"
 #'   )
 #' class(map)
 #' @examplesIf interactive()
 #' map
 #' @export
-add_steps <- function(map, steps, ..., changes = NULL, intro = NULL, column_names = NULL) {
-  checkmate::assert_data_frame(steps, null.ok = TRUE)
+add_moments <- function(map, moments, ..., changes = NULL, intro = NULL, column_names = NULL) {
+  checkmate::assert_data_frame(moments, null.ok = TRUE)
   checkmate::assert_data_frame(changes, null.ok = TRUE)
   checkmate::assert_string(intro, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_dots(...)
   call <- rlang::current_env()
-  renamed <- layer_rename(list(steps = steps, changes = changes), column_names, call)
-  steps <- none_if_empty(renamed$steps)
+  renamed <- layer_rename(list(moments = moments, changes = changes), column_names, call)
+  moments <- none_if_empty(renamed$moments)
   changes <- none_if_empty(renamed$changes)
-  # The caption belongs to the steps: with no steps there is nothing to introduce, so none is added (a later call can).
+  # The caption belongs to the moments: with no moments there is nothing to introduce, so none is added (a later call can).
   added <- sm_add_data(
     map,
-    list(steps = steps, changes = changes),
-    options = list(intro = if (!is.null(steps)) intro),
+    list(moments = moments, changes = changes),
+    options = list(intro = if (!is.null(moments)) intro),
     call = call
   )
-  # After the data's own checks, so a wrong type, a missing column or "already has steps" comes first.
+  # After the data's own checks, so a wrong type, a missing column or "already has moments" comes first.
   stage_map_check_data(sm_widget_data(added), call)
-  stage_map_check_changes(changes, steps, sm_widget_data(added), call)
-  if (is.null(steps)) added else stage_map_show_player(added, call)
+  stage_map_check_changes(changes, moments, sm_widget_data(added), call)
+  if (is.null(moments)) added else stage_map_show_player(added, call)
 }
 
-# Refuses `changes` the engine would refuse in the browser, with the values and the fix, in one error: a step `steps`
-# lacks, a card or a stage the map lacks, a status the map does not know, a card changed twice at one step, or
-# `changes` with no steps at all. `map_data` is the map's R data (its cards, stages and statuses). Caller: add_steps(),
-# which has asserted its arguments (`steps` is NULL when it was given none). A row's NA in step or card is the
+# Refuses `changes` the engine would refuse in the browser, with the values and the fix, in one error: a moment `moments`
+# lacks, a card or a stage the map lacks, a status the map does not know, a card changed twice at one moment, or
+# `changes` with no moments at all. `map_data` is the map's R data (its cards, stages and statuses). Caller: add_moments(),
+# which has asserted its arguments (`moments` is NULL when it was given none). A row's NA in moment or card is the
 # converter's to report, and so is a missing column, so the data keeps one message for each mistake.
-stage_map_check_changes <- function(changes, steps, map_data, call) {
+stage_map_check_changes <- function(changes, moments, map_data, call) {
   if (is.null(changes)) {
     return(invisible(NULL))
   }
-  if (is.null(steps)) {
+  if (is.null(moments)) {
     sm_abort(
-      c("{.arg changes} needs {.arg steps}.", "i" = "Each row of {.arg changes} happens at a step: add the steps too."),
+      c(
+        "{.arg changes} needs {.arg moments}.",
+        "i" = "Each row of {.arg changes} happens at a moment: add the moments too."
+      ),
       class = "stagemap_error_layer",
       call = call
     )
@@ -277,14 +280,14 @@ stage_map_check_changes <- function(changes, steps, map_data, call) {
     found <- column_ids(found, split = FALSE)
     found[!found %in% as_text(known)]
   }
-  bad_steps <- if ("step" %in% names(changes) && "id" %in% names(steps)) unlisted(changes$step, steps$id)
+  bad_moments <- if ("moment" %in% names(changes) && "id" %in% names(moments)) unlisted(changes$moment, moments$id)
   bad_cards <- if ("card" %in% names(changes)) unlisted(changes$card, map_data$cards$id)
   bad_stages <- if ("stage" %in% names(changes)) unlisted(changes$stage, map_data$stages$id)
   problems <- c(
-    if (length(bad_steps) > 0L) {
+    if (length(bad_moments) > 0L) {
       c(
-        "x" = "{.field changes$step} has ids that {.field steps$id} lacks: {.val {bad_steps}}.",
-        "i" = "Use an id from {.field steps$id}, or add that step to {.arg steps}."
+        "x" = "{.field changes$moment} has ids that {.field moments$id} lacks: {.val {bad_moments}}.",
+        "i" = "Use an id from {.field moments$id}, or add that moment to {.arg moments}."
       )
     },
     if (length(bad_cards) > 0L) {
@@ -304,7 +307,7 @@ stage_map_check_changes <- function(changes, steps, map_data, call) {
   )
   if (length(problems) > 0L) {
     sm_abort(
-      c("{.arg changes} does not match the steps and cards.", problems),
+      c("{.arg changes} does not match the moments and cards.", problems),
       class = "stagemap_error_data",
       call = call
     )
@@ -312,13 +315,13 @@ stage_map_check_changes <- function(changes, steps, map_data, call) {
   invisible(NULL)
 }
 
-# The error line for cards that `changes` changes twice at one step (the engine allows one row per card per step), with
-# the rows to look at; NULL when there are none. Rows with an NA step or card are the converter's to report. Caller:
-# stage_map_check_changes(), after the converter accepted `changes`, so its `step` and `card` columns exist.
+# The error line for cards that `changes` changes twice at one moment (the engine allows one row per card per moment), with
+# the rows to look at; NULL when there are none. Rows with an NA moment or card are the converter's to report. Caller:
+# stage_map_check_changes(), after the converter accepted `changes`, so its `moment` and `card` columns exist.
 stage_map_twice_problems <- function(changes) {
-  step <- as_text(changes$step)
+  moment <- as_text(changes$moment)
   card <- as_text(changes$card)
-  key <- ifelse(is.na(step) | is.na(card), NA_character_, paste(step, card, sep = "\r"))
+  key <- ifelse(is.na(moment) | is.na(card), NA_character_, paste(moment, card, sep = "\r"))
   repeated <- unique(key[!is.na(key) & duplicated(key)])
   if (length(repeated) == 0L) {
     return(NULL)
@@ -328,9 +331,9 @@ stage_map_twice_problems <- function(changes) {
     function(one) {
       rows <- which(key == one)
       sprintf(
-        "card \"%s\" at step \"%s\" (rows %s)",
+        "card \"%s\" at moment \"%s\" (rows %s)",
         card[rows[[1]]],
-        step[rows[[1]]],
+        moment[rows[[1]]],
         paste(rows, collapse = ", ")
       )
     },
@@ -338,11 +341,11 @@ stage_map_twice_problems <- function(changes) {
   )
   c(
     "x" = cli_escape(paste0(
-      cli::format_inline("{.field changes} changes a card twice at one step: "),
+      cli::format_inline("{.field changes} changes a card twice at one moment: "),
       paste(where, collapse = "; "),
       "."
     )),
-    "i" = "Keep one row for each card at each step, with all its changes on it."
+    "i" = "Keep one row for each card at each moment, with all its changes on it."
   )
 }
 

@@ -3,7 +3,7 @@ theme_cards <- data.frame(
   label = c("A", "B", "C"),
   stage = c("s", "s", "t"),
   lane = "l",
-  status = c("done", "running", "done")
+  status = c("done", "active", "done")
 )
 
 three_seeds <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")

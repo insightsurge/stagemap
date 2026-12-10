@@ -70,7 +70,7 @@ kit_relied_on <- list(
     "stages",
     "lanes"
   ),
-  # The fields of the state that hold ids, and the others R reads (`selected_ids`, `stage`, `step`, `highlighted`,
+  # The fields of the state that hold ids, and the others R reads (`selected_ids`, `stage`, `moment`, `highlighted`,
   # `hidden`, `disabled`): the contract says "lists of ids" in the words of the `state` command.
   state_id_lists = c("selected_ids", "hidden", "disabled", "highlighted"),
   # How the build is named: the global, the prefix of its attributes, tokens and events, the CSS class prefix and the

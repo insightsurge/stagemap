@@ -285,7 +285,7 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     expect_same_after(draw_slot)
   })
 
-  it("across 30 renderUI() redraws with map_theme(), flow, lens and steps: no leaks", {
+  it("across 30 renderUI() redraws with map_theme(), flow, lens and moments: no leaks", {
     app <- open_practices()
     tell(app, "toggle_rich")
     draw_slot(app)
@@ -299,7 +299,7 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     expect_identical(page_errors(app), character())
   })
 
-  it("across 30 in-place sm_render() redraws with map_theme(), flow, lens and steps: no leaks", {
+  it("across 30 in-place sm_render() redraws with map_theme(), flow, lens and moments: no leaks", {
     app <- open_practices()
     app$run_js("location.search = '?fixed=1'")
     map_drawn(app, "fixed")

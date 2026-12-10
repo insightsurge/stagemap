@@ -45,11 +45,11 @@ describe("stage_map() in a browser", {
     expect_identical(page$messages$seen, character())
   })
 
-  it("keeps the step player out of sight until steps bring it", {
+  it("keeps the player out of sight until moments bring it", {
     page <- open_map(full_map(element_id = "map"))
     expect_false(shown(page, ".v-sm-steps"))
-    steps <- data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check"))
-    stepped <- add_steps(full_map(element_id = "map"), steps)
+    moments <- data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check"))
+    stepped <- add_moments(full_map(element_id = "map"), moments)
     page <- open_map(stepped)
     expect_true(shown(page, ".v-sm-steps"))
     expect_identical(page$messages$seen, character())
@@ -71,13 +71,13 @@ describe("stage_map() in a browser", {
     expect_true(any(grepl("stage-map.js", unlist(sources), fixed = TRUE)))
   })
 
-  it("draws statuses given as rows, cells of several columns, bundled links and a step's changes without error", {
+  it("draws statuses given as rows, cells of several columns, bundled links and a moment's changes without error", {
     cards <- data.frame(
       id = c("a", "b", "c", "d"),
       label = c("A", "B", "C", "D"),
       stage = c("s1", "s1", "s1", "s2"),
       lane = "l",
-      status = c("done", "blocked", "running", "blocked")
+      status = c("done", "blocked", "active", "blocked")
     )
     map <- stage_map(
       cards,
@@ -94,9 +94,9 @@ describe("stage_map() in a browser", {
       element_id = "map"
     ) |>
       add_links(data.frame(from = "a", to = "d")) |>
-      add_steps(
+      add_moments(
         data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("s1", "s2")),
-        changes = data.frame(step = "two", card = "b", stage = "s2", status = "done")
+        changes = data.frame(moment = "two", card = "b", stage = "s2", status = "done")
       )
     page <- open_map(map)
     expect_false(page_js(page, "document.querySelector('#map .sm-has-error') !== null"))
@@ -116,8 +116,8 @@ describe("stage_map() in a browser", {
     )
     map <- stage_map(cards, layout = "levels", target = "b", variant = "v1", element_id = "map") |>
       add_variants(data.frame(id = c("v1", "v2"), label = c("V1", "V2"))) |>
-      add_links(data.frame(from = "a", to = "b", step = "p")) |>
-      add_steps(data.frame(id = "p", label = "P", stage = "two"))
+      add_links(data.frame(from = "a", to = "b", moment = "p")) |>
+      add_moments(data.frame(id = "p", label = "P", stage = "two"))
     page <- open_map(map, cards = 2L)
     expect_false(page_js(page, "document.querySelector('#map .sm-has-error') !== null"))
     expect_identical(page$messages$seen, character())
@@ -193,11 +193,11 @@ describe("stage_map(orientation = \"portrait\") in a browser", {
       id = c("a", "b", "c"),
       label = c("Draft", "Review", "Publish"),
       lane = c("docs", "code", "docs"),
-      status = c("done", "running", "waiting")
+      status = c("done", "active", "waiting")
     )
     page <- open_widget(board_map(cards, orientation = "portrait", element_id = "map"), viewport = c(1200, 900))
     structure <- read_structure(page)
-    expect_identical(vapply(structure$stages, function(stage) stage$id, ""), c("done", "running", "waiting"))
+    expect_identical(vapply(structure$stages, function(stage) stage$id, ""), c("done", "active", "waiting"))
     expect_true(all(diff(vapply(structure$stages, function(stage) stage$box[[2L]], 0)) > 0))
     card <- function(id) Filter(function(one) one$id == id, structure$cards)[[1L]]$box
     # Draft and Publish share a lane and lie one above the other; Review is in the lane to their right
@@ -333,7 +333,7 @@ describe("stage_map(class = ) in a browser", {
     label = c("Draft", "Review", "Publish"),
     stage = c("s", "s", "t"),
     lane = "docs",
-    status = c("done", "running", "failed")
+    status = c("done", "active", "failed")
   )
   days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
 

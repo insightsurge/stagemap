@@ -242,7 +242,7 @@ date_map_day_problems <- function(date) {
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
 #' card sits in the column of its `status`, or in its row with `orientation = "portrait"`. It returns the widget
 #' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The stages are made once, from
-#' the cards as given: a status that changes later, at a step of [add_steps()], does not move the card unless the step
+#' the cards as given: a status that changes later, at a moment of [add_moments()], does not move the card unless the moment
 #' gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the stages
 #' written out.
 #'
@@ -273,11 +273,11 @@ date_map_day_problems <- function(date) {
 #'   id = c("draft", "review", "publish"),
 #'   label = c("Draft", "Review", "Publish"),
 #'   lane = "docs",
-#'   status = c("done", "running", "waiting")
+#'   status = c("done", "active", "waiting")
 #' )
 #' map <- board_map(
 #'   cards,
-#'   columns = c("waiting", "running", "done", "failed"),
+#'   columns = c("waiting", "active", "done", "failed"),
 #'   class = "board-view"
 #' ) |>
 #'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))

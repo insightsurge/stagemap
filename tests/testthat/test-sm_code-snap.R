@@ -14,9 +14,9 @@ describe("sm_code() snapshots", {
       width = "100%",
       height = "480px"
     ) |>
-      add_steps(
+      add_moments(
         data.frame(id = c("one", "two"), label = c("Start", "Move on"), stage = c("write", "check")),
-        changes = data.frame(step = "two", card = "a", stage = "check"),
+        changes = data.frame(moment = "two", card = "a", stage = "check"),
         intro = "How the notes were written"
       ) |>
       add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only"))) |>

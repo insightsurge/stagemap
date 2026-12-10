@@ -95,7 +95,7 @@ column_candidate <- function(table, target, columns) {
   found <- near %||% first(plain == paste0(target, "id"))
   if (is.null(found) && target == "id") {
     row <- if (table == "statuses") "status" else sub("s$", "", table)
-    rows <- c("card", "stage", "lane", "zone", "status", "step", "variant", "kind", "parent")
+    rows <- c("card", "stage", "lane", "zone", "status", "moment", "variant", "kind", "parent")
     others <- paste0(setdiff(rows, row), "id")
     ending <- grepl("[^a-z]id$|[a-z]_id$|[a-z]Id$|[a-z]ID$", columns) & !plain %in% others
     found <- first(plain == paste0(row, "id")) %||% (if (sum(ending) == 1L) columns[ending])
@@ -196,7 +196,7 @@ inform_unsent_columns <- function(tables, lens = NULL) {
           "{cli::qty(length(said))}{?This column/These columns} of {table}",
           "{cli::qty(length(said))}{?is/are} not sent to the map: {.field {said}}."
         ),
-        if (table == "changes") c("i" = "A step changes a card through the columns {.field {known}}."),
+        if (table == "changes") c("i" = "A moment changes a card through the columns {.field {known}}."),
         stats::setNames(cli_escape(unname(hints)), rep("i", length(hints)))
       ),
       class = "stagemap_message_unsent_column"

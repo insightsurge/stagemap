@@ -16,7 +16,7 @@ describe("sm_spec()", {
     expect_true(all(c("options", "stages", "lanes", "cards") %in% names(fields)))
     expect_false(fields$links$required)
     expect_true(fields$cards$fields$stage$required)
-    expect_identical(fields$cards$fields$tone$values[1:3], c("teal", "good", "warn"))
+    expect_identical(fields$cards$fields$tone$values[1:3], c("accent", "good", "warn"))
   })
 
   it("reads a status as an id the data names, with no fixed list of values", {
@@ -37,7 +37,7 @@ describe("sm_spec()", {
     expect_identical(options$fields$layout$type, "enum")
     expect_identical(options$fields$layout$default, "grid")
     expect_identical(options$fields$hosted$type, "words")
-    expect_identical(options$fields$hosted$values, c("title", "details", "stage", "steps", "zones"))
+    expect_identical(options$fields$hosted$values, c("title", "details", "stage", "moments", "zones"))
     expect_false(sm_spec()$fields$cards$fields$milestone$default)
   })
 

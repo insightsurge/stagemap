@@ -207,7 +207,7 @@ state_links <- function(links) {
 }
 
 # The input handler for `input$<id>_state`: the eleven fields of the state R sees, from what the engine answered to the
-# `state` command. Ids are character vectors (`character(0)` when none); `lead` and `stage` have length 0 or 1; `step`
+# `state` command. Ids are character vectors (`character(0)` when none); `lead` and `stage` have length 0 or 1; `moment`
 # counts from 1, with 0 at the start or without a player (the engine counts from 0 and says -1 for that);
 # `highlighted$links` is a data frame. The engine's `selected_ids` is `selected` here, its `selected` is `lead`,
 # `paused` is TRUE while its `flow` is "paused", and its `host_changes` are not passed. In `filter`, the engine's
@@ -221,7 +221,7 @@ sm_state_value <- function(value, shinysession, name) {
     # `[[`: `$` would give `selected_ids` for a `selected` the page left out.
     lead = as_id_vector(value[["selected"]]),
     stage = as_id_vector(value$stage),
-    step = as.integer(value$step %||% -1L) + 1L,
+    moment = as.integer(value$moment %||% -1L) + 1L,
     highlighted = list(
       ids = as_id_vector(value$highlighted$ids),
       links = state_links(value$highlighted$links)

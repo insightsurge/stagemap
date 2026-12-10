@@ -5,7 +5,7 @@ themed_cards <- data.frame(
   label = c("Draft", "Review", "Publish"),
   stage = c("s", "s", "t"),
   lane = "docs",
-  status = c("done", "running", "failed")
+  status = c("done", "active", "failed")
 )
 themed_days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
 

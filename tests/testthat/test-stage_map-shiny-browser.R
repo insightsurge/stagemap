@@ -71,7 +71,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
         "selected",
         "lead",
         "stage",
-        "step",
+        "moment",
         "highlighted",
         "hidden",
         "disabled",
@@ -83,7 +83,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     )
     expect_identical(d$state$lead, list())
     expect_identical(d$state$paused, list(FALSE))
-    expect_identical(d$state$step, list(0L))
+    expect_identical(d$state$moment, list(0L))
     expect_identical(d$state$stage, list())
     expect_identical(d$state$highlighted$links, list())
   })
@@ -305,12 +305,12 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 
-  it("fades a disabled card in a stage the steps have not reached", {
-    # Given a map with two steps, and card c disabled by the server
+  it("fades a disabled card in a stage the moments have not reached", {
+    # Given a map with two moments, and card c disabled by the server
     app <- open_app("stage-map-verbs")
     press(app, "disable_c")
     wait_for_server(app, "d.state.disabled.length === 1")
-    # When the reader goes to the first step, whose stage comes before the stages of cards c and d
+    # When the reader goes to the first moment, whose stage comes before the stages of cards c and d
     click_now(app, "#map .v-sm-steps button")
     wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-later').length === 3")
     page_settle(app)
@@ -360,16 +360,16 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(app$get_js("document.querySelectorAll('#map .v-sm-node.v-sm-dim').length"), 2L)
   })
 
-  it("counts the step from 1, with 0 at the start", {
+  it("counts the moment from 1, with 0 at the start", {
     app <- open_app("stage-map-verbs")
     # The server's first report can land a moment after the cards draw
-    wait_for_server(app, "d.state && d.state.step !== undefined")
-    expect_identical(seen_by_server(app)$state$step, list(0L))
+    wait_for_server(app, "d.state && d.state.moment !== undefined")
+    expect_identical(seen_by_server(app)$state$moment, list(0L))
     app$run_js("document.querySelector('#map [data-k=\"step-1\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 2")
+    wait_for_server(app, "d.state.moment[0] === 2")
     app$run_js("document.querySelector('#map [data-k=\"step-0\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 1")
-    expect_identical(seen_by_server(app)$state$step, list(1L))
+    wait_for_server(app, "d.state.moment[0] === 1")
+    expect_identical(seen_by_server(app)$state$moment, list(1L))
   })
 
   it("ignores a late answer from the server that a newer click has overtaken", {
@@ -697,7 +697,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     wait_page(app, "document.querySelectorAll('#map .v-sm-flow-core').length > 0")
     dots <- "[...new Set([...document.querySelectorAll('#map .v-sm-flow-core')].map((e) => getComputedStyle(e).animationPlayState))].join()"
     button <- "document.querySelector('#map [data-k=pause]').textContent"
-    expect_identical(app$get_js(dots), "running")
+    expect_identical(app$get_js(dots), "active")
     expect_identical(app$get_js(button), "Pause animation")
     click_in_map(app, "[data-k=pause]")
     wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Play animation'")
@@ -706,7 +706,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     wait_for_server(app, "d.state.paused[0] === true")
     click_in_map(app, "[data-k=pause]")
     wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Pause animation'")
-    expect_identical(app$get_js(dots), "running")
+    expect_identical(app$get_js(dots), "active")
     wait_for_server(app, "d.state.paused[0] === false")
   })
 
@@ -746,7 +746,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 
-  it("puts the map over the window from its Full screen button, and Escape closes it, with the state in step", {
+  it("puts the map over the window from its Full screen button, and Escape closes it, with the state in moment", {
     app <- open_engine_app()
     click_in_map(app, "[data-k=full-screen]")
     wait_for_server(app, "d.state.full_screen[0] === true")
@@ -826,7 +826,7 @@ describe("sm_filter() in a Shiny app", {
 })
 
 describe("sm_fold() and sm_unfold() in a Shiny app", {
-  it("fold a stage and a lane to counts and draw the cards again, with the state in step", {
+  it("fold a stage and a lane to counts and draw the cards again, with the state in moment", {
     app <- open_engine_app()
     press(app, "fold")
     wait_for_server(app, "d.state.folded.stages[0] === 'write' && d.state.folded.lanes[0] === 'code'")
@@ -871,7 +871,7 @@ describe("sm_fold() and sm_unfold() in a Shiny app", {
   })
 })
 
-describe("a picked card that a fold or a step takes from view, in a Shiny app", {
+describe("a picked card that a fold or a moment takes from view, in a Shiny app", {
   # The app of a kept pick, with a listener on the page that writes every stagemap:select event the engine sends: R
   # never sees one by a command ("host"), so only the page can tell that none was sent.
   open_pick_app <- function(env = parent.frame()) {
@@ -919,7 +919,7 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
   )
   step_to <- function(app, i) {
     app$run_js(sprintf("document.querySelector('#map [data-k=\"step-%d\"]').click()", i))
-    wait_for_server(app, sprintf("d.state.step[0] === %d", i + 1L))
+    wait_for_server(app, sprintf("d.state.moment[0] === %d", i + 1L))
     page_settle(app)
   }
 
@@ -985,9 +985,9 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     expect_identical(app$get_js(stage_of_card), "bench")
   })
 
-  it("selects a card a step hides, but not one the data hides, and opens the fold of a card on view only", {
+  it("selects a card a moment hides, but not one the data hides, and opens the fold of a card on view only", {
     app <- open_pick_app()
-    # A card the data hides cannot be selected until a step shows it
+    # A card the data hides cannot be selected until a moment shows it
     press(app, "select_6")
     page_settle(app)
     expect_identical(seen_by_server(app)$selected, list())
@@ -995,17 +995,17 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     step_to(app, 2)
     press(app, "select_6")
     wait_for_server(app, "d.selected[0] === '6'")
-    # Where the step is left, the data hides the card again and the pick is let go of, by "data"
+    # Where the moment is left, the data hides the card again and the pick is let go of, by "data"
     step_to(app, 0)
     wait_for_server(app, "d.picks === 1 && d.selected.length === 0")
     expect_identical(ids(seen_by_server(app)$pick[c("kind", "by")]), c(kind = "card", by = "data"))
-    # A card a step hides is selected, and stays hidden
+    # A card a moment hides is selected, and stays hidden
     step_to(app, 1)
     press(app, "select_2")
     wait_for_server(app, "d.selected[0] === '2'")
     expect_identical(app$get_js(pressed), NULL)
     expect_identical(seen_by_server(app)$picks, 1L)
-    # With its stage folded, giving it back from the state does not open the fold while the step hides it
+    # With its stage folded, giving it back from the state does not open the fold while the moment hides it
     press(app, "fold_bench")
     wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
     press(app, "select_state")

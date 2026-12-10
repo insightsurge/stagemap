@@ -7,7 +7,7 @@ gallery_depot_tables <- function() {
     label = c("Scan label", "Weigh parcel", "Customs check", "Sort bay", "Load van", "Sign route"),
     stage = c("intake", "intake", "sort", "sort", "dispatch", "dispatch"),
     lane = c("local", "local", "local", "trunk", "local", "trunk"),
-    status = c("done", "running", "waiting", "failed", "skipped", "done")
+    status = c("done", "active", "waiting", "failed", "skipped", "done")
   )
   stages <- data.frame(
     id = c("intake", "sort", "dispatch"),
@@ -239,8 +239,8 @@ gallery_cases <- function() {
     })
   }
 
-  steps <- data.frame(id = c("s1", "s2"), label = c("Start", "Finish"), stage = c("write", "ship"))
-  changes <- data.frame(step = "s2", card = "b", stage = "ship", status = "done")
+  moments <- data.frame(id = c("s1", "s2"), label = c("Start", "Finish"), stage = c("write", "ship"))
+  changes <- data.frame(moment = "s2", card = "b", stage = "ship", status = "done")
   for (val in value_lists[["stage_map(motion)"]]$values) {
     local({
       v <- val
@@ -249,10 +249,11 @@ gallery_cases <- function() {
         "stage_map",
         "motion",
         v,
-        widget = full_map(motion = v, flow = "on", element_id = "map") |> stagemap::add_steps(steps, changes = changes),
+        widget = full_map(motion = v, flow = "on", element_id = "map") |>
+          stagemap::add_moments(moments, changes = changes),
         check = function(s, m) {
           if (!isTRUE(m$steps_shown)) {
-            return("expected step player shown")
+            return("expected player shown")
           }
           if (identical(v, "on")) {
             if (!isTRUE(m$pause_shown) || m$flow_dots == 0L) {
@@ -275,7 +276,7 @@ gallery_cases <- function() {
     label = c("Hub", "Route A", "Route B", "Route C", "Route D"),
     stage = c("in", "out", "out", "out", "out"),
     lane = c("l1", "l1", "l2", "l1", "l2"),
-    status = c("done", "running", "waiting", "done", "waiting")
+    status = c("done", "active", "waiting", "done", "waiting")
   )
   bundle_links <- data.frame(from = rep("hub", 4L), to = c("b1", "b2", "b3", "b4"), kind = rep("send", 4L))
   for (val in value_lists[["stage_map(bundle_links)"]]$values) {
@@ -551,7 +552,7 @@ gallery_cases <- function() {
     label = paste("Bay", 1:6),
     stage = "bay",
     lane = "floor",
-    status = c("done", "done", "running", "waiting", "failed", "skipped")
+    status = c("done", "done", "active", "waiting", "failed", "skipped")
   )
   cell_stage <- data.frame(id = "bay", label = "Sorting bay", width = 110)
   for (val in c(list(1L, 2L, 3L, 4L, 5L, 6L), list("auto"))) {
@@ -596,7 +597,7 @@ gallery_cases <- function() {
     "stage_map",
     "player",
     "NULL",
-    widget = full_map(player = NULL, element_id = "map") |> stagemap::add_steps(steps, changes = changes),
+    widget = full_map(player = NULL, element_id = "map") |> stagemap::add_moments(moments, changes = changes),
     check = function(s, m) if (!isTRUE(m$steps_shown)) "expected player shown"
   )
   add_full(
@@ -604,7 +605,7 @@ gallery_cases <- function() {
     "stage_map",
     "player",
     "FALSE",
-    widget = full_map(player = FALSE, element_id = "map") |> stagemap::add_steps(steps, changes = changes),
+    widget = full_map(player = FALSE, element_id = "map") |> stagemap::add_moments(moments, changes = changes),
     check = function(s, m) if (isTRUE(m$steps_shown)) "expected player hidden"
   )
   add_full(
@@ -646,12 +647,12 @@ gallery_cases <- function() {
     }
   )
 
-  # board_map(columns) and add_steps(intro)
+  # board_map(columns) and add_moments(intro)
   bakery_cards <- data.frame(
     id = c("b1", "b2", "b3"),
     label = c("Croissant", "Sourdough", "Brioche"),
     lane = c("pastry", "hearth", "pastry"),
-    status = c("done", "running", "waiting")
+    status = c("done", "active", "waiting")
   )
   add(
     "board_map-columns-null",
@@ -660,7 +661,7 @@ gallery_cases <- function() {
     "NULL",
     stagemap::board_map(bakery_cards, element_id = "map"),
     bakery_cards$id,
-    c("done", "running", "waiting"),
+    c("done", "active", "waiting"),
     FALSE
   )
   add(
@@ -668,30 +669,30 @@ gallery_cases <- function() {
     "board_map",
     "columns",
     "waiting, running, done, failed",
-    stagemap::board_map(bakery_cards, columns = c("waiting", "running", "done", "failed"), element_id = "map"),
+    stagemap::board_map(bakery_cards, columns = c("waiting", "active", "done", "failed"), element_id = "map"),
     bakery_cards$id,
-    c("waiting", "running", "done", "failed"),
+    c("waiting", "active", "done", "failed"),
     FALSE,
     TRUE,
     function(s, m) {
       got <- vapply(s$stages, function(st) st$id, "")
-      if (!identical(got, c("waiting", "running", "done", "failed"))) "expected exact board column order"
+      if (!identical(got, c("waiting", "active", "done", "failed"))) "expected exact board column order"
     }
   )
   add_full(
-    "add_steps-intro-null",
-    "add_steps",
+    "add_moments-intro-null",
+    "add_moments",
     "intro",
     "NULL",
-    widget = full_map(element_id = "map") |> stagemap::add_steps(steps, changes = changes, intro = NULL)
+    widget = full_map(element_id = "map") |> stagemap::add_moments(moments, changes = changes, intro = NULL)
   )
   add_full(
-    "add_steps-intro-set",
-    "add_steps",
+    "add_moments-intro-set",
+    "add_moments",
     "intro",
     "Follow each stage.",
     widget = full_map(element_id = "map") |>
-      stagemap::add_steps(steps, changes = changes, intro = "Follow each stage."),
+      stagemap::add_moments(moments, changes = changes, intro = "Follow each stage."),
     check = function(s, m) if (!grepl("Follow each stage.", m$caption_text, fixed = TRUE)) "expected intro caption"
   )
 
@@ -830,8 +831,8 @@ gallery_cases <- function() {
   )
 
   # Column and status value lists from sm_value_lists()
-  known_tones <- c("teal", "good", "warn", "bad", "muted", "orange", "blue", "violet", "pink", "gold", "grey")
-  known_built_in <- c("done", "running", "waiting", "failed", "skipped")
+  known_tones <- c("accent", "good", "warn", "bad", "muted", "orange", "blue", "violet", "pink", "gold", "grey")
+  known_built_in <- c("done", "active", "waiting", "failed", "skipped")
   known_lines <- c("solid", "dashed", "dotted", "dashdot", "double")
   known_ends <- c("arrow", "ring", "cross", "none")
   known_colour_from <- c("from", "to")
@@ -942,7 +943,7 @@ gallery_cases <- function() {
   ic_vals <- value_lists[["statuses$icon"]]$values
   ic_ids <- paste0("ic_", seq_along(ic_vals))
   ic_pos <- grid_pos(length(ic_vals), 3L)
-  ic_statuses <- data.frame(id = paste0("st_", seq_along(ic_vals)), label = ic_vals, tone = "teal", icon = ic_vals)
+  ic_statuses <- data.frame(id = paste0("st_", seq_along(ic_vals)), label = ic_vals, tone = "accent", icon = ic_vals)
   ic_cards <- data.frame(
     id = ic_ids,
     label = ic_vals,
@@ -1389,7 +1390,7 @@ gallery_metrics_js <- "(() => {
   const drawing = map.querySelector('.v-sm-picture > svg, .v-sm-picture > table');
   const rect = map.getBoundingClientRect();
   const title = map.querySelector('.v-sm-title');
-  const steps = map.querySelector('.v-sm-steps');
+  const moments = map.querySelector('.v-sm-steps');
   const caption = map.querySelector('.v-sm-caption');
   const detail = map.querySelector('.sm-detail');
   const panel = map.querySelector('.v-sm-panel');
@@ -1469,7 +1470,7 @@ gallery_metrics_js <- "(() => {
     title_text: title ? title.textContent.trim() : '',
     legend_items: map.querySelectorAll('.v-sm-legend .v-sm-legbtn').length,
     legend_text: map.querySelector('.v-sm-legend')?.textContent.trim() || '',
-    steps_shown: visible(steps),
+    steps_shown: visible(moments),
     caption_text: caption ? caption.textContent.trim() : '',
     panels_shown: visible(detail) || visible(panel),
     trunk_count: map.querySelectorAll('.v-sm-trunk path.v-sm-link').length,

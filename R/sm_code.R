@@ -139,9 +139,9 @@ code_map_calls <- function(tables, args) {
   if (has("zones")) {
     calls <- c(calls, list(list(fn = "add_zones", args = list(table("zones")))))
   }
-  if (has("steps")) {
-    steps_args <- list(table("steps"), changes = if (has("changes")) table("changes"), intro = args$intro)
-    calls <- c(calls, list(list(fn = "add_steps", args = code_map_given(steps_args, add_steps))))
+  if (has("moments")) {
+    moments_args <- list(table("moments"), changes = if (has("changes")) table("changes"), intro = args$intro)
+    calls <- c(calls, list(list(fn = "add_moments", args = code_map_given(moments_args, add_moments))))
   }
   if (has("variants")) {
     calls <- c(calls, list(list(fn = "add_variants", args = list(table("variants")))))

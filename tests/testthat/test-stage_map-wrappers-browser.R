@@ -6,11 +6,11 @@ describe("board_map() in a browser", {
       id = c("a", "b", "c"),
       label = c("Draft", "Review", "Publish"),
       lane = "docs",
-      status = c("done", "running", "waiting")
+      status = c("done", "active", "waiting")
     )
     map <- board_map(
       cards,
-      columns = c("waiting", "running", "done", "failed"),
+      columns = c("waiting", "active", "done", "failed"),
       statuses = c(done = "Over"),
       element_id = "map"
     )

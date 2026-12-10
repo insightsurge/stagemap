@@ -2,7 +2,7 @@
 #'
 #' Walks links breadth first from one or more start cards. Rows are ordered by `distance`, then the order of `cards` in
 #' the map. When several links reach a card at the same distance, the first in `links` order wins. Every card and link
-#' in the map counts: hidden cards, variants and the changes of [add_steps()] are ignored.
+#' in the map counts: hidden cards, variants and the changes of [add_moments()] are ignored.
 #'
 #' With `direction = "both"`, the downstream and upstream walks run apart from the start cards and are joined, so a
 #' trace never follows one link downstream and the next upstream. A card reached by both walks (in a loop, or between
@@ -177,7 +177,7 @@ sm_trace <- function(
 #'
 #' Lists cards that appear at neither end of any link, in the order of `cards` in the map. When the map has no links,
 #' every card is returned. Every card and link in the map counts: hidden cards, variants and the changes of
-#' [add_steps()] are ignored.
+#' [add_moments()] are ignored.
 #'
 #' @inheritParams sm_trace
 #' @returns A plain data frame with row names `1` to `n` and character columns `id`, `label`, `stage` and `lane`. With
@@ -214,7 +214,7 @@ sm_orphans <- function(map) {
 #'
 #' Lists cards in `stage` with no direct link, in either direction, to any card in `linked_to`. Rows stay in the order
 #' of `cards` in the map. When `linked_to` equals `stage`, a card linked to itself counts as linked. Every card and link
-#' in the map counts: hidden cards, variants and the changes of [add_steps()] are ignored.
+#' in the map counts: hidden cards, variants and the changes of [add_moments()] are ignored.
 #'
 #' @inheritParams sm_trace
 #' @param stage Stage id to inspect, as text (a factor counts as text) or a whole number (never `NA`, never blank). A

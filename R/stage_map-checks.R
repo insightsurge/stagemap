@@ -2,7 +2,7 @@
 # another table which is not there. They refuse only what the engine refuses when it draws the map (each case was tried
 # in a browser first), and say so in R, with the ids and the fix, instead of in the widget. Callers: stage_map() and
 # the layer functions, with the map's R data (the converter has already accepted it, so the columns that are required
-# exist). A join to a table the map does not hold yet (zones, steps or variants that a later call may add) is left
+# exist). A join to a table the map does not hold yet (zones, moments or variants that a later call may add) is left
 # alone until that table arrives, and is the engine's to report if it never does.
 
 # The tables of the map: the name of each, and the singular of a row (for a message) and the function that gives it.
@@ -12,12 +12,12 @@ stage_map_table_words <- list(
   lanes = list(row = "lane", given = "`lanes` of `stage_map()`"),
   kinds = list(row = "kind", given = "`kinds` of `add_links()`"),
   zones = list(row = "zone", given = "`zones` of `add_zones()`"),
-  steps = list(row = "step", given = "`steps` of `add_steps()`"),
+  moments = list(row = "moment", given = "`moments` of `add_moments()`"),
   variants = list(row = "variant", given = "`variants` of `add_variants()`")
 )
 
 # The joins: a column of one table that holds ids of another table. `split` is for a column of ids separated by commas.
-# `changes` is checked by stage_map_check_changes(), with the steps it needs.
+# `changes` is checked by stage_map_check_changes(), with the moments it needs.
 stage_map_joins <- list(
   list(table = "cards", column = "stage", to = "stages"),
   list(table = "cards", column = "lane", to = "lanes"),
@@ -26,9 +26,9 @@ stage_map_joins <- list(
   list(table = "links", column = "from", to = "cards"),
   list(table = "links", column = "to", to = "cards"),
   list(table = "links", column = "kind", to = "kinds"),
-  list(table = "links", column = "step", to = "steps"),
+  list(table = "links", column = "moment", to = "moments"),
   list(table = "links", column = "variants", to = "variants", split = TRUE),
-  list(table = "steps", column = "stage", to = "stages")
+  list(table = "moments", column = "stage", to = "stages")
 )
 
 # The ids a column holds, as text, with NA and blanks left out. The cells of a `split` column (ids separated by commas)

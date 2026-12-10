@@ -120,9 +120,9 @@ describe("stage_map() arguments", {
       # Then the label is left for the engine to fill (the id for a status of your own)
       expect_null(data_of(widget)$statuses[[1]][["label"]])
     }
-    restyled <- slim(statuses = data.frame(id = "done", label = NA_character_, tone = "teal"))
+    restyled <- slim(statuses = data.frame(id = "done", label = NA_character_, tone = "accent"))
     expect_null(data_of(restyled)$statuses[[1]][["label"]])
-    expect_identical(data_of(restyled)$statuses[[1]][["tone"]], "teal")
+    expect_identical(data_of(restyled)$statuses[[1]][["tone"]], "accent")
   })
 
   it("refuses a status row with no id column, or a tone the engine does not know, naming the fix", {
@@ -284,7 +284,7 @@ describe("stage_map() mapping", {
         density = "auto",
         full_screen = FALSE,
         dismiss = "no_outside",
-        hosted = list("steps")
+        hosted = list("moments")
       )
     )
   })
@@ -304,18 +304,18 @@ describe("stage_map() mapping", {
   })
 
   it("shows the details, the stage panel and the zone notes by default: it hands no panel over", {
-    expect_identical(hosted_of(slim(title = "T")), "steps")
+    expect_identical(hosted_of(slim(title = "T")), "moments")
     expect_false(any(stage_map_panel_regions %in% hosted_of(slim())))
   })
 
   it("hides them all with panels = FALSE, by handing those regions over", {
-    expect_setequal(hosted_of(slim(panels = FALSE)), c("details", "stage", "zones", "steps"))
+    expect_setequal(hosted_of(slim(panels = FALSE)), c("details", "stage", "zones", "moments"))
     expect_setequal(hosted_of(slim(panels = FALSE, player = TRUE)), c("details", "stage", "zones"))
   })
 
   it("names only regions the engine's contract lists for hosted", {
     listed <- sm_spec()$fields$options$fields$hosted$values
-    expect_true(all(c(stage_map_panel_regions, "steps") %in% listed))
+    expect_true(all(c(stage_map_panel_regions, "moments") %in% listed))
   })
 
   it("keeps the legend unless it is turned off", {
@@ -329,18 +329,18 @@ describe("stage_map() mapping", {
     expect_false("title" %in% unlist(options$hosted))
   })
 
-  it("shows the step player only with steps or player = TRUE, and never with player = FALSE", {
-    steps <- data.frame(id = "x", label = "X")
-    expect_true("steps" %in% hosted_of(slim()))
-    expect_false("steps" %in% hosted_of(slim(player = TRUE)))
-    expect_true("steps" %in% hosted_of(slim(player = FALSE)))
-    expect_false("steps" %in% hosted_of(add_steps(slim(), steps)))
-    expect_false("steps" %in% hosted_of(add_steps(slim(player = TRUE), steps)))
-    expect_true("steps" %in% hosted_of(add_steps(slim(player = FALSE), steps)))
+  it("shows the player only with moments or player = TRUE, and never with player = FALSE", {
+    moments <- data.frame(id = "x", label = "X")
+    expect_true("moments" %in% hosted_of(slim()))
+    expect_false("moments" %in% hosted_of(slim(player = TRUE)))
+    expect_true("moments" %in% hosted_of(slim(player = FALSE)))
+    expect_false("moments" %in% hosted_of(add_moments(slim(), moments)))
+    expect_false("moments" %in% hosted_of(add_moments(slim(player = TRUE), moments)))
+    expect_true("moments" %in% hosted_of(add_moments(slim(player = FALSE), moments)))
   })
 
-  it("keeps the hidden panels hidden when steps bring the player", {
-    widget <- add_steps(slim(panels = FALSE), data.frame(id = "x", label = "X"))
+  it("keeps the hidden panels hidden when moments bring the player", {
+    widget <- add_moments(slim(panels = FALSE), data.frame(id = "x", label = "X"))
     expect_setequal(hosted_of(widget), c("details", "stage", "zones"))
   })
 
@@ -486,14 +486,14 @@ describe("stage_map() names", {
     expect_null(data$nodes)
   })
 
-  it("sends the lines of a stage's and a step's code as code_lines, and drops the old column name", {
-    stages <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", code_lines = "2")
-    expect_identical(data_of(slim(stages = stages))$stages[[1]]$code_lines, "2")
-    steps <- data.frame(id = "p", label = "P", file = "f.R", code = "a\nb", code_lines = "1")
-    expect_identical(data_of(add_steps(slim(), steps))$steps[[1]]$code_lines, "1")
+  it("sends the lines of a stage's and a moment's code as snippet_lines, and drops the old column name", {
+    stages <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", snippet_lines = "2")
+    expect_identical(data_of(slim(stages = stages))$stages[[1]]$snippet_lines, "2")
+    moments <- data.frame(id = "p", label = "P", file = "f.R", code = "a\nb", snippet_lines = "1")
+    expect_identical(data_of(add_moments(slim(), moments))$moments[[1]]$snippet_lines, "1")
     old <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", highlight = "2")
     expect_null(data_of(slim(stages = old))$stages[[1]]$highlight)
-    expect_null(data_of(add_steps(slim(), cbind(steps[1:4], highlight = "1")))$steps[[1]]$highlight)
+    expect_null(data_of(add_moments(slim(), cbind(moments[1:4], highlight = "1")))$moments[[1]]$highlight)
   })
 })
 
@@ -609,11 +609,11 @@ describe("stage_map() with stages and lanes left out", {
   it("lets a later layer check its ids against the stages it made", {
     map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l"), stages = NULL, lanes = NULL)
     expect_error(
-      add_steps(map, data.frame(id = "p", label = "P"), changes = data.frame(step = "p", card = "a", stage = "zz")),
+      add_moments(map, data.frame(id = "p", label = "P"), changes = data.frame(moment = "p", card = "a", stage = "zz")),
       "zz"
     )
     expect_no_error(
-      add_steps(map, data.frame(id = "p", label = "P"), changes = data.frame(step = "p", card = "a", stage = "s"))
+      add_moments(map, data.frame(id = "p", label = "P"), changes = data.frame(moment = "p", card = "a", stage = "s"))
     )
   })
 
@@ -666,9 +666,9 @@ describe("stage_map() with a table that warns about a column it lacks", {
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
     class(cards) <- c("stagemap_test_tbl", "data.frame")
     expect_no_warning(slim(cards = cards))
-    changes <- data.frame(step = "p", card = "a")
+    changes <- data.frame(moment = "p", card = "a")
     class(changes) <- c("stagemap_test_tbl", "data.frame")
-    expect_no_warning(add_steps(slim(), data.frame(id = "p", label = "P"), changes = changes))
+    expect_no_warning(add_moments(slim(), data.frame(id = "p", label = "P"), changes = changes))
   })
 })
 
@@ -836,7 +836,7 @@ describe("stage_map(class = )", {
       label = c("A", "B", "C"),
       stage = c("s", "s", "t"),
       lane = "l",
-      status = c("done", "running", "done")
+      status = c("done", "active", "done")
     )
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     expect_identical(board_map(cards, class = "release-map")$x$class, "release-map")
@@ -880,7 +880,7 @@ describe("the rule that every kind of map takes class", {
       label = c("A", "B", "C"),
       stage = c("s", "s", "t"),
       lane = "l",
-      status = c("done", "running", "done")
+      status = c("done", "active", "done")
     )
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     args <- list(

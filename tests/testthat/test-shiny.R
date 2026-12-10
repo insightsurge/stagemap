@@ -330,7 +330,7 @@ describe("the stagemap.state input type", {
       selected = "b",
       selected_ids = list("a", "b"),
       stage = NULL,
-      step = -1L,
+      moment = -1L,
       highlighted = list(ids = list(), links = list()),
       hidden = list(),
       disabled = list("c"),
@@ -347,7 +347,7 @@ describe("the stagemap.state input type", {
         "selected",
         "lead",
         "stage",
-        "step",
+        "moment",
         "highlighted",
         "hidden",
         "disabled",
@@ -414,11 +414,11 @@ describe("the stagemap.state input type", {
     }
   })
 
-  it("counts the step from 1, with 0 at the start or without a player", {
-    expect_identical(sm_state_value(answered(step = -1L), NULL, "view_state")$step, 0L)
-    expect_identical(sm_state_value(answered(step = 0L), NULL, "view_state")$step, 1L)
-    expect_identical(sm_state_value(answered(step = 2), NULL, "view_state")$step, 3L)
-    expect_identical(sm_state_value(answered(step = NULL), NULL, "view_state")$step, 0L)
+  it("counts the moment from 1, with 0 at the start or without a player", {
+    expect_identical(sm_state_value(answered(moment = -1L), NULL, "view_state")$moment, 0L)
+    expect_identical(sm_state_value(answered(moment = 0L), NULL, "view_state")$moment, 1L)
+    expect_identical(sm_state_value(answered(moment = 2), NULL, "view_state")$moment, 3L)
+    expect_identical(sm_state_value(answered(moment = NULL), NULL, "view_state")$moment, 0L)
   })
 
   it("gives the highlighted links as a data frame, with NA for a link that has no kind", {
@@ -475,7 +475,7 @@ describe("the stagemap.state input type's paused", {
   it("is TRUE only while the engine says the dots of flow are paused", {
     paused <- function(flow) sm_state_value(list(flow = flow), NULL, "view_state")$paused
     expect_true(paused("paused"))
-    expect_false(paused("running"))
+    expect_false(paused("active"))
     expect_false(paused("off"))
     expect_false(paused(NULL))
   })

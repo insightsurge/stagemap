@@ -76,7 +76,7 @@ orientation_click <- function(app, selector) {
   )
 }
 
-# Runs one orientation of a map inside a real Shiny app: captures structure, scripted clicks and arrow-key steps.
+# Runs one orientation of a map inside a real Shiny app: captures structure, scripted clicks and arrow-key moments.
 run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
   dir <- orientation_app_dir(widget, env = env)
   app <- app_driver(dir, env = env, width = 1200, height = 900)
@@ -95,10 +95,10 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
   )
 
   # Run the scripted click sequence (card, card, stage, card while stage stays, card unpick, stage unpick).
-  clicks <- lapply(script, function(step) {
-    res <- orientation_click(app, step$selector)
+  clicks <- lapply(script, function(moment) {
+    res <- orientation_click(app, moment$selector)
     list(
-      step = step$name,
+      moment = moment$name,
       pick = res$seen$pick,
       selected = res$seen$selected,
       state_selected = res$seen$state$selected,
@@ -190,7 +190,7 @@ describe("orientation across map functions in a browser", {
       label = c("Scan label", "Sort local", "Load van", "Weigh crate", "Sort trunk", "Seal lorry"),
       stage = c("intake", "sort", "dispatch", "intake", "sort", "dispatch"),
       lane = c("local", "local", "local", "trunk", "trunk", "trunk"),
-      status = c("done", "running", "waiting", "done", "waiting", "waiting"),
+      status = c("done", "active", "waiting", "done", "waiting", "waiting"),
       zone = c(NA, "hold", "hold", NA, NA, NA)
     )
     stages <- data.frame(
@@ -249,7 +249,7 @@ describe("orientation across map functions in a browser", {
       label = c("Receive folio", "Check spine", "Collate pages", "Sew binding", "Press cover", "Shelve volume"),
       stage = c("intake", "intake", "intake", "bind", "bind", "shelve"),
       lane = c("repair", "repair", "archive", "repair", "archive", "archive"),
-      status = c("done", "done", "running", "waiting", "waiting", "waiting")
+      status = c("done", "done", "active", "waiting", "waiting", "waiting")
     )
     stages <- data.frame(
       id = c("intake", "bind", "shelve"),
@@ -298,7 +298,7 @@ describe("orientation across map functions in a browser", {
       id = c("k1", "k2", "k3", "k4", "k5", "k6"),
       label = c("Croissant dough", "Brioche proof", "Sourdough bake", "Tart shells", "Eclair glaze", "Rye loaf"),
       lane = c("pastry", "pastry", "pastry", "hearth", "hearth", "hearth"),
-      status = c("waiting", "running", "done", "waiting", "running", "done")
+      status = c("waiting", "active", "done", "waiting", "active", "done")
     )
     lanes <- data.frame(id = c("pastry", "hearth"), label = c("Pastry bench", "Deck ovens"))
     links <- data.frame(from = c("k1", "k2", "k4", "k5"), to = c("k2", "k3", "k5", "k6"))
@@ -307,7 +307,7 @@ describe("orientation across map functions in a browser", {
       board_map(
         cards,
         lanes = lanes,
-        columns = c("waiting", "running", "done"),
+        columns = c("waiting", "active", "done"),
         statuses = c(waiting = "Queued", running = "In oven", done = "Cooled"),
         title = "Morning bake",
         orientation = ori

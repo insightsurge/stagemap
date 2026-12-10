@@ -155,7 +155,7 @@ rc_effects <- c(
   lens = "Lists a column's values after the legend, to pick cards by.",
   density = "Makes the cards smaller or larger, to fit more or leave more room.",
   full_screen = "Shows or removes the Full screen button.",
-  intro = "Sets the caption shown before the first step."
+  intro = "Sets the caption shown before the first moment."
 )
 
 # An R value as the recipe writes it as text (`"grid"`, `1`, `TRUE`, `NULL`), as a value; NULL when it does not parse.
@@ -241,7 +241,7 @@ rc_chip_ok <- function(row, fn, layout) {
 }
 
 # The optional tables that each present call can have added, for the `+ <table>` chips: a list named by the call's key.
-# `stages` and `lanes` belong to stage_map(); `kinds` needs links and `changes` needs steps.
+# `stages` and `lanes` belong to stage_map(); `kinds` needs links and `changes` needs moments.
 rc_table_chips <- function(parts, calls) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
@@ -579,7 +579,7 @@ rc_control <- function(row, value, drawing) {
       value = if (is.numeric(value) && length(value) == 1L) value else NA_real_,
       min = 1,
       max = rc_count_max,
-      step = 1
+      moment = 1
     ),
     NULL
   )
@@ -949,18 +949,18 @@ rc_state_events <- function(old, new) {
 }
 
 # The tip above the map: the map makes stage names buttons only in the grid layout, and only when a stage has a text, a
-# kicker or code, or the map has steps.
+# overline or code, or the map has moments.
 rc_map_tip <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
   stages <- parts$tables$stages
   told <- vapply(
-    intersect(c("text", "kicker", "code"), names(stages)),
+    intersect(c("text", "overline", "code"), names(stages)),
     function(column) any(!is.na(stages[[column]])),
     logical(1)
   )
-  steps <- parts$tables$steps
+  moments <- parts$tables$moments
   buttons <- identical(parts$args$layout %||% "grid", "grid") &&
-    (any(told) || (is.data.frame(steps) && nrow(steps) > 0L))
+    (any(told) || (is.data.frame(moments) && nrow(moments) > 0L))
   if (buttons) "Click a card or a stage name." else "Click a card."
 }
 

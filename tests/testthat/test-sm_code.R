@@ -1,4 +1,4 @@
-# A map with steps, changes and variants, and a highlight.
+# A map with moments, changes and variants, and a highlight.
 story_map <- function() {
   stage_map(
     data.frame(
@@ -6,15 +6,15 @@ story_map <- function() {
       label = c("Draft", "Review"),
       stage = c("w", "c"),
       lane = "docs",
-      status = "running",
+      status = "active",
       variants = c("full", "full, docs")
     ),
     variant = "full"
   ) |>
     add_links(data.frame(from = "a", to = "b")) |>
-    add_steps(
+    add_moments(
       data.frame(id = c("one", "two"), label = c("Start", "Move on")),
-      changes = data.frame(step = "two", card = "a", status = "done", stage = "c"),
+      changes = data.frame(moment = "two", card = "a", status = "done", stage = "c"),
       intro = "How it went"
     ) |>
     add_variants(data.frame(id = c("full", "docs"), label = c("Full", "Docs"))) |>
@@ -102,18 +102,18 @@ describe("sm_code()", {
   })
 
   it("rebuilds a map whose layers were added in another order, up to the order of the JSON keys", {
-    # Given zones before links, and the highlight before the steps
+    # Given zones before links, and the highlight before the moments
     map <- stage_map(
       data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", zone = "z")
     ) |>
       add_zones(data.frame(id = "z", label = "Z")) |>
       add_links(data.frame(from = "a", to = "b")) |>
       sm_highlight("a") |>
-      add_steps(data.frame(id = "one", label = "One"), intro = "Before")
+      add_moments(data.frame(id = "one", label = "One"), intro = "Before")
     # Then the code writes the canonical order, so only the order of the keys differs
     code <- expect_code_rebuilds(map, exact = FALSE)
     expect_lt(grep("add_links", code, fixed = TRUE), grep("add_zones", code, fixed = TRUE))
-    expect_lt(grep("add_steps", code, fixed = TRUE), grep("sm_highlight", code, fixed = TRUE))
+    expect_lt(grep("add_moments", code, fixed = TRUE), grep("sm_highlight", code, fixed = TRUE))
     expect_false(identical(run_code(code)$x$data, map$x$data))
   })
 
@@ -207,7 +207,7 @@ describe("sm_code()", {
   it("rebuilds panels = FALSE and both values of player", {
     expect_code_rebuilds(slim(panels = FALSE))
     expect_code_rebuilds(slim(player = TRUE))
-    expect_code_rebuilds(slim(player = FALSE) |> add_steps(data.frame(id = "one", label = "One")))
+    expect_code_rebuilds(slim(player = FALSE) |> add_moments(data.frame(id = "one", label = "One")))
   })
 
   it("leaves out a column that holds only NA, which the map reads as left out", {
@@ -263,20 +263,20 @@ describe("sm_code()", {
 
 describe("code_map()", {
   it("writes the code of parts that do not build a map", {
-    # No cards, and a change without its step: the code is still written, and parses.
+    # No cards, and a change without its moment: the code is still written, and parses.
     parts <- list(
-      tables = list(steps = data.frame(id = "one", label = "One"), changes = data.frame(step = "two", card = "x")),
+      tables = list(moments = data.frame(id = "one", label = "One"), changes = data.frame(moment = "two", card = "x")),
       args = list(layout = "grid")
     )
     code <- code_map(parts)
     expect_silent(parse(text = code))
     expect_identical(code[5], "stage_map(data.frame()) |>")
-    expect_match(code[6], "add_steps(steps, changes = ", fixed = TRUE)
+    expect_match(code[6], "add_moments(moments, changes = ", fixed = TRUE)
   })
 
-  it("leaves out kinds without links, changes and intro without steps, and an empty highlight", {
+  it("leaves out kinds without links, changes and intro without moments, and an empty highlight", {
     parts <- list(
-      tables = list(cards = data.frame(id = "a"), kinds = data.frame(id = "k"), changes = data.frame(step = "s")),
+      tables = list(cards = data.frame(id = "a"), kinds = data.frame(id = "k"), changes = data.frame(moment = "s")),
       args = list(intro = "Before", highlight = list(ids = character(), links = NULL))
     )
     code <- paste(code_map(parts), collapse = "\n")
