@@ -523,7 +523,7 @@ describe("rc_add_chips()", {
 describe("chips that can take no value", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
-  it("leaves out target and variant while the layout is not levels, and variant while there are no variants", {
+  it("leaves out into and variant while the layout is not levels, and variant while there are no variants", {
     sample <- parts_of("sample")
     expect_false(any(c("into", "variant") %in% chips_of(sample)[["1"]]))
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)

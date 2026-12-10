@@ -159,7 +159,7 @@ describe("recipes_all()", {
     overnight <- all_recipes$overnight$parts$tables
     expect_true(all(overnight$changes$moment %in% overnight$moments$id))
     expect_true(all(overnight$changes$card %in% overnight$cards$id))
-    # The levels layout flows into a target, with every call of the chain in use.
+    # The levels layout flows into one card, with every call of the chain in use.
     expect_identical(layers("validation"), recipes$recipe_fns[-1L])
     expect_identical(args("validation")$layout, "levels")
     validation <- all_recipes$validation$parts$tables
@@ -723,7 +723,7 @@ describe("recipe_args()", {
     }
   })
 
-  it("marks target and variant as levels only, and explains every kept argument without naming the studio", {
+  it("marks into and variant as levels only, and explains every kept argument without naming the studio", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(args$name[args$levels_only], c("into", "variant"))
     kept <- args[args$kind == "kept", ]
@@ -810,14 +810,14 @@ describe("recipe_args()", {
   })
 })
 
-describe("recipe_lens_choices()", {
+describe("recipe_focus_choices()", {
   it("offers the columns of text, factors and numbers, but for the id and the engine's own names", {
     cards <- data.frame(id = "a", label = "A", owner = factor("Ann"), cost = 2, done = TRUE, x = "left")
     cards$about <- list("b")
     cards$day <- as.Date("2026-03-02")
-    expect_identical(recipes$recipe_lens_choices(cards), c("label", "owner", "cost"))
-    expect_identical(recipes$recipe_lens_choices(NULL), character())
-    expect_error(recipes$recipe_lens_choices("cards"), "cards")
+    expect_identical(recipes$recipe_focus_choices(cards), c("label", "owner", "cost"))
+    expect_identical(recipes$recipe_focus_choices(NULL), character())
+    expect_error(recipes$recipe_focus_choices("cards"), "cards")
   })
 })
 

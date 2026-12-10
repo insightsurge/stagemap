@@ -267,6 +267,50 @@ describe("sm_select()", {
     expect_length(p$session$flush_callbacks, 0L)
   })
 
+  it("takes a pick record and sends it as the engine's select record, so a saved pick comes back as itself", {
+    p <- fake_proxy()
+    state <- sm_state_value(
+      list(kind = "link", id = NULL, ids = list("a", "b"), links = list("ab"), items = list(), stage = NULL),
+      NULL,
+      "s"
+    )
+    sm_select(p$proxy, state)
+    expect_identical(
+      commands(p$session)[[1]],
+      list(command = "select", data = list(kind = "link", ids = list("a", "b"), links = list("ab")))
+    )
+    pick <- sm_pick_value(list(kind = "stage", stage = "check", from = "a", by = "reader"), NULL, "p")
+    sm_select(p$proxy, pick)
+    expect_identical(commands(p$session)[[2]]$data, list(kind = "stage", stage = "check"))
+    sm_select(p$proxy, list(kind = "item", id = NULL, ids = list("a"), items = list("p1")))
+    expect_identical(commands(p$session)[[3]]$data, list(kind = "item", ids = list("a"), items = list("p1")))
+    sm_select(p$proxy, list(kind = "card", id = "b", ids = c("a", "b")))
+    expect_identical(commands(p$session)[[4]]$data, list(kind = "card", id = "b", ids = list("a", "b")))
+  })
+
+  it("picks a bundle's cards, and lets go for a record of nothing", {
+    p <- fake_proxy()
+    sm_select(p$proxy, list(kind = "bundle", ids = c("a", "b"), links = c("1", "2")))
+    expect_identical(commands(p$session)[[1]]$data, list(kind = "card", ids = list("a", "b")))
+    for (nothing in list(
+      list(kind = NULL, ids = character()),
+      list(kind = "all"),
+      list(kind = "bundle", ids = character())
+    )) {
+      sm_select(p$proxy, nothing)
+    }
+    expect_identical(vapply(commands(p$session)[-1], function(c) is.null(c$data), NA), c(TRUE, TRUE, TRUE))
+  })
+
+  it("checks a pick record's fields", {
+    p <- fake_proxy()
+    expect_error(sm_select(p$proxy, list(kind = "zone")), "ids\\$kind")
+    expect_error(sm_select(p$proxy, list(kind = "stage", stage = c("a", "b"))), "ids\\$stage")
+    expect_error(sm_select(p$proxy, list(kind = "card", id = "", ids = "a")), "ids\\$id")
+    expect_error(sm_select(p$proxy, list(kind = "link", links = list(TRUE))), "ids\\$links")
+    expect_length(p$session$flush_callbacks, 0L)
+  })
+
   it("takes whole numbers as text, and the same id once", {
     p <- fake_proxy()
     sm_select(p$proxy, c(7, 100000, 7))

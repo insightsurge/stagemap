@@ -76,6 +76,8 @@
   * `input$<id>_pick`: `from` and `still` are `previous` and `kept`, and `kept` is a whole pick record; `cleared` is `TRUE` when the pick leaves nothing picked; `kind` can also be `"link"`, `"bundle"` or `"item"`.
   * `input$<id>_state`: `selected` is `ids` and `lead` is gone; `filter` is `focus`, with `column` for `by`; `highlighted` is `highlight`, with link ids in `links` and item ids in `items`; `moment` is the id of the moment the player shows; `variant` is new.
   * A single value that is not there (`kind`, `id`, `stage`, `moment`, `variant`, `focus$column`, `previous`, `label`, `by`) is `NULL`; a set of ids is `character(0)`.
+* `sm_select()` also takes a pick record, as `input$<id>_pick` and `input$<id>_state` give it, so a saved pick comes back as it was: a card, an item, a link or a stage (#247).
+* A column the map reads under a new name (such as `kicker`, now `overline`, or a zone's `note`, now `text`) is named with its new name in the message about columns that are not sent (#247).
 * `sm_highlight(links =)` takes link ids, as `input$<id>_state$highlight$links` gives them: a link's `id`, else its row number, or `"row:<n>"` while another link has that number as its `id` (#247).
 * `add_links()` sends the columns `id` and `text` of `links`, which are no longer reserved, and `strong` of `kinds`; two links with one `id` are an error of class `stagemap_error_data` (#247).
 * The drawing engine is updated. The map reads the new columns `appearance` and `list_items` of `cards`, `appearance` of `statuses` and `subtitle` and `shade` of `stages`, and draws the status `"active"` in blue (#247).

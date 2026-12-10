@@ -198,7 +198,8 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   column = state$focus$column)` puts back the focus.
 #'
 #' Bookmarking in Shiny does not save the map's selection, focus or folds, or what a verb changed. To restore them,
-#' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored. [sm_select()] opens the
+#' save the pick record of `input$map_state` yourself and give it to [sm_select()] when the app is restored: a card,
+#' an item, a link or a stage comes back as it was picked. [sm_select()] opens the
 #' stage and lane of a card inside a fold, so put folds back after the selection. It does not open them while a moment
 #' hides the card, and it takes a card that the data hides (`hidden` in `cards`) only while a moment shows it: a
 #' selection saved there can be restored only at that moment.
@@ -325,7 +326,10 @@ sm_proxy <- function(
 #'
 #' @param map A proxy made by [sm_proxy()]. `sm_highlight()` also takes a [stage_map()] widget.
 #' @param ids The ids of the cards, as text that is not blank or whole numbers, with none missing; `NULL` or a vector of
-#'   length zero for none. It has no default.
+#'   length zero for none. It has no default. `sm_select()` also takes a pick record, as `input$<id>_pick` and
+#'   `input$<id>_state` give it (see [sm_output()]): a named list of `kind`, `id`, `ids`, `items`, `links` and `stage`,
+#'   its other fields passed over. It picks again what the record names: an item, a link or a stage as itself, a bundle
+#'   as its cards; a record of nothing lets go.
 #' @param ... Must stay empty. It makes every argument after it a named argument.
 #' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there. It
 #'   lights exactly those links instead of every link between two lit cards. Both ends of each must be in `ids`, so
@@ -387,9 +391,53 @@ sm_select <- function(map, ids, ...) {
   call <- rlang::current_env()
   sm_map_kind(map, widget_ok = FALSE, call = call)
   check_dots(...)
-  ids <- sm_ids(ids)
-  sm_send(map, "select", data = if (length(ids) > 0L) list(kind = "card", ids = I(ids)), call = call)
+  data <- if (is.list(ids) && !is.data.frame(ids) && !is.null(names(ids))) {
+    sm_select_record(ids, call)
+  } else {
+    ids <- sm_ids(ids)
+    if (length(ids) > 0L) list(kind = "card", ids = I(ids))
+  }
+  sm_send(map, "select", data = data, call = call)
   invisible(map)
+}
+
+# The engine's select record for a saved pick: `record` is the pick record `{kind, id, ids, items, links, stage}` as
+# `input$<id>_pick` and `input$<id>_state` give it (other fields are passed over), sent so that an item, link or stage
+# pick comes back as itself. A bundle comes back as its cards, since the engine picks one link at a time. NULL for a
+# record of nothing (no kind, or "all"), which lets go. `call` is sm_select().
+sm_select_record <- function(record, call) {
+  checkmate::assert_list(record, names = "named")
+  checkmate::assert_environment(call)
+  kind <- record$kind
+  checkmate::assert_choice(
+    kind,
+    c("card", "stage", "link", "bundle", "item", "all"),
+    null.ok = TRUE,
+    .var.name = "ids$kind"
+  )
+  id <- record[["id"]]
+  stage <- record$stage
+  assert_id_values(id, "ids$id", len = 1L, null_ok = TRUE, call = call)
+  assert_id_values(stage, "ids$stage", len = 1L, null_ok = TRUE, call = call)
+  # A set of ids may come as a list, as a page sends an array.
+  flat <- function(x) if (is.list(x)) unlist(x) else x
+  cards <- sm_ids(flat(record$ids), "ids$ids")
+  items <- sm_ids(flat(record$items), "ids$items")
+  links <- sm_ids(flat(record$links), "ids$links")
+  if (is.null(kind) || identical(kind, "all")) {
+    return(NULL)
+  }
+  if (identical(kind, "bundle")) {
+    return(if (length(cards) > 0L) list(kind = "card", ids = I(cards)))
+  }
+  drop_nulls(list(
+    kind = kind,
+    id = if (!is.null(id)) as_text(id),
+    ids = if (length(cards) > 0L) I(cards),
+    items = if (length(items) > 0L) I(items),
+    links = if (length(links) > 0L) I(links),
+    stage = if (!is.null(stage)) as_text(stage)
+  ))
 }
 
 #' @rdname sm_select

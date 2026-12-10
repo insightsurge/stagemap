@@ -108,7 +108,8 @@ and \code{sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$stat
 }
 
 Bookmarking in Shiny does not save the map's selection, focus or folds, or what a verb changed. To restore them,
-save \code{input$map_selected} yourself and give it to \code{\link[=sm_select]{sm_select()}} when the app is restored. \code{\link[=sm_select]{sm_select()}} opens the
+save the pick record of \code{input$map_state} yourself and give it to \code{\link[=sm_select]{sm_select()}} when the app is restored: a card,
+an item, a link or a stage comes back as it was picked. \code{\link[=sm_select]{sm_select()}} opens the
 stage and lane of a card inside a fold, so put folds back after the selection. It does not open them while a moment
 hides the card, and it takes a card that the data hides (\code{hidden} in \code{cards}) only while a moment shows it: a
 selection saved there can be restored only at that moment.

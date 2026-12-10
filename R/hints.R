@@ -198,13 +198,22 @@ inform_unsent_columns <- function(tables, focus_column = NULL) {
     hints <- vapply(
       near,
       function(column) {
-        give <- column_names_code(stats::setNames(list(stats::setNames(column, meant[[column]])), table))
+        code <- column_names_code(stats::setNames(list(stats::setNames(column, meant[[column]])), table))
+        give <- cli::format_inline("{.code {x}}", .envir = list2env(list(x = code), parent = baseenv()))
         if (identical(unname(renamed_columns[[table]][column]), meant[[column]])) {
-          return(cli::format_inline(
-            "The map reads {.field {column}} as {.field {meant[[column]]}} now. Rename it, or give {.code {give}}."
+          return(paste0(
+            cli::format_inline(
+              "The map reads {.field {column}} as {.field {meant[[column]]}} now. Rename it, or give "
+            ),
+            give,
+            "."
           ))
         }
-        cli::format_inline("Did you mean {.field {meant[[column]]}}? Rename {.field {column}}, or give {.code {give}}.")
+        paste0(
+          cli::format_inline("Did you mean {.field {meant[[column]]}}? Rename {.field {column}}, or give "),
+          give,
+          "."
+        )
       },
       character(1)
     )

@@ -689,7 +689,7 @@ recipe_validation <- function() {
   recipe_make(
     id = "validation",
     title = "Validating a function",
-    about = "The levels layout flows every lane into one target card, and variants show a lighter or a fuller route.",
+    about = "The levels layout flows every lane into one card, and variants show a lighter or a fuller route.",
     tables = list(
       cards = data.frame(
         id = c(
@@ -1724,7 +1724,7 @@ recipe_learn_steps <- function() {
     ),
     list(
       title = "A lab sample: variants and levels",
-      about = "Variants name versions of the map, and the levels layout flows each lane into one target card.",
+      about = "Variants name versions of the map, and the levels layout flows each lane into one card.",
       tables = c(
         list(cards = pick("cards", c(basic, "variants"))),
         basics,
@@ -2490,7 +2490,7 @@ recipe_arg_notes <- function() {
   kept <- function(help, why) list(kind = "kept", help = help, why = why)
   list(
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
-    layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into a target, or dates."),
+    layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into one card, or dates."),
     orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     into = list(kind = "choice", help = "The card the levels layout flows into."),
     variant = list(kind = "choice", help = "The variant the map starts on, once variants are added."),
@@ -2572,7 +2572,7 @@ recipe_arg_choices <- function(name, parts) {
     } else {
       stage_map_choices$orientation[[1L]]
     },
-    focus_column = recipe_lens_choices(parts$tables$cards),
+    focus_column = recipe_focus_choices(parts$tables$cards),
     into = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),
     character()
@@ -2581,7 +2581,7 @@ recipe_arg_choices <- function(name, parts) {
 
 # The columns of `cards` a focus_column can pick by: those of text, factors or numbers, but for the id and for a name
 # the engine uses for its own drawing.
-recipe_lens_choices <- function(cards) {
+recipe_focus_choices <- function(cards) {
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))
   setdiff(as.character(names(cards)[usable]), c("id", stage_map_focus_reserved))
