@@ -31,7 +31,8 @@ The widget, with the links added. A widget that has links already is an error of
 either order.
 }
 \description{
-Draws an arrow, or another kind of line, from one card to another: who handed what to whom.
+Draws an arrow, or another kind of line, from one card to another: what leads to what, or what
+passes from one to the next.
 }
 \section{Columns}{
 
@@ -60,19 +61,20 @@ A column the engine has no field for stays in the data the widget keeps in R and
 }
 
 \examples{
+# A bike repair shop: the new tyre waits for the part to arrive
 map <- stage_map(
   cards = data.frame(
-    id = c("a", "b"),
-    label = c("Draft", "Review"),
-    stage = c("w", "c"),
-    lane = "docs"
+    id = c("part", "tyre"),
+    label = c("Order the part", "Fit the tyre"),
+    stage = c("in", "fix"),
+    lane = "bench"
   ),
-  stages = data.frame(id = c("w", "c"), label = c("Write", "Check")),
-  lanes = data.frame(id = "docs", label = "Docs")
+  stages = data.frame(id = c("in", "fix"), label = c("Booked in", "Repair")),
+  lanes = data.frame(id = "bench", label = "Bench")
 ) |>
   add_links(
-    data.frame(from = "a", to = "b", kind = "hand"),
-    kinds = data.frame(id = "hand", label = "Handed over", line = "dashed")
+    data.frame(from = "part", to = "tyre", kind = "waits"),
+    kinds = data.frame(id = "waits", label = "Waits for", line = "dashed")
   )
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

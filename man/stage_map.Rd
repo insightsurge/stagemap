@@ -2,7 +2,7 @@
 % Please edit documentation in R/stage_map.R
 \name{stage_map}
 \alias{stage_map}
-\title{Draw work moving through stages and lanes}
+\title{Draw cards placed in stages and lanes}
 \usage{
 stage_map(
   cards,
@@ -46,7 +46,7 @@ a label that differs from the id, or to check the spelling.}
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-choose lanes that follow the work's flow (a topic, a product, a team that hands work on), not lanes that most links
+choose lanes that follow the links (a topic, a place, a person who hands things on), not lanes that most links
 have to cross; show who owns a card with its \code{sub} column instead.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
@@ -145,19 +145,19 @@ A box under 500 pixels wide changes only the cards' height and the gaps, and the
 \item{full_screen}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} shows a "Full screen" button that puts the map over
 the whole window; the button or Escape closes it. \code{FALSE}, the default, shows none.}
 
-\item{outside_click}{What a click outside the map does to the reader's pick (a chosen card or stage).
-\code{"drop"}, the default, lets go of the pick on any click outside the map, as the engine does. \code{"keep"} keeps the
-pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save
-it. With either value the reader still lets go of a pick with Escape, a second click on it, or
-a click on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
-layout; the player lets go of a chosen stage. One of the values the engine lists.}
+\item{outside_click}{What a click outside the map does to what the reader has selected (a card or a stage).
+\code{"drop"}, the default, lets go of it on any click outside the map, as the engine does. \code{"keep"} keeps it, so a
+click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save it. With
+either value the reader still lets go with Escape, a second click on what is selected, or a click on empty space in
+the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
+of a selected stage. One of the values the engine lists.}
 
 \item{player}{The player: its buttons, caption and moment list. \code{NULL} shows it once the map has moments from
 \code{\link[=add_moments]{add_moments()}} and hides it before. \code{TRUE} always shows it (without moments, the engine plays one moment per
 stage), and \code{FALSE} never does.}
 
 \item{panels}{\code{TRUE}, the default, shows what the map holds below and beside the picture: the details of the card
-under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. \code{FALSE} hides all
+under the pointer or selected, the side panel of the selected stage and the notes of the zones. \code{FALSE} hides all
 three, for a page that shows them itself or none at all.}
 
 \item{theme}{The map's colours and font, from \code{\link[=map_theme]{map_theme()}}. The default takes the option \code{stagemap.theme}, so a
@@ -167,7 +167,7 @@ theme set once with \code{options(stagemap.theme = map_theme(...))} reaches ever
 \item{class}{CSS class names for the widget's outer box, as a character vector or text separated by white space.
 \code{NULL}, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set
 the engine's variables, name the drawing inside the box, as in
-\verb{.release-map [data-stagemap-visual] \{ --stagemap-stage-map-card-radius: 0px; \}} for square corners. What
+\verb{.move-map [data-stagemap-visual] \{ --stagemap-stage-map-card-radius: 0px; \}} for square corners. What
 \code{\link[=map_theme]{map_theme()}} sets, through \code{theme} or the option \code{stagemap.theme}, wins over such a rule for the same variables,
 such as \code{--stagemap-font-body} when the theme names a \code{font}. Repeated names are dropped. A value that is empty or
 only white space is an error of class \code{stagemap_error_arg}.}
@@ -184,12 +184,13 @@ into an \verb{add_*()} function. A problem in the data, an id that does not join
 class \code{stagemap_error_data}: a problem in the data lists up to ten problems with their paths.
 }
 \description{
-A stage map shows pieces of work (cards) placed in stages and lanes, with a status on each card. The stages are
+A stage map shows cards, each one a thing such as a step, a place or a person, placed in stages and lanes, with a
+status on each card. The stages are
 columns and the lanes rows; \code{orientation = "portrait"} draws the stages as rows and the lanes as columns.
 \code{stage_map()} draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
-panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no player unless
+panel for the selected stage and the notes of the zones. It shows no title unless given one, and no player unless
 it has moments. Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play
-through with \code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light chosen cards from
+through with \code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from
 the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
@@ -222,7 +223,7 @@ Required columns are marked with an asterisk.
 status: one of the five built-in ones, \code{"done"}, \code{"active"}, \code{"waiting"}, \code{"failed"} and \code{"skipped"}, or an id
 you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's details), \code{zone} (a zone id, see \code{\link[=add_zones]{add_zones()}}),
 \code{milestone} (\code{TRUE} to draw the card as a milestone; left out, it is \code{FALSE}),
-\code{variants} (variant ids separated by commas, such as \code{"full, docs"}; left out, the card is in every variant; see
+\code{variants} (variant ids separated by commas, such as \code{"full, short"}; left out, the card is in every variant; see
 \code{\link[=add_variants]{add_variants()}}), \code{appearance} (how the card is drawn, over its status's \code{appearance}: words from \code{"plain"},
 \code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
 \code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{list_items} (relay maps
@@ -300,11 +301,11 @@ sign, where there is room. Where there is none, a forward line has the dot that 
 and a line running back shows neither. The trunk that \code{bundle_links = "trunk"} draws is counted in the same way.
 The view that stacks stage by stage in a narrow box shows no counts.
 
-Folding keeps what is picked. The pill that holds a picked card is ringed, says "1 picked inside" (shorter, or the
+Folding keeps what is selected. The pill that holds a selected card is ringed, says "1 picked inside" (shorter, or the
 ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card is
 out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment of
-\code{\link[=add_moments]{add_moments()}} that hides, moves or restyles a picked card keeps the pick too, but moving the player lets go of a
-chosen stage. Whatever lets go of the pick of a card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one that
+\code{\link[=add_moments]{add_moments()}} that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go of a
+selected stage. Whatever lets go of a selected card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one that
 a fold or a moment has taken from view.
 }
 
@@ -325,20 +326,21 @@ in. The glide follows the reader's reduced-motion setting. \code{motion = "off"}
 }
 
 \examples{
+# A house move: boxes packed in the old house and opened in the new one
 map <- stage_map(
   cards = data.frame(
-    id = c("draft", "review"),
-    label = c("Draft", "Review"),
-    stage = c("write", "check"),
-    lane = c("docs", "docs"),
+    id = c("pack", "unpack"),
+    label = c("Pack the books", "Unpack the books"),
+    stage = c("old", "new"),
+    lane = c("books", "books"),
     status = c("done", "active")
   ),
-  stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
-  lanes = data.frame(id = "docs", label = "Docs"),
-  title = "A small piece of work",
-  class = "release-map"
+  stages = data.frame(id = c("old", "new"), label = c("Old house", "New house")),
+  lanes = data.frame(id = "books", label = "Books"),
+  title = "Moving house",
+  class = "move-map"
 ) |>
-  add_links(data.frame(from = "draft", to = "review"))
+  add_links(data.frame(from = "pack", to = "unpack"))
 class(map)
 sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

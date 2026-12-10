@@ -27,9 +27,10 @@ The widget, with the variants added. A widget that has variants already is an er
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
-Variants are versions of one map that the reader switches between, such as a full release and a docs-only one. A
+Variants are versions of one map that the reader switches between, such as a concert's full set and its short
+one. A
 card or a link lists the variants it belongs to in its \code{variants} column, and one that lists none is in every
-variant. The map draws the cards and links of the chosen variant, in every layout; \code{\link[=stage_map]{stage_map()}}'s \code{variant} says
+variant. The map draws the cards and links of the selected variant, in every layout; \code{\link[=stage_map]{stage_map()}}'s \code{variant} says
 which to start on.
 }
 \section{Columns}{
@@ -41,13 +42,19 @@ Required columns are marked with an asterisk.
 }
 
 \examples{
+# A concert: the short set leaves out the ballad and the encore
 map <- stage_map(
-  cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", variants = "full"),
-  stages = data.frame(id = "w", label = "Write"),
-  lanes = data.frame(id = "docs", label = "Docs"),
-  variant = "full"
+  cards = data.frame(
+    id = c("opener", "ballad", "encore"),
+    label = c("Opening song", "Slow ballad", "Encore"),
+    stage = c("first", "first", "last"),
+    lane = "stage",
+    variants = c(NA, "full", "full")
+  ),
+  stages = data.frame(id = c("first", "last"), label = c("First half", "Second half")),
+  variant = "short"
 ) |>
-  add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only")))
+  add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set")))
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map

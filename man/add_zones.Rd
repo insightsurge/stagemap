@@ -24,7 +24,7 @@ The widget, with the zones added. A widget that has zones already is an error of
 class \code{stagemap_error_data} that name the ids.
 }
 \description{
-Draws a labelled outline around a group of cards, such as "Needs sign-off". A card joins a zone through its \code{zone}
+Draws a labelled outline around a group of cards, such as "On loan". A card joins a zone through its \code{zone}
 column. The map shows the zone notes beside the picture unless \code{\link[=stage_map]{stage_map()}} was given \code{panels = FALSE}.
 }
 \section{Columns}{
@@ -36,12 +36,13 @@ Required columns are marked with an asterisk.
 }
 
 \examples{
+# A museum: a vase another museum has lent for a show
 map <- stage_map(
-  cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", zone = "sign"),
-  stages = data.frame(id = "w", label = "Write"),
-  lanes = data.frame(id = "docs", label = "Docs")
+  cards = data.frame(id = "vase", label = "Blue vase", stage = "show", lane = "hall", zone = "loan"),
+  stages = data.frame(id = "show", label = "On show"),
+  lanes = data.frame(id = "hall", label = "East hall")
 ) |>
-  add_zones(data.frame(id = "sign", label = "Needs sign-off"))
+  add_zones(data.frame(id = "loan", label = "On loan"))
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
