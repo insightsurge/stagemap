@@ -120,7 +120,7 @@ the links, in each link's colour, to show a process that is going on, and adds a
 with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 have a dot. There are no dots in the \code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with
 \code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a
-moment changes) and \code{"picked"} (dots only on the links of the picked card) are not available yet: they stop with an
+moment changes) and \code{"picked"} (dots only on the links of the selected card) are not available yet: they stop with an
 error of class \code{stagemap_error_not_yet_available}.}
 
 \item{focus_column}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
@@ -246,7 +246,7 @@ and the name is not reserved in \code{links} (see below), from the links of \cod
 is no value.
 
 A \code{cards} row can also have \code{hidden} (\code{TRUE} leaves the card out of the picture), \code{disabled} (\code{TRUE} dims it and
-stops it being chosen) and \code{reason} (why the card is in its state; the map shows it on a disabled card); left out,
+stops it being picked) and \code{reason} (why the card is in its state; the map shows it on a disabled card); left out,
 \code{hidden} and \code{disabled} are \code{FALSE} and \code{FALSE}.
 
 The \code{text} columns of \code{cards}, \code{stages}, \code{lanes}, \code{moments} and \code{zones} are read as Markdown, so \verb{*word*}, backticks

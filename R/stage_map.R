@@ -59,7 +59,7 @@
 #' is no value.
 #'
 #' A `cards` row can also have `hidden` (`TRUE` leaves the card out of the picture), `disabled` (`TRUE` dims it and
-#' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
+#' stops it being picked) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
 #' `hidden` and `disabled` are `r sm_default("cards", "hidden")` and `r sm_default("cards", "disabled")`.
 #'
 #' The `text` columns of `cards`, `stages`, `lanes`, `moments` and `zones` are read as Markdown, so `*word*`, backticks
@@ -200,7 +200,7 @@
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 #'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
 #'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
-#'   moment changes) and `"picked"` (dots only on the links of the picked card) are not available yet: they stop with an
+#'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with an
 #'   error of class `stagemap_error_not_yet_available`.
 #' @param focus_column `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
 #'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as

@@ -148,7 +148,7 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' over what the new map says, for as long as the card is in it, and is forgotten once the card is gone (a card that
 #' comes back has the new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that
 #' the new map has are lit; the ones left out are lit again if they come back. A focus stays too, without the kinds and
-#' statuses the new map lacks (and, when the new map names another `focus_column` or none, without the values picked in
+#' statuses the new map lacks (and, when the new map names another `focus_column` or none, without the values focused on in
 #' the old one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that
 #' is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or
 #' a modal works as it does anywhere else. In a module, give the output `ns("map")` and the proxy `"map"` (the plain or
