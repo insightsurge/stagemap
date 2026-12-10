@@ -63,6 +63,7 @@ reference:
       - add_moments
       - add_variants
       - map_theme
+      - map_options
       - sm_tables
       - sm_code
   - title: Ask a map
