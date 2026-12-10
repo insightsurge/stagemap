@@ -313,7 +313,7 @@ describe("a folded map and a trunk bundle in a browser", {
   })
 
   it("shows the count of merged links where there is room", {
-    seen <- drawn(folded_stage(density = "comfortable"))
+    seen <- drawn(folded_stage(options = map_options(density = "comfortable")))
     expect_identical(seen$badges, "2")
   })
 

@@ -86,8 +86,7 @@
         lanes,
         title = "Every layer",
         statuses = c(done = "Pass"),
-        cell_columns = 2,
-        panels = FALSE,
+        options = map_options(cell_columns = 2, panels = FALSE),
         width = "100%",
         height = "480px"
       ) |>

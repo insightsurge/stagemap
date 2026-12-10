@@ -484,6 +484,21 @@ gallery_cases <- function() {
     FALSE
   )
 
+  add_full("map_options-summary-null", "map_options", "summary", "NULL", check = function(s, m) {
+    if (m$summary_tiles != 0L) sprintf("expected no summary tiles, got %d", m$summary_tiles)
+  })
+  add_full("map_options-summary-true", "map_options", "summary", "TRUE", summary = TRUE, check = function(s, m) {
+    if (m$summary_tiles < 3L) sprintf("expected the summary tiles, got %d", m$summary_tiles)
+  })
+  add_full("stage_map-options-null", "stage_map", "options", "NULL", options = NULL)
+  add_full(
+    "stage_map-options-quiet",
+    "stage_map",
+    "options",
+    "map_options(legend = FALSE)",
+    options = map_options(legend = FALSE),
+    check = function(s, m) if (m$legend_items != 0L) sprintf("expected no legend, got %d items", m$legend_items)
+  )
   add_full("stage_map-statuses-null", "stage_map", "statuses", "NULL", statuses = NULL)
   add_full(
     "stage_map-statuses-named",
@@ -1540,6 +1555,7 @@ gallery_metrics_js <- "(() => {
     title_text: title ? title.textContent.trim() : '',
     subtitle_text: map.querySelector('.v-sm-sub')?.textContent.trim() || '',
     legend_items: map.querySelectorAll('.v-sm-legend .v-sm-legbtn').length,
+    summary_tiles: map.querySelectorAll('.v-sm-tiles > div').length,
     legend_text: map.querySelector('.v-sm-legend')?.textContent.trim() || '',
     steps_shown: visible(moments),
     caption_text: caption ? caption.textContent.trim() : '',

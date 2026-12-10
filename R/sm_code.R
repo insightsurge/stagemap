@@ -135,6 +135,8 @@ code_map_calls <- function(tables, args) {
   options <- args[own]
   names(options) <- own
   options$options <- code_map_switches(args)
+  # In the order of stage_map()'s arguments, `options` among them.
+  options <- options[intersect(names(formals(stage_map)), names(options))]
   if (has("statuses")) {
     options$statuses <- table("statuses")
   }
