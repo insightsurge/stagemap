@@ -125,8 +125,9 @@ describe("stage_map() in a browser", {
       lane = "l",
       variants = c("v1,v2", " v2 , v1,")
     )
-    map <- stage_map(cards, layout = "levels", into = "b", variant = "v1", element_id = "map") |>
+    map <- stage_map(cards, layout = "levels", into = "b", element_id = "map") |>
       add_variants(data.frame(id = c("v1", "v2"), label = c("V1", "V2"))) |>
+      sm_variant("v1") |>
       add_links(data.frame(from = "a", to = "b", moment = "p")) |>
       add_moments(data.frame(id = "p", label = "P", stage = "two"))
     page <- open_map(map, cards = 2L)

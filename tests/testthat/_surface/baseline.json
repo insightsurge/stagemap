@@ -588,10 +588,6 @@
         "default": "NULL"
       },
       {
-        "name": "variant",
-        "default": "NULL"
-      },
-      {
         "name": "statuses",
         "default": "NULL"
       },

@@ -28,7 +28,7 @@
 #'   keeps every card reached; a card with no status is kept only then.
 #' @param variant The id of one variant (see [add_variants()]), as text or a whole number: only its cards and links
 #'   count. A card or a link belongs to a variant when its `variants` column lists it, or is empty. `NULL`, the
-#'   default, is the variant the reader sees first: the map's own `variant`, else its first variant; on a map with no
+#'   default, is the variant the reader sees first: the one [sm_variant()] set, else its first variant; on a map with no
 #'   variants every card and link counts, and a `variant` there stops with `stagemap_error_id`.
 #' @returns A plain data frame with row names `1` to `n` and columns:
 #'   * `id`, `label`, `stage`, `lane` (character): the card's id, label, stage id and lane id.

@@ -75,7 +75,6 @@ argument_draws <- list(
     layout = TRUE,
     orientation = TRUE,
     into = TRUE,
-    variant = TRUE,
     statuses = TRUE,
     motion = TRUE,
     legend = TRUE,

@@ -47,7 +47,6 @@ make_levels <- function(title = "Levels", theme = theme_a) {
     stages,
     lanes,
     into = "c",
-    variant = "v1",
     title = title,
     theme = theme,
     focus_column = "owner",
@@ -55,7 +54,8 @@ make_levels <- function(title = "Levels", theme = theme_a) {
     outside_click = "keep"
   ) |>
     add_links(links, kinds = kinds) |>
-    add_variants(variants)
+    add_variants(variants) |>
+    sm_variant("v1")
 }
 
 make_dates <- function(title = "Dates", theme = theme_a) {

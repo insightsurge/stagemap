@@ -377,11 +377,10 @@ stage_map_twice_problems <- function(changes) {
 #'
 #' `r lifecycle::badge("experimental")`
 #'
-#' Variants are versions of one map that the reader switches between, such as a concert's full set and its short
-#' one. A
+#' Variants are versions of one map that the reader switches between, such as a concert's full set and its short one. A
 #' card or a link lists the variants it belongs to in its `variants` column, and one that lists none is in every
-#' variant. The map draws the cards and links of the selected variant, in every layout; [stage_map()]'s `variant` says
-#' which to start on.
+#' variant. The map draws the cards and links of the selected variant, in every layout; it starts on the first, or on
+#' the one that [sm_variant()] names.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -395,8 +394,8 @@ stage_map_twice_problems <- function(changes) {
 #'   "variant_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the tables and
 #'   the map's column names are checked all the same. `NULL`, the default, renames nothing.
 #' @returns The widget, with the variants added. A widget that has variants already is an error of class
-#'   `stagemap_error_layer`. A variant id of a card or a link, or the `variant` of [stage_map()], that is not in
-#'   `variants`, and an id given twice in `variants`, are errors of class `stagemap_error_data` that name the ids.
+#'   `stagemap_error_layer`. A variant id of a card or a link that is not in `variants`, and an id given twice in
+#'   `variants`, are errors of class `stagemap_error_data` that name the ids.
 #' @family stage map
 #' @examples
 #' # A concert: the short set leaves out the ballad and the encore
@@ -408,10 +407,10 @@ stage_map_twice_problems <- function(changes) {
 #'     lane = "stage",
 #'     variants = c(NA, "full", "full")
 #'   ),
-#'   stages = data.frame(id = c("first", "last"), label = c("First half", "Second half")),
-#'   variant = "short"
+#'   stages = data.frame(id = c("first", "last"), label = c("First half", "Second half"))
 #' ) |>
-#'   add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set")))
+#'   add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set"))) |>
+#'   sm_variant("short")
 #' class(map)
 #' @examplesIf interactive()
 #' map

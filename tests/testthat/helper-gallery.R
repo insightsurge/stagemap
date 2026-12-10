@@ -454,14 +454,14 @@ gallery_cases <- function() {
     variants = c("express,standard", "standard", "express,standard", "standard", "express,standard", "standard")
   )
   var_map <- function(variant) {
-    stagemap::stage_map(
+    map <- stagemap::stage_map(
       var_cards,
       depot$stages,
       depot$lanes,
-      variant = variant,
       element_id = "map"
     ) |>
       stagemap::add_variants(data.frame(id = c("express", "standard"), label = c("Express", "Standard")))
+    if (is.null(variant)) map else stagemap::sm_variant(map, variant)
   }
   add(
     "stage_map-variant-null",

@@ -1852,6 +1852,9 @@ recipe_build <- function(parts) {
   }
   if (has("variants")) {
     map <- add_variants(map, variants = tables$variants)
+    if (!is.null(args$variant)) {
+      map <- sm_variant(map, args$variant)
+    }
   }
   if (!is.null(args$highlight) && length(args$highlight$ids) > 0L) {
     map <- do.call(sm_highlight, drop_nulls(list(map, ids = args$highlight$ids, links = args$highlight$links)))
@@ -1993,6 +1996,9 @@ recipe_arg_key <- function(call, i, j) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
   checkmate::assert_count(j, positive = TRUE)
+  if (!is.null(call$arg_key)) {
+    return(call$arg_key)
+  }
   name <- names(call$args)[[j]]
   value <- call$args[[j]]
   if (!nzchar(name)) {
@@ -2024,6 +2030,11 @@ recipe_chain_calls <- function(tables, args) {
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
   checkmate::assert_list(args, names = "unique")
   calls <- code_map_calls(tables, args)
+  # The variant of sm_variant() is set in the app on add_variants(), so its span carries that call's key.
+  fns <- vapply(calls, function(call) call$fn, "")
+  if ("sm_variant" %in% fns) {
+    calls[[match("sm_variant", fns)]]$arg_key <- paste0(match("add_variants", fns), ":variant")
+  }
   first <- calls[[1L]]$args
   option <- names(first) %in% recipe_arg_names()
   given <- first[option]
@@ -2632,7 +2643,8 @@ recipe_fn_args <- function(fn) {
   # Read from the function itself, so a new argument appears here until it is described.
   # A layer's `column_names` is left out: the app's tables already use the map's column names.
   tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else c("map", "column_names")
-  setdiff(names(formals(match.fun(fn))), c(tables, "..."))
+  # The variant to start on is sm_variant()'s, written after add_variants(): the app keeps it with that call.
+  c(setdiff(names(formals(match.fun(fn))), c(tables, "...")), if (identical(fn, "add_variants")) "variant")
 }
 
 # One row of recipe_args(): the argument `name` of the call `fn`, described by `note`.
@@ -2666,7 +2678,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value = text,
     kind = note$kind,
     help = note$help,
-    levels_only = identical(fn, "stage_map") && name %in% c("into", "variant"),
+    levels_only = identical(fn, "stage_map") && identical(name, "into"),
     grid_only = identical(fn, "stage_map") && identical(name, "orientation"),
     why = if (identical(note$kind, "kept")) note$why else NA_character_,
     stringsAsFactors = FALSE

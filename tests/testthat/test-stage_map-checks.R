@@ -119,17 +119,14 @@ describe("the join checks", {
     expect_no_error(add_moments(small(), transform(moments, stage = "s")))
   })
 
-  it("refuses a target that is not a card, and a variant that is not a variant once variants arrive", {
+  it("refuses a target that is not a card, and a start variant that is not one of the variants", {
     error <- data_error(slim(into = "zz"))
     expect_match(conditionMessage(error), "into", fixed = TRUE)
     expect_match(conditionMessage(error), "\"zz\"", fixed = TRUE)
     expect_no_error(slim(into = "a", layout = "levels"))
     variants <- data.frame(id = "v1", label = "V1")
-    expect_no_error(slim(variant = "v1"))
-    error <- data_error(add_variants(slim(variant = "zz"), variants))
-    expect_match(conditionMessage(error), "variant", fixed = TRUE)
-    expect_match(conditionMessage(error), "variants$id", fixed = TRUE)
-    expect_no_error(add_variants(slim(variant = "v1"), variants))
+    expect_no_error(sm_variant(add_variants(slim(), variants), "v1"))
+    expect_error(sm_variant(add_variants(slim(), variants), "zz"), "zz", class = "stagemap_error_id")
   })
 })
 

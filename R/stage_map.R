@@ -11,8 +11,8 @@
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
 #' table, when both tables are there, in whichever order they come, and stops with an error of class
-#' `stagemap_error_data` that names the ids. A card's `zone` or `variants`, a link's `moment` and a map's `variant` name
-#' tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
+#' `stagemap_error_data` that names the ids. A card's `zone` or `variants` and a link's `moment` name tables that a
+#' later call may add: until it does they are not checked in R, and a table that is never added leaves
 #' the engine to show the problem inside the widget.
 #'
 #' Column names are the engine's field names; `column_names` lets a table keep its own. A column the engine has no field
@@ -161,8 +161,8 @@
 #'   `"levels"` needs `into`, and `"dates"` needs `stages` with a `date` column of `Date` values or text such as
 #'   `"2026-03-02"`, a real day in each row, each day once and in date order. [level_map()] and [date_map()] are the
 #'   short ways to these two, and [board_map()] makes a grid with a column for each status (a row in portrait).
-#'   `r lifecycle::badge("experimental")` The `"levels"` and `"dates"` layouts, and `into` and `variant` that go with
-#'   them, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
+#'   `r lifecycle::badge("experimental")` The `"levels"` and `"dates"` layouts, and `into` that goes with the levels
+#'   layout, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
 #'   error of class `stagemap_error_not_yet_available`.
 #' @param orientation Which way the stages run. `"landscape"`, the default, draws the stages as columns from left to
 #'   right and the lanes as rows. `"portrait"` draws the stages as rows from top to bottom and the lanes as columns,
@@ -173,9 +173,6 @@
 #'   scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.
 #' @param into `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
 #'   whole number. It must be a card of the map. `NULL` for none.
-#' @param variant `r lifecycle::badge("experimental")` The id of the variant to start on, from [add_variants()], as
-#'   text or a whole number. It must be a variant of the map once [add_variants()] has added them. `NULL` lets the
-#'   engine choose.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
 #'   `label`, `tone`, `appearance` and `icon`, one row per status. A data frame row with a built-in id restyles that
@@ -290,7 +287,6 @@ stage_map <- function(
   layout = "grid",
   orientation = "landscape",
   into = NULL,
-  variant = NULL,
   statuses = NULL,
   motion = "on",
   legend = TRUE,
@@ -319,7 +315,6 @@ stage_map <- function(
   checkmate::assert_choice(layout, stage_map_choices$layout)
   checkmate::assert_choice(orientation, stage_map_choices$orientation)
   assert_id_values(into, "into", len = 1L, null_ok = TRUE)
-  assert_id_values(variant, "variant", len = 1L, null_ok = TRUE)
   checkmate::assert(
     checkmate::check_character(statuses, any.missing = FALSE, names = "unique", null.ok = TRUE),
     checkmate::check_data_frame(statuses),
@@ -377,7 +372,6 @@ stage_map <- function(
     alt = alt,
     motion = motion,
     into = into,
-    variant = variant,
     statuses = if (is.character(statuses)) statuses,
     legend = legend,
     cell_columns = if (is.numeric(cell_columns)) as.integer(cell_columns) else cell_columns,

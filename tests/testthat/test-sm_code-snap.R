@@ -10,7 +10,6 @@ describe("sm_code() snapshots", {
       statuses = c(done = "Pass"),
       cell_columns = 2,
       panels = FALSE,
-      variant = "full",
       width = "100%",
       height = "480px"
     ) |>
@@ -20,6 +19,7 @@ describe("sm_code() snapshots", {
         intro = "How the notes were written"
       ) |>
       add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only"))) |>
+      sm_variant("full") |>
       sm_highlight(c("a", "b"), links = "1")
     expect_snapshot(sm_code(map))
   })

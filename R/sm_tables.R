@@ -107,7 +107,8 @@ map_parts <- function(map, call = rlang::caller_env()) {
       selected = start_plain(options[["selected"]]),
       focus = start_plain(options[["focus"]]),
       folded = start_plain(options[["folded"]]),
-      moment = options[["moment"]]
+      moment = options[["moment"]],
+      variant = options[["variant"]]
     )
   )
   list(tables = tables, args = args)

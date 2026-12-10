@@ -4,9 +4,9 @@
 #' The R code that builds a stage map
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
-#' [stage_map()] and the `add_*()` functions, and the verbs that set its first draw ([sm_moment()], [sm_fold()] and
-#' [sm_unfold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you get a map that
-#' sends the same data to the engine, and that [sm_trace()] and [sm_unlinked()] answer in the same way.
+#' [stage_map()] and the `add_*()` functions, and the verbs that set its first draw ([sm_variant()], [sm_moment()],
+#' [sm_fold()] and [sm_unfold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you
+#' get a map that sends the same data to the engine, and that [sm_trace()] and [sm_unlinked()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
 #' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
@@ -172,12 +172,15 @@ code_map_calls <- function(tables, args) {
   calls
 }
 
-# The calls of the state verbs that set what `args` holds for the first draw (`moment`, `folded`, `focus` and
-# `selected`; see sm_start.R), each `list(fn, args)`, in that order, after the layers that add what they name.
+# The calls of the state verbs that set what `args` holds for the first draw (`variant`, `moment`, `folded`, `focus`
+# and `selected`; see sm_start.R), each `list(fn, args)`, in that order, after the layers that add what they name.
 code_map_start_calls <- function(tables, args) {
   checkmate::assert_list(args)
   calls <- list()
   call_of <- function(fn, fn_args) list(list(fn = fn, args = fn_args))
+  if (!is.null(args$variant)) {
+    calls <- c(calls, call_of("sm_variant", list(args$variant)))
+  }
   if (!is.null(args$moment)) {
     calls <- c(calls, call_of("sm_moment", list(args$moment)))
   }

@@ -476,7 +476,12 @@ describe("rc_inspector_ui()", {
     expect_match(grid, "the layout is grid", fixed = TRUE)
     dates <- ui("1:into", "startup")
     expect_match(dates, "the layout is dates", fixed = TRUE)
-    expect_match(ui("1:variant", "validation", list(layout = "grid")), "the layout is grid", fixed = TRUE)
+    # The variant belongs to add_variants(), and every layout draws variants
+    expect_no_match(
+      ui("5:variant", "validation", list(layout = "grid")),
+      "Only the levels layout uses this",
+      fixed = TRUE
+    )
     expect_no_match(ui("1:into", "validation"), "Only the levels layout uses this", fixed = TRUE)
     expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
@@ -531,7 +536,9 @@ describe("chips that can take no value", {
     expect_false(is.null(levels$args$into))
     expect_false("variant" %in% chips_of(levels)[["1"]])
     with_variants <- app$recipes$recipe_add_call(levels, "add_variants")
-    expect_true("variant" %in% chips_of(with_variants)[["1"]])
+    calls <- app$recipes$recipe_calls(with_variants)
+    expect_false("variant" %in% chips_of(with_variants)[["1"]])
+    expect_true("variant" %in% chips_of(with_variants)[[calls$key[calls$fn == "add_variants"]]])
   })
 
   it("gives NULL for a click on such a chip", {

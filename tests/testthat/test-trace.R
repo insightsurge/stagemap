@@ -713,9 +713,10 @@ describe("sm_trace() on special maps", {
     expect_identical(sm_trace(map, "a")$id, "a")
     expect_identical(sm_trace(map, "c", direction = "upstream", variant = "v2")$id, c("c", "b"))
     # The map's own variant wins over the first one
-    own <- stage_map(varied, variant = "v2") |>
+    own <- stage_map(varied) |>
       add_variants(data.frame(id = c("v1", "v2"), label = c("One", "Two"))) |>
-      add_links(data.frame(from = c("a", "b"), to = c("b", "c"), variants = c("v1", "v2")))
+      add_links(data.frame(from = c("a", "b"), to = c("b", "c"), variants = c("v1", "v2"))) |>
+      sm_variant("v2")
     expect_identical(sm_trace(own, "b")$id, c("b", "c"))
     expect_identical(first_variant(sm_widget_data(own)), "v2")
     expect_null(first_variant(sm_widget_data(stage_map(cards))))

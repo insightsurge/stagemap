@@ -46,7 +46,6 @@ describe("map_parts()", {
       layout = "levels",
       orientation = "landscape",
       into = "a",
-      variant = "v",
       statuses = c(done = "Pass"),
       motion = "off",
       legend = FALSE,
@@ -83,7 +82,8 @@ describe("map_parts()", {
         "selected",
         "focus",
         "folded",
-        "moment"
+        "moment",
+        "variant"
       )
     )
   })

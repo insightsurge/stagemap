@@ -33,7 +33,8 @@ expected_keys <- function(parts) {
       },
       ""
     )
-    c(as.character(i), paste0(i, ":", args))
+    # sm_variant()'s variant is keyed to add_variants(), where the app sets it
+    c(as.character(i), if (!is.null(call$arg_key)) call$arg_key else paste0(i, ":", args))
   }))
 }
 
@@ -497,7 +498,7 @@ describe("recipe_code()", {
       c("1:cards", "1:stages", "1:lanes", "2:links", "2:kinds", "3:zones", "4:moments", "4:changes", "4:intro") %in%
         span_keys(code)
     ))
-    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:into", "1:variant") %in% span_keys(code)))
+    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:into", "5:variant") %in% span_keys(code)))
     expect_true("1:statuses" %in% span_keys(recipes$recipe_code(all_recipes$qc$parts)))
   })
 
@@ -669,7 +670,8 @@ describe("recipe_args()", {
     parts <- all_recipes$sample$parts
     for (fn in recipes$recipe_fns[-1L]) {
       args <- recipes$recipe_args(parts, fn)
-      expect_identical(args$name, setdiff(names(formals(match.fun(fn))), c("map", "...", "column_names")), info = fn)
+      own <- setdiff(names(formals(match.fun(fn))), c("map", "...", "column_names"))
+      expect_identical(args$name, c(own, if (fn == "add_variants") "variant"), info = fn)
       expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
       expect_false(any(args$written), info = fn)
       expect_true(all(args$value == "NULL"), info = fn)
@@ -700,7 +702,9 @@ describe("recipe_args()", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     kind <- stats::setNames(args$kind, args$name)
     expect_identical(unname(kind[c("title", "subtitle", "alt")]), rep("text", 3L))
-    expect_identical(unname(kind[c("layout", "orientation", "into", "variant")]), rep("choice", 4L))
+    expect_identical(unname(kind[c("layout", "orientation", "into")]), rep("choice", 3L))
+    variants <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
+    expect_identical(variants$kind[variants$name == "variant"], "choice")
     expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
     expect_identical(unname(kind[c("bundle_links", "flow", "focus_column", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
@@ -723,9 +727,9 @@ describe("recipe_args()", {
     }
   })
 
-  it("marks into and variant as levels only, and explains every kept argument without naming the studio", {
+  it("marks into as levels only, and explains every kept argument without naming the studio", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
-    expect_identical(args$name[args$levels_only], c("into", "variant"))
+    expect_identical(args$name[args$levels_only], "into")
     kept <- args[args$kind == "kept", ]
     expect_true(all(!is.na(kept$why) & nzchar(kept$why)))
     expect_true(all(is.na(args$why[args$kind != "kept"])))
@@ -751,9 +755,10 @@ describe("recipe_args()", {
     expect_true(all(choices$focus_column %in% setdiff(names(cards), "id")))
     expect_true("lane" %in% choices$focus_column)
     expect_identical(choices$into, all_recipes$validation$parts$tables$cards$id)
-    expect_identical(choices$variant, c("low", "high"))
+    on_variants <- recipes$recipe_args(all_recipes$validation$parts, "add_variants")
+    expect_identical(on_variants$choices[on_variants$name == "variant"][[1L]], c("low", "high"))
     expect_identical(choices$title, character(0))
-    sample <- recipes$recipe_args(all_recipes$sample$parts)
+    sample <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
     expect_identical(sample$choices[sample$name == "variant"][[1L]], character(0))
   })
 
@@ -767,7 +772,7 @@ describe("recipe_args()", {
     expect_identical(row("legend")$value, "TRUE")
     expect_identical(row("cell_columns")$value, "1")
     expect_identical(row("outside_click")$value, "\"drop\"")
-    sample <- recipes$recipe_args(all_recipes$sample$parts)
+    sample <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
     expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
     expect_identical(crowd$value[crowd$name == "cell_columns"], "2")

@@ -8,8 +8,7 @@ story_map <- function() {
       lane = "docs",
       status = "active",
       variants = c("full", "full, docs")
-    ),
-    variant = "full"
+    )
   ) |>
     add_links(data.frame(id = "ab", from = "a", to = "b")) |>
     add_moments(
@@ -18,6 +17,7 @@ story_map <- function() {
       intro = "How it went"
     ) |>
     add_variants(data.frame(id = c("full", "docs"), label = c("Full", "Docs"))) |>
+    sm_variant("full") |>
     sm_highlight(c("a", "b"), links = "ab")
 }
 

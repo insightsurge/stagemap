@@ -200,3 +200,7 @@ An entry is a heading with the date and the reason, then one line for each thing
 
 - `sm_check()`: the default of `checks` changed from check_names to c("unlinked", "dead_end", "loop", "done_before_input").
 - `sm_unlinked()`: the argument `stage` is gone (removed or renamed).
+
+## 2026-12-10: stage_map() takes no variant: sm_variant() names the variant to start on
+
+- `stage_map()`: the argument `variant` is gone (removed or renamed).

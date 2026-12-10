@@ -18,30 +18,26 @@ describe("stage_map() arguments", {
     expect_no_error(slim(title = NULL))
   })
 
-  it("refuses target and variant that are not one id: text, or a whole number", {
+  it("refuses a target that is not one id: text, or a whole number", {
     expect_error(slim(into = ""), "into")
-    expect_error(slim(variant = ""), "variant")
     expect_error(slim(into = 1.5), "into")
-    expect_error(slim(variant = NA), "variant")
-    expect_error(slim(variant = c("a", "b")), "variant")
     expect_error(slim(into = TRUE), "into")
   })
 
-  it("refuses target and variant that are blank text, and takes whole numbers of any size", {
-    expect_error(slim(into = "   "), "into")
-    expect_error(slim(variant = "\t"), "variant")
-    expect_error(slim(into = 1.5e-3), "into")
-    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), into = 3e9, variant = 1e12)
-    expect_identical(data_of(big)$options$into, "3000000000")
-    expect_identical(data_of(big)$options$variant, "1000000000000")
+  it("takes no variant: sm_variant() names the one to start on", {
+    expect_error(slim(variant = "v"), class = "stagemap_error_dots")
   })
 
-  it("takes target and variant given as whole numbers, and sends them as text like any id", {
-    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), into = 7, variant = 100000L)
-    options <- data_of(map)$options
-    expect_identical(options$into, "7")
-    expect_identical(options$variant, "100000")
-    expect_identical(data_of(slim(into = "a", variant = "v"))$options$variant, "v")
+  it("refuses a target that is blank text, and takes whole numbers of any size", {
+    expect_error(slim(into = "   "), "into")
+    expect_error(slim(into = 1.5e-3), "into")
+    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), into = 3e9)
+    expect_identical(data_of(big)$options$into, "3000000000")
+  })
+
+  it("takes a target given as a whole number, and sends it as text like any id", {
+    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), into = 7)
+    expect_identical(data_of(map)$options$into, "7")
   })
 
   it("does not take the layers' data, and says which arguments it takes", {
@@ -273,7 +269,7 @@ describe("stage_map() and the columns the engine has no field for", {
 
 describe("stage_map() mapping", {
   it("puts the options under options as the engine wants them, with the defaults sent too and the unset left out", {
-    widget <- slim(layout = "levels", into = "a", motion = "off", legend = TRUE, variant = "v", title = "T")
+    widget <- slim(layout = "levels", into = "a", motion = "off", legend = TRUE, title = "T")
     expect_identical(
       data_of(widget)$options,
       list(
@@ -282,7 +278,6 @@ describe("stage_map() mapping", {
         title = "T",
         motion = "off",
         into = "a",
-        variant = "v",
         legend = TRUE,
         cell_columns = "1",
         bundle_links = "none",

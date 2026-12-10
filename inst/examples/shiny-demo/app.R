@@ -65,7 +65,6 @@ build_map <- function(layout) {
       title = "Garden shed",
       layout = "levels",
       into = "handover",
-      variant = "full",
       outside_click = "keep"
     )
   } else {
@@ -75,7 +74,8 @@ build_map <- function(layout) {
     add_links(links, kinds = kinds) |>
     add_zones(zones) |>
     add_moments(moments, changes = changes) |>
-    add_variants(variants)
+    add_variants(variants) |>
+    sm_variant("full")
 }
 
 # --- Trace questions: sm_trace() and sm_unlinked() ------------------------------------------------------------------

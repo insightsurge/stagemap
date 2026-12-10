@@ -16,7 +16,6 @@ stage_map(
   layout = "grid",
   orientation = "landscape",
   into = NULL,
-  variant = NULL,
   statuses = NULL,
   motion = "on",
   legend = TRUE,
@@ -77,8 +76,8 @@ stages with one stage per day and no links. Each layout checks what it needs, wh
 \code{"levels"} needs \code{into}, and \code{"dates"} needs \code{stages} with a \code{date} column of \code{Date} values or text such as
 \code{"2026-03-02"}, a real day in each row, each day once and in date order. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} are the
 short ways to these two, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait).
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} and \code{variant} that go with
-them, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} that goes with the levels
+layout, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
 error of class \code{stagemap_error_not_yet_available}.}
 
 \item{orientation}{Which way the stages run. \code{"landscape"}, the default, draws the stages as columns from left to
@@ -91,10 +90,6 @@ scrolls to differ in portrait (see "Scrolling and moving"). The list of values m
 
 \item{into}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}
-
-\item{variant}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the variant to start on, from \code{\link[=add_variants]{add_variants()}}, as
-text or a whole number. It must be a variant of the map once \code{\link[=add_variants]{add_variants()}} has added them. \code{NULL} lets the
-engine choose.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},
@@ -206,8 +201,8 @@ Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 frames: a card's \code{stage} and \code{lane} name a stage id and a lane id. R checks each join, and an id given twice in a
 table, when both tables are there, in whichever order they come, and stops with an error of class
-\code{stagemap_error_data} that names the ids. A card's \code{zone} or \code{variants}, a link's \code{moment} and a map's \code{variant} name
-tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
+\code{stagemap_error_data} that names the ids. A card's \code{zone} or \code{variants} and a link's \code{moment} name tables that a
+later call may add: until it does they are not checked in R, and a table that is never added leaves
 the engine to show the problem inside the widget.
 
 Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no field
