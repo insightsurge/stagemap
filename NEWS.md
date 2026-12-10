@@ -93,4 +93,5 @@
 * The state verbs `sm_select()`, `sm_focus()`, `sm_fold()`, `sm_unfold()`, `sm_show()`, `sm_hide()`, `sm_enable()` and `sm_disable()` also take a `stage_map()` widget, as `sm_highlight()` did, and set what its first draw shows; `sm_code()` writes them back. A pick set so reaches `input$<id>_pick` once, with `by = "data"`.
 * `sm_moment()` shows a moment of the player and `sm_variant()` a variant, on a map in Shiny or at the first draw.
 * `sm_select()` takes `stage` and `link`, to select a stage (alone or beside cards) or a link.
+* On a widget, `sm_select()` lets go for a pick record of nothing picked (`cleared`, as `input$<id>_pick` gives a let-go), `sm_hide()` and `sm_disable()` let go of the card they take, `sm_fold()` and `sm_unfold()` with nothing named change nothing, and `sm_focus(values =)` with no column to look in warns and changes nothing, as on the page.
 * Breaking: `stage_map(layout = "levels")` and `stage_map(layout = "dates")` check what `level_map()` and `date_map()` check, and stop with an error of class `stagemap_error_data` where the map cannot be drawn: without `into`, and without `stages` that give a day in each row, in date order.

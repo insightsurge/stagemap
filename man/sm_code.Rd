@@ -16,8 +16,8 @@ of class \code{stagemap_error_widget}.
 }
 \description{
 Writes the R code that builds a \code{\link[=stage_map]{stage_map()}} widget again: the tables as \code{data.frame()} calls, then the pipeline of
-\code{\link[=stage_map]{stage_map()}} and the \verb{add_*()} functions, and the verbs that set its first draw (\code{\link[=sm_moment]{sm_moment()}}, \code{\link[=sm_fold]{sm_fold()}} and
-\code{\link[=sm_unfold]{sm_unfold()}}, \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_select]{sm_select()}} and \code{\link[=sm_highlight]{sm_highlight()}}, in that order). Run the code and you get a map that
+\code{\link[=stage_map]{stage_map()}} and the \verb{add_*()} functions, and the verbs that set its first draw (\code{\link[=sm_moment]{sm_moment()}}, \code{\link[=sm_unfold]{sm_unfold()}} and
+\code{\link[=sm_fold]{sm_fold()}}, \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_select]{sm_select()}} and \code{\link[=sm_highlight]{sm_highlight()}}, in that order). Run the code and you get a map that
 sends the same data to the engine, and that \code{\link[=sm_trace]{sm_trace()}} and \code{\link[=sm_unlinked]{sm_unlinked()}} answer in the same way.
 }
 \details{

@@ -61,9 +61,19 @@ widget_select <- function(map, record, call) {
   checkmate::assert_list(record, null.ok = TRUE)
   data <- sm_widget_data(map)
   flat <- function(x) as_text(unlist(x))
-  widget_check_ids(data, "cards", c(flat(record$ids), flat(record$id)), "card", "ids", call)
-  widget_check_ids(data, "stages", flat(record$stage), "stage", "stage", call)
-  widget_check_ids(data, "links", flat(record$links), "link", "link", call)
+  # A record's `id` names what its kind picks: a card, a link or a stage.
+  id_table <- switch(record$kind %||% "card", link = "links", stage = "stages", item = NA, "cards")
+  ids <- flat(record[["id"]])
+  widget_check_ids(data, "cards", c(flat(record$ids), if (identical(id_table, "cards")) ids), "card", "ids", call)
+  widget_check_ids(
+    data,
+    "stages",
+    c(flat(record$stage), if (identical(id_table, "stages")) ids),
+    "stage",
+    "stage",
+    call
+  )
+  widget_check_ids(data, "links", c(flat(record$links), if (identical(id_table, "links")) ids), "link", "link", call)
   widget_set_option(map, "selected", record, call)
 }
 
@@ -73,6 +83,19 @@ widget_focus <- function(map, focus, call) {
   checkmate::assert_class(map, "stagemap_widget")
   checkmate::assert_list(focus, null.ok = TRUE)
   data <- sm_widget_data(map)
+  # Values need a column to look in, as on the page: without one, a warning and no change.
+  column <- focus$column %||% as.list(data$options)$focus_column
+  if (length(focus$values) > 0L && length(column) == 0L) {
+    cli::cli_warn(
+      c(
+        "{.arg values} needs a column to look in: the focus is not changed.",
+        "i" = "Give {.arg column}, or {.arg focus_column} to {.fn stage_map}."
+      ),
+      class = "stagemap_warning_focus",
+      call = call
+    )
+    return(map)
+  }
   widget_check_ids(data, "kinds", as_text(unlist(focus$kinds)), "kind", "kinds", call)
   widget_check_ids(data, "statuses", as_text(unlist(focus$statuses)), "status", "statuses", call, whats = "statuses")
   widget_set_option(map, "focus", focus, call)
@@ -103,6 +126,10 @@ widget_fold <- function(map, fold, stages, lanes, call) {
   checkmate::assert_class(map, "stagemap_widget")
   checkmate::assert_flag(fold)
   checkmate::assert_environment(call)
+  # Nothing named folds or unfolds nothing, as on the page.
+  if (!isTRUE(stages) && !isTRUE(lanes) && length(stages) + length(lanes) == 0L) {
+    return(map)
+  }
   data <- sm_widget_data(map)
   now <- widget_folded(data)
   change <- function(kind, table, ids) {
@@ -133,6 +160,10 @@ widget_cards <- function(map, ids, column, value, reason, call) {
   }
   cards <- data$cards
   rows <- match(ids, as_text(cards$id))
+  # A card hidden or disabled is let go of, as on the page.
+  if (value) {
+    data$options <- widget_let_go(as.list(data$options), ids)
+  }
   if (is.null(cards[[column]])) {
     cards[[column]] <- NA
   }
@@ -141,6 +172,8 @@ widget_cards <- function(map, ids, column, value, reason, call) {
     if (is.null(cards$reason)) {
       cards$reason <- NA_character_
     }
+    # A factor keeps only its levels: the reason column becomes text first.
+    cards$reason <- as.character(cards$reason)
     cards$reason[rows] <- reason
   }
   data$cards <- cards
@@ -169,4 +202,26 @@ widget_variant <- function(map, id, call) {
   empty <- cli::format_inline("The map has no variants: add them with {.fn add_variants} before {.fn sm_variant}.")
   widget_check_ids(data, "variants", id, "variant", "id", call, empty = empty)
   widget_set_option(map, "variant", id, call)
+}
+
+# `options` with the cards `ids` taken out of the pick of the first draw: a card pick without them, or no pick when no
+# card is left (a stage beside it stays as a stage pick).
+widget_let_go <- function(options, ids) {
+  checkmate::assert_list(options)
+  checkmate::assert_character(ids, any.missing = FALSE)
+  selected <- options$selected
+  if (is.null(selected) || !identical(selected$kind, "card")) {
+    return(options)
+  }
+  kept <- setdiff(as_text(unlist(selected$ids)), ids)
+  start <- intersect(widget_start_options, names(options))
+  options$selected <- if (length(kept) > 0L) {
+    lead <- selected[["id"]]
+    lead <- if (!is.null(lead) && !as_text(unlist(lead)) %in% ids) lead
+    drop_nulls(list(kind = "card", id = lead, ids = I(kept), stage = selected$stage))
+  } else if (!is.null(selected$stage)) {
+    list(kind = "stage", stage = selected$stage)
+  }
+  options <- drop_nulls(options)
+  c(options[setdiff(names(options), start)], options[intersect(widget_start_options, names(options))])
 }

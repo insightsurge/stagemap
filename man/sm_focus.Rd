@@ -2,7 +2,7 @@
 % Please edit documentation in R/stage_map-shiny.R
 \name{sm_focus}
 \alias{sm_focus}
-\title{Focus a stage map on some of its marks in Shiny}
+\title{Focus a stage map on some of its marks}
 \usage{
 sm_focus(map, ..., kinds = NULL, statuses = NULL, values = NULL, column = NULL)
 }
@@ -28,7 +28,7 @@ The \code{map}: a proxy invisibly, a widget as it is, changed. A \code{map} that
 \code{stagemap_error_widget}.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} Keeps the marks of a map already on the page clear by link kind, by status or
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} Keeps the marks of a map clear by link kind, by status or
 by the values of a column, and fades the rest; nothing moves. It is the focus the reader changes with the legend and
 the \code{focus_column} list of \code{\link[=stage_map]{stage_map()}}, so a call replaces what the reader chose there.
 }
