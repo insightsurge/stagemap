@@ -127,10 +127,16 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
     )
   }
 
+  # The pickable marks of lines (a trunk's or a fold's badge) the drawing has, each a Tab stop.
+  line_marks <- app$get_js(
+    "[...document.querySelectorAll('#map .v-sm-linkpick')].filter((n) => n.tabIndex >= 0 && n.getClientRects().length > 0).length"
+  )
+
   logs <- app$get_logs()
   errors <- logs$message[logs$level %in% c("error", "warning") & logs$location == "chromote"]
   list(
     structure = structure,
+    line_marks = line_marks,
     lanes_boxes = lanes_boxes,
     clicks = clicks,
     arrow_trace = arrow_trace,
@@ -155,7 +161,13 @@ expect_same_across_orientations <- function(landscape, portrait, expect_say = TR
   expect_identical(portrait$structure$links, landscape$structure$links)
   expect_identical(fold_facts(portrait), fold_facts(landscape))
   expect_identical(group_facts(portrait), group_facts(landscape))
-  expect_identical(portrait$structure$focus, landscape$structure$focus)
+  # Every pickable mark is a Tab stop, and the two orientations draw different trunks: the other stops match, and each
+  # orientation has one stop for each line mark it draws.
+  line_stop <- function(x) startsWith(x$structure$focus, "g \"Pick ")
+  expect_identical(portrait$structure$focus[!line_stop(portrait)], landscape$structure$focus[!line_stop(landscape)])
+  for (x in list(landscape, portrait)) {
+    expect_identical(sum(line_stop(x)), as.integer(x$line_marks))
+  }
   expect_identical(portrait$structure$label, landscape$structure$label)
   expect_identical(portrait$structure$summary, landscape$structure$summary)
   expect_identical(portrait$clicks, landscape$clicks)

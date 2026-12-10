@@ -195,15 +195,19 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_identical(d$pick$kept$ids, list())
   })
 
-  it("lets go of the selected cards when the reader picks a stage, and says so in input$map_selected", {
+  it("reports a chosen stage beside the card pick it keeps, in the state's pick record", {
     app <- open_app("stage-map-verbs")
     click_card(app, "a")
     wait_for_server(app, "d.selected.length === 1")
     app$run_js(
       "document.querySelector('#map [data-stage=\"check\"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))"
     )
-    wait_for_server(app, "d.selected.length === 0 && d.state.stage.length === 1")
-    expect_identical(ids(seen_by_server(app)$state$stage), "check")
+    # A chosen stage is its own field of the pick record, beside the cards picked
+    wait_for_server(app, "d.state.stage && d.state.stage[0] === 'check'")
+    d <- seen_by_server(app)
+    expect_identical(ids(d$state$stage), "check")
+    expect_identical(ids(d$state$ids), "a")
+    expect_identical(ids(d$selected), "a")
   })
 
   it("reports the card under the pointer in input$map_hovered, and none once it leaves", {
