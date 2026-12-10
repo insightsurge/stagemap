@@ -89,10 +89,10 @@ engine choose.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},
-\code{label}, \code{tone} and \code{icon}, one row per status. A data frame row with a built-in id restyles that status, and any
-other id adds a status. \code{NULL}, a named character vector of length zero or a data frame with no rows uses the
-engine's default words; a status you leave out keeps its default. A label that is blank is an error. A missing
-label (\code{NA}, or no \code{label} column) leaves the built-in word, or shows the id for a status of your own.}
+\code{label}, \code{tone}, \code{appearance} and \code{icon}, one row per status. A data frame row with a built-in id restyles that
+status, and any other id adds a status. \code{NULL}, a named character vector of length zero or a data frame with no
+rows uses the engine's default words; a status you leave out keeps its default. A label that is blank is an error.
+A missing label (\code{NA}, or no \code{label} column) leaves the built-in word, or shows the id for a status of your own.}
 
 \item{motion}{\code{"on"}, the default, allows travelling dots between moments and the card gliding to its new stage;
 \code{"off"} moves between moments without them. \code{"once"}, motion on the first draw only, is not available yet: it stops
@@ -223,13 +223,18 @@ status: one of the five built-in ones, \code{"done"}, \code{"active"}, \code{"wa
 you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's details), \code{zone} (a zone id, see \code{\link[=add_zones]{add_zones()}}),
 \code{milestone} (\code{TRUE} to draw the card as a milestone; left out, it is \code{FALSE}),
 \code{variants} (variant ids separated by commas, such as \code{"full, docs"}; left out, the card is in every variant; see
-\code{\link[=add_variants]{add_variants()}}).
-\item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown
-on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{snippet_title}, \code{snippet} (a text such as a
-file's, shown in the side panel under \code{snippet_title}), \code{snippet_lines} (the lines of \code{snippet} to mark, such as
-\code{"3, 5-7"}), \code{width} (the width in
+\code{\link[=add_variants]{add_variants()}}), \code{appearance} (how the card is drawn, over its status's \code{appearance}: words from \code{"plain"},
+\code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
+\code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{list_items} (relay maps
+only, which \code{stage_map()} does not draw yet: whether the card lists its items, \code{TRUE}, \code{FALSE} or \code{"aligned"}).
+\item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{subtitle} (a second line under the stage's name in its head; not drawn in
+the levels layout, which has no stage heads), \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a
+word shown on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{snippet_title}, \code{snippet} (a text
+such as a file's, shown in the side panel under \code{snippet_title}), \code{snippet_lines} (the lines of \code{snippet} to mark,
+such as \code{"3, 5-7"}), \code{width} (the width in
 pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts
-the stage folded to counts of its cards; left out, it is \code{FALSE}).
+the stage folded to counts of its cards; left out, it is \code{FALSE}), \code{shade} (\code{TRUE}
+draws a soft background down the stage's column; left out, it is \code{FALSE}).
 \item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
 chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
 \code{FALSE}).
@@ -264,7 +269,8 @@ A card's \code{status} is the id of a status. Five are built in: \code{"done"}, 
 \itemize{
 \item A named character vector, such as \code{c(done = "Pass", failed = "Not passed")}, gives your word for a built-in status
 (the short form). The names are built-in ids; any other name is dropped with a warning.
-\item A data frame has one row per status, with the columns \verb{id*}, \code{label}, \code{tone} and \code{icon} (the name of an icon:
+\item A data frame has one row per status, with the columns \verb{id*}, \code{label}, \code{tone}, \code{appearance} (how its cards are
+drawn, in the words of a card's \code{appearance}) and \code{icon} (the name of an icon:
 one of the engine's own, \code{bell}, \code{calendar}, \code{chart-column}, \code{check}, \code{chevron-down}, \code{chevron-left}, \code{chevron-right}, \code{clock}, \code{file-text}, \code{flag}, \code{flask-conical}, \code{git-pull-request}, \code{hourglass}, \code{house}, \code{info}, \code{layout-grid}, \code{list-checks}, \code{lock}, \code{map}, \code{octagon-alert}, \code{panel-left}, \code{panel-right}, \code{settings}, \code{table}, \code{triangle-alert}, \code{users}, \code{x}, or one the page adds with
 the engine's \code{stagemap.addIcon()}. R cannot see those, so any other name is a warning of class
 \code{stagemap_warning_unknown_icon} that suggests the nearest of the engine's; a value that cannot be a name at all,

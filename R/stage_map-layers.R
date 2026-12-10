@@ -57,7 +57,9 @@ none_if_empty <- function(x) {
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
-#' * `links`: `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `moment` (the id of the moment the link plays
+#' * `links`: `id` (the link's own id, which [sm_highlight()] and `input$<id>_pick` name it by; left out, a link is
+#'   named by its row number), `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `text` (the words in the
+#'   link's details when it is picked, Markdown as a card's `text`), `moment` (the id of the moment the link plays
 #'   at, see [add_moments()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
 #'   item that travels along the link; the relay layout reads it).
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
@@ -68,7 +70,8 @@ none_if_empty <- function(x) {
 #'   the colour of their kind. `effect` says what a link of the kind does for an item that travels along it: `"move"`
 #'   (the default, also when left out, `NA` or blank), `"back"`, `"note"`, `"stay"`, `"end"` or `"reopen"`. As in the
 #'   other columns that take a set of words, any other value is an error of class `stagemap_error_data`. It changes
-#'   nothing in the picture yet.
+#'   nothing in the picture yet. `strong` (`TRUE` draws the links of the kind with a heavier line, never a width that
+#'   stands for a number; left out, it is `r sm_default("kinds", "strong")`).
 #'
 #' In a column the map may leave out, a blank cell (`""` or only spaces) counts as left out, as `NA` does.
 #'
@@ -88,8 +91,9 @@ none_if_empty <- function(x) {
 #' @returns The widget, with the links added. A widget that has links already is an error of class
 #'   `stagemap_error_layer`. A `from` or `to` that is not the id of a card, a `kind` that is not in `kinds` (or a
 #'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `moment` that
-#'   [add_moments()] has not given, and an id given twice in `kinds`, are errors of class `stagemap_error_data` that
-#'   name the ids. A `moment` or `variants` id is checked when the table it names arrives, in either order.
+#'   [add_moments()] has not given, and an id given twice in `links` or `kinds`, are errors of class
+#'   `stagemap_error_data` that name the ids. A `moment` or `variants` id is checked when the table it names arrives, in
+#'   either order.
 #' @family stage map
 #' @examples
 #' map <- stage_map(

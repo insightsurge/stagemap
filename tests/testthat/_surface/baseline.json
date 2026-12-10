@@ -1024,7 +1024,7 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "stage": {
+      "items": {
         "type": "ids",
         "empty": "character(0)"
       },
@@ -1032,9 +1032,9 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "items": {
-        "type": "ids",
-        "empty": "character(0)"
+      "stage": {
+        "type": "text",
+        "empty": "NULL"
       },
       "previous": {
         "type": "text",
@@ -1060,13 +1060,25 @@
         "type": "ids",
         "empty": "character(0)"
       },
-      "kept$stage": {
+      "kept$items": {
         "type": "ids",
         "empty": "character(0)"
+      },
+      "kept$links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "kept$stage": {
+        "type": "text",
+        "empty": "NULL"
       },
       "by": {
         "type": "text",
         "empty": "NULL"
+      },
+      "cleared": {
+        "type": "flag",
+        "empty": "FALSE"
       }
     },
     "state": {
@@ -1078,7 +1090,7 @@
         "type": "text",
         "empty": "NULL"
       },
-      "selected": {
+      "ids": {
         "type": "ids",
         "empty": "character(0)"
       },
@@ -1091,16 +1103,16 @@
         "empty": "character(0)"
       },
       "stage": {
-        "type": "ids",
-        "empty": "character(0)"
+        "type": "text",
+        "empty": "NULL"
       },
       "moment": {
-        "type": "ids",
-        "empty": "character(0)"
+        "type": "text",
+        "empty": "NULL"
       },
       "variant": {
-        "type": "ids",
-        "empty": "character(0)"
+        "type": "text",
+        "empty": "NULL"
       },
       "highlight": {
         "type": "record",
@@ -1143,8 +1155,8 @@
         "empty": "character(0)"
       },
       "focus$column": {
-        "type": "ids",
-        "empty": "character(0)"
+        "type": "text",
+        "empty": "NULL"
       },
       "folded": {
         "type": "record",
@@ -1187,7 +1199,8 @@
     ],
     "all": [
       "previous",
-      "by"
+      "by",
+      "cleared"
     ],
     "link": [
       "ids",

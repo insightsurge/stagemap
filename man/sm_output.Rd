@@ -65,44 +65,44 @@ the namespaced id both work); the inputs below keep the module's own names, so t
 }
 \section{Inputs}{
 
-For an output with the id \code{map}, the server reads these inputs. A value that holds ids is a character vector, and
-no ids is \code{character(0)}: \code{req(input$map_selected)} waits until something is selected.
-Until the map has been drawn in the browser, every input is \code{NULL}; \code{input$map_pick} stays \code{NULL} until the reader
-picks or lets go of something, or new data changes the pick.
+For an output with the id \code{map}, the server reads these inputs. A set of ids is a character vector, and no ids is
+\code{character(0)}: \code{req(input$map_selected)} waits until something is selected. A single value that is not there is
+\code{NULL}. Until the map has been drawn in the browser, every input is \code{NULL}; \code{input$map_pick} stays \code{NULL} until the
+reader picks or lets go of something, or new data changes the pick.
+
+The pick record, which \code{input$map_pick} and \code{input$map_state} both start with, is a list of \code{kind} (what is picked:
+\code{"card"}, \code{"stage"}, \code{"link"} (one link, from its label or a card's details), \code{"bundle"} (the links a trunk or a
+fold stands for) or \code{"item"} (an item a link carries); in a pick also \code{"all"}, when a card and a stage are let go
+together; more values may be added later), \code{id} (the lead card of a card pick, the one whose details show, else
+\code{NULL}), \code{ids} (the cards picked: for a card pick the lead last, for a link its two cards, for a bundle or an item
+their cards), \code{items} (the ids of the items behind the pick), \code{links} (the ids of the picked links: a link's \code{id}
+in \code{\link[=add_links]{add_links()}}, else its row number, or \code{"row:<n>"} while another link has that number as its \code{id}) and \code{stage}
+(the chosen stage's id). \code{id} and \code{ids} hold card ids only and \code{stage} a stage id only, so a stage pick has no \code{id}
+and no \code{ids}.
 \itemize{
-\item \code{input$map_selected}: the ids of the selected cards, the lead (the one whose details show) last. It changes when
-the selection changes, whether the reader, a verb or new data changed it, and it is \code{character(0)} while nothing
-is selected. When the reader picks a card, \code{input$map_pick} changes in the same message, so an observer of the
-pick reads the new selection. A selected card that is folded away stays selected, and so does one
-that a moment hides in the grid layout.
+\item \code{input$map_selected}: the \code{ids} of the pick record: the cards picked, as above. It changes when they change,
+whether the reader, a verb or new data changed them, and it is \code{character(0)} while no card is picked. When the
+reader picks, \code{input$map_pick} changes in the same message, so an observer of the pick reads the new cards. A
+picked card that is folded away stays picked, and so does one that a moment hides in the grid layout.
 \item \code{input$map_hovered} \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}: the id of the card under the pointer, or \code{character(0)}
 when there is none. A stage under the pointer is not reported.
-\item \code{input$map_pick}: the reader's last pick, as a list of \code{kind} (what was picked or let go: \code{"card"}, \code{"stage"},
-\code{"link"} (one link, from its label or a card's details), \code{"bundle"} (the links a trunk or a fold stands for),
-\code{"item"} (an item a link carries), or \code{"all"} when a card and a stage are let go together; more values may be
-added later), \code{id} (the lead card, \code{NULL} when the cards are let go and for a link, bundle or item pick), \code{ids}
-(the picked cards, the lead last; a link's two cards, a bundle's cards or an item's cards), \code{stage} (the picked
-stage's id), \code{links} (the ids of the picked links: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number), \code{items}
-(the ids of the items behind the pick), \code{previous} (the id that was picked before), \code{label}, \code{kept} and \code{by}
-(\code{"reader"}, or \code{"data"} when new data changed the pick). \code{id} and \code{ids} hold card ids only and \code{stage} a stage id
-only, so a stage pick has no \code{id} and no \code{ids}: read the stage from \code{stage} and the selected cards from
-\code{input$map_selected}. \code{ids}, \code{stage}, \code{links} and \code{items} are \code{character(0)} when there is none, and any other
-field with nothing to say is \code{NULL}. \code{kept} is \code{NULL}, or, when the reader lets go of one kind while the other
-stays picked (a card stays picked when the stage is let go), a list of \code{kind}, \code{id}, \code{ids} and \code{stage} for what
-stays, filled as above. The pick changes when the reader picks or lets go, and when new data changes it, never for
-a verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
-picked card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a chosen stage, as a pick of kind \code{"stage"} with no stage. Fields
-may be added later and none will be removed.
-\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage}
-(the chosen stage's id, or \code{character(0)}), \code{moment} (the id of the moment the player shows; \code{character(0)} at the
-start or without a player), \code{variant} (the id of the variant shown, or \code{character(0)}), \code{links} and \code{items} (the
-ids behind a link, bundle or item pick), \code{highlight} (a list of \code{ids}, \code{links} and \code{items}, the lit cards, link
-ids and item ids), \code{hidden} and \code{disabled} (card ids), and, experimental (\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}),
-\code{focus} (a list of \code{kinds}, \code{statuses}, \code{values} and \code{column}, the column the values are read in, as the legend,
-the \code{focus_column} list or \code{\link[=sm_focus]{sm_focus()}} left it; \code{character(0)} for what is not focused on), \code{folded} (a list of
-\code{stages} and \code{lanes}, the ids folded now), \code{full_screen} (\code{TRUE} while the map is over the whole window) and
-\code{paused} (\code{TRUE} while the reader has the dots of \code{flow} paused). It changes when any of them changes, whether the
-reader or a verb changed it. Fields may be added later and, but for the experimental ones, none will be removed.
+\item \code{input$map_pick}: the reader's last pick: the pick record, then \code{previous} (the id that was picked before),
+\code{label}, \code{kept}, \code{by} (\code{"reader"}, or \code{"data"} when new data changed the pick) and \code{cleared} (\code{TRUE} when the pick
+leaves nothing picked, card, link, item or stage). \code{kept} is \code{NULL}, or, when the reader lets go of one kind while
+another stays picked (a card stays picked when the stage is let go), the pick record of what stays. The pick
+changes when the reader picks or lets go, and when new data changes it, never for a verb. Folding or unfolding a
+stage or lane changes no pick, and neither does the player in the grid layout for a picked card (see
+\code{\link[=add_moments]{add_moments()}}); it lets go of a chosen stage, as a pick of kind \code{"stage"} with no stage. Fields may be added
+later and none will be removed.
+\item \code{input$map_state}: what the map holds now: the pick record, then \code{moment} (the id of the moment the player shows;
+\code{NULL} at the start or without a player), \code{variant} (the id of the variant shown), \code{highlight} (a list of \code{ids},
+\code{links} and \code{items}, the lit cards, link ids and item ids), \code{hidden} and \code{disabled} (card ids), and, experimental
+(\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}), \code{focus} (a list of \code{kinds}, \code{statuses}, \code{values} and \code{column}, the column
+the values are read in, as the legend, the \code{focus_column} list or \code{\link[=sm_focus]{sm_focus()}} left it; \code{character(0)} or \code{NULL}
+for what is not focused on), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now), \code{full_screen} (\code{TRUE}
+while the map is over the whole window) and \code{paused} (\code{TRUE} while the reader has the dots of \code{flow} paused). It
+changes when any of them changes, whether the reader or a verb changed it. Fields may be added later and, but for
+the experimental ones, none will be removed.
 \code{sm_highlight(proxy, state$highlight$ids, links = state$highlight$links)} puts back the lit cards and links,
 and \code{sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values, column = state$focus$column)} puts back the focus.
 }

@@ -26,8 +26,9 @@ the default, renames nothing.}
 The widget, with the links added. A widget that has links already is an error of class
 \code{stagemap_error_layer}. A \code{from} or \code{to} that is not the id of a card, a \code{kind} that is not in \code{kinds} (or a
 \code{kind} with no \code{kinds} given), a \code{variants} id that \code{\link[=add_variants]{add_variants()}} has not given, a \code{moment} that
-\code{\link[=add_moments]{add_moments()}} has not given, and an id given twice in \code{kinds}, are errors of class \code{stagemap_error_data} that
-name the ids. A \code{moment} or \code{variants} id is checked when the table it names arrives, in either order.
+\code{\link[=add_moments]{add_moments()}} has not given, and an id given twice in \code{links} or \code{kinds}, are errors of class
+\code{stagemap_error_data} that name the ids. A \code{moment} or \code{variants} id is checked when the table it names arrives, in
+either order.
 }
 \description{
 Draws an arrow, or another kind of line, from one card to another: who handed what to whom.
@@ -36,7 +37,9 @@ Draws an arrow, or another kind of line, from one card to another: who handed wh
 
 Required columns are marked with an asterisk.
 \itemize{
-\item \code{links}: \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{moment} (the id of the moment the link plays
+\item \code{links}: \code{id} (the link's own id, which \code{\link[=sm_highlight]{sm_highlight()}} and \verb{input$<id>_pick} name it by; left out, a link is
+named by its row number), \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{text} (the words in the
+link's details when it is picked, Markdown as a card's \code{text}), \code{moment} (the id of the moment the link plays
 at, see \code{\link[=add_moments]{add_moments()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}), \code{item} (the id of the
 item that travels along the link; the relay layout reads it).
 \item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dashdot"} or \code{"double"}), \code{end} (\code{"arrow"},
@@ -47,7 +50,8 @@ left out, it is \code{FALSE}). Use it for a kind that would otherwise crowd the 
 the colour of their kind. \code{effect} says what a link of the kind does for an item that travels along it: \code{"move"}
 (the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"note"}, \code{"stay"}, \code{"end"} or \code{"reopen"}. As in the
 other columns that take a set of words, any other value is an error of class \code{stagemap_error_data}. It changes
-nothing in the picture yet.
+nothing in the picture yet. \code{strong} (\code{TRUE} draws the links of the kind with a heavier line, never a width that
+stands for a number; left out, it is \code{FALSE}).
 }
 
 In a column the map may leave out, a blank cell (\code{""} or only spaces) counts as left out, as \code{NA} does.

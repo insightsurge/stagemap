@@ -155,44 +155,44 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' the namespaced id both work); the inputs below keep the module's own names, so the server reads `input$map_selected`.
 #'
 #' @section Inputs:
-#' For an output with the id `map`, the server reads these inputs. A value that holds ids is a character vector, and
-#' no ids is `character(0)`: `req(input$map_selected)` waits until something is selected.
-#' Until the map has been drawn in the browser, every input is `NULL`; `input$map_pick` stays `NULL` until the reader
-#' picks or lets go of something, or new data changes the pick.
+#' For an output with the id `map`, the server reads these inputs. A set of ids is a character vector, and no ids is
+#' `character(0)`: `req(input$map_selected)` waits until something is selected. A single value that is not there is
+#' `NULL`. Until the map has been drawn in the browser, every input is `NULL`; `input$map_pick` stays `NULL` until the
+#' reader picks or lets go of something, or new data changes the pick.
 #'
-#' * `input$map_selected`: the ids of the selected cards, the lead (the one whose details show) last. It changes when
-#'   the selection changes, whether the reader, a verb or new data changed it, and it is `character(0)` while nothing
-#'   is selected. When the reader picks a card, `input$map_pick` changes in the same message, so an observer of the
-#'   pick reads the new selection. A selected card that is folded away stays selected, and so does one
-#'   that a moment hides in the grid layout.
+#' The pick record, which `input$map_pick` and `input$map_state` both start with, is a list of `kind` (what is picked:
+#' `"card"`, `"stage"`, `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a
+#' fold stands for) or `"item"` (an item a link carries); in a pick also `"all"`, when a card and a stage are let go
+#' together; more values may be added later), `id` (the lead card of a card pick, the one whose details show, else
+#' `NULL`), `ids` (the cards picked: for a card pick the lead last, for a link its two cards, for a bundle or an item
+#' their cards), `items` (the ids of the items behind the pick), `links` (the ids of the picked links: a link's `id`
+#' in [add_links()], else its row number, or `"row:<n>"` while another link has that number as its `id`) and `stage`
+#' (the chosen stage's id). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage pick has no `id`
+#' and no `ids`.
+#'
+#' * `input$map_selected`: the `ids` of the pick record: the cards picked, as above. It changes when they change,
+#'   whether the reader, a verb or new data changed them, and it is `character(0)` while no card is picked. When the
+#'   reader picks, `input$map_pick` changes in the same message, so an observer of the pick reads the new cards. A
+#'   picked card that is folded away stays picked, and so does one that a moment hides in the grid layout.
 #' * `input$map_hovered` `r lifecycle::badge("experimental")`: the id of the card under the pointer, or `character(0)`
 #'   when there is none. A stage under the pointer is not reported.
-#' * `input$map_pick`: the reader's last pick, as a list of `kind` (what was picked or let go: `"card"`, `"stage"`,
-#'   `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a fold stands for),
-#'   `"item"` (an item a link carries), or `"all"` when a card and a stage are let go together; more values may be
-#'   added later), `id` (the lead card, `NULL` when the cards are let go and for a link, bundle or item pick), `ids`
-#'   (the picked cards, the lead last; a link's two cards, a bundle's cards or an item's cards), `stage` (the picked
-#'   stage's id), `links` (the ids of the picked links: a link's `id` in [add_links()], else its row number), `items`
-#'   (the ids of the items behind the pick), `previous` (the id that was picked before), `label`, `kept` and `by`
-#'   (`"reader"`, or `"data"` when new data changed the pick). `id` and `ids` hold card ids only and `stage` a stage id
-#'   only, so a stage pick has no `id` and no `ids`: read the stage from `stage` and the selected cards from
-#'   `input$map_selected`. `ids`, `stage`, `links` and `items` are `character(0)` when there is none, and any other
-#'   field with nothing to say is `NULL`. `kept` is `NULL`, or, when the reader lets go of one kind while the other
-#'   stays picked (a card stays picked when the stage is let go), a list of `kind`, `id`, `ids` and `stage` for what
-#'   stays, filled as above. The pick changes when the reader picks or lets go, and when new data changes it, never for
-#'   a verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
-#'   picked card (see [add_moments()]); it lets go of a chosen stage, as a pick of kind `"stage"` with no stage. Fields
-#'   may be added later and none will be removed.
-#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
-#'   (the chosen stage's id, or `character(0)`), `moment` (the id of the moment the player shows; `character(0)` at the
-#'   start or without a player), `variant` (the id of the variant shown, or `character(0)`), `links` and `items` (the
-#'   ids behind a link, bundle or item pick), `highlight` (a list of `ids`, `links` and `items`, the lit cards, link
-#'   ids and item ids), `hidden` and `disabled` (card ids), and, experimental (`r lifecycle::badge("experimental")`),
-#'   `focus` (a list of `kinds`, `statuses`, `values` and `column`, the column the values are read in, as the legend,
-#'   the `focus_column` list or [sm_focus()] left it; `character(0)` for what is not focused on), `folded` (a list of
-#'   `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE` while the map is over the whole window) and
-#'   `paused` (`TRUE` while the reader has the dots of `flow` paused). It changes when any of them changes, whether the
-#'   reader or a verb changed it. Fields may be added later and, but for the experimental ones, none will be removed.
+#' * `input$map_pick`: the reader's last pick: the pick record, then `previous` (the id that was picked before),
+#'   `label`, `kept`, `by` (`"reader"`, or `"data"` when new data changed the pick) and `cleared` (`TRUE` when the pick
+#'   leaves nothing picked, card, link, item or stage). `kept` is `NULL`, or, when the reader lets go of one kind while
+#'   another stays picked (a card stays picked when the stage is let go), the pick record of what stays. The pick
+#'   changes when the reader picks or lets go, and when new data changes it, never for a verb. Folding or unfolding a
+#'   stage or lane changes no pick, and neither does the player in the grid layout for a picked card (see
+#'   [add_moments()]); it lets go of a chosen stage, as a pick of kind `"stage"` with no stage. Fields may be added
+#'   later and none will be removed.
+#' * `input$map_state`: what the map holds now: the pick record, then `moment` (the id of the moment the player shows;
+#'   `NULL` at the start or without a player), `variant` (the id of the variant shown), `highlight` (a list of `ids`,
+#'   `links` and `items`, the lit cards, link ids and item ids), `hidden` and `disabled` (card ids), and, experimental
+#'   (`r lifecycle::badge("experimental")`), `focus` (a list of `kinds`, `statuses`, `values` and `column`, the column
+#'   the values are read in, as the legend, the `focus_column` list or [sm_focus()] left it; `character(0)` or `NULL`
+#'   for what is not focused on), `folded` (a list of `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE`
+#'   while the map is over the whole window) and `paused` (`TRUE` while the reader has the dots of `flow` paused). It
+#'   changes when any of them changes, whether the reader or a verb changed it. Fields may be added later and, but for
+#'   the experimental ones, none will be removed.
 #'   `sm_highlight(proxy, state$highlight$ids, links = state$highlight$links)` puts back the lit cards and links,
 #'   and `sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values,
 #'   column = state$focus$column)` puts back the focus.

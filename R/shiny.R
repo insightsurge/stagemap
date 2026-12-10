@@ -193,9 +193,9 @@ pick_record <- function(x, stage_in_id = FALSE) {
 
 # The input handler for `input$<id>_pick`: the fields of `pick_fields` (R/registry.R), whatever else the page sent. It
 # starts with the pick record (pick_record()); then `previous` and `kept`, the engine's `from` and `still`, `label`,
-# `by`, and `cleared`, TRUE when the pick leaves nothing picked (no card, item, link or stage, and nothing kept). `kept` is NULL
-# or a pick record of what stays picked when the reader lets go of one kind while another stays. A single value is NULL
-# when empty and a set of ids `character(0)`.
+# `by`, and `cleared`, TRUE when the pick leaves nothing picked (no card, item, link or stage, and nothing kept). `kept`
+# is NULL or a pick record of what stays picked when the reader lets go of one kind while another stays. A single value
+# is NULL when empty and a set of ids `character(0)`.
 sm_pick_value <- function(value, shinysession, name) {
   record <- pick_record(value)
   kept <- if (!is.null(value$still)) pick_record(value$still, stage_in_id = TRUE)

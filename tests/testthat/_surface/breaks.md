@@ -174,3 +174,19 @@ An entry is a heading with the date and the reason, then one line for each thing
 - `input$<id>_state`: the field `highlighted$ids` is gone (removed or renamed).
 - `input$<id>_state`: the field `highlighted$links` is gone (removed or renamed).
 - `input$<id>_state`: the field `highlighted$items` is gone (removed or renamed).
+
+## 2026-12-10: one pick record in pick and state, single values NULL when empty, cleared and a full kept
+
+- `input$<id>_pick`: the type of `stage` changed from ids to text.
+- `input$<id>_pick`: the empty value of `stage` changed from character(0) to NULL.
+- `input$<id>_pick`: the type of `kept$stage` changed from ids to text.
+- `input$<id>_pick`: the empty value of `kept$stage` changed from character(0) to NULL.
+- `input$<id>_state`: the field `selected` is gone (removed or renamed).
+- `input$<id>_state`: the type of `stage` changed from ids to text.
+- `input$<id>_state`: the empty value of `stage` changed from character(0) to NULL.
+- `input$<id>_state`: the type of `moment` changed from ids to text.
+- `input$<id>_state`: the empty value of `moment` changed from character(0) to NULL.
+- `input$<id>_state`: the type of `variant` changed from ids to text.
+- `input$<id>_state`: the empty value of `variant` changed from character(0) to NULL.
+- `input$<id>_state`: the type of `focus$column` changed from ids to text.
+- `input$<id>_state`: the empty value of `focus$column` changed from character(0) to NULL.

@@ -188,7 +188,7 @@ stage_map(
 
 ## Your own colours and font
 
-A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `text` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `heading_font` another one for the title and stage headers.
+A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `fg` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `heading_font` another one for the title and stage headers.
 
 ```{r theme}
 stage_map(
@@ -251,7 +251,7 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-The server can also focus a drawn map on some of its marks with `sm_focus()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a moment hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
+The server can also focus a drawn map on some of its marks with `sm_focus()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is focused on and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a moment hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
 
 Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
 

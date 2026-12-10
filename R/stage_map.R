@@ -37,13 +37,18 @@
 #'   you add with `statuses`), `tone`, `text` (shown in the card's details), `zone` (a zone id, see [add_zones()]),
 #'   `milestone` (`TRUE` to draw the card as a milestone; left out, it is `r sm_default("cards", "milestone")`),
 #'   `variants` (variant ids separated by commas, such as `"full, docs"`; left out, the card is in every variant; see
-#'   [add_variants()]).
-#' * `stages`: `id*`, `label*`, `overline`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
-#'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `snippet_title`, `snippet` (a text such as a
-#'   file's, shown in the side panel under `snippet_title`), `snippet_lines` (the lines of `snippet` to mark, such as
-#'   `"3, 5-7"`), `width` (the width in
+#'   [add_variants()]), `appearance` (how the card is drawn, over its status's `appearance`: words from `"plain"`,
+#'   `"tint"` (a wash in the status's colour), `"dashed"` (a dashed edge), `"strikethrough"` (the name struck) and
+#'   `"fill"` (a wash in the card's own tone), separated by spaces; `"plain"` stands alone), `list_items` (relay maps
+#'   only, which `stage_map()` does not draw yet: whether the card lists its items, `TRUE`, `FALSE` or `"aligned"`).
+#' * `stages`: `id*`, `label*`, `overline`, `subtitle` (a second line under the stage's name in its head; not drawn in
+#'   the levels layout, which has no stage heads), `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a
+#'   word shown on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `snippet_title`, `snippet` (a text
+#'   such as a file's, shown in the side panel under `snippet_title`), `snippet_lines` (the lines of `snippet` to mark,
+#'   such as `"3, 5-7"`), `width` (the width in
 #'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
-#'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`).
+#'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`), `shade` (`TRUE`
+#'   draws a soft background down the stage's column; left out, it is `r sm_default("stages", "shade")`).
 #' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
 #'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
 #'   `r sm_default("lanes", "folded")`).
@@ -75,7 +80,8 @@
 #'
 #' * A named character vector, such as `c(done = "Pass", failed = "Not passed")`, gives your word for a built-in status
 #'   (the short form). The names are built-in ids; any other name is dropped with a warning.
-#' * A data frame has one row per status, with the columns `id*`, `label`, `tone` and `icon` (the name of an icon:
+#' * A data frame has one row per status, with the columns `id*`, `label`, `tone`, `appearance` (how its cards are
+#'   drawn, in the words of a card's `appearance`) and `icon` (the name of an icon:
 #'   one of the engine's own, `r paste0("\x60", sm_icon_names(), "\x60", collapse = ", ")`, or one the page adds with
 #'   the engine's `stagemap.addIcon()`. R cannot see those, so any other name is a warning of class
 #'   `stagemap_warning_unknown_icon` that suggests the nearest of the engine's; a value that cannot be a name at all,
@@ -167,10 +173,10 @@
 #'   engine choose.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
-#'   `label`, `tone` and `icon`, one row per status. A data frame row with a built-in id restyles that status, and any
-#'   other id adds a status. `NULL`, a named character vector of length zero or a data frame with no rows uses the
-#'   engine's default words; a status you leave out keeps its default. A label that is blank is an error. A missing
-#'   label (`NA`, or no `label` column) leaves the built-in word, or shows the id for a status of your own.
+#'   `label`, `tone`, `appearance` and `icon`, one row per status. A data frame row with a built-in id restyles that
+#'   status, and any other id adds a status. `NULL`, a named character vector of length zero or a data frame with no
+#'   rows uses the engine's default words; a status you leave out keeps its default. A label that is blank is an error.
+#'   A missing label (`NA`, or no `label` column) leaves the built-in word, or shows the id for a status of your own.
 #' @param motion `"on"`, the default, allows travelling dots between moments and the card gliding to its new stage;
 #'   `"off"` moves between moments without them. `"once"`, motion on the first draw only, is not available yet: it stops
 #'   with an error of class `stagemap_error_not_yet_available`. The reader's own reduced-motion setting is always
