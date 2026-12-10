@@ -2,7 +2,8 @@
 # stage-map files, from inst/kit/, in the order the contract's `files` lists them (d3 first, which the engine draws
 # with). The contract lists no fonts: the map uses the page's own font.
 
-sm_path <- function(...) {
+# The path of a file in the bundled engine (inst/kit/), or of the folder with no arguments.
+kit_dir <- function(...) {
   system.file("kit", ..., package = "stagemap")
 }
 
@@ -13,7 +14,7 @@ sm_dependencies <- function() {
   list(htmltools::htmlDependency(
     "stagemap",
     sm_kit_version(),
-    src = c(file = sm_path()),
+    src = c(file = kit_dir()),
     script = files[endsWith(files, ".js")],
     stylesheet = files[endsWith(files, ".css")],
     all_files = FALSE
