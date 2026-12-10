@@ -88,6 +88,6 @@
 * `sm_compare()` lists the cards and links one variant adds to another, and those it removes (#250).
 * `summary()` of a map counts the rows of its tables, its cards of each status and the cards each check of `sm_check()` names ("not run" for a check that could not run) (#250).
 * The read and check functions (`sm_trace()`, `sm_path()`, `sm_unlinked()`, `sm_check()`, `summary()`) read the variant the reader sees first when `variant` is `NULL`: the map's own `variant`, else its first variant (#250).
-* Each help page's example comes from a field of its own, such as a bakery, a river or a house move, and the help says "selected" for what the map holds and "pick" for what the reader does.
+* Each help page's example comes from a field of its own, such as a bakery or a river, and the help says "selected" for what the map holds and "pick" for what the reader does.
 * `stage_map()` takes `subtitle`, one line under the title, and `alt`, the map's name for screen readers.
 * Breaking: `stage_map(layout = "levels")` and `stage_map(layout = "dates")` check what `level_map()` and `date_map()` check, and stop with an error of class `stagemap_error_data` where the map cannot be drawn: without `into`, and without `stages` that give a day in each row, in date order.

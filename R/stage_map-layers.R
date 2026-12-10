@@ -97,7 +97,7 @@ none_if_empty <- function(x) {
 #'   either order.
 #' @family stage map
 #' @examples
-#' # A bike repair shop: the new tyre waits for the part to arrive
+#' # A bike repair shop: the part is needed before the tyre is fitted
 #' map <- stage_map(
 #'   cards = data.frame(
 #'     id = c("part", "tyre"),
@@ -109,8 +109,8 @@ none_if_empty <- function(x) {
 #'   lanes = data.frame(id = "bench", label = "Bench")
 #' ) |>
 #'   add_links(
-#'     data.frame(from = "part", to = "tyre", kind = "waits"),
-#'     kinds = data.frame(id = "waits", label = "Waits for", line = "dashed")
+#'     data.frame(from = "part", to = "tyre", kind = "needed"),
+#'     kinds = data.frame(id = "needed", label = "Needed for", line = "dashed")
 #'   )
 #' class(map)
 #' @examplesIf interactive()

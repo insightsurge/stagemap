@@ -61,7 +61,7 @@ A column the engine has no field for stays in the data the widget keeps in R and
 }
 
 \examples{
-# A bike repair shop: the new tyre waits for the part to arrive
+# A bike repair shop: the part is needed before the tyre is fitted
 map <- stage_map(
   cards = data.frame(
     id = c("part", "tyre"),
@@ -73,8 +73,8 @@ map <- stage_map(
   lanes = data.frame(id = "bench", label = "Bench")
 ) |>
   add_links(
-    data.frame(from = "part", to = "tyre", kind = "waits"),
-    kinds = data.frame(id = "waits", label = "Waits for", line = "dashed")
+    data.frame(from = "part", to = "tyre", kind = "needed"),
+    kinds = data.frame(id = "needed", label = "Needed for", line = "dashed")
   )
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
