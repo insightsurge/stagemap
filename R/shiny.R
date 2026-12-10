@@ -209,7 +209,8 @@ sm_state_value <- function(value, shinysession, name) {
   if (!is.list(value)) {
     return(value)
   }
-  selected <- as_id_vector(value$selected)
+  # `[[`: `$` would give `selected_ids` (an older engine's name) for a `selected` the page left out.
+  selected <- as_id_vector(value[["selected"]])
   list(
     selected = selected,
     lead = utils::tail(selected, 1L),
