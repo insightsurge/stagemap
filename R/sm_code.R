@@ -5,8 +5,8 @@
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
 #' [stage_map()] and the `add_*()` functions, and the verbs that set its first draw ([sm_moment()], [sm_fold()] and
-#' [sm_unfold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you get a map that sends the same data to the engine,
-#' and that [sm_trace()] and [sm_unlinked()] answer in the same way.
+#' [sm_unfold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you get a map that
+#' sends the same data to the engine, and that [sm_trace()] and [sm_unlinked()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
 #' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
@@ -177,9 +177,9 @@ code_map_calls <- function(tables, args) {
 code_map_start_calls <- function(tables, args) {
   checkmate::assert_list(args)
   calls <- list()
-  add <- function(fn, fn_args) calls[[length(calls) + 1L]] <<- list(fn = fn, args = fn_args)
+  call_of <- function(fn, fn_args) list(list(fn = fn, args = fn_args))
   if (!is.null(args$moment)) {
-    add("sm_moment", list(args$moment))
+    calls <- c(calls, call_of("sm_moment", list(args$moment)))
   }
   folded <- args$folded
   if (!is.null(folded)) {
@@ -189,20 +189,19 @@ code_map_start_calls <- function(tables, args) {
     some <- length(target$stages) + length(target$lanes) > 0L
     # Folding adds to the rows' own folds: unfold everything first when the set leaves one of them out, or is empty.
     if (!within || !some) {
-      add("sm_unfold", list(stages = TRUE, lanes = TRUE))
+      calls <- c(calls, call_of("sm_unfold", list(stages = TRUE, lanes = TRUE)))
     }
     if (some) {
-      add(
-        "sm_fold",
-        drop_nulls(list(
-          stages = if (length(target$stages) > 0L) target$stages,
-          lanes = if (length(target$lanes) > 0L) target$lanes
-        ))
-      )
+      folds <- drop_nulls(list(
+        stages = if (length(target$stages) > 0L) target$stages,
+        lanes = if (length(target$lanes) > 0L) target$lanes
+      ))
+      calls <- c(calls, call_of("sm_fold", folds))
     }
   }
   if (!is.null(args$focus)) {
-    add("sm_focus", args$focus[intersect(c("kinds", "statuses", "values", "column"), names(args$focus))])
+    focus <- args$focus[intersect(c("kinds", "statuses", "values", "column"), names(args$focus))]
+    calls <- c(calls, call_of("sm_focus", focus))
   }
   selected <- args$selected
   if (!is.null(selected)) {
@@ -218,7 +217,7 @@ code_map_start_calls <- function(tables, args) {
     } else {
       list(stage = selected$stage)
     }
-    add("sm_select", select_args)
+    calls <- c(calls, call_of("sm_select", select_args))
   }
   calls
 }

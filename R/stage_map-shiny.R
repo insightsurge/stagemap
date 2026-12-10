@@ -745,7 +745,10 @@ sm_unfold <- function(map, ..., stages = NULL, lanes = NULL) {
 #'     variants = c(NA, "summer", NA)
 #'   )
 #' ) |>
-#'   add_links(data.frame(from = c("quay", "island", "quay"), to = c("island", "harbour", "harbour"))) |>
+#'   add_links(data.frame(
+#'     from = c("quay", "island", "quay"),
+#'     to = c("island", "harbour", "harbour")
+#'   )) |>
 #'   add_variants(data.frame(id = c("winter", "summer"), label = c("Winter", "Summer"))) |>
 #'   sm_variant("summer") |>
 #'   sm_moment("call")
