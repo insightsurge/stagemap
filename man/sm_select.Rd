@@ -7,7 +7,7 @@
 \alias{sm_hide}
 \alias{sm_enable}
 \alias{sm_disable}
-\title{Change a stage map in Shiny without drawing it again}
+\title{Select, light, show, hide and disable the cards of a stage map}
 \usage{
 sm_select(map, ids, ..., stage = NULL, link = NULL)
 
@@ -37,8 +37,8 @@ as its cards, and a record of kind \code{"all"} lets go. A named list without a 
 the default, for none. Not with a pick record in \code{ids}, which names its own stage.}
 
 \item{link}{The id of a link to select, given like \code{stage}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number
-there. A link is selected alone, with its two cards, so \code{ids} must be left out or empty. \code{NULL}, the default, for
-none.}
+there. A link is selected with its two cards, so \code{ids} must be left out or empty; a \code{stage} may go beside it.
+\code{NULL}, the default, for none.}
 
 \item{links}{The ids of links, given like \code{ids}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number there. It
 lights exactly those links instead of every link between two lit cards. Both ends of each must be in \code{ids}, so
@@ -50,8 +50,10 @@ no default and cannot be blank.}
 }
 \value{
 The \code{map}: a proxy invisibly, a widget as it is, changed. An id that a widget does not have is an error of
-class \code{stagemap_error_id}; a link that does not join \code{ids}, and \code{ids} with a \code{link}, errors of class
-\code{stagemap_error_data}; and a \code{map} that is neither a proxy nor a widget an error of class \code{stagemap_error_widget}.
+class \code{stagemap_error_id}; a link that does not join \code{ids}, \code{ids} with a \code{link}, \code{sm_select()} with neither \code{ids}
+nor \code{stage} nor \code{link}, a pick record with \code{stage} or \code{link} and a link pick of more than one link are errors of
+class \code{stagemap_error_data}; and a \code{map} that is neither a proxy nor a widget an error of class
+\code{stagemap_error_widget}.
 }
 \description{
 Verbs that select, light, show, hide and disable cards; \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}} focus and fold
@@ -78,7 +80,9 @@ A selected card that \code{sm_hide()} or \code{sm_disable()} takes is let go of,
 
 On a widget, each verb checks its ids against the map, so the verb goes after the \verb{add_*()} call that adds what it
 names. \code{sm_select()} and \code{sm_highlight()} replace what an earlier call set; \code{sm_show()}, \code{sm_hide()}, \code{sm_enable()}
-and \code{sm_disable()} set the cards' own \code{hidden}, \code{disabled} and \code{reason} columns, as \code{\link[=sm_tables]{sm_tables()}} then shows.
+and \code{sm_disable()} set the cards' own \code{hidden}, \code{disabled} and \code{reason} columns, as \code{\link[=sm_tables]{sm_tables()}} then shows, and a
+card hidden or disabled so is let go of. The first draw opens no fold for a selected card: a card inside a fold
+stays there, and the pill that stands for the fold shows it, so unfold it with \code{\link[=sm_unfold]{sm_unfold()}} to show it open.
 
 Ids are text that is not blank, or whole numbers, and are compared as text, so \code{7} and \code{"7"} are one id. \code{ids} has no
 default, so a forgotten argument is an error and never a silent clear (\code{sm_select()} may leave it out when it has a

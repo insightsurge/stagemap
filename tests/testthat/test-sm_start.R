@@ -145,3 +145,70 @@ describe("sm_variant() on a widget", {
     expect_error(sm_variant("map", "v"), class = "stagemap_error_widget")
   })
 })
+
+describe("pick records on a widget, as the inputs give them", {
+  it("lets go for a record of nothing picked: cleared, or a kind with nothing named", {
+    picked <- sm_select(start_map(), "a")
+    cleared <- list(
+      kind = "card",
+      id = NULL,
+      ids = character(),
+      items = character(),
+      links = character(),
+      stage = NULL,
+      cleared = TRUE
+    )
+    expect_null(start_options(sm_select(picked, cleared))$selected)
+    expect_null(start_options(sm_select(picked, list(kind = "stage", stage = NULL)))$selected)
+    expect_no_match(sm_code(sm_select(picked, cleared)), "sm_select", fixed = TRUE)
+  })
+
+  it("takes a link record with its two cards and the link's id in id, and refuses more than one link", {
+    record <- list(kind = "link", id = "ab", ids = c("a", "b"), items = character(), links = "ab", stage = NULL)
+    expect_identical(start_options(sm_select(start_map(), record))$selected$ids, list("a", "b"))
+    expect_error(
+      sm_select(start_map(), list(kind = "link", links = c("ab", "x"))),
+      "one link",
+      class = "stagemap_error_data"
+    )
+    expect_error(
+      sm_select(start_map(), list(kind = "stage", id = "a", stage = "s")),
+      "Unknown stage",
+      class = "stagemap_error_id"
+    )
+  })
+})
+
+describe("the verbs on a widget do what they do on the page", {
+  it("let go of a selected card that sm_hide() or sm_disable() takes, and keep the rest", {
+    map <- sm_select(start_map(), c("a", "b"), stage = "t") |> sm_hide("a")
+    expect_identical(start_options(map)$selected, list(kind = "card", ids = list("b"), stage = "t"))
+    map <- sm_disable(map, "b", "Shut")
+    expect_identical(start_options(map)$selected, list(kind = "stage", stage = "t"))
+    expect_null(start_options(sm_hide(sm_select(start_map(), "c"), "c"))$selected)
+  })
+
+  it("fold and unfold nothing when nothing is named", {
+    expect_identical(sm_fold(start_map())$x$data, start_map()$x$data)
+    expect_identical(sm_unfold(start_map(), stages = character())$x$data, start_map()$x$data)
+  })
+
+  it("warn and change nothing for values with no column to look in", {
+    expect_warning(same <- sm_focus(start_map(), values = "A"), class = "stagemap_warning_focus")
+    expect_identical(same$x$data, start_map()$x$data)
+    expect_identical(start_options(sm_focus(start_map(), values = "A", column = "label"))$focus$values, list("A"))
+  })
+
+  it("keep a reason column that is a factor as text", {
+    map <- stage_map(
+      data.frame(id = c("a", "b"), label = c("A", "B"), stage = "s", lane = "l", reason = factor(c("Old", NA)))
+    )
+    expect_no_warning(out <- sm_disable(map, "b", "New"))
+    expect_identical(sm_tables(out)$cards$reason, c("Old", "New"))
+  })
+
+  it("stop with stagemap_error_data for a missing id", {
+    expect_error(sm_moment(start_map()), "`id` is needed", class = "stagemap_error_data")
+    expect_error(sm_variant(start_map()), "`id` is needed", class = "stagemap_error_data")
+  })
+})
