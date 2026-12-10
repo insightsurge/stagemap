@@ -71,8 +71,10 @@ prepare_frame <- function(x, spec, label, dropped) {
       frame[[name]] <- lapply(seq_along(cells), function(i) {
         prepare_cell(cells[[i]], field, sprintf("%s[%d]", label_name, i), dropped)
       })
+    } else if (identical(field$type, "enum") && length(field$flags) > 0L) {
+      frame[[name]] <- enum_cells(blank_as_na(frame[[name]], field), field)
     } else {
-      frame[[name]] <- type_rules[[field$type]]$to(frame[[name]])
+      frame[[name]] <- type_rules[[field$type]]$to(blank_as_na(frame[[name]], field))
     }
   }
   frame
@@ -96,7 +98,16 @@ prepare_field <- function(x, spec, label, dropped) {
     },
     words = ,
     ids = type_rules[[spec$type]]$to(x),
-    jsonlite::unbox(unname(type_rules[[spec$type]]$to(x)))
+    {
+      # A blank optional value is left out (see blank_cells()); prepare_object() drops the NULL.
+      if (any(blank_cells(x, spec))) {
+        return(NULL)
+      }
+      if (identical(spec$type, "enum") && length(spec$flags) > 0L) {
+        return(enum_cells(x, spec)[[1L]])
+      }
+      jsonlite::unbox(unname(type_rules[[spec$type]]$to(x)))
+    }
   )
 }
 

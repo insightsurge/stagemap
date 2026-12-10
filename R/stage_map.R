@@ -24,9 +24,10 @@
 #' seven or more with the same first letter, any one letter missing or extra), such as `Status` for `status`; and any
 #' column of the `changes` of [add_steps()], since that table only changes cards. A name with no field inside an option,
 #' such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names it. An `NA` in an
-#' optional column counts as left out. Ids are written as text, so `7` and `"7"` are the same id; an id is text that is
-#' not blank, or a whole number of any size, and an empty or blank id is an error of class `stagemap_error_data` that
-#' names it.
+#' optional column counts as left out, and so does a blank cell (`""` or only spaces) in every optional column but free
+#' text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so `7` and `"7"` are
+#' the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank id in a required
+#' column is an error of class `stagemap_error_data` that names it.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -605,9 +606,9 @@ stage_map_status_ids <- function(data) {
 # know, with the ids allowed and the fix; NULL when all are known. The text is ready to use in a cli message. Callers:
 # stage_map_check_statuses() and stage_map_check_changes().
 stage_map_status_problems <- function(found, field, data) {
-  found <- as_text(found)
+  found <- column_ids(found, split = FALSE)
   known <- stage_map_status_ids(data)
-  bad <- unique(found[!is.na(found) & !found %in% known])
+  bad <- found[!found %in% known]
   if (length(bad) == 0L) {
     return(NULL)
   }

@@ -37,17 +37,20 @@ Draws an arrow, or another kind of line, from one card to another: who handed wh
 Required columns are marked with an asterisk.
 \itemize{
 \item \code{links}: \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{step} (the id of the step the link plays
-at, see \code{\link[=add_steps]{add_steps()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}).
+at, see \code{\link[=add_steps]{add_steps()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}), \code{item} (the id of the
+item that travels along the link; the relay layout reads it).
 \item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dashdot"} or \code{"double"}), \code{end} (\code{"arrow"},
 \code{"ring"}, \code{"cross"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that kind faint until the reader
 hovers over, focuses or picks them, or a step plays them; in print and in forced colours they are full strength;
 left out, it is \code{FALSE}). Use it for a kind that would otherwise crowd the picture.
 \code{colour_from} (\code{"from"} or \code{"to"}) colours each link of the kind after its start or end card; left out, links take
 the colour of their kind. \code{effect} says what a link of the kind does for an item that travels along it: \code{"move"}
-(the default, also when left out or \code{NA}), \code{"back"}, \code{"ask"}, \code{"stay"}, \code{"end"} or \code{"reopen"}. As in the other
-columns that take a set of words, any other value, \code{""} included, is an error of class \code{stagemap_error_data}. It
-changes nothing in the picture, and a map takes no items yet: \code{links$item} is a reserved name.
+(the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"ask"}, \code{"stay"}, \code{"end"} or \code{"reopen"}. As in the
+other columns that take a set of words, any other value is an error of class \code{stagemap_error_data}. It changes
+nothing in the picture yet.
 }
+
+In a column the map may leave out, a blank cell (\code{""} or only spaces) counts as left out, as \code{NA} does.
 
 A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
 }

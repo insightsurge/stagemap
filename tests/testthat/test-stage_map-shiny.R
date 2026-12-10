@@ -377,11 +377,8 @@ describe("sm_highlight() on a proxy", {
     for (kind in list(
       TRUE,
       1.5,
-      "",
-      "  ",
       I(list(c("a", "b"))),
-      Inf,
-      c("hand", "")
+      Inf
     )) {
       links <- data.frame(from = c("a", "b"), to = c("b", "c"))
       links$kind <- if (length(kind) == 2L && is.character(kind)) kind else rep(kind, length.out = 2L)
@@ -395,6 +392,16 @@ describe("sm_highlight() on a proxy", {
       commands(p$session)[[1]]$data$links,
       list(list(from = "a", to = "b", kind = "3000000000"), list(from = "b", to = "c", kind = NULL))
     )
+  })
+
+  it("reads a blank kind as no kind, as the map does", {
+    p <- fake_proxy()
+    for (blank in c("", "  ", "\u00a0")) {
+      links <- data.frame(from = c("a", "b"), to = c("b", "c"), kind = c("hand", blank))
+      sm_highlight(p$proxy, c("a", "b", "c"), links = links)
+    }
+    sent <- lapply(commands(p$session), function(one) one$data$links[[2]])
+    expect_identical(sent, rep(list(list(from = "b", to = "c", kind = NULL)), 3L))
   })
 
   it("refuses empty and blank ids, and takes whole numbers of any size, in every verb", {

@@ -20,6 +20,23 @@ as_text <- function(x) {
   as.character(x)
 }
 
+# TRUE for each value of `x` (text, a factor or anything as.character() takes) that is blank: empty, or only white
+# space as JavaScript's trim() reads it (Unicode spaces, the no-break space and the byte order mark included), so R
+# calls blank what the engine does. NA is not blank. Callers: id_bad(), blank_cells(), column_ids() and
+# link_kind_text().
+blank_pattern <- paste0("(*UCP)^[\\s\\p{Z}", "\ufeff", "]*$")
+
+is_blank_text <- function(x) {
+  # Marked as UTF-8 where it is, so a C locale reads the no-break space as one (see utf8_marked()).
+  text <- as.character(x)
+  if (length(text) == 0L) {
+    return(logical())
+  }
+  text <- mark_utf8(text)
+  # The byte order mark is written as itself, so the pattern is UTF-8 and PCRE reads it in UTF mode.
+  !is.na(text) & grepl(blank_pattern, text, perl = TRUE)
+}
+
 # The one rule for an id, in a table and in an argument: text that is not blank, or a whole number of any size (the
 # check on a number is not capped at the largest integer, as checkmate's integerish checks are). A factor is its text.
 # `id_bad()` says which non-missing values of a column are not ids; `check_id_values()` and `assert_id_values()` judge
@@ -28,7 +45,7 @@ id_bad <- function(x) {
   if (is.numeric(x)) {
     return(!is.finite(x) | x != round(x))
   }
-  grepl("^[[:space:]]*$", as.character(x))
+  is_blank_text(x)
 }
 
 # `TRUE` when `x` is a vector of ids, none missing (`len` is the length it must have, `NULL` for any, zero included);
@@ -65,6 +82,50 @@ assert_id_values <- function(x, label, len = NULL, null_ok = FALSE, call = NULL)
     return(checkmate::makeAssertion(x, found, label, NULL))
   }
   with_caller_call(checkmate::makeAssertion(x, found, label, NULL), call)
+}
+
+# The engine's blank rule: blank text (see is_blank_text()) in a field a row or the options may leave out is left out,
+# as NA is. A required field still refuses it (an id is never blank), and free text keeps it (string, Markdown and the
+# lists of words or ids), since there the blank is text the engine reads as nothing. `blank_cells()` says which values
+# of `x` (a column or one value of the field `spec`) are such blanks; `blank_as_na()` gives `x` with them as NA, as they
+# are written.
+blank_cells <- function(x, spec) {
+  checkmate::assert_list(spec)
+  if (isTRUE(spec$required) || spec$type %in% c("string", "markdown", vector_types)) {
+    return(rep(FALSE, length(x)))
+  }
+  if (!is.character(x) && !is.factor(x)) {
+    return(rep(FALSE, length(x)))
+  }
+  is_blank_text(x)
+}
+
+blank_as_na <- function(x, spec) {
+  checkmate::assert_list(spec)
+  blank <- blank_cells(x, spec)
+  if (!any(blank)) {
+    return(x)
+  }
+  x <- as.character(x)
+  x[blank] <- NA_character_
+  x
+}
+
+# The values of a column of the enum field `spec` whose contract values hold TRUE or FALSE, as a list of JSON scalars,
+# one per row, so that one column holds booleans and words: TRUE and FALSE, as logicals or as text, become booleans,
+# NA becomes null and a word stays a word. Callers: prepare_frame() and prepare_field().
+enum_cells <- function(x, spec) {
+  checkmate::assert_list(spec)
+  text <- as.character(x)
+  lapply(text, function(value) {
+    if (is.na(value)) {
+      jsonlite::unbox(NA)
+    } else if (value %in% as.character(spec$flags)) {
+      jsonlite::unbox(as.logical(value))
+    } else {
+      jsonlite::unbox(value)
+    }
+  })
 }
 
 date_pattern <- "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -114,10 +175,15 @@ type_rules <- list(
     want = function(spec) "TRUE or FALSE",
     to = function(x) as.logical(x)
   ),
+  # A set of words. Where the contract's values hold TRUE or FALSE beside words, a logical value is taken too, and
+  # TRUE and FALSE (or their text) are written as JSON booleans: see enum_cells().
   enum = list(
-    ok = function(x, spec) is.character(x) || is.factor(x),
+    ok = function(x, spec) is.character(x) || is.factor(x) || (length(spec$flags) > 0L && is.logical(x)),
     bad = function(x, spec) !(as.character(x) %in% spec$values),
-    want = function(spec) paste0("one of ", paste0("\"", spec$values, "\"", collapse = ", ")),
+    want = function(spec) {
+      shown <- ifelse(spec$values %in% as.character(spec$flags), spec$values, paste0("\"", spec$values, "\""))
+      paste0("one of ", paste(shown, collapse = ", "))
+    },
     to = function(x) as.character(x)
   ),
   # Plain words, always written as a JSON array, even with one word. `values` limit them, when the spec has them.

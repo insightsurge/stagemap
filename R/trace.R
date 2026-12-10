@@ -109,7 +109,7 @@ sm_trace <- function(
     to_idx <- integer()
     link_kinds <- character()
   } else {
-    raw_kinds <- if ("kind" %in% names(links)) as_text(links$kind) else rep(NA_character_, nrow(links))
+    raw_kinds <- if ("kind" %in% names(links)) link_kind_text(links$kind) else rep(NA_character_, nrow(links))
     if (!is.null(kinds)) {
       keep_link <- raw_kinds %in% kinds
       links <- links[keep_link, , drop = FALSE]
@@ -336,12 +336,20 @@ with_caller_call <- function(expr, call) {
   )
 }
 
+# The kinds of the links as text, a blank one as NA: the map reads a blank kind as no kind. Callers: sm_trace().
+link_kind_text <- function(kind) {
+  checkmate::assert_atomic_vector(kind)
+  kind <- as_text(kind)
+  kind[is_blank_text(kind)] <- NA_character_
+  kind
+}
+
 # Link kinds the map knows: every id in `kinds` and every non-NA `kind` in `links`.
 map_known_kinds <- function(data) {
   checkmate::assert_list(data, names = "named")
   kinds <- if (is.data.frame(data$kinds)) stats::na.omit(as_text(data$kinds$id)) else character()
   used <- if (is.data.frame(data$links) && "kind" %in% names(data$links)) {
-    stats::na.omit(as_text(data$links$kind))
+    column_ids(data$links$kind, split = FALSE)
   } else {
     character()
   }

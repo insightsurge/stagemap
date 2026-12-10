@@ -128,7 +128,7 @@ reserved_names <- list(
   severity = list(tables = "statuses", feature = "the worst status shown for a group of cards"),
   id = list(tables = "links", feature = "links that can be told apart and picked"),
   text = list(tables = "links", feature = "the details of a link"),
-  item = list(tables = c("links", "visits"), feature = "items that travel between cards"),
+  item = list(tables = "visits", feature = "items that travel between cards"),
   group = list(tables = "links", feature = "branch groups of links"),
   need = list(tables = "groups", feature = "how many branches of a group are needed"),
   card = list(tables = "visits", feature = "items that travel between cards"),

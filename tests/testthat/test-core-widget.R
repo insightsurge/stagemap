@@ -27,6 +27,41 @@ describe("sm_widget()", {
     expect_identical(parsed$cards, list(list(id = "a", label = "A", stage = "s", lane = "l")))
   })
 
+  it("asks for no lanes, and no lane on a card, where the contract makes them optional for the layout", {
+    data <- map_data()
+    data$lanes <- NULL
+    data$cards$lane <- NULL
+    error <- expect_error(sm_widget(data), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "`lanes` is required.", fixed = TRUE)
+    expect_match(conditionMessage(error), "`cards` needs a column `lane`.", fixed = TRUE)
+    data$options$layout <- "relay"
+    parsed <- as_list(sm_widget(data)$x$data)
+    expect_null(parsed$lanes)
+    expect_identical(parsed$cards, list(list(id = "a", label = "A", stage = "s")))
+  })
+
+  it("leaves a blank lane out under relay, where a card's lane is optional, and refuses it elsewhere", {
+    data <- map_data()
+    data$lanes <- NULL
+    data$cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = c("", "\u00a0"))
+    expect_error(sm_widget(data), "cards$lane", fixed = TRUE, class = "stagemap_error_data")
+    data$options$layout <- "relay"
+    parsed <- as_list(sm_widget(data)$x$data)
+    expect_identical(parsed$cards[[1]], list(id = "a", label = "A", stage = "s", lane = NULL))
+    expect_identical(names(parsed$cards[[2]]), c("id", "label", "stage", "lane"))
+    expect_null(parsed$cards[[2]]$lane)
+  })
+
+  it("sends the item a link carries, and the items", {
+    data <- map_data()
+    data$cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
+    data$links <- data.frame(from = "a", to = "b", item = "p1")
+    data$items <- data.frame(id = "p1", label = "Parcel")
+    parsed <- expect_no_message(as_list(sm_widget(data)$x$data))
+    expect_identical(parsed$links, list(list(from = "a", to = "b", item = "p1")))
+    expect_identical(parsed$items, list(list(id = "p1", label = "Parcel")))
+  })
+
   it("sizes by content: full width, and a height of auto", {
     widget <- sm_widget(map_data())
     expect_identical(widget$sizingPolicy$defaultWidth, "100%")

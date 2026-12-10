@@ -209,9 +209,10 @@ whose name is nearly one of the table's columns the table lacks (another case, a
 seven or more with the same first letter, any one letter missing or extra), such as \code{Status} for \code{status}; and any
 column of the \code{changes} of \code{\link[=add_steps]{add_steps()}}, since that table only changes cards. A name with no field inside an option,
 such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names it. An \code{NA} in an
-optional column counts as left out. Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is
-not blank, or a whole number of any size, and an empty or blank id is an error of class \code{stagemap_error_data} that
-names it.
+optional column counts as left out, and so does a blank cell (\code{""} or only spaces) in every optional column but free
+text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so \code{7} and \code{"7"} are
+the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank id in a required
+column is an error of class \code{stagemap_error_data} that names it.
 }
 \section{Columns}{
 
@@ -246,7 +247,7 @@ Markdown, so \verb{*word*}, backticks and \verb{[words](https://example.org)} dr
 are one line.
 
 Some column names are reserved, each only in certain tables, those of the \verb{add_*()} functions among them:
-\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{item}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
+\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
 is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
 \code{stagemap_message_reserved_column} that says what the name is set aside for. \code{lens} sends the column it names from
 \code{cards} whatever its name; a links column of that name is sent only when the name is not reserved in \code{links}. Names

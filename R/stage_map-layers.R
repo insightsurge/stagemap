@@ -58,16 +58,19 @@ none_if_empty <- function(x) {
 #' @section Columns:
 #' Required columns are marked with an asterisk.
 #' * `links`: `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `step` (the id of the step the link plays
-#'   at, see [add_steps()]), `variants` (variant ids separated by commas, see [add_variants()]).
+#'   at, see [add_steps()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
+#'   item that travels along the link; the relay layout reads it).
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
 #'   `"ring"`, `"cross"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader
 #'   hovers over, focuses or picks them, or a step plays them; in print and in forced colours they are full strength;
 #'   left out, it is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture.
 #'   `colour_from` (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take
 #'   the colour of their kind. `effect` says what a link of the kind does for an item that travels along it: `"move"`
-#'   (the default, also when left out or `NA`), `"back"`, `"ask"`, `"stay"`, `"end"` or `"reopen"`. As in the other
-#'   columns that take a set of words, any other value, `""` included, is an error of class `stagemap_error_data`. It
-#'   changes nothing in the picture, and a map takes no items yet: `links$item` is a reserved name.
+#'   (the default, also when left out, `NA` or blank), `"back"`, `"ask"`, `"stay"`, `"end"` or `"reopen"`. As in the
+#'   other columns that take a set of words, any other value is an error of class `stagemap_error_data`. It changes
+#'   nothing in the picture yet.
+#'
+#' In a column the map may leave out, a blank cell (`""` or only spaces) counts as left out, as `NA` does.
 #'
 #' A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
 #'
@@ -269,9 +272,10 @@ stage_map_check_changes <- function(changes, steps, map_data, call) {
       call = call
     )
   }
+  # A blank cell names nothing (the map leaves it out), as column_ids() reads it.
   unlisted <- function(found, known) {
-    found <- as_text(found)
-    unique(found[!is.na(found) & !found %in% as_text(known)])
+    found <- column_ids(found, split = FALSE)
+    found[!found %in% as_text(known)]
   }
   bad_steps <- if ("step" %in% names(changes) && "id" %in% names(steps)) unlisted(changes$step, steps$id)
   bad_cards <- if ("card" %in% names(changes)) unlisted(changes$card, map_data$cards$id)

@@ -210,7 +210,8 @@ describe("convert_problems() on a word nearly one a field takes", {
     rows = list(
       type = "list",
       required = FALSE,
-      fields = list(line = list(type = "enum", required = FALSE, values = c("solid", "dashed", "to")))
+      # Required, so a blank is refused (in an optional field it is left out, and nothing is said).
+      fields = list(line = list(type = "enum", required = TRUE, values = c("solid", "dashed", "to")))
     )
   )
   said <- function(word) convert_problems(list(rows = data.frame(line = word)), fields)
@@ -224,6 +225,7 @@ describe("convert_problems() on a word nearly one a field takes", {
 
   it("asks nothing for a blank or a word that is far from every one, however short", {
     for (word in c("", " ", "wavy", "xx", "z")) {
+      expect_match(said(word), "must be one of", fixed = TRUE, info = word)
       expect_no_match(said(word), "Did you mean", fixed = TRUE, info = word)
     }
   })

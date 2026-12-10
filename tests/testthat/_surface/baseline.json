@@ -924,10 +924,10 @@
       "label": "in use",
       "step": "in use",
       "variants": "in use",
+      "item": "in use",
       "value": "reserved",
       "id": "reserved",
       "text": "reserved",
-      "item": "reserved",
       "group": "reserved"
     },
     "kinds": {
