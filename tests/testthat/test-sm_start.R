@@ -99,3 +99,49 @@ describe("widget_folded()", {
     expect_identical(widget_folded(data), list(stages = "t", lanes = character()))
   })
 })
+
+describe("sm_moment() on a widget", {
+  played <- function() {
+    start_map() |>
+      add_moments(data.frame(id = c("one", "two"), label = c("One", "Two")))
+  }
+
+  it("sets the moment of the first draw, by a moment's id, and NULL takes it away", {
+    expect_identical(start_options(sm_moment(played(), "two"))$moment, "two")
+    expect_null(start_options(sm_moment(sm_moment(played(), "two"), NULL))$moment)
+  })
+
+  it("takes a stage's id on a map without moments", {
+    expect_identical(start_options(sm_moment(start_map(), "t"))$moment, "t")
+    expect_error(sm_moment(start_map(), "one"), "Unknown stage in `id`", class = "stagemap_error_id")
+  })
+
+  it("refuses a moment the map has not got, and a moment set before add_moments() that is not one of them", {
+    expect_error(sm_moment(played(), "t"), "Unknown moment in `id`", class = "stagemap_error_id")
+    early <- sm_moment(start_map(), "t")
+    expect_error(
+      add_moments(early, data.frame(id = c("one", "two"), label = c("One", "Two"))),
+      "is not a moment of the map",
+      class = "stagemap_error_data"
+    )
+    expect_error(sm_moment(played(), c("one", "two")), "id")
+  })
+})
+
+describe("sm_variant() on a widget", {
+  varied <- function() {
+    start_map() |> add_variants(data.frame(id = c("v", "w"), label = c("V", "W")))
+  }
+
+  it("sets the variant of the first draw", {
+    expect_identical(start_options(sm_variant(varied(), "w"))$variant, "w")
+    expect_identical(first_variant(sm_widget_data(sm_variant(varied(), "w"))), "w")
+  })
+
+  it("needs the variants first, and an id it has", {
+    expect_error(sm_variant(start_map(), "v"), "add them with", class = "stagemap_error_id")
+    expect_error(sm_variant(varied(), "z"), "Unknown variant in `id`", class = "stagemap_error_id")
+    expect_error(sm_variant(varied(), NULL), "id")
+    expect_error(sm_variant("map", "v"), class = "stagemap_error_widget")
+  })
+})

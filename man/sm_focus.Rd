@@ -72,6 +72,7 @@ shinyApp(ui, server)
 \seealso{
 Other shiny:
 \code{\link[=sm_fold]{sm_fold()}},
+\code{\link[=sm_moment]{sm_moment()}},
 \code{\link[=sm_output]{sm_output()}},
 \code{\link[=sm_select]{sm_select()}}
 }

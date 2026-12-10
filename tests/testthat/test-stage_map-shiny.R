@@ -919,3 +919,16 @@ describe("sm_select() through a proxy, with stage and link", {
     expect_identical(data[[3]], list(kind = "link", links = list("ab")))
   })
 })
+
+describe("sm_moment() and sm_variant() through a proxy", {
+  it("send the moment and variant commands, with no data for the start", {
+    p <- fake_proxy()
+    p$proxy |> sm_moment("two") |> sm_moment(NULL) |> sm_variant(7)
+    sent <- commands(p$session)
+    expect_identical(vapply(sent, function(command) command$command, ""), c("moment", "moment", "variant"))
+    expect_identical(sent[[1]]$data, list(id = "two"))
+    expect_null(sent[[2]]$data)
+    expect_identical(sent[[3]]$data, list(id = "7"))
+    expect_invisible(sm_moment(p$proxy, NULL))
+  })
+})

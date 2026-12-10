@@ -127,8 +127,8 @@ stage_map_join_problems <- function(data) {
   c(unlist(lines), stage_map_option_problems(data))
 }
 
-# The problems with the options that name a row: `into` must be a card, and `variant` a variant (when the map has
-# variants; if a later call adds them, the check runs then). NULL when there are none.
+# The problems with the options that name a row: `into` must be a card, `variant` a variant and `moment` a moment (when
+# the map has variants or moments; if a later call adds them, the check runs then). NULL when there are none.
 stage_map_option_problems <- function(data) {
   checkmate::assert_list(data, names = "named")
   one <- function(option, to) {
@@ -141,7 +141,7 @@ stage_map_option_problems <- function(data) {
       paste0("Use an id from ", format_field(paste0(to, "$id")), ".")
     )
   }
-  c(one("into", "cards"), one("variant", "variants"))
+  c(one("into", "cards"), one("variant", "variants"), one("moment", "moments"))
 }
 
 # Refuses a map whose tables give an id twice or whose ids do not join, in one error of class `stagemap_error_data`

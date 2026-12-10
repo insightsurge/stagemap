@@ -139,6 +139,7 @@ shinyApp(ui, server)
 Other shiny:
 \code{\link[=sm_focus]{sm_focus()}},
 \code{\link[=sm_fold]{sm_fold()}},
+\code{\link[=sm_moment]{sm_moment()}},
 \code{\link[=sm_output]{sm_output()}}
 }
 \concept{shiny}

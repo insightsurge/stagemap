@@ -79,6 +79,7 @@ reference:
       - sm_select
       - sm_focus
       - sm_fold
+      - sm_moment
   - title: Example apps
     contents:
       - stagemap_example

@@ -709,6 +709,85 @@ sm_unfold <- function(map, ..., stages = NULL, lanes = NULL) {
   sm_send_folds(map, "unfold", stages, lanes, call)
 }
 
+#' Show a moment or a variant of a stage map
+#'
+#' `sm_moment()` shows one moment of the map's player, as the reader's Next and Back buttons do, and stops a play.
+#' `sm_variant()` shows one variant, as the reader's variant buttons do. Given a proxy from [sm_proxy()], each changes
+#' a map already on the page, and `input$<id>_state` reports the moment and the variant (see [sm_output()]). Given a
+#' [stage_map()] widget, each sets what the first draw shows.
+#'
+#' A moment is an id of the map's moments from [add_moments()], or a stage's id when the map has none, since the player
+#' then plays one moment per stage; `NULL` is the start. A variant is an id of the map's variants from
+#' [add_variants()]: a selected card that the variant still holds stays selected, and one it leaves out is let go of.
+#' Without `sm_variant()`, the map starts on its first variant.
+#'
+#' On a widget the ids are checked against the map, so each goes after the `add_*()` call that adds what it names: an
+#' id the map has not got is an error of class `stagemap_error_id`. A proxy does not know the map: for an id it has not
+#' got, the page writes a warning to the browser's console and changes nothing.
+#'
+#' @param map A proxy made by [sm_proxy()], for a map on the page, or a [stage_map()] widget, for its first draw.
+#' @param id The id of the moment or variant, as one string or whole number. `sm_moment()` takes `NULL` for the start;
+#'   `sm_variant()` needs an id.
+#' @returns The `map`: a proxy invisibly, a widget as it is, changed. A `map` that is neither is an error of class
+#'   `stagemap_error_widget`, and on a widget an id the map has not got is an error of class `stagemap_error_id`.
+#' @family shiny
+#' @examples
+#' # A ferry that runs a short route in winter and calls at the island in summer
+#' map <- stage_map(
+#'   data.frame(
+#'     id = c("quay", "island", "harbour"),
+#'     label = c("Town quay", "Island", "Harbour"),
+#'     stage = c("leave", "call", "arrive"),
+#'     lane = "ferry",
+#'     variants = c(NA, "summer", NA)
+#'   )
+#' ) |>
+#'   add_links(data.frame(from = c("quay", "island", "quay"), to = c("island", "harbour", "harbour"))) |>
+#'   add_variants(data.frame(id = c("winter", "summer"), label = c("Winter", "Summer"))) |>
+#'   sm_variant("summer") |>
+#'   sm_moment("call")
+#' class(map)
+#' @examplesIf interactive()
+#' library(shiny)
+#' ui <- fluidPage(
+#'   actionButton("winter", "Winter timetable"),
+#'   actionButton("start", "Back to the start"),
+#'   sm_output("map", height = "420px")
+#' )
+#' server <- function(input, output, session) {
+#'   output$map <- sm_render(map)
+#'   proxy <- sm_proxy("map")
+#'   observeEvent(input$winter, sm_variant(proxy, "winter"))
+#'   observeEvent(input$start, sm_moment(proxy, NULL))
+#' }
+#' shinyApp(ui, server)
+#' @export
+sm_moment <- function(map, id) {
+  call <- rlang::current_env()
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  assert_id_values(id, "id", len = 1L, null_ok = TRUE, call = call)
+  id <- if (!is.null(id)) as_text(id)
+  if (identical(kind, "widget")) {
+    return(widget_moment(map, id, call))
+  }
+  sm_send(map, "moment", data = if (!is.null(id)) list(id = id), call = call)
+  invisible(map)
+}
+
+#' @rdname sm_moment
+#' @export
+sm_variant <- function(map, id) {
+  call <- rlang::current_env()
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  assert_id_values(id, "id", len = 1L, call = call)
+  id <- as_text(id)
+  if (identical(kind, "widget")) {
+    return(widget_variant(map, id, call))
+  }
+  sm_send(map, "variant", data = list(id = id), call = call)
+  invisible(map)
+}
+
 # The `links` of sm_highlight() as the engine reads them: NULL for none (also a vector of length zero), else the link
 # ids as text. A link needs lit cards to join, so links with no ids are refused.
 sm_highlight_links <- function(links, ids, call) {

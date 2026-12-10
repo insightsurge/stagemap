@@ -1,4 +1,5 @@
-# The app the Shiny browser tests drive: one map, a button for each verb, and a text output that writes every input the
+# The app the Shiny browser tests drive: one map with moments and two variants (card d is in "full" only), a button for
+# each verb, and a text output that writes every input the
 # package gives the server as JSON (a vector is always an array, and NULL is null), so a test reads what R saw.
 library(shiny)
 library(stagemap)
@@ -9,7 +10,8 @@ build_map <- function(without_b = FALSE) {
     id = c("a", "b", "c", "d"),
     label = c("Draft", "Review", "Publish", "Archive"),
     stage = c("write", "check", "check", "ship"),
-    lane = c("docs", "docs", "code", "code")
+    lane = c("docs", "docs", "code", "code"),
+    variants = c(NA, NA, NA, "full")
   )
   links <- data.frame(
     id = c("ab", "bc", "cd"),
@@ -32,7 +34,8 @@ stage_map_of <- function(cards, links) {
     outside_click = "keep"
   ) |>
     add_links(links, kinds = data.frame(id = "hand", label = "Handed over")) |>
-    add_moments(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check")))
+    add_moments(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check"))) |>
+    add_variants(data.frame(id = c("full", "short"), label = c("Full", "Short")))
 }
 
 ui <- fluidPage(
@@ -48,6 +51,9 @@ ui <- fluidPage(
   actionButton("light_none", "Light none"),
   actionButton("restore", "Restore the lit cards from the state"),
   actionButton("redraw", "Draw the map again"),
+  actionButton("moment_two", "Show moment two"),
+  actionButton("moment_start", "Back to the start"),
+  actionButton("variant_short", "Show the short variant"),
   verbatimTextOutput("dump")
 )
 
@@ -89,6 +95,9 @@ server <- function(input, output, session) {
     lit <- input$map_state$highlight
     sm_highlight(proxy, lit$ids, links = lit$links)
   })
+  verb("moment_two", function() sm_moment(proxy, "two"))
+  verb("moment_start", function() sm_moment(proxy, NULL))
+  verb("variant_short", function() sm_variant(proxy, "short"))
   observeEvent(input$redraw, redraws(redraws() + 1L))
   output$dump <- renderText(
     as.character(jsonlite::toJSON(

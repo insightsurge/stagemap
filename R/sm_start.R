@@ -17,13 +17,14 @@ widget_ids <- function(data, table) {
 
 # Stops with `stagemap_error_id` when `values` holds an id of `table` that the widget's data `data` has not got. `what`
 # and `whats` name one and more of them; `arg` is the argument; `call` is the verb.
-widget_check_ids <- function(data, table, values, what, arg, call, whats = paste0(what, "s")) {
+widget_check_ids <- function(data, table, values, what, arg, call, whats = paste0(what, "s"), empty = NULL) {
   checkmate::assert_character(values, any.missing = FALSE)
+  checkmate::assert_string(empty, null.ok = TRUE)
   if (length(values) == 0L) {
     return(invisible(NULL))
   }
   known <- widget_ids(data, table)
-  empty <- cli::format_inline("The map has no {whats}.")
+  empty <- empty %||% cli::format_inline("The map has no {whats}.")
   check_known_ids(values, known, what, arg, empty, call, whats = whats)
 }
 
@@ -131,4 +132,28 @@ widget_cards <- function(map, ids, column, value, reason, call) {
   }
   data$cards <- cards
   sm_rebuild(map, data, call = call)
+}
+
+# sm_moment() on a widget: the moment `id` (NULL is the start) shown at the first draw. It is an id of the map's
+# moments, or of a stage when the map has none, as the engine reads it.
+widget_moment <- function(map, id, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_string(id, null.ok = TRUE)
+  data <- sm_widget_data(map)
+  if (is.data.frame(data$moments)) {
+    widget_check_ids(data, "moments", id %||% character(), "moment", "id", call)
+  } else {
+    widget_check_ids(data, "stages", id %||% character(), "stage", "id", call)
+  }
+  widget_set_option(map, "moment", id, call)
+}
+
+# sm_variant() on a widget: the variant `id` shown at the first draw. The map needs its variants first.
+widget_variant <- function(map, id, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_string(id)
+  data <- sm_widget_data(map)
+  empty <- cli::format_inline("The map has no variants: add them with {.fn add_variants} before {.fn sm_variant}.")
+  widget_check_ids(data, "variants", id, "variant", "id", call, empty = empty)
+  widget_set_option(map, "variant", id, call)
 }
