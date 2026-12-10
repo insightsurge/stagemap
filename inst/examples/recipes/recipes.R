@@ -2554,6 +2554,19 @@ recipe_arg_notes <- function() {
   )
 }
 
+# Whether the recipe `parts` can be drawn in `layout`: the dates layout needs a day for each stage, and the others can
+# always be drawn (the levels layout takes a card to flow into when the layout is set).
+recipe_can_lay_out <- function(parts, layout) {
+  checkmate::assert_list(parts)
+  checkmate::assert_string(layout, min.chars = 1L)
+  if (!identical(layout, "dates")) {
+    return(TRUE)
+  }
+  stages <- parts$tables$stages
+  is.data.frame(stages) &&
+    !inherits(try(stage_map_check_layout("dates", stages, NULL, rlang::current_env()), silent = TRUE), "try-error")
+}
+
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
 # densities and outside_click values it accepts, the recipe's cards for into, their columns for focus_column and its
 # variants for the variant.
@@ -2565,7 +2578,11 @@ recipe_arg_choices <- function(name, parts) {
     name,
     outside_click = options$outside_click$values,
     density = options$density$values,
-    layout = ,
+    # The dates layout needs a day for each stage: a recipe whose stages have none is not offered it.
+    layout = Filter(
+      function(layout) recipe_can_lay_out(parts, layout),
+      setdiff(stage_map_choices$layout, stage_map_later$layout)
+    ),
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
     # Only a grid draws portrait, so another layout offers the default alone.
@@ -2716,6 +2733,14 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
   }
   keep <- !is.null(value) && (keep_default || !recipe_is_default(name, value))
   parts$args[[name]] <- if (keep) value
+  # The levels layout flows into one card: without one named, the last card of the table. A layout the recipe still
+  # cannot be drawn in (dates without a day for each stage) is refused, so the edit says why and the map stays.
+  if (identical(name, "layout")) {
+    if (identical(parts$args$layout, "levels") && is.null(parts$args$into)) {
+      parts$args$into <- utils::tail(as.character(parts$tables$cards$id), 1L)
+    }
+    stage_map_check_layout(parts$args$layout %||% "grid", parts$tables$stages, parts$args$into, rlang::current_env())
+  }
   # Only a grid draws portrait: another layout takes it out, so the map never turns into an error card.
   if (identical(name, "layout") && !identical(parts$args$layout %||% "grid", "grid")) {
     if (identical(parts$args$orientation, "portrait")) {

@@ -476,7 +476,7 @@ describe("rc_inspector_ui()", {
     expect_match(grid, "the layout is grid", fixed = TRUE)
     dates <- ui("1:into", "startup")
     expect_match(dates, "the layout is dates", fixed = TRUE)
-    expect_match(ui("1:variant", "validation", list(layout = "dates")), "the layout is dates", fixed = TRUE)
+    expect_match(ui("1:variant", "validation", list(layout = "grid")), "the layout is grid", fixed = TRUE)
     expect_no_match(ui("1:into", "validation"), "Only the levels layout uses this", fixed = TRUE)
     expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
@@ -526,8 +526,9 @@ describe("chips that can take no value", {
   it("leaves out into and variant while the layout is not levels, and variant while there are no variants", {
     sample <- parts_of("sample")
     expect_false(any(c("into", "variant") %in% chips_of(sample)[["1"]]))
+    # Turning to levels names a card to flow into, so into is written, not a chip
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
-    expect_true("into" %in% chips_of(levels)[["1"]])
+    expect_false(is.null(levels$args$into))
     expect_false("variant" %in% chips_of(levels)[["1"]])
     with_variants <- app$recipes$recipe_add_call(levels, "add_variants")
     expect_true("variant" %in% chips_of(with_variants)[["1"]])
@@ -541,7 +542,9 @@ describe("chips that can take no value", {
     expect_null(app$rc_add_arg(sample, calls, "1:variant", args_of))
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
     expect_null(app$rc_add_arg(levels, calls, "1:variant", app$rc_args_of(levels)))
-    expect_false(is.null(app$rc_add_arg(levels, calls, "1:into", app$rc_args_of(levels))))
+    unnamed <- levels
+    unnamed$args$into <- NULL
+    expect_false(is.null(app$rc_add_arg(unnamed, calls, "1:into", app$rc_args_of(unnamed))))
   })
 })
 
@@ -561,9 +564,25 @@ describe("the orientation of a recipe", {
     sample <- parts_of("sample")
     portrait <- app$rc_edit(sample, "orientation", "portrait")
     expect_identical(portrait$args$orientation, "portrait")
-    dates <- app$rc_edit(portrait, "layout", "dates")
-    expect_false("orientation" %in% names(dates$args))
-    expect_null(app$rc_edit(dates, "orientation", "portrait"))
+    levels <- app$rc_edit(portrait, "layout", "levels")
+    expect_false("orientation" %in% names(levels$args))
+    expect_null(app$rc_edit(levels, "orientation", "portrait"))
+  })
+})
+
+describe("the layout of a recipe", {
+  it("flows a recipe into its last card when it turns to levels with no card named", {
+    sample <- parts_of("sample")
+    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels")
+    expect_identical(levels$args$into, utils::tail(as.character(sample$tables$cards$id), 1L))
+  })
+
+  it("offers the dates layout only to a recipe whose stages have a day each, and refuses it elsewhere", {
+    sample <- parts_of("sample")
+    expect_false("dates" %in% app$recipes$recipe_arg_choices("layout", sample))
+    expect_error(app$recipes$recipe_set_arg(sample, "layout", "dates"), class = "stagemap_error_data")
+    dated <- parts_of("startup")
+    expect_true("dates" %in% app$recipes$recipe_arg_choices("layout", dated))
   })
 })
 

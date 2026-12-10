@@ -736,8 +736,10 @@ describe("recipe_args()", {
   it("gives the choices the function accepts and the recipe's own cards and variants", {
     args <- recipes$recipe_args(all_recipes$validation$parts)
     choices <- stats::setNames(args$choices, args$name)
-    # The layouts stage_map() draws, not every one the engine's contract lists
-    expect_identical(choices$layout, c("grid", "levels", "dates"))
+    # The layouts stage_map() draws, not every one the engine's contract lists, and dates only with a day for each stage
+    expect_identical(choices$layout, c("grid", "levels"))
+    dated <- recipes$recipe_args(all_recipes$startup$parts)
+    expect_identical(dated$choices[[which(dated$name == "layout")]], c("grid", "levels", "dates"))
     # A levels recipe: only a grid draws portrait
     expect_identical(choices$orientation, "landscape")
     expect_identical(choices$outside_click, character(0))
@@ -930,7 +932,7 @@ describe("recipe_set_arg()", {
     expect_identical(choices(sample), c("landscape", "portrait"))
     expect_identical(recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only], "orientation")
     portrait <- recipes$recipe_set_arg(sample, "orientation", "portrait")
-    for (layout in c("levels", "dates")) {
+    for (layout in "levels") {
       other <- recipes$recipe_set_arg(portrait, "layout", layout)
       expect_false("orientation" %in% names(other$args), info = layout)
       expect_identical(choices(other), "landscape", info = layout)

@@ -381,6 +381,19 @@ gallery_cases <- function() {
     title = "Release notes",
     check = function(s, m) if (!identical(m$title_text, "Release notes")) "expected title text 'Release notes'"
   )
+  add_full(
+    "stage_map-subtitle-set",
+    "stage_map",
+    "subtitle",
+    "A line under the title",
+    title = "Release notes",
+    subtitle = "A line *under* the title",
+    check = function(s, m) {
+      if (!identical(m$subtitle_text, "A line under the title")) {
+        sprintf("expected subtitle text 'A line under the title', got '%s'", m$subtitle_text)
+      }
+    }
+  )
   add_full("stage_map-into-null", "stage_map", "into", "NULL", into = NULL, check = function(s, m) {
     if (!is.null(m$target_card)) sprintf("expected no target box, got '%s'", m$target_card)
   })
@@ -1495,6 +1508,7 @@ gallery_metrics_js <- "(() => {
     root_height: Math.round(rect.height),
     drawing_tag: drawing ? drawing.tagName.toLowerCase() : '',
     title_text: title ? title.textContent.trim() : '',
+    subtitle_text: map.querySelector('.v-sm-sub')?.textContent.trim() || '',
     legend_items: map.querySelectorAll('.v-sm-legend .v-sm-legbtn').length,
     legend_text: map.querySelector('.v-sm-legend')?.textContent.trim() || '',
     steps_shown: visible(moments),
