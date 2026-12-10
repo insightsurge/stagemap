@@ -750,8 +750,8 @@ sm_unfold <- function(map, ..., stages = NULL, lanes = NULL) {
 #' A moment is an id of the map's moments from [add_moments()], or a stage's id when the map has none, since the player
 #' then plays one moment per stage; `NULL` is the start. A map with fewer than two moments has nothing to play: the
 #' moment is kept but not shown, and the page writes a warning to the browser's console. A variant is an id of the
-#' map's variants from [add_variants()]: a selected card that the variant still holds stays selected, and one it leaves out is let go of.
-#' Without `sm_variant()`, the map starts on its first variant.
+#' map's variants from [add_variants()]: a selected card that the variant still holds stays selected, and one it leaves
+#' out is let go of. Without `sm_variant()`, the map starts on its first variant.
 #'
 #' On a widget the ids are checked against the map, so each goes after the `add_*()` call that adds what it names: an
 #' id the map has not got is an error of class `stagemap_error_id`. A proxy does not know the map: for an id it has not

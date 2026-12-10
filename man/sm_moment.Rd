@@ -29,8 +29,8 @@ a map already on the page, and \verb{input$<id>_state} reports the moment and th
 A moment is an id of the map's moments from \code{\link[=add_moments]{add_moments()}}, or a stage's id when the map has none, since the player
 then plays one moment per stage; \code{NULL} is the start. A map with fewer than two moments has nothing to play: the
 moment is kept but not shown, and the page writes a warning to the browser's console. A variant is an id of the
-map's variants from \code{\link[=add_variants]{add_variants()}}: a selected card that the variant still holds stays selected, and one it leaves out is let go of.
-Without \code{sm_variant()}, the map starts on its first variant.
+map's variants from \code{\link[=add_variants]{add_variants()}}: a selected card that the variant still holds stays selected, and one it leaves
+out is let go of. Without \code{sm_variant()}, the map starts on its first variant.
 
 On a widget the ids are checked against the map, so each goes after the \verb{add_*()} call that adds what it names: an
 id the map has not got is an error of class \code{stagemap_error_id}. A proxy does not know the map: for an id it has not
