@@ -282,7 +282,10 @@ sm_unlinked <- function(map, ..., stage = NULL, linked_to = NULL, kinds = NULL, 
 #'     lane = "parcels"
 #'   )
 #' ) |>
-#'   add_links(data.frame(from = c("depot", "hub", "van", "depot"), to = c("hub", "van", "door", "van")))
+#'   add_links(data.frame(
+#'     from = c("depot", "hub", "van", "depot"),
+#'     to = c("hub", "van", "door", "van")
+#'   ))
 #' sm_path(map, "depot", "door")
 #' @export
 sm_path <- function(map, from, to, ..., kinds = NULL, variant = NULL) {
@@ -450,7 +453,10 @@ trace_check_in_variant <- function(ids, card_ids, arg, variant, call) {
   }
   sm_abort(
     c(
-      "{cli::qty(length(outside))}The card{?s} {.val {outside}} in {.arg {arg}} {?is/are} not in the variant {.val {as_text(variant)}}.",
+      paste(
+        "{cli::qty(length(outside))}The card{?s} {.val {outside}} in {.arg {arg}} {?is/are} not in the variant",
+        "{.val {as_text(variant)}}."
+      ),
       "i" = "Start from a card of the variant, or leave {.arg variant} out."
     ),
     class = "stagemap_error_id",

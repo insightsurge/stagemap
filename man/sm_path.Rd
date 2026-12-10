@@ -46,7 +46,10 @@ map <- stage_map(
     lane = "parcels"
   )
 ) |>
-  add_links(data.frame(from = c("depot", "hub", "van", "depot"), to = c("hub", "van", "door", "van")))
+  add_links(data.frame(
+    from = c("depot", "hub", "van", "depot"),
+    to = c("hub", "van", "door", "van")
+  ))
 sm_path(map, "depot", "door")
 }
 \seealso{
