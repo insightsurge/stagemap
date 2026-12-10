@@ -1216,7 +1216,7 @@ m4|f_hinge|done
 }
 
 # The release of version 2 of a small scheduling app: 60 cards in 8 stages and 5 lanes, every kind of link, two zones,
-# a status of its own, and six moments that run from the end of the build to the first numbers. The people named are made
+# a status of its own, and six moments from the end of the build to the first numbers. The people named are made
 # up, and each lane's cards go to the person who owns it.
 recipe_scheduler <- function() {
   recipe_make(
@@ -1485,8 +1485,8 @@ learned|retro|active||
 }
 
 # --- The lab sample, step by step: a gallery of eleven recipes, each adding one input or option to the one before ----
-# It is the story of the starter recipe, told in more detail. Everything is made up. A moment takes the columns and tables
-# it needs from the full tables below, so the data is written once.
+# It is the story of the starter recipe, told in more detail. Everything is made up. A moment takes the columns and
+# tables it needs from the full tables below, so the data is written once.
 
 # The full tables of the lab sample: every column a card, stage, lane, link, kind, zone, moment or change can have here.
 recipe_learn_data <- function() {
@@ -1709,7 +1709,7 @@ recipe_learn_steps <- function() {
     ),
     list(
       title = "A lab sample: moments and the player",
-      about = "Moments bring a player that changes the status or the stage of cards, and a stage can show a file's code.",
+      about = "Moments bring a player that changes the status or the stage of cards; a stage can show a snippet.",
       tables = list(
         cards = pick("cards", basic),
         stages = stages_code,
@@ -2542,7 +2542,7 @@ recipe_arg_notes <- function() {
 }
 
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
-# densities and outside_click values it accepts, the recipe's cards for the target, their columns for the focus_column and its
+# densities and outside_click values it accepts, the recipe's cards for into, their columns for focus_column and its
 # variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
@@ -2568,8 +2568,8 @@ recipe_arg_choices <- function(name, parts) {
   )
 }
 
-# The columns of `cards` a focus_column can pick by: those of text, factors or numbers, but for the id and for a name the engine
-# uses for its own drawing.
+# The columns of `cards` a focus_column can pick by: those of text, factors or numbers, but for the id and for a name
+# the engine uses for its own drawing.
 recipe_lens_choices <- function(cards) {
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))

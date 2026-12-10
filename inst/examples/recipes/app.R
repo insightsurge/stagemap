@@ -84,10 +84,10 @@
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
-#                    the recipe writes them: column_names, statuses, motion, outside_click, player, panels, width, height,
-#                    element_id on stage_map()); the Inspector lists them with their reasons; aria-pressed="true" while
-#                    its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments
-#                    of <fn>() kept as written"
+#                    the recipe writes them: column_names, statuses, motion, outside_click, player, panels, width,
+#                    height, element_id on stage_map()); the Inspector lists them with their reasons;
+#                    aria-pressed="true" while its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()",
+#                    or "Show the arguments of <fn>() kept as written"
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
 #                    at the end of the line that holds each removable call's name; the page shows it while the line is
 #                    pointed at or has focus (always, where there is no hover), and it stays in the tab order

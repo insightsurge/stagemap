@@ -187,13 +187,13 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' there, following the map's motion (see [stage_map()]). The change shows in the picture as a map drawn again at that
 #' moment. In the `"grid"` layout a picked card stays picked while a moment hides, moves or restyles it, and
 #' `input$<id>_pick` does not change; a chosen stage is let go of when the reader moves the player. The `"levels"` and
-#' `"dates"` layouts let go of a picked card that a moment hides, and report it again, by `"data"`, when a moment changes
-#' its status.
+#' `"dates"` layouts let go of a picked card that a moment hides, and report it again, by `"data"`, when a moment
+#' changes its status.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
-#' * `moments`: `id*`, `label*`, `overline`, `text`, `stage` (the stage the moment is about), `snippet_title`, `snippet`,
-#'   `snippet_lines` (a text such as a file's, and the lines to mark, as for a stage).
+#' * `moments`: `id*`, `label*`, `overline`, `text`, `stage` (the stage the moment is about), `snippet_title`,
+#'   `snippet`, `snippet_lines` (a text such as a file's, and the lines to mark, as for a stage).
 #' * `changes`: `moment*` (a `moments` id), `card*` (a card id from the map's `cards`), `status` (a status id, see the
 #'   "Statuses" section of [stage_map()]), `stage` (a stage id: the card moves there), `hidden` (`TRUE` hides the card,
 #'   `FALSE` shows it again). One row per card per moment. `NA` in `status`, `stage` or `hidden` leaves that
@@ -243,7 +243,8 @@ add_moments <- function(map, moments, ..., changes = NULL, intro = NULL, column_
   renamed <- layer_rename(list(moments = moments, changes = changes), column_names, call)
   moments <- none_if_empty(renamed$moments)
   changes <- none_if_empty(renamed$changes)
-  # The caption belongs to the moments: with no moments there is nothing to introduce, so none is added (a later call can).
+  # The caption belongs to the moments: with no moments there is nothing to introduce, so none is added (a later call
+  # can).
   added <- sm_add_data(
     map,
     list(moments = moments, changes = changes),
@@ -256,11 +257,11 @@ add_moments <- function(map, moments, ..., changes = NULL, intro = NULL, column_
   if (is.null(moments)) added else stage_map_show_player(added, call)
 }
 
-# Refuses `changes` the engine would refuse in the browser, with the values and the fix, in one error: a moment `moments`
-# lacks, a card or a stage the map lacks, a status the map does not know, a card changed twice at one moment, or
-# `changes` with no moments at all. `map_data` is the map's R data (its cards, stages and statuses). Caller: add_moments(),
-# which has asserted its arguments (`moments` is NULL when it was given none). A row's NA in moment or card is the
-# converter's to report, and so is a missing column, so the data keeps one message for each mistake.
+# Refuses `changes` the engine would refuse in the browser, with the values and the fix, in one error: a moment
+# `moments` lacks, a card or a stage the map lacks, a status the map does not know, a card changed twice at one moment,
+# or `changes` with no moments at all. `map_data` is the map's R data (its cards, stages and statuses). Caller:
+# add_moments(), which has asserted its arguments (`moments` is NULL when it was given none). A row's NA in moment or
+# card is the converter's to report, and so is a missing column, so the data keeps one message for each mistake.
 stage_map_check_changes <- function(changes, moments, map_data, call) {
   if (is.null(changes)) {
     return(invisible(NULL))
@@ -315,9 +316,9 @@ stage_map_check_changes <- function(changes, moments, map_data, call) {
   invisible(NULL)
 }
 
-# The error line for cards that `changes` changes twice at one moment (the engine allows one row per card per moment), with
-# the rows to look at; NULL when there are none. Rows with an NA moment or card are the converter's to report. Caller:
-# stage_map_check_changes(), after the converter accepted `changes`, so its `moment` and `card` columns exist.
+# The error line for cards that `changes` changes twice at one moment (the engine allows one row per card per moment),
+# with the rows to look at; NULL when there are none. Rows with an NA moment or card are the converter's to report.
+# Caller: stage_map_check_changes(), after the converter accepted `changes`, so its `moment` and `card` columns exist.
 stage_map_twice_problems <- function(changes) {
   moment <- as_text(changes$moment)
   card <- as_text(changes$card)

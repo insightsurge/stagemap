@@ -51,15 +51,15 @@ when the reader reaches it, and they keep the change in the moments after it. A 
 there, following the map's motion (see \code{\link[=stage_map]{stage_map()}}). The change shows in the picture as a map drawn again at that
 moment. In the \code{"grid"} layout a picked card stays picked while a moment hides, moves or restyles it, and
 \verb{input$<id>_pick} does not change; a chosen stage is let go of when the reader moves the player. The \code{"levels"} and
-\code{"dates"} layouts let go of a picked card that a moment hides, and report it again, by \code{"data"}, when a moment changes
-its status.
+\code{"dates"} layouts let go of a picked card that a moment hides, and report it again, by \code{"data"}, when a moment
+changes its status.
 }
 \section{Columns}{
 
 Required columns are marked with an asterisk.
 \itemize{
-\item \code{moments}: \verb{id*}, \verb{label*}, \code{overline}, \code{text}, \code{stage} (the stage the moment is about), \code{snippet_title}, \code{snippet},
-\code{snippet_lines} (a text such as a file's, and the lines to mark, as for a stage).
+\item \code{moments}: \verb{id*}, \verb{label*}, \code{overline}, \code{text}, \code{stage} (the stage the moment is about), \code{snippet_title},
+\code{snippet}, \code{snippet_lines} (a text such as a file's, and the lines to mark, as for a stage).
 \item \code{changes}: \verb{moment*} (a \code{moments} id), \verb{card*} (a card id from the map's \code{cards}), \code{status} (a status id, see the
 "Statuses" section of \code{\link[=stage_map]{stage_map()}}), \code{stage} (a stage id: the card moves there), \code{hidden} (\code{TRUE} hides the card,
 \code{FALSE} shows it again). One row per card per moment. \code{NA} in \code{status}, \code{stage} or \code{hidden} leaves that

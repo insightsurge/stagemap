@@ -4,9 +4,9 @@
 #' columns and the lanes rows; `orientation = "portrait"` draws the stages as rows and the lanes as columns.
 #' `stage_map()` draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
 #' panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no player unless
-#' it has moments. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play through
-#' with [add_moments()] (which brings the player) and variants with [add_variants()]. Light chosen cards from the first
-#' draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
+#' it has moments. Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play
+#' through with [add_moments()] (which brings the player) and variants with [add_variants()]. Light chosen cards from
+#' the first draw with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
@@ -16,18 +16,18 @@
 #' the engine to show the problem inside the widget.
 #'
 #' Column names are the engine's field names; `column_names` lets a table keep its own. A column the engine has no field
-#' for is not sent to it (but for the one `focus_column` names, see "Columns"): it stays in the data the widget keeps in R, so a
-#' table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of column that
-#' is not sent do get a message, of class `stagemap_message_unsent_column`, once for each table of a call: a column
-#' whose name is nearly one of the table's columns the table lacks (another case, a `_`, `-`, `.` or space, a plural
-#' "s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a name of
-#' seven or more with the same first letter, any one letter missing or extra), such as `Status` for `status`; and any
-#' column of the `changes` of [add_moments()], since that table only changes cards. A name with no field inside an option,
-#' such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names it. An `NA` in an
-#' optional column counts as left out, and so does a blank cell (`""` or only spaces) in every optional column but free
-#' text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so `7` and `"7"` are
-#' the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank id in a required
-#' column is an error of class `stagemap_error_data` that names it.
+#' for is not sent to it (but for the one `focus_column` names, see "Columns"): it stays in the data the widget keeps in
+#' R, so a table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of
+#' column that is not sent do get a message, of class `stagemap_message_unsent_column`, once for each table of a call: a
+#' column whose name is nearly one of the table's columns the table lacks (another case, a `_`, `-`, `.` or space, a
+#' plural "s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a
+#' name of seven or more with the same first letter, any one letter missing or extra), such as `Status` for `status`;
+#' and any column of the `changes` of [add_moments()], since that table only changes cards. A name with no field inside
+#' an option, such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names it. An
+#' `NA` in an optional column counts as left out, and so does a blank cell (`""` or only spaces) in every optional
+#' column but free text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so
+#' `7` and `"7"` are the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank
+#' id in a required column is an error of class `stagemap_error_data` that names it.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -48,9 +48,9 @@
 #'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
 #'   `r sm_default("lanes", "folded")`).
 #'
-#' The column that the `focus_column` argument of [stage_map()] names is sent too, from `cards` and, when they have it and the
-#' name is not reserved in `links` (see below), from the links of [add_links()]. It holds text or numbers; `NA` is no
-#' value.
+#' The column that the `focus_column` argument of [stage_map()] names is sent too, from `cards` and, when they have it
+#' and the name is not reserved in `links` (see below), from the links of [add_links()]. It holds text or numbers; `NA`
+#' is no value.
 #'
 #' A `cards` row can also have `hidden` (`TRUE` leaves the card out of the picture), `disabled` (`TRUE` dims it and
 #' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
@@ -62,9 +62,9 @@
 #' Some column names are reserved, each only in certain tables, those of the `add_*()` functions among them:
 #' `r reserved_names_help()$taken`. In any other table such a name is free. A column with a reserved name stays in R and
 #' is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
-#' `stagemap_message_reserved_column` that says what the name is set aside for. `focus_column` sends the column it names from
-#' `cards` whatever its name; a links column of that name is sent only when the name is not reserved in `links`. Names
-#' are also reserved for tables that no function takes yet: `r reserved_names_help()$later`.
+#' `stagemap_message_reserved_column` that says what the name is set aside for. `focus_column` sends the column it names
+#' from `cards` whatever its name; a links column of that name is sent only when the name is not reserved in `links`.
+#' Names are also reserved for tables that no function takes yet: `r reserved_names_help()$later`.
 #'
 #' A `tone` is one of `"accent"`, `"good"`, `"warn"`, `"bad"`, `"muted"`, `"orange"`, `"blue"`, `"violet"`, `"pink"`,
 #' `"gold"` or `"grey"`.
@@ -112,8 +112,8 @@
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 #' that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
-#' stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a moment that
-#' names one, scrolls the map sideways to it.
+#' stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a moment
+#' that names one, scrolls the map sideways to it.
 #'
 #' With `orientation = "portrait"`, in a box of 500 pixels or more, neither the stage names down the left nor the lane
 #' names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
@@ -192,9 +192,9 @@
 #'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 #'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
-#'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a moment
-#'   changes) and `"picked"` (dots only on the links of the picked card) are not available yet: they stop with an error
-#'   of class `stagemap_error_not_yet_available`.
+#'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
+#'   moment changes) and `"picked"` (dots only on the links of the picked card) are not available yet: they stop with an
+#'   error of class `stagemap_error_not_yet_available`.
 #' @param focus_column `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
 #'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 #'   a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
@@ -217,12 +217,12 @@
 #' @param outside_click What a click outside the map does to the reader's pick (a chosen card or stage).
 #'   `"keep"`, the default, keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it
 #'   alone and a bookmark button can save it. `"drop"` lets go of the pick on any click outside the map, as the engine
-#'   does when given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or a click
-#'   on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
+#'   does when given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or
+#'   a click on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
 #'   layout; the player lets go of a chosen stage. One of the values the engine lists.
 #' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
-#'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per stage), and
-#'   `FALSE` never does.
+#'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per
+#'   stage), and `FALSE` never does.
 #' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
 #'   under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. `FALSE` hides all
 #'   three, for a page that shows them itself or none at all.
@@ -652,8 +652,8 @@ stage_map_check_blank_labels <- function(data, call) {
 
 # The names a `focus_column` cannot have: the engine writes each of them on its own copy of a card or a link (where it
 # draws it, and what it joins), over a column of that name, so the focus would read the engine's value, keep nothing
-# clear, or stop the drawing. Found in inst/kit/stage-map.js by drawing every property name it uses as a focus column, in
-# each layout, with folds and moments. Look again when the engine is copied.
+# clear, or stop the drawing. Found in inst/kit/stage-map.js by drawing every property name it uses as a focus column,
+# in each layout, with folds and moments. Look again when the engine is copied.
 stage_map_focus_reserved <- c(
   "aboveY",
   "aIn",
@@ -681,8 +681,9 @@ stage_map_focus_reserved <- c(
   "yOut"
 )
 
-# Refuses a `focus_column` that cannot work: a name the engine keeps for itself, a name that is not a column of `cards`, and a
-# column that holds neither text nor numbers. Callers: stage_map(), before the converter, so the error names `focus_column`.
+# Refuses a `focus_column` that cannot work: a name the engine keeps for itself, a name that is not a column of `cards`,
+# and a column that holds neither text nor numbers. Callers: stage_map(), before the converter, so the error names
+# `focus_column`.
 stage_map_check_focus_column <- function(cards, focus_column, call) {
   checkmate::assert_data_frame(cards)
   checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)

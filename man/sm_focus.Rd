@@ -19,9 +19,9 @@ vector of length zero for all.}
 \item{values}{The words to keep clear, as text that is not blank or finite numbers, with none missing; \code{NULL}, the
 default, or a vector of length zero for all.}
 
-\item{column}{The name of the column to read \code{values} in, as one string: the column \code{focus_column} of \code{\link[=stage_map]{stage_map()}} names, or
-another column the map sends to the page (one the engine has a field for, such as \code{sub}). \code{NULL}, the default, or a
-vector of length zero means the map's \code{focus_column}. Without \code{values} it does nothing.}
+\item{column}{The name of the column to read \code{values} in, as one string: the column \code{focus_column} of \code{\link[=stage_map]{stage_map()}}
+names, or another column the map sends to the page (one the engine has a field for, such as \code{sub}). \code{NULL}, the
+default, or a vector of length zero means the map's \code{focus_column}. Without \code{values} it does nothing.}
 }
 \value{
 The proxy, invisibly. A \code{map} that is not a proxy is an error of class \code{stagemap_error_widget}.
@@ -35,12 +35,12 @@ the \code{focus_column} list of \code{\link[=stage_map]{stage_map()}}, so a call
 Each call sets the whole focus: an argument that is left out, \code{NULL} or of length zero keeps every mark clear, and
 \code{sm_focus(proxy)} lets go of everything. A mark stays clear when it passes every argument given. \code{kinds}
 keeps the links of those kinds and the cards they join; \code{statuses} keeps the cards with those statuses and the links
-between two of them; \code{values} keeps the cards and links that hold one of those words in the column \code{column}. While cards
-are lit with \code{\link[=sm_highlight]{sm_highlight()}}, a mark is clear only when both keep it.
+between two of them; \code{values} keeps the cards and links that hold one of those words in the column \code{column}. While
+cards are lit with \code{\link[=sm_highlight]{sm_highlight()}}, a mark is clear only when both keep it.
 
-The proxy does not know the map. For a kind or status the map does not have, or \code{values} on a map with no \code{focus_column} and
-no \code{column}, the page writes a warning to the browser's console and changes nothing. A value that no card holds is not an
-error: no card stays clear. \verb{input$<id>_state$focus} reports the focus (see \code{\link[=sm_output]{sm_output()}}).
+The proxy does not know the map. For a kind or status the map does not have, or \code{values} on a map with no
+\code{focus_column} and no \code{column}, the page writes a warning to the browser's console and changes nothing. A value that
+no card holds is not an error: no card stays clear. \verb{input$<id>_state$focus} reports the focus (see \code{\link[=sm_output]{sm_output()}}).
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

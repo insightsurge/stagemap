@@ -30,9 +30,10 @@ assert_sm_data <- function(data, fields, call) {
   )
 }
 
-# The fields of a map's data when its `focus_column` option names a column: the engine reads that column on every card and link
-# row, though its own lists need not name it, so it is added to both, as text or numbers, and sent; to the links only
-# where the name is not reserved in them (see focus_tables()). A column the engine has a field for keeps that field.
+# The fields of a map's data when its `focus_column` option names a column: the engine reads that column on every card
+# and link row, though its own lists need not name it, so it is added to both, as text or numbers, and sent; to the
+# links only where the name is not reserved in them (see focus_tables()). A column the engine has a field for keeps that
+# field.
 sm_focus_fields <- function(fields, focus_column) {
   checkmate::assert_list(fields, names = "named")
   checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)

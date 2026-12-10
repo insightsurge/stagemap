@@ -447,12 +447,12 @@ sm_disable <- function(map, ids, reason, ...) {
 #' Each call sets the whole focus: an argument that is left out, `NULL` or of length zero keeps every mark clear, and
 #' `sm_focus(proxy)` lets go of everything. A mark stays clear when it passes every argument given. `kinds`
 #' keeps the links of those kinds and the cards they join; `statuses` keeps the cards with those statuses and the links
-#' between two of them; `values` keeps the cards and links that hold one of those words in the column `column`. While cards
-#' are lit with [sm_highlight()], a mark is clear only when both keep it.
+#' between two of them; `values` keeps the cards and links that hold one of those words in the column `column`. While
+#' cards are lit with [sm_highlight()], a mark is clear only when both keep it.
 #'
-#' The proxy does not know the map. For a kind or status the map does not have, or `values` on a map with no `focus_column` and
-#' no `column`, the page writes a warning to the browser's console and changes nothing. A value that no card holds is not an
-#' error: no card stays clear. `input$<id>_state$focus` reports the focus (see [sm_output()]).
+#' The proxy does not know the map. For a kind or status the map does not have, or `values` on a map with no
+#' `focus_column` and no `column`, the page writes a warning to the browser's console and changes nothing. A value that
+#' no card holds is not an error: no card stays clear. `input$<id>_state$focus` reports the focus (see [sm_output()]).
 #'
 #' @param map A proxy made by [sm_proxy()].
 #' @param ... Must stay empty. It makes every argument after it a named argument.
@@ -461,9 +461,9 @@ sm_disable <- function(map, ids, reason, ...) {
 #' @param statuses Status ids, given like `kinds`.
 #' @param values The words to keep clear, as text that is not blank or finite numbers, with none missing; `NULL`, the
 #'   default, or a vector of length zero for all.
-#' @param column The name of the column to read `values` in, as one string: the column `focus_column` of [stage_map()] names, or
-#'   another column the map sends to the page (one the engine has a field for, such as `sub`). `NULL`, the default, or a
-#'   vector of length zero means the map's `focus_column`. Without `values` it does nothing.
+#' @param column The name of the column to read `values` in, as one string: the column `focus_column` of [stage_map()]
+#'   names, or another column the map sends to the page (one the engine has a field for, such as `sub`). `NULL`, the
+#'   default, or a vector of length zero means the map's `focus_column`. Without `values` it does nothing.
 #' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
 #' @family shiny
 #' @examplesIf interactive()

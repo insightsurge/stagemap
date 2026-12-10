@@ -43,8 +43,8 @@ The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{i
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{level_map()} is \code{\link[=stage_map]{stage_map()}} with the levels layout: each lane is a band that
-flows into the card \code{into} names. It takes the same tables and returns the same widget, so every \verb{add_*()} function and
-every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as \code{stage_map(layout = "levels", ...)}, which
+flows into the card \code{into} names. It takes the same tables and returns the same widget, so every \verb{add_*()} function
+and every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as \code{stage_map(layout = "levels", ...)}, which
 builds the same map.
 }
 \examples{

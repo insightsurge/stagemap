@@ -36,9 +36,9 @@ that name them.
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{board_map()} draws a board: the stages of the map are the statuses, so each
 card sits in the column of its \code{status}, or in its row with \code{orientation = "portrait"}. It returns the widget
 \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function and every Shiny verb works on it. The stages are made once, from
-the cards as given: a status that changes later, at a moment of \code{\link[=add_moments]{add_moments()}}, does not move the card unless the moment
-gives its \code{stage} too (the status id). \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages
-written out.
+the cards as given: a status that changes later, at a moment of \code{\link[=add_moments]{add_moments()}}, does not move the card unless the
+moment gives its \code{stage} too (the status id). \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the
+stages written out.
 }
 \details{
 Each column (a row in portrait) is headed by the word of its status: the one \code{statuses} gives (see "Statuses" in

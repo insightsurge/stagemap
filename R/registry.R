@@ -189,7 +189,8 @@ reserved_names_help <- function() {
   list(taken = listed(map_table_names), later = listed(later_tables()))
 }
 
-# The tables whose column `focus_column` names is sent: the cards always, and the links unless the name is reserved in them.
+# The tables whose column `focus_column` names is sent: the cards always, and the links unless the name is reserved in
+# them.
 focus_tables <- function(focus_column) {
   checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   if (is.null(focus_column)) {

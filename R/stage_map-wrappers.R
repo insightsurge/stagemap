@@ -43,8 +43,8 @@ check_map_dots <- function(dots, why, call) {
 #' Draw cards flowing in levels into one card
 #'
 #' `r lifecycle::badge("experimental")` `level_map()` is [stage_map()] with the levels layout: each lane is a band that
-#' flows into the card `into` names. It takes the same tables and returns the same widget, so every `add_*()` function and
-#' every Shiny verb works on it. [sm_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
+#' flows into the card `into` names. It takes the same tables and returns the same widget, so every `add_*()` function
+#' and every Shiny verb works on it. [sm_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
 #' builds the same map.
 #'
 #' @inheritParams stage_map
@@ -242,9 +242,9 @@ date_map_day_problems <- function(date) {
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
 #' card sits in the column of its `status`, or in its row with `orientation = "portrait"`. It returns the widget
 #' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The stages are made once, from
-#' the cards as given: a status that changes later, at a moment of [add_moments()], does not move the card unless the moment
-#' gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the stages
-#' written out.
+#' the cards as given: a status that changes later, at a moment of [add_moments()], does not move the card unless the
+#' moment gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the
+#' stages written out.
 #'
 #' Each column (a row in portrait) is headed by the word of its status: the one `statuses` gives (see "Statuses" in
 #' [stage_map()]), or else the engine's own word, which for a status of your own is its id.
