@@ -703,7 +703,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     wait_page(app, "document.querySelectorAll('#map .v-sm-flow-core').length > 0")
     dots <- "[...new Set([...document.querySelectorAll('#map .v-sm-flow-core')].map((e) => getComputedStyle(e).animationPlayState))].join()"
     button <- "document.querySelector('#map [data-k=pause]').textContent"
-    expect_identical(app$get_js(dots), "active")
+    expect_identical(app$get_js(dots), "running")
     expect_identical(app$get_js(button), "Pause animation")
     click_in_map(app, "[data-k=pause]")
     wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Play animation'")
@@ -712,7 +712,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     wait_for_server(app, "d.state.paused[0] === true")
     click_in_map(app, "[data-k=pause]")
     wait_page(app, "document.querySelector('#map [data-k=pause]').textContent === 'Pause animation'")
-    expect_identical(app$get_js(dots), "active")
+    expect_identical(app$get_js(dots), "running")
     wait_for_server(app, "d.state.paused[0] === false")
   })
 
@@ -726,7 +726,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     # When the reader picks one
     click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Bo]")
     # Then the others fade, and the state says what is filtered
-    wait_for_server(app, "d.state.filter.values[0] === 'Bo'")
+    wait_for_server(app, "d.state.focus.values[0] === 'Bo'")
     expect_identical(faded(app), c("a", "b"))
     expect_identical(ids(seen_by_server(app)$state$focus$column), "owner")
   })
@@ -743,11 +743,11 @@ describe("the engine's options in a Shiny app: what the reader sees", {
   it("tells the server what the reader filters in the legend, and when they let go", {
     app <- open_engine_app()
     click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
-    wait_for_server(app, "d.state.filter.statuses[0] === 'done'")
+    wait_for_server(app, "d.state.focus.statuses[0] === 'done'")
     click_in_map(app, ".v-sm-legbtn[data-group=kinds][data-id=send]")
-    wait_for_server(app, "d.state.filter.kinds[0] === 'send'")
+    wait_for_server(app, "d.state.focus.kinds[0] === 'send'")
     click_in_map(app, ".v-sm-showall")
-    wait_for_server(app, "d.state.filter.kinds.length === 0 && d.state.filter.statuses.length === 0")
+    wait_for_server(app, "d.state.focus.kinds.length === 0 && d.state.focus.statuses.length === 0")
     expect_identical(faded(app), NULL)
     expect_identical(seen_by_server(app)$picks, 0L)
   })
@@ -769,26 +769,26 @@ describe("sm_focus() in a Shiny app", {
     app <- open_engine_app()
     # Given a value the reader picked in the focus_column list
     click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Bo]")
-    wait_for_server(app, "d.state.filter.values[0] === 'Bo'")
+    wait_for_server(app, "d.state.focus.values[0] === 'Bo'")
     # When the server filters by another value
     press(app, "by_owner")
-    wait_for_server(app, "d.state.filter.values[0] === 'Ann'")
+    wait_for_server(app, "d.state.focus.values[0] === 'Ann'")
     expect_identical(faded(app), c("c", "d"))
     # And by status, which replaces the whole filter
     press(app, "by_status")
-    wait_for_server(app, "d.state.filter.statuses[0] === 'done'")
+    wait_for_server(app, "d.state.focus.statuses[0] === 'done'")
     expect_identical(faded(app), c("b", "c", "d"))
     expect_identical(seen_by_server(app)$state$focus$values, list())
     # By kind, and by a column the engine reads
     press(app, "by_kind")
-    wait_for_server(app, "d.state.filter.kinds[0] === 'send'")
+    wait_for_server(app, "d.state.focus.kinds[0] === 'send'")
     expect_identical(faded(app), c("a", "b"))
     press(app, "by_stage")
-    wait_for_server(app, "d.state.filter.by[0] === 'stage'")
+    wait_for_server(app, "d.state.focus.column[0] === 'stage'")
     expect_identical(faded(app), c("a", "d"))
     # Then no argument lets go of everything
     press(app, "all")
-    wait_for_server(app, "d.state.filter.values.length === 0")
+    wait_for_server(app, "d.state.focus.values.length === 0")
     expect_identical(faded(app), NULL)
   })
 
@@ -819,11 +819,11 @@ describe("sm_focus() in a Shiny app", {
       # Given a status the reader filters by, and a value of the focus_column
       click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
       click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Ann]")
-      wait_for_server(app, "d.state.filter.values[0] === 'Ann' && d.state.filter.statuses[0] === 'done'")
+      wait_for_server(app, "d.state.focus.values[0] === 'Ann' && d.state.focus.statuses[0] === 'done'")
       # When the map is drawn again without that focus_column
       click_now(app, paste0("#", button))
       # Then only the status filters
-      wait_for_server(app, "d.state.filter.values.length === 0")
+      wait_for_server(app, "d.state.focus.values.length === 0")
       expect_identical(ids(seen_by_server(app)$state$focus$statuses), "done")
       page_settle(app)
       expect_identical(faded(app), c("b", "c", "d"))
@@ -1040,7 +1040,7 @@ describe("a picked card that a fold or a moment takes from view, in a Shiny app"
     )
     wait_for_server(app, "d.picks === 2 && d.selected.length === 0")
     d <- seen_by_server(app)
-    expect_identical(ids(d$pick[c("kind", "from", "by")]), c(kind = "card", from = "2", by = "reader"))
+    expect_identical(ids(d$pick[c("kind", "previous", "by")]), c(kind = "card", previous = "2", by = "reader"))
     expect_identical(d$pick$ids, list())
     expect_identical(sent_events(app), c(before$events, "card//2/reader"))
   })

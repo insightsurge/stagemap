@@ -380,10 +380,10 @@ describe("column_names on the add_*() functions", {
   it("renames a developer's own columns in every table each function takes", {
     linked <- add_links(
       map(),
-      data.frame(source = "a", into = "b", type = "k"),
+      data.frame(source = "a", target = "b", type = "k"),
       kinds = data.frame(key = "k", name = "Kind"),
       column_names = list(
-        links = c(from = "source", to = "into", kind = "type"),
+        links = c(from = "source", to = "target", kind = "type"),
         kinds = c(id = "key", label = "name")
       )
     )
@@ -403,9 +403,9 @@ describe("column_names on the add_*() functions", {
   })
 
   it("treats a table that adds nothing alike, whether NULL, without rows, without columns or not added", {
-    wanted <- list(links = c(from = "source", to = "into"), kinds = c(id = "key"))
+    wanted <- list(links = c(from = "source", to = "target"), kinds = c(id = "key"))
     kinds <- data.frame(key = "k", label = "K")
-    empty <- data.frame(source = character(), into = character())
+    empty <- data.frame(source = character(), target = character())
     for (links in list(NULL, data.frame(), empty)) {
       out <- add_links(map(), links, column_names = wanted)
       expect_null(data_of(out)$links)

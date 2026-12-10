@@ -17,7 +17,7 @@ describe("board_map() in a browser", {
     page <- open_widget(map)
     wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
     heads <- page_js(page, "[...document.querySelectorAll('#map [data-stage]')].map((e) => e.dataset.stage).join(' ')")
-    expect_identical(heads, "waiting running done failed")
+    expect_identical(heads, "waiting active done failed")
     expect_match(
       page_js(page, "document.querySelector('#map [data-stage=\"done\"]').textContent"),
       "Over",
@@ -129,9 +129,9 @@ describe("board_map(), level_map() and date_map() in a plain Shiny app", {
       wrap_press(app, paste0(kind$id, "_enable_d"))
       wrap_wait(app, sprintf("d.%s.state.disabled.length === 0", kind$id))
       wrap_press(app, paste0(kind$id, "_filter_ann"))
-      wrap_wait(app, sprintf("d.%s.state.filter.values[0] === 'Ann'", kind$id))
+      wrap_wait(app, sprintf("d.%s.state.focus.values[0] === 'Ann'", kind$id))
       wrap_press(app, paste0(kind$id, "_filter_clear"))
-      wrap_wait(app, sprintf("d.%s.state.filter.values.length === 0", kind$id))
+      wrap_wait(app, sprintf("d.%s.state.focus.values.length === 0", kind$id))
       if (kind$has_folds) {
         wrap_press(app, paste0(kind$id, "_fold"))
         wrap_wait(
@@ -208,7 +208,7 @@ describe("board_map(), level_map() and date_map() in dynamic UI, modules and con
     wrap_press(app, "wrap-mod-inner-dates-select_b", "wrap-mod-inner-dates-dump")
     wrap_wait(app, "d.selected[0] === 'b'", "wrap-mod-inner-dates-dump")
     wrap_press(app, "wrap-mod-inner-dates-filter_ann", "wrap-mod-inner-dates-dump")
-    wrap_wait(app, "d.state.filter.values[0] === 'Ann'", "wrap-mod-inner-dates-dump")
+    wrap_wait(app, "d.state.focus.values[0] === 'Ann'", "wrap-mod-inner-dates-dump")
     expect_identical(unlist(wrap_seen(app, "wrap-mod-dump")$selected), "a")
     expect_identical(unlist(wrap_seen(app, "wrap-mod-inner-dates-dump")$selected), "b")
     expect_identical(wrap_errors(app), character())

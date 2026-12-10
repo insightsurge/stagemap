@@ -240,7 +240,7 @@ server <- function(input, output, session) {
     added("Appended")
   })
   observeEvent(input$insert_tab, {
-    insertTab("tabs", tabPanel("Inserted", sm_output("inserted_tab")), into = "Two", select = TRUE)
+    insertTab("tabs", tabPanel("Inserted", sm_output("inserted_tab")), target = "Two", select = TRUE)
     added("Inserted")
   })
   observeEvent(input$remove_tab, {

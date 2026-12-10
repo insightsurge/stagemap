@@ -23,7 +23,7 @@ as_text <- function(x) {
 # TRUE for each value of `x` (text, a factor or anything as.character() takes) that is blank: empty, or only white
 # space as JavaScript's trim() reads it (Unicode spaces, the no-break space and the byte order mark included), so R
 # calls blank what the engine does. NA is not blank. Callers: id_bad(), blank_cells(), column_ids() and
-# link_kind_text().
+# text_or_na().
 blank_pattern <- paste0("(*UCP)^[\\s\\p{Z}", "\ufeff", "]*$")
 
 is_blank_text <- function(x) {

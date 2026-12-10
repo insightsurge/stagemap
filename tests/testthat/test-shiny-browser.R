@@ -14,10 +14,10 @@ counter_js <- "(() => {
   const listeners = [];
   const captureOf = (options) => (typeof options === 'boolean' ? options : !!options?.capture);
   const find = (target, type, fn, capture) =>
-    listeners.findIndex((l) => l.target === into && l.type === type && l.fn === fn && l.capture === capture);
+    listeners.findIndex((l) => l.target === target && l.type === type && l.fn === fn && l.capture === capture);
   const drop = (...key) => { const i = find(...key); if (i >= 0) listeners.splice(i, 1); };
   EventTarget.prototype.addEventListener = function (type, fn, options) {
-    const into = this ?? window;
+    const target = this ?? window;
     const capture = captureOf(options);
     if (fn && !options?.signal?.aborted && find(target, type, fn, capture) < 0) {
       listeners.push({ target, type, fn, capture });
@@ -422,7 +422,7 @@ describe("modules added while the app runs", {
     click_now(app, "#static-b-inner-filter_ann")
     wait_page(
       app,
-      "JSON.parse(document.getElementById('static-b-inner-dump').textContent).state.filter.values[0] === 'Ann'"
+      "JSON.parse(document.getElementById('static-b-inner-dump').textContent).state.focus.values[0] === 'Ann'"
     )
     pick_card(app, "static-a-inner-map", "b")
     wait_page(app, "JSON.parse(document.getElementById('static-a-inner-dump').textContent).pick?.id?.[0] === 'b'")

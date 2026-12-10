@@ -66,11 +66,11 @@ gallery_css_rgb <- function(hex) {
 # Expected sorted "from -> to" link descriptions from a built widget's JSON payload.
 gallery_widget_links <- function(widget, into = NULL) {
   checkmate::assert_class(widget, "stagemap_widget")
-  checkmate::assert_string(target, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(into, min.chars = 1L, null.ok = TRUE)
   raw <- jsonlite::fromJSON(unclass(widget$x$data), simplifyVector = FALSE)
   links <- raw$links %||% list()
-  if (!is.null(target)) {
-    links <- Filter(function(l) identical(l$to, target), links)
+  if (!is.null(into)) {
+    links <- Filter(function(l) identical(l$to, into), links)
   }
   if (length(links) == 0L) {
     return(character())
