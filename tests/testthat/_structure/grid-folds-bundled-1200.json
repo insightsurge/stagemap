@@ -194,6 +194,7 @@
     "fold button lane:code",
     "fold button lane:ops",
     "card a",
+    "g \"Pick the bundle of 3 links\"",
     "fold button stage:s1",
     "fold button stage:s2",
     "fold button stage:s3"
