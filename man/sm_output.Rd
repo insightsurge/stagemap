@@ -93,8 +93,7 @@ stays, filled as above. The pick changes when the reader picks or lets go, and w
 a verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
 picked card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a chosen stage, as a pick of kind \code{"stage"} with no stage. Fields
 may be added later and none will be removed.
-\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{lead}
-(the lead card's id, or \code{character(0)}), \code{stage} (the chosen stage's id, or \code{character(0)}), \code{moment} (the id of
+\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage} (the chosen stage's id, or \code{character(0)}), \code{moment} (the id of
 the moment the player shows; \code{character(0)} at the start or without a player), \code{variant} (the id of the variant
 shown, or \code{character(0)}), \code{links} and \code{items} (the ids behind a link, bundle or item pick), \code{highlighted} (a list
 of \code{ids}, \code{links} and \code{items}, the lit cards, link ids and item ids), \code{hidden} and \code{disabled} (card ids), and,

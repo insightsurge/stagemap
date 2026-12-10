@@ -69,7 +69,6 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
       names(d$state),
       c(
         "selected",
-        "lead",
         "stage",
         "moment",
         "variant",
@@ -84,7 +83,6 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
         "paused"
       )
     )
-    expect_identical(d$state$lead, list())
     expect_identical(d$state$paused, list(FALSE))
     expect_identical(d$state$moment, list())
     expect_identical(d$state$stage, list())
@@ -102,7 +100,6 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
       c("kind", "id", "ids", "stage", "links", "items", "previous", "label", "kept", "by")
     )
     expect_identical(d$pick$stage, list())
-    expect_identical(ids(d$state$lead), "b")
     expect_identical(ids(d$pick[c("kind", "id", "previous", "by")]), c(kind = "card", id = "b", by = "reader"))
     expect_identical(ids(d$pick$ids), "b")
     expect_identical(ids(d$pick$label), "Review")
@@ -906,7 +903,6 @@ describe("a picked card that a fold or a moment takes from view, in a Shiny app"
     expect_identical(sent_events(app), before$events)
     expect_identical(ids(d$selected), "2")
     expect_identical(ids(d$state$selected), "2")
-    expect_identical(ids(d$state$lead), "2")
     expect_identical(d$selected_runs, before$selected_runs)
   }
   pill_names <- function(app) {

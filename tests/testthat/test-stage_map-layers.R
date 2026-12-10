@@ -372,7 +372,7 @@ describe("the data layers together", {
       add_links(data.frame(from = "a", to = "a")) |>
       add_moments(data.frame(id = "x", label = "X"), intro = "I")
     expect_identical(data_of(map)$options$highlight, list(ids = list("a")))
-    expect_identical(data_of(map)$options$outside_click, "keep")
+    expect_identical(data_of(map)$options$outside_click, "drop")
     expect_setequal(hosted_of(map), c("details", "stage", "zones"))
     expect_identical(map$height, 300)
   })

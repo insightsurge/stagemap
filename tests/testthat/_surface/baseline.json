@@ -521,7 +521,7 @@
       },
       {
         "name": "outside_click",
-        "default": "\"keep\""
+        "default": "\"drop\""
       },
       {
         "name": "player",
@@ -1071,10 +1071,6 @@
     },
     "state": {
       "selected": {
-        "type": "ids",
-        "empty": "character(0)"
-      },
-      "lead": {
         "type": "ids",
         "empty": "character(0)"
       },

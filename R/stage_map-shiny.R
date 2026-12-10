@@ -175,8 +175,7 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   a verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
 #'   picked card (see [add_moments()]); it lets go of a chosen stage, as a pick of kind `"stage"` with no stage. Fields
 #'   may be added later and none will be removed.
-#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `lead`
-#'   (the lead card's id, or `character(0)`), `stage` (the chosen stage's id, or `character(0)`), `moment` (the id of
+#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage` (the chosen stage's id, or `character(0)`), `moment` (the id of
 #'   the moment the player shows; `character(0)` at the start or without a player), `variant` (the id of the variant
 #'   shown, or `character(0)`), `links` and `items` (the ids behind a link, bundle or item pick), `highlighted` (a list
 #'   of `ids`, `links` and `items`, the lit cards, link ids and item ids), `hidden` and `disabled` (card ids), and,

@@ -215,9 +215,9 @@
 #' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
 #'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
 #' @param outside_click What a click outside the map does to the reader's pick (a chosen card or stage).
-#'   `"keep"`, the default, keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it
-#'   alone and a bookmark button can save it. `"drop"` lets go of the pick on any click outside the map, as the engine
-#'   does when given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or
+#'   `"drop"`, the default, lets go of the pick on any click outside the map, as the engine does. `"keep"` keeps the
+#'   pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save
+#'   it. With either value the reader still lets go of a pick with Escape, a second click on it, or
 #'   a click on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
 #'   layout; the player lets go of a chosen stage. One of the values the engine lists.
 #' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
@@ -285,7 +285,7 @@ stage_map <- function(
   focus_column = NULL,
   density = "auto",
   full_screen = FALSE,
-  outside_click = "keep",
+  outside_click = "drop",
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),

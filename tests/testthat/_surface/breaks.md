@@ -161,3 +161,8 @@ An entry is a heading with the date and the reason, then one line for each thing
 - A pick of kind `card` no longer fills `from`, `still`.
 - A pick of kind `stage` no longer fills `from`, `still`.
 - A pick of kind `all` no longer fills `from`.
+
+## 2026-12-10: outside_click defaults to the engine's drop; the state has no lead
+
+- `stage_map()`: the default of `outside_click` changed from "keep" to "drop".
+- `input$<id>_state`: the field `lead` is gone (removed or renamed).

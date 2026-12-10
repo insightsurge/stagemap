@@ -8,7 +8,7 @@ describe("sm_code() on many maps", {
     cases <- list(
       list(title = "T", layout = "levels", into = "a"),
       list(layout = "dates"),
-      list(motion = "off", legend = FALSE, bundle_links = "trunk", outside_click = "drop"),
+      list(motion = "off", legend = FALSE, bundle_links = "trunk", outside_click = "keep"),
       list(cell_columns = "auto"),
       list(cell_columns = 6L),
       list(player = TRUE, panels = FALSE),

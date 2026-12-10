@@ -764,7 +764,7 @@ describe("recipe_args()", {
     expect_false(row("legend")$written)
     expect_identical(row("legend")$value, "TRUE")
     expect_identical(row("cell_columns")$value, "1")
-    expect_identical(row("outside_click")$value, "\"keep\"")
+    expect_identical(row("outside_click")$value, "\"drop\"")
     sample <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)

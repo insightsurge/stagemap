@@ -279,7 +279,6 @@ shiny_inputs <- list(
   ),
   state = list(
     selected = ids_field,
-    lead = ids_field,
     stage = ids_field,
     moment = ids_field,
     variant = ids_field,

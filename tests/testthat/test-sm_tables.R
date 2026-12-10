@@ -54,7 +54,7 @@ describe("map_parts()", {
       focus_column = "label",
       density = "compact",
       full_screen = TRUE,
-      outside_click = "drop",
+      outside_click = "keep",
       player = TRUE,
       panels = FALSE,
       theme = map_theme(accent = "#006400"),

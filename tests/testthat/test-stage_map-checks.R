@@ -257,3 +257,15 @@ describe("the blank rule in the checks across tables", {
     expect_identical(column_ids(c("v1, ,v2", "", NA), split = TRUE), c("v1", "v2"))
   })
 })
+
+describe("the check for a link id given twice", {
+  it("refuses two links with one id, naming it, and leaves links without an id alone", {
+    links <- data.frame(id = c("ab", "ab", NA, "", " "), from = "a", to = "b")
+    error <- expect_error(add_links(small(), links), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "links$id", fixed = TRUE)
+    expect_match(conditionMessage(error), "\"ab\"", fixed = TRUE)
+    expect_match(conditionMessage(error), "its own id", fixed = TRUE)
+    expect_no_error(add_links(small(), data.frame(id = c("ab", NA, "", "ba"), from = "a", to = "b")))
+    expect_identical(column_ids(c("a", "a", "", NA), split = FALSE, unique = FALSE), c("a", "a"))
+  })
+})

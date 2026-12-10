@@ -344,13 +344,12 @@ describe("the stagemap.state input type", {
     replaced(state, ...)
   }
 
-  it("gives the fields in order, with the last selected card as lead and without the host changes", {
+  it("gives the fields in order, without the host changes", {
     out <- sm_state_value(answered(), NULL, "view_state")
     expect_identical(
       names(out),
       c(
         "selected",
-        "lead",
         "stage",
         "moment",
         "variant",
@@ -367,7 +366,6 @@ describe("the stagemap.state input type", {
     )
     expect_identical(names(out), top_fields(shiny_inputs$state))
     expect_identical(out$selected, c("a", "b"))
-    expect_identical(out$lead, "b")
     expect_identical(out$disabled, "c")
     expect_identical(names(out$highlighted), c("ids", "links", "items"))
   })
@@ -375,7 +373,6 @@ describe("the stagemap.state input type", {
   it("gives no ids as character(0), and the stage, moment and variant as vectors of length 0 or 1", {
     out <- sm_state_value(answered(selected = list()), NULL, "view_state")
     expect_identical(out$selected, character())
-    expect_identical(out$lead, character())
     expect_identical(out$hidden, character())
     expect_identical(out$stage, character())
     expect_identical(out$moment, character())

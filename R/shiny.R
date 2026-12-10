@@ -201,8 +201,8 @@ sm_pick_value <- function(value, shinysession, name) {
 }
 
 # The input handler for `input$<id>_state`: the fields of the state R sees, from what the engine answered to the
-# `state` command. Ids are character vectors (`character(0)` when none); `lead`, `stage`, `moment` and `variant` have
-# length 0 or 1. `lead` is the last of `selected`, the card the engine leads with. `moment` is the id of the moment
+# `state` command. Ids are character vectors (`character(0)` when none); `stage`, `moment` and `variant` have
+# length 0 or 1. `moment` is the id of the moment
 # the player shows (`character(0)` at the start or without a player). `paused` is TRUE while its `flow` is "paused",
 # and its `host_changes` are not passed. Anything that is not a list passes as it is.
 sm_state_value <- function(value, shinysession, name) {
@@ -213,7 +213,6 @@ sm_state_value <- function(value, shinysession, name) {
   selected <- as_id_vector(value[["selected"]])
   list(
     selected = selected,
-    lead = utils::tail(selected, 1L),
     stage = as_id_vector(value$stage),
     moment = as_id_vector(value$moment),
     variant = as_id_vector(value$variant),

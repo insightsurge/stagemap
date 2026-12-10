@@ -24,7 +24,7 @@ stage_map(
   focus_column = NULL,
   density = "auto",
   full_screen = FALSE,
-  outside_click = "keep",
+  outside_click = "drop",
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),
@@ -146,9 +146,9 @@ A box under 500 pixels wide changes only the cards' height and the gaps, and the
 the whole window; the button or Escape closes it. \code{FALSE}, the default, shows none.}
 
 \item{outside_click}{What a click outside the map does to the reader's pick (a chosen card or stage).
-\code{"keep"}, the default, keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it
-alone and a bookmark button can save it. \code{"drop"} lets go of the pick on any click outside the map, as the engine
-does when given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or
+\code{"drop"}, the default, lets go of the pick on any click outside the map, as the engine does. \code{"keep"} keeps the
+pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save
+it. With either value the reader still lets go of a pick with Escape, a second click on it, or
 a click on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
 layout; the player lets go of a chosen stage. One of the values the engine lists.}
 

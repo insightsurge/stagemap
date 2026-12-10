@@ -283,15 +283,16 @@ describe("stage_map() mapping", {
         flow = "off",
         density = "auto",
         full_screen = FALSE,
-        outside_click = "keep",
+        outside_click = "drop",
         hosted = list("moments")
       )
     )
   })
 
-  it("carries outside_click = \"no_outside\" when the map is built with no options", {
-    expect_identical(data_of(slim())$options$outside_click, "keep")
-    expect_identical(eval(formals(stage_map)$outside_click), "keep")
+  it("carries outside_click = \"drop\", the engine's own default, when the map is built with no options", {
+    expect_identical(data_of(slim())$options$outside_click, "drop")
+    expect_identical(eval(formals(stage_map)$outside_click), "drop")
+    expect_identical(eval(formals(stage_map)$outside_click), sm_spec()$fields$options$fields$outside_click$default)
   })
 
   it("sends each outside_click the engine lists as given, and refuses any other", {

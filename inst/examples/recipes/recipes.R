@@ -1776,7 +1776,7 @@ recipe_learn_steps <- function() {
         motion = "off",
         cell_columns = 2,
         bundle_links = "trunk",
-        outside_click = "drop",
+        outside_click = "keep",
         player = TRUE
       )
     )

@@ -102,7 +102,6 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
       pick = res$seen$pick,
       selected = res$seen$selected,
       state_selected = res$seen$state$selected,
-      state_lead = res$seen$state$lead,
       state_stage = res$seen$state$stage,
       say = res$say,
       detail = res$detail
