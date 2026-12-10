@@ -387,3 +387,17 @@ describe("sm_code() with the start state the verbs set", {
     )
   })
 })
+
+describe("sm_code() with whole pick records", {
+  linked <- function() {
+    stage_map(data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"), lane = "l")) |>
+      add_links(data.frame(id = "ab", from = "a", to = "b"))
+  }
+
+  it("builds the same map for a link pick with its two cards, and a card pick with its lead", {
+    expect_code_rebuilds(sm_select(linked(), list(kind = "link", ids = c("a", "b"), links = "ab")))
+    expect_code_rebuilds(sm_select(linked(), list(kind = "link", id = "ab", links = "ab", stage = "t")))
+    expect_code_rebuilds(sm_select(linked(), list(kind = "card", id = "b", ids = c("a", "b"))))
+    expect_code_rebuilds(sm_select(linked(), link = "ab", stage = "s"))
+  })
+})

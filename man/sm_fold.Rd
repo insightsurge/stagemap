@@ -3,7 +3,7 @@
 \name{sm_fold}
 \alias{sm_fold}
 \alias{sm_unfold}
-\title{Fold and unfold the stages and lanes of a stage map in Shiny}
+\title{Fold and unfold the stages and lanes of a stage map}
 \usage{
 sm_fold(map, ..., stages = NULL, lanes = NULL)
 
@@ -23,7 +23,7 @@ The \code{map}: a proxy invisibly, a widget as it is, changed. A \code{map} that
 \code{stagemap_error_widget}.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{sm_fold()} folds stages and lanes of a map already on the page: their
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{sm_fold()} folds stages and lanes of a map: their
 cards are drawn as counts by status, and the links that reached them attach to those. \code{sm_unfold()} draws the
 cards again. The reader can do the same with the buttons on the stage headings and lane names, and
 \verb{input$<id>_state$folded} reports what is folded (see \code{\link[=sm_output]{sm_output()}}). A selected card inside a fold stays selected,

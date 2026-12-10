@@ -5,7 +5,7 @@
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
 #' [stage_map()] and the `add_*()` functions, and the verbs that set its first draw ([sm_variant()], [sm_moment()],
-#' [sm_fold()] and [sm_unfold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you
+#' [sm_unfold()] and [sm_fold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you
 #' get a map that sends the same data to the engine, and that [sm_trace()] and [sm_unlinked()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
@@ -208,10 +208,19 @@ code_map_start_calls <- function(tables, args) {
   }
   selected <- args$selected
   if (!is.null(selected)) {
-    plain <- setdiff(names(selected), c("kind", "ids", "links", "stage"))
+    # The short forms sm_select() builds (cards with a stage beside them, a stage, one link with a stage beside it)
+    # are written as such; any other record, a lead card or a link's two cards among them, is written whole.
+    fields <- names(selected)
     kind <- selected$kind
     one <- function(field) if (length(selected[[field]]) > 0L) selected[[field]]
-    select_args <- if (length(plain) > 0L || !kind %in% c("card", "stage", "link")) {
+    short <- switch(
+      kind,
+      card = all(fields %in% c("kind", "ids", "stage")),
+      stage = all(fields %in% c("kind", "stage")),
+      link = all(fields %in% c("kind", "links", "stage")) && length(selected$links) == 1L,
+      FALSE
+    )
+    select_args <- if (!short) {
       list(selected)
     } else if (identical(kind, "card")) {
       drop_nulls(list(selected$ids, stage = one("stage")))
