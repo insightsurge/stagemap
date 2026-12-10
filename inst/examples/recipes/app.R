@@ -1047,11 +1047,11 @@ rc_check_sections <- function(parts) {
         rc_result_cards(tables$cards, stagemap::sm_unlinked(map)$id)
       )
       missing <- lapply(seq_len(max(length(stages) - 1L, 0L)), function(i) {
-        found <- stagemap::sm_unlinked(map, stage = stages[[i]], linked_to = stages[[i + 1L]])
+        found <- stagemap::sm_unlinked(map, stages = stages[[i]], linked_to = stages[[i + 1L]])
         rc_section(
           sprintf("%s: cards with no link to %s", labels[[i]], labels[[i + 1L]]),
           sprintf(
-            "sm_unlinked(map, stage = %s, linked_to = %s)",
+            "sm_unlinked(map, stages = %s, linked_to = %s)",
             recipes$recipe_text(stages[[i]]),
             recipes$recipe_text(stages[[i + 1L]])
           ),

@@ -214,7 +214,7 @@ server <- function(input, output, session) {
     show_errors({
       gaps <- sm_unlinked(
         build_map(input$layout),
-        stage = input$missing_stage,
+        stages = input$missing_stage,
         linked_to = input$missing_linked
       )
       show_trace(gaps$id, "Missing a link")

@@ -121,9 +121,9 @@ ae_trace
 
 sm_unlinked(map)
 
-sm_unlinked(map, stage = "requirement", linked_to = "specification")
+sm_unlinked(map, stages = "requirement", linked_to = "specification")
 
-sm_unlinked(map, stage = "program", linked_to = "test")
+sm_unlinked(map, stages = "program", linked_to = "test")
 
 sm_check(map)
 ```

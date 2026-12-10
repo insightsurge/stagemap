@@ -14,13 +14,14 @@
 \value{
 A list of class \code{stagemap_summary} with three named integer vectors: \code{tables} (the rows of \code{cards},
 \code{stages}, \code{lanes}, \code{links}, \code{kinds}, \code{zones}, \code{moments}, \code{changes}, \code{variants} and \code{statuses}; \code{0} for a table the
-map has not got), \code{statuses} (the cards of each status, in the order they first appear, \code{"(none)"} for cards with
-no status) and \code{checks} (the cards each check names). It prints as a few lines. A wrong \code{object} stops with
-\code{stagemap_error_widget}.
+map has not got), \code{statuses} (the cards of each status: the statuses of the \code{statuses} table first, in its order,
+then the built-in ones, then any other, and \code{"(none)"} last for cards with no status) and \code{checks} (the cards each
+check names; \code{NA} for a check that was not run, which prints as "not run"). It prints as a few lines. A wrong
+\code{object} stops with \code{stagemap_error_widget}.
 }
 \description{
 Counts what a map holds: the rows of each of its tables, the cards of each status, and the cards each check of
-\code{\link[=sm_check]{sm_check()}} names.
+\code{\link[=sm_check]{sm_check()}} names, in the variant the reader sees first.
 }
 \examples{
 map <- stage_map(

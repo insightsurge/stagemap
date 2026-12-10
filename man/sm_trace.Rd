@@ -39,7 +39,8 @@ keeps every card reached; a card with no status is kept only then.}
 
 \item{variant}{The id of one variant (see \code{\link[=add_variants]{add_variants()}}), as text or a whole number: only its cards and links
 count. A card or a link belongs to a variant when its \code{variants} column lists it, or is empty. \code{NULL}, the
-default, counts every card and link; a \code{variant} on a map with no variants stops with \code{stagemap_error_id}.}
+default, is the variant the reader sees first: the map's own \code{variant}, else its first variant; on a map with no
+variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{
 A plain data frame with row names \code{1} to \code{n} and columns:
@@ -60,7 +61,7 @@ with \code{stagemap_error_id}.
 \description{
 Walks links breadth first from one or more start cards. Rows are ordered by \code{distance}, then the order of \code{cards} in
 the map. When several links reach a card at the same distance, the first in \code{links} order wins. It reads the map's
-data, not the picture: every card and link counts, in every layout, and hidden cards and the changes of
+data, not the picture: every card and link of a variant counts (see \code{variant}), in every layout, and hidden cards and the changes of
 \code{\link[=add_moments]{add_moments()}} are ignored. \code{variant} keeps the cards and links of one variant.
 }
 \details{

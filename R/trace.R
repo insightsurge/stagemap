@@ -2,8 +2,8 @@
 #'
 #' Walks links breadth first from one or more start cards. Rows are ordered by `distance`, then the order of `cards` in
 #' the map. When several links reach a card at the same distance, the first in `links` order wins. It reads the map's
-#' data, not the picture: every card and link counts, in every layout, and hidden cards and the changes of
-#' [add_moments()] are ignored. `variant` keeps the cards and links of one variant.
+#' data, not the picture: every card and link of a variant counts (see `variant`), in every layout, and hidden cards and
+#' the changes of [add_moments()] are ignored. `variant` keeps the cards and links of one variant.
 #'
 #' With `direction = "both"`, the downstream and upstream walks run apart from the start cards and are joined, so a
 #' trace never follows one link downstream and the next upstream. A card reached by both walks (in a loop, or between
@@ -28,7 +28,8 @@
 #'   keeps every card reached; a card with no status is kept only then.
 #' @param variant The id of one variant (see [add_variants()]), as text or a whole number: only its cards and links
 #'   count. A card or a link belongs to a variant when its `variants` column lists it, or is empty. `NULL`, the
-#'   default, counts every card and link; a `variant` on a map with no variants stops with `stagemap_error_id`.
+#'   default, is the variant the reader sees first: the map's own `variant`, else its first variant; on a map with no
+#'   variants every card and link counts, and a `variant` there stops with `stagemap_error_id`.
 #' @returns A plain data frame with row names `1` to `n` and columns:
 #'   * `id`, `label`, `stage`, `lane` (character): the card's id, label, stage id and lane id.
 #'   * `direction` (character): `"start"` for a start card, `"downstream"`, `"upstream"`, or `"both"` when both walks
@@ -109,12 +110,20 @@ sm_trace <- function(
   kinds <- trace_check_kinds(kinds, whole, call)
   if (!is.null(statuses)) {
     statuses <- as_text(statuses)
-    check_known_ids(statuses, stage_map_status_ids(whole), "status", "statuses", "The map has no statuses.", call)
+    check_known_ids(
+      statuses,
+      stage_map_status_ids(whole),
+      "status",
+      "statuses",
+      "The map has no statuses.",
+      call,
+      whats = "statuses"
+    )
   }
   data <- trace_in_variant(whole, variant, call)
   cards <- data$cards
   card_ids <- as_text(cards$id)
-  trace_check_in_variant(start_text, card_ids, "ids", variant, call)
+  trace_check_in_variant(start_text, card_ids, "ids", attr(data, "variant"), call)
 
   n_cards <- nrow(cards)
   start_idx <- match(start_text, card_ids)
@@ -184,15 +193,17 @@ sm_trace <- function(
 #'
 #' Lists the cards that no link joins, in the order of `cards` in the map. With no `linked_to`, a card is listed when
 #' no link of `kinds` starts or ends at it. With `linked_to`, a card is listed when it has no direct link, in either
-#' direction, to a card of the stage `linked_to`: a step that is missing between two stages. `stage` keeps only the
-#' cards of one stage. It reads the map's data, not the picture: every card and link counts, in every layout, and
-#' hidden cards and the changes of [add_moments()] are ignored.
+#' direction, to a card of the stages `linked_to`: a step that is missing between stages. `stages` keeps only the
+#' cards of those stages; with `linked_to` and no `stages`, the cards of the `linked_to` stages themselves are left
+#' out. It reads the map's data, not the picture: every card and link of a variant counts (see `variant`), in every
+#' layout, and hidden cards and the changes of [add_moments()] are ignored.
 #'
 #' @inheritParams sm_trace
-#' @param stage The id of the stage whose cards to list, as text (a factor counts as text) or a whole number (never
-#'   `NA`, never blank); a stage with no cards gives zero rows. `NULL`, the default, lists cards of every stage.
-#' @param linked_to The id of the stage to look for links to, given like `stage`; it may be `stage` itself, and then a
-#'   card linked to itself counts as linked. `NULL`, the default, looks for any link.
+#' @param stages The ids of the stages whose cards to list, as text (a factor counts as text) or whole numbers (never
+#'   `NA`, never blank); a stage with no cards gives no rows. `NULL`, the default, lists cards of every stage (but
+#'   those of `linked_to`).
+#' @param linked_to The ids of the stages to look for links to, given like `stages`; they may be among `stages`, and
+#'   then a card linked to a card of its own stage counts as linked. `NULL`, the default, looks for any link.
 #' @param kinds Link kind ids to count, as text (a factor counts as text) or whole numbers (never `NA`, never blank).
 #'   `NULL`, the default, counts links of any kind. `character(0)` counts no links.
 #' @returns A plain data frame with row names `1` to `n` and character columns `id`, `label`, `stage` and `lane`. With
@@ -213,22 +224,22 @@ sm_trace <- function(
 #' # Cards no link joins
 #' sm_unlinked(map)
 #' # Loans with no link to a return
-#' sm_unlinked(map, stage = "lent", linked_to = "back")
+#' sm_unlinked(map, linked_to = "back")
 #' @export
-sm_unlinked <- function(map, ..., stage = NULL, linked_to = NULL, kinds = NULL, variant = NULL) {
+sm_unlinked <- function(map, ..., stages = NULL, linked_to = NULL, kinds = NULL, variant = NULL) {
   call <- rlang::current_env()
   assert_trace_map(map, call = call)
-  stage <- factor_text(stage)
-  assert_id_values(stage, "stage", len = 1L, null_ok = TRUE, call = call)
+  stages <- factor_text(stages)
+  assert_id_values(stages, "stages", null_ok = TRUE, call = call)
   linked_to <- factor_text(linked_to)
-  assert_id_values(linked_to, "linked_to", len = 1L, null_ok = TRUE, call = call)
+  assert_id_values(linked_to, "linked_to", null_ok = TRUE, call = call)
   kinds <- factor_text(kinds)
   assert_id_values(kinds, "kinds", null_ok = TRUE, call = call)
   check_dots(..., call = call)
 
   whole <- sm_widget_data(map)
   known_stages <- if (is.data.frame(whole$stages)) as_text(whole$stages$id) else character()
-  for (arg in c("stage", "linked_to")) {
+  for (arg in c("stages", "linked_to")) {
     value <- get(arg)
     if (!is.null(value)) {
       check_known_ids(as_text(value), known_stages, "stage", arg, "The map has no stages.", call)
@@ -245,12 +256,14 @@ sm_unlinked <- function(map, ..., stage = NULL, linked_to = NULL, kinds = NULL, 
   linked <- if (is.null(linked_to)) {
     c(from_ids, to_ids)
   } else {
-    targets <- card_ids[card_stages == as_text(linked_to)]
+    targets <- card_ids[card_stages %in% as_text(linked_to)]
     c(from_ids[to_ids %in% targets], to_ids[from_ids %in% targets])
   }
   keep <- !card_ids %in% linked
-  if (!is.null(stage)) {
-    keep <- keep & card_stages == as_text(stage)
+  if (!is.null(stages)) {
+    keep <- keep & card_stages %in% as_text(stages)
+  } else if (!is.null(linked_to)) {
+    keep <- keep & !card_stages %in% as_text(linked_to)
   }
   trace_cards_df(cards, which(keep))
 }
@@ -258,9 +271,10 @@ sm_unlinked <- function(map, ..., stage = NULL, linked_to = NULL, kinds = NULL, 
 #' Find the path from one card to another
 #'
 #' Follows links in their direction, from `from` to `to`, and gives the cards of the shortest path: the fewest links.
-#' Of two paths as short, the one whose links come first in `links` order wins. For the way back, swap `from` and `to`.
-#' It reads the map's data, not the picture: every card and link counts, in every layout, and hidden cards and the
-#' changes of [add_moments()] are ignored.
+#' Where two paths are as short, each card on the way is reached by the first link, in `links` order, that reaches it
+#' at its distance from `from`. For the way back, swap `from` and `to`.
+#' It reads the map's data, not the picture: every card and link of a variant counts (see `variant`), in every layout,
+#' and hidden cards and the changes of [add_moments()] are ignored.
 #'
 #' @inheritParams sm_trace
 #' @param from,to The ids of the first and the last card, as text (a factor counts as text) or whole numbers (never
@@ -312,8 +326,8 @@ sm_path <- function(map, from, to, ..., kinds = NULL, variant = NULL) {
   data <- trace_in_variant(whole, variant, call)
   cards <- data$cards
   card_ids <- as_text(cards$id)
-  trace_check_in_variant(ends[[1]], card_ids, "from", variant, call)
-  trace_check_in_variant(ends[[2]], card_ids, "to", variant, call)
+  trace_check_in_variant(ends[[1]], card_ids, "from", attr(data, "variant"), call)
+  trace_check_in_variant(ends[[2]], card_ids, "to", attr(data, "variant"), call)
   walk <- trace_links(data, kinds)
   start <- match(ends[[1]], card_ids)
   found <- trace_walk(start, walk$from, walk$to, walk$kind, nrow(cards), Inf, down = TRUE)
@@ -333,18 +347,19 @@ sm_path <- function(map, from, to, ..., kinds = NULL, variant = NULL) {
 }
 
 # Refuses a missing or non-widget `map` with `stagemap_error_widget`.
-assert_trace_map <- function(map, call = rlang::caller_env()) {
+assert_trace_map <- function(map, arg = "map", call = rlang::caller_env()) {
+  checkmate::assert_string(arg, min.chars = 1L)
   checkmate::assert_environment(call)
   if (missing(map)) {
     sm_abort(
-      "{.arg map} is missing; supply a widget made by a stagemap function.",
+      "{.arg {arg}} is missing; supply a widget made by a stagemap function.",
       class = "stagemap_error_widget",
       call = call
     )
   }
   if (!inherits(map, "stagemap_widget")) {
     sm_abort(
-      c("{.arg map} must be a widget made by a stagemap function.", "x" = "It is {.cls {class(map)}}."),
+      c("{.arg {arg}} must be a widget made by a stagemap function.", "x" = "It is {.cls {class(map)}}."),
       class = "stagemap_error_widget",
       call = call
     )
@@ -415,19 +430,33 @@ in_variant <- function(rows, variant) {
   )
 }
 
+# The variant a reader of the map sees first: the map's `variant` option when it names one of its variants, else its
+# first variant; NULL for a map without variants. `data` is the map's R data.
+first_variant <- function(data) {
+  checkmate::assert_list(data, names = "named")
+  known <- if (is.data.frame(data$variants)) as_text(data$variants$id) else character()
+  if (length(known) == 0L) {
+    return(NULL)
+  }
+  option <- as_text(as.list(data$options)[["variant"]])
+  if (length(option) == 1L && option %in% known) option else known[[1L]]
+}
+
 # The map's R data `data` with only the cards and links of the variant `variant`: a link stays when it belongs to the
-# variant and both its cards do. NULL keeps everything. A variant the map does not have, or any variant on a map
-# without variants, stops with `stagemap_error_id`; `arg` names the argument. Callers: the trace and check functions.
+# variant and both its cards do. NULL is the variant the reader sees first (first_variant()), and keeps everything on a
+# map without variants. A variant the map does not have, or any variant on a map without variants, stops with
+# `stagemap_error_id`; `arg` names the argument. The variant used is the attribute "variant" of the result (NULL for
+# none). Callers: the trace and check functions.
 trace_in_variant <- function(data, variant, call, arg = "variant") {
   checkmate::assert_list(data, names = "named")
   checkmate::assert_environment(call)
   checkmate::assert_string(arg, min.chars = 1L)
   variant <- factor_text(variant)
   assert_id_values(variant, arg, len = 1L, null_ok = TRUE, call = call)
+  variant <- if (is.null(variant)) first_variant(data) else as_text(variant)
   if (is.null(variant)) {
     return(data)
   }
-  variant <- as_text(variant)
   known <- if (is.data.frame(data$variants)) as_text(data$variants$id) else character()
   check_known_ids(variant, known, "variant", arg, "The map has no variants: see add_variants().", call)
   data$cards <- data$cards[in_variant(data$cards, variant), , drop = FALSE]
@@ -437,6 +466,7 @@ trace_in_variant <- function(data, variant, call, arg = "variant") {
     keep <- in_variant(links, variant) & as_text(links$from) %in% ids & as_text(links$to) %in% ids
     data$links <- links[keep, , drop = FALSE]
   }
+  attr(data, "variant") <- variant
   data
 }
 
@@ -457,7 +487,7 @@ trace_check_in_variant <- function(ids, card_ids, arg, variant, call) {
         "{cli::qty(length(outside))}The card{?s} {.val {outside}} in {.arg {arg}} {?is/are} not in the variant",
         "{.val {as_text(variant)}}."
       ),
-      "i" = "Start from a card of the variant, or leave {.arg variant} out."
+      "i" = "Start from a card of the variant, or name another in {.arg variant}."
     ),
     class = "stagemap_error_id",
     call = call
@@ -495,11 +525,13 @@ map_known_kinds <- function(data) {
   unique(as.character(c(kinds, used)))
 }
 
-# Stops with `stagemap_error_id` when any value in `values` is absent from `known`.
-check_known_ids <- function(values, known, what, arg, empty_note, call) {
+# Stops with `stagemap_error_id` when any value in `values` is absent from `known`. `what` names one such value and
+# `whats` more than one ("status" and "statuses").
+check_known_ids <- function(values, known, what, arg, empty_note, call, whats = paste0(what, "s")) {
   checkmate::assert_character(values, any.missing = FALSE)
   checkmate::assert_character(known, any.missing = FALSE)
   checkmate::assert_string(what, min.chars = 1L)
+  checkmate::assert_string(whats, min.chars = 1L)
   checkmate::assert_string(arg, min.chars = 1L)
   checkmate::assert_string(empty_note, min.chars = 1L)
   checkmate::assert_environment(call)
@@ -509,14 +541,14 @@ check_known_ids <- function(values, known, what, arg, empty_note, call) {
   }
   known_note <- if (length(known) > 0L) {
     cli_escape(cli::format_inline(
-      "Known {what}s: {.val {cli::cli_vec(known, list('vec-trunc' = 20L))}}."
+      "Known {whats}: {.val {cli::cli_vec(known, list('vec-trunc' = 20L))}}."
     ))
   } else {
     empty_note
   }
   sm_abort(
     c(
-      "Unknown {cli::qty(length(bad))}{what}{?s} in {.arg {arg}}: {.val {bad}}.",
+      "Unknown {if (length(bad) == 1L) what else whats} in {.arg {arg}}: {.val {bad}}.",
       "i" = known_note
     ),
     class = "stagemap_error_id",

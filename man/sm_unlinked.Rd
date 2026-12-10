@@ -7,7 +7,7 @@
 sm_unlinked(
   map,
   ...,
-  stage = NULL,
+  stages = NULL,
   linked_to = NULL,
   kinds = NULL,
   variant = NULL
@@ -19,18 +19,20 @@ sm_unlinked(
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an argument's name an
 error that names it.}
 
-\item{stage}{The id of the stage whose cards to list, as text (a factor counts as text) or a whole number (never
-\code{NA}, never blank); a stage with no cards gives zero rows. \code{NULL}, the default, lists cards of every stage.}
+\item{stages}{The ids of the stages whose cards to list, as text (a factor counts as text) or whole numbers (never
+\code{NA}, never blank); a stage with no cards gives no rows. \code{NULL}, the default, lists cards of every stage (but
+those of \code{linked_to}).}
 
-\item{linked_to}{The id of the stage to look for links to, given like \code{stage}; it may be \code{stage} itself, and then a
-card linked to itself counts as linked. \code{NULL}, the default, looks for any link.}
+\item{linked_to}{The ids of the stages to look for links to, given like \code{stages}; they may be among \code{stages}, and
+then a card linked to a card of its own stage counts as linked. \code{NULL}, the default, looks for any link.}
 
 \item{kinds}{Link kind ids to count, as text (a factor counts as text) or whole numbers (never \code{NA}, never blank).
 \code{NULL}, the default, counts links of any kind. \code{character(0)} counts no links.}
 
 \item{variant}{The id of one variant (see \code{\link[=add_variants]{add_variants()}}), as text or a whole number: only its cards and links
 count. A card or a link belongs to a variant when its \code{variants} column lists it, or is empty. \code{NULL}, the
-default, counts every card and link; a \code{variant} on a map with no variants stops with \code{stagemap_error_id}.}
+default, is the variant the reader sees first: the map's own \code{variant}, else its first variant; on a map with no
+variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{
 A plain data frame with row names \code{1} to \code{n} and character columns \code{id}, \code{label}, \code{stage} and \code{lane}. With
@@ -40,9 +42,10 @@ no matches, the data frame has zero rows and the same column types. A wrong \cod
 \description{
 Lists the cards that no link joins, in the order of \code{cards} in the map. With no \code{linked_to}, a card is listed when
 no link of \code{kinds} starts or ends at it. With \code{linked_to}, a card is listed when it has no direct link, in either
-direction, to a card of the stage \code{linked_to}: a step that is missing between two stages. \code{stage} keeps only the
-cards of one stage. It reads the map's data, not the picture: every card and link counts, in every layout, and
-hidden cards and the changes of \code{\link[=add_moments]{add_moments()}} are ignored.
+direction, to a card of the stages \code{linked_to}: a step that is missing between stages. \code{stages} keeps only the
+cards of those stages; with \code{linked_to} and no \code{stages}, the cards of the \code{linked_to} stages themselves are left
+out. It reads the map's data, not the picture: every card and link of a variant counts (see \code{variant}), in every
+layout, and hidden cards and the changes of \code{\link[=add_moments]{add_moments()}} are ignored.
 }
 \examples{
 # A library: each loan should end in a return
@@ -58,7 +61,7 @@ map <- stage_map(
 # Cards no link joins
 sm_unlinked(map)
 # Loans with no link to a return
-sm_unlinked(map, stage = "lent", linked_to = "back")
+sm_unlinked(map, linked_to = "back")
 }
 \seealso{
 Other trace:

@@ -4,7 +4,13 @@
 \alias{sm_check}
 \title{Check a stage map for gaps in its links}
 \usage{
-sm_check(map, ..., checks = check_names, variant = NULL)
+sm_check(
+  map,
+  ...,
+  checks = c("unlinked", "dead_end", "loop", "done_before_input"),
+  done = c("done", "skipped"),
+  variant = NULL
+)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -12,32 +18,41 @@ sm_check(map, ..., checks = check_names, variant = NULL)
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an argument's name an
 error that names it.}
 
-\item{checks}{The checks to run, as words from the list above; the default runs every one. The list may grow.}
+\item{checks}{The checks to run, as words from the list above, in the order to report them; the default runs every
+one. The list may grow.}
+
+\item{done}{The ids of the statuses that count as finished, as text or whole numbers (never \code{NA}, never blank), for
+\code{"done_before_input"}: by default the built-in \code{"done"} and \code{"skipped"}. A status of your own can be one (see the
+\code{statuses} of \code{\link[=stage_map]{stage_map()}}).}
 
 \item{variant}{The id of one variant (see \code{\link[=add_variants]{add_variants()}}), as text or a whole number: only its cards and links
 count. A card or a link belongs to a variant when its \code{variants} column lists it, or is empty. \code{NULL}, the
-default, counts every card and link; a \code{variant} on a map with no variants stops with \code{stagemap_error_id}.}
+default, is the variant the reader sees first: the map's own \code{variant}, else its first variant; on a map with no
+variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{
 A plain data frame with row names \code{1} to \code{n}, one row for each card and check it fails, in the order of
 \code{checks} and then of \code{cards}, with character columns \code{check}, \code{id}, \code{label}, \code{stage}, \code{lane} and \code{about} (the
 finding in words, such as the card a loop leads through). A map with nothing to report gives zero rows and the
-same column types. A wrong \code{map} stops with \code{stagemap_error_widget}; an unknown variant stops with
-\code{stagemap_error_id}.
+same column types. The checks that were not run are its attribute \code{"not_run"} (\code{character(0)} when all ran). A
+wrong \code{map} stops with \code{stagemap_error_widget}; an unknown variant or status stops with \code{stagemap_error_id}; a
+\code{checks} word it does not know, or an argument of the wrong type, stops with checkmate's error.
 }
 \description{
 Looks through a map's cards and links for the gaps a reader would want to know of, and lists each card that has
-one. It reads the map's data, not the picture: every card and link counts, in every layout, and hidden cards and the
-changes of \code{\link[=add_moments]{add_moments()}} are ignored. The checks, each a word in \code{checks}:
+one. It reads the map's data, not the picture: every card and link of a variant counts (see \code{variant}), in every
+layout, and hidden cards and the changes of \code{\link[=add_moments]{add_moments()}} are ignored. The checks, each a word in \code{checks}:
 }
 \details{
 \itemize{
 \item \code{"unlinked"}: no link starts or ends at the card.
-\item \code{"dead_end"}: links arrive at the card but none leave it, and its stage is not the last stage of the map (in the
-order of \code{stages}).
+\item \code{"dead_end"}: links arrive at the card but none leave it, and its stage is not the last stage, in the order of
+\code{stages}, that has cards in the variant checked.
 \item \code{"loop"}: the card is on a loop: following links from it leads back to it. A link from a card to itself is a loop.
-\item \code{"done_before_input"}: the card's status is \code{"done"} while a card that links to it has a status other than
-\code{"done"} or \code{"skipped"}. A card with no status, or with a status of its own, is never named here.
+\item \code{"done_before_input"}: the card's status is one of \code{done} while a card that links to it has a status that is not.
+A card with no status is never named here, nor is an input with no status. When no card of the variant has a
+status of \code{done}, the check cannot tell anything: it is not run, and a message of class
+\code{stagemap_message_check_not_run} says so.
 }
 }
 \examples{

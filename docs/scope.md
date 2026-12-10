@@ -21,7 +21,7 @@ says what the package does, what is planned but not built, and what it leaves to
 |---|---|
 | What is upstream or downstream of a card, and so what a change to it can affect? | `sm_trace()` |
 | Which cards have no link? | `sm_unlinked()` |
-| Which cards of a stage have no direct link to another stage? | `sm_unlinked(stage =, linked_to =)` |
+| Which cards of a stage have no direct link to another stage? | `sm_unlinked(stages =, linked_to =)` |
 | How does one card lead to another? | `sm_path()` |
 | Where are the gaps: no link, a dead end, a loop, a card done before its input? | `sm_check()` |
 | What changes between two variants? | `sm_compare()` |

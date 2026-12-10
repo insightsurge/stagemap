@@ -124,11 +124,11 @@ Set `options(stagemap.theme = map_theme(...))` once to theme every map in a docu
 Ask the same `map` object which requirement has no specification, which program has no test, or what one requirement reaches downstream.
 
 ```r
-sm_unlinked(map, stage = "requirement", linked_to = "specification")
+sm_unlinked(map, stages = "requirement", linked_to = "specification")
 #>         id                 label       stage      lane
 #> 1 req_site List subjects by site requirement Reporting
 
-sm_unlinked(map, stage = "program", linked_to = "test")
+sm_unlinked(map, stages = "program", linked_to = "test")
 #>           id   label   stage     lane
 #> 1 prog_adeff adeff.R program Efficacy
 

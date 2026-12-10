@@ -20,7 +20,8 @@ error that names it.}
 
 \item{variant}{The id of one variant (see \code{\link[=add_variants]{add_variants()}}), as text or a whole number: only its cards and links
 count. A card or a link belongs to a variant when its \code{variants} column lists it, or is empty. \code{NULL}, the
-default, counts every card and link; a \code{variant} on a map with no variants stops with \code{stagemap_error_id}.}
+default, is the variant the reader sees first: the map's own \code{variant}, else its first variant; on a map with no
+variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{
 A plain data frame with row names \code{1} to \code{n}, one row per card of the path in order, \code{from} first and \code{to}
@@ -32,8 +33,9 @@ it). With no path, the data frame has zero rows and the same column types. A wro
 }
 \description{
 Follows links in their direction, from \code{from} to \code{to}, and gives the cards of the shortest path: the fewest links.
-Of two paths as short, the one whose links come first in \code{links} order wins. For the way back, swap \code{from} and \code{to}.
-It reads the map's data, not the picture: every card and link counts, in every layout, and hidden cards and the
+Where two paths are as short, each card on the way is reached by the first link, in \code{links} order, that reaches it
+at its distance from \code{from}. For the way back, swap \code{from} and \code{to}.
+It reads the map's data, not the picture: every card and link of a variant counts (see \code{variant}), in every layout, and hidden cards and the
 changes of \code{\link[=add_moments]{add_moments()}} are ignored.
 }
 \examples{

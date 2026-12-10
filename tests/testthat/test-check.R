@@ -32,7 +32,7 @@ describe("sm_check()", {
 
   it("runs only the checks asked for", {
     expect_identical(sm_check(kitchen_map(), checks = "loop")$id, c("taste", "adjust"))
-    expect_identical(sm_check(kitchen_map(), checks = c("dead_end", "unlinked"))$check, c("unlinked", "dead_end"))
+    expect_identical(sm_check(kitchen_map(), checks = c("dead_end", "unlinked"))$check, c("dead_end", "unlinked"))
   })
 
   it("calls a link from a card to itself a loop, and names every card of a longer loop", {
@@ -170,7 +170,7 @@ describe("summary() of a map", {
     expect_identical(out$tables[["cards"]], 7L)
     expect_identical(out$tables[["links"]], 5L)
     expect_identical(out$tables[["zones"]], 0L)
-    expect_identical(out$statuses, c(done = 4L, active = 1L, "(none)" = 1L, skipped = 1L))
+    expect_identical(out$statuses, c(done = 4L, active = 1L, skipped = 1L, "(none)" = 1L))
     expect_identical(out$checks, c(unlinked = 1L, dead_end = 1L, loop = 2L, done_before_input = 1L))
   })
 
@@ -194,5 +194,86 @@ describe("summary() of a map", {
     expect_error(summary(kitchen_map(), "x"), class = "stagemap_error_dots")
     expect_error(format.stagemap_summary(list()), "x")
     expect_error(print.stagemap_summary(list()), "x")
+  })
+})
+
+describe("the checks in the variant the reader sees first, and done", {
+  two_ways <- function(variant = NULL) {
+    stage_map(data.frame(id = c("a", "b"), label = "X", stage = c("s1", "s2"), lane = "l"), variant = variant) |>
+      add_links(data.frame(from = c("a", "b"), to = c("b", "a"), variants = c("A", "B"))) |>
+      add_variants(data.frame(id = c("A", "B"), label = c("A", "B")))
+  }
+
+  it("sees no loop where each variant has one way only", {
+    expect_identical(nrow(sm_check(two_ways(), checks = "loop")), 0L)
+    expect_identical(nrow(sm_check(two_ways("B"), checks = "loop")), 0L)
+    expect_identical(sm_check(two_ways(), checks = "dead_end")$id, character())
+  })
+
+  it("takes the statuses that count as finished from done, and says when the check cannot run", {
+    map <- stage_map(
+      data.frame(id = c("a", "b"), label = "X", stage = "s", lane = "l", status = c("held", "shipped")),
+      statuses = data.frame(id = c("held", "shipped"), label = c("Held", "Shipped"))
+    ) |>
+      add_links(data.frame(from = "a", to = "b"))
+    expect_message(out <- sm_check(map, checks = "done_before_input"), class = "stagemap_message_check_not_run")
+    expect_identical(nrow(out), 0L)
+    expect_identical(attr(out, "not_run"), "done_before_input")
+    found <- sm_check(map, checks = "done_before_input", done = "shipped")
+    expect_identical(found$id, "b")
+    expect_identical(attr(found, "not_run"), character())
+    expect_identical(summary(map)$checks[["done_before_input"]], NA_integer_)
+    expect_match(format(summary(map))[[4]], "done_before_input not run", fixed = TRUE)
+    expect_error(sm_check(map, done = "ghost"), "ghost", class = "stagemap_error_id")
+    expect_error(sm_check(map, done = NA), "done")
+  })
+
+  it("counts the last stage with cards in the variant, not the last stage of the map, for a dead end", {
+    map <- stage_map(
+      data.frame(id = c("a", "b"), label = "X", stage = c("s1", "s2"), lane = "l"),
+      stages = data.frame(id = c("s1", "s2", "s3"), label = c("One", "Two", "Three"))
+    ) |>
+      add_links(data.frame(from = "a", to = "b"))
+    expect_identical(nrow(sm_check(map, checks = "dead_end")), 0L)
+  })
+
+  it("keeps its column types on a map with no cards in the variant and on one with no links", {
+    empty <- sm_check(stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l")), checks = "loop")
+    expect_identical(
+      vapply(empty, class, ""),
+      c(
+        check = "character",
+        id = "character",
+        label = "character",
+        stage = "character",
+        lane = "character",
+        about = "character"
+      )
+    )
+    none <- stage_map(data.frame(id = c("a", "b"), label = "X", stage = "s", lane = "l", variants = c("v", "v"))) |>
+      add_variants(data.frame(id = c("v", "w"), label = c("V", "W")))
+    out <- sm_check(none, variant = "w")
+    expect_identical(nrow(out), 0L)
+    expect_identical(vapply(out, class, "")[["about"]], "character")
+    same <- sm_compare(none, "v", "v")
+    expect_identical(class(same$cards$change), "character")
+    expect_identical(class(same$links$change), "character")
+  })
+})
+
+describe("summary() on an empty map and its statuses' order", {
+  it("says none for tables it has not got, and lists the statuses table's own first", {
+    map <- stage_map(
+      data.frame(id = c("a", "b", "c"), label = "X", stage = "s", lane = "l", status = c("done", "held", NA)),
+      statuses = data.frame(id = "held", label = "Held")
+    )
+    expect_identical(names(summary(map)$statuses), c("held", "done", "(none)"))
+    out <- summary(map)
+    out$tables[] <- 0L
+    expect_match(format(out)[[2]], "tables: none", fixed = TRUE)
+  })
+
+  it("names object in its errors", {
+    expect_error(summary.stagemap_widget(list()), "object", class = "stagemap_error_widget")
   })
 })

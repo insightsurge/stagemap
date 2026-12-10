@@ -1317,7 +1317,7 @@ describe("rc_check_sections()", {
     expect_identical(sections[[2]]$call, "sm_unlinked(map)")
     expect_identical(sections[[2]]$cards$id, sm_unlinked(map)$id)
     expect_length(sections, nrow(sm_tables(map)$stages) + 1L)
-    expect_identical(sections[[3]]$cards$id, sm_unlinked(map, stage = "spec", linked_to = "build")$id)
+    expect_identical(sections[[3]]$cards$id, sm_unlinked(map, stages = "spec", linked_to = "build")$id)
     expect_identical(sections[[3]]$title, "Specify: cards with no link to Build")
   })
 

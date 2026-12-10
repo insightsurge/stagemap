@@ -199,7 +199,11 @@
       },
       {
         "name": "checks",
-        "default": "check_names"
+        "default": "c(\"unlinked\", \"dead_end\", \"loop\", \"done_before_input\")"
+      },
+      {
+        "name": "done",
+        "default": "c(\"done\", \"skipped\")"
       },
       {
         "name": "variant",
@@ -223,6 +227,10 @@
       },
       {
         "name": "to",
+        "default": null
+      },
+      {
+        "name": "...",
         "default": null
       }
     ],
@@ -490,7 +498,7 @@
         "default": null
       },
       {
-        "name": "stage",
+        "name": "stages",
         "default": "NULL"
       },
       {

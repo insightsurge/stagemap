@@ -4,26 +4,29 @@
 \alias{sm_compare}
 \title{Compare two variants of a stage map}
 \usage{
-sm_compare(map, from, to)
+sm_compare(map, from, to, ...)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
 
 \item{from, to}{The ids of the two variants, as text (a factor counts as text) or whole numbers (never \code{NA}, never
-blank).}
+blank). Both are needed.}
+
+\item{...}{Must stay empty. It makes every argument after it a named argument.}
 }
 \value{
 A list of two plain data frames, each with a character column \code{change}: \code{"added"} for what \code{to} has and
 \code{from} has not, \code{"removed"} for what \code{from} has and \code{to} has not. \code{cards} has the columns \code{id}, \code{label}, \code{stage},
 \code{lane} and \code{change}, in the order of \code{cards}; \code{links} has \code{id} (the link's \code{id}, else its row number), \code{from},
 \code{to}, \code{kind} and \code{change}, in the order of the links. With no difference both have zero rows. A wrong \code{map} stops
-with \code{stagemap_error_widget}, and a variant the map does not have with \code{stagemap_error_id}.
+with \code{stagemap_error_widget}, a variant the map does not have with \code{stagemap_error_id}, and a \code{from} or \code{to}
+that is not one id with checkmate's error.
 }
 \description{
 Lists the cards and links that one variant has and the other has not (see \code{\link[=add_variants]{add_variants()}}): what changes when the
 reader switches from the variant \code{from} to the variant \code{to}. A card or a link belongs to a variant when its
 \code{variants} column lists it, or is empty; a link belongs only when both its cards do. It reads the map's data, not
-the picture.
+the picture. It gives a list because cards and links are told apart by different columns.
 }
 \examples{
 # A course: the short course drops a session and its homework
