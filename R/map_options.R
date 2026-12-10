@@ -22,7 +22,7 @@
 #'   `"dates"` layout stops with an error of class `stagemap_error_not_yet_available`. A box under 500 pixels wide
 #'   keeps the stacked drawing, stage by stage. A portrait map reads no stage `width` and no lane `height`, and says so
 #'   in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
-#'   scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.
+#'   scrolls to differ in portrait (see "Scrolling and moving" in [stage_map()]). The list of values may grow.
 #' @param motion `"on"`, the default, allows travelling dots between moments and the card gliding to its new stage;
 #'   `"off"` moves between moments without them. `"once"`, motion on the first draw only, is not available yet: it stops
 #'   with an error of class `stagemap_error_not_yet_available`. The reader's own reduced-motion setting is always
@@ -62,9 +62,9 @@
 #'   either value the reader still lets go with Escape, a second click on what is selected, or a click on empty space in
 #'   the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
 #'   of a selected stage. One of the values the engine lists.
-#' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
-#'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per
-#'   stage), and `FALSE` never does.
+#' @param player The player: its buttons, caption and moment list. `"auto"`, the default, shows it once the map has
+#'   moments from [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one
+#'   moment per stage), and `FALSE` never does. Give `"auto"` to a map whose `stagemap.options` sets another.
 #' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
 #'   under the pointer or selected, the side panel of the selected stage and the notes of the zones. `FALSE` hides all
 #'   three, for a page that shows them itself or none at all.
@@ -130,7 +130,12 @@ map_options <- function(
   if (!is.null(outside_click)) {
     assert_outside_click(outside_click)
   }
-  checkmate::assert_flag(player, null.ok = TRUE)
+  checkmate::assert(
+    checkmate::check_null(player),
+    checkmate::check_flag(player),
+    checkmate::check_choice(player, "auto"),
+    .var.name = "player (TRUE, FALSE or \"auto\")"
+  )
   checkmate::assert_flag(panels, null.ok = TRUE)
   call <- rlang::current_env()
   # A value the map cannot draw yet, in any layout; portrait off the grid is checked by stage_map(), which knows it.
@@ -156,7 +161,7 @@ map_options <- function(
 }
 
 # The value each switch of map_options() takes when neither the map nor the option `stagemap.options` sets it. NULL
-# for a switch whose absence is its default (`summary` is not sent; `player` follows the moments).
+# for a switch whose absence is its default (`summary` is not sent).
 map_option_defaults <- list(
   orientation = "landscape",
   motion = "on",
@@ -168,7 +173,7 @@ map_option_defaults <- list(
   density = "auto",
   full_screen = FALSE,
   outside_click = "drop",
-  player = NULL,
+  player = "auto",
   panels = TRUE
 )
 
@@ -192,6 +197,17 @@ map_options_merge <- function(map, global, call) {
   }
   check(map, cli::format_inline("{.arg options}"))
   check(global, cli::format_inline("The option {.code stagemap.options}"))
+  # An object made otherwise may hold a name map_options() does not take: refused, never passed over.
+  for (value in list(map, global)) {
+    unknown <- setdiff(names(value), names(map_option_defaults))
+    if (length(unknown) > 0L) {
+      sm_abort(
+        c("A {.cls stagemap_options} holds {.val {unknown}}, which {.fn map_options} does not take."),
+        class = "stagemap_error_options",
+        call = call
+      )
+    }
+  }
   names <- names(map_option_defaults)
   from <- vapply(
     names,

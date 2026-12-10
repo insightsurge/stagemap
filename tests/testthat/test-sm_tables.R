@@ -99,7 +99,7 @@ describe("map_parts()", {
     expect_identical(args$cell_columns, 1)
     expect_true(args$panels)
     expect_null(args$title)
-    expect_null(args$player)
+    expect_identical(args$player, "auto")
     expect_null(args$class)
     expect_null(args$statuses)
     expect_null(args$intro)

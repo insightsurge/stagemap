@@ -55,7 +55,7 @@ describe("stage_map(options =) and the option stagemap.options", {
       c(legend = "map", motion = "global", density = "default")
     )
     expect_identical(merged$values$density, "auto")
-    expect_null(merged$values$player)
+    expect_identical(merged$values$player, "auto")
   })
 
   it("refuses options and a global option that map_options() did not make", {
@@ -97,5 +97,32 @@ describe("sm_code() and the switches", {
     })
     # The code pins the switches the option set, so it draws the same map without it
     expect_identical(run_code(code)$x$data, map$x$data)
+  })
+})
+
+describe("the player switch", {
+  it("takes \"auto\", the default, so a map can ask for the player that comes with moments over the option", {
+    withr::local_options(stagemap.options = map_options(player = FALSE))
+    played <- function(...) one_card(...) |> add_moments(data.frame(id = c("one", "two"), label = c("One", "Two")))
+    expect_true("moments" %in% unlist(sent(played())$hosted))
+    expect_false("moments" %in% unlist(sent(played(options = map_options(player = "auto")))$hosted))
+    expect_error(map_options(player = "sometimes"), "player")
+  })
+})
+
+describe("sm_code() and the session's option", {
+  it("pins a switch the option sets even where the map left it out", {
+    map <- one_card() |> add_moments(data.frame(id = c("one", "two"), label = c("One", "Two")))
+    withr::with_options(list(stagemap.options = map_options(player = FALSE, summary = TRUE)), {
+      code <- sm_code(map)
+      rebuilt <- run_code(code)
+    })
+    expect_identical(rebuilt$x$data, map$x$data)
+    expect_match(paste(code, collapse = "\n"), 'map_options(summary = FALSE, player = "auto")', fixed = TRUE)
+  })
+
+  it("refuses a stagemap_options object holding a name map_options() does not take", {
+    stale <- structure(list(unknown_switch = TRUE), class = "stagemap_options")
+    expect_error(one_card(options = stale), "unknown_switch", class = "stagemap_error_options")
   })
 })

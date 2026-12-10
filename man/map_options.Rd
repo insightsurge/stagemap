@@ -30,7 +30,7 @@ with the text upright. Only the \code{"grid"} layout draws portrait so far: \cod
 \code{"dates"} layout stops with an error of class \code{stagemap_error_not_yet_available}. A box under 500 pixels wide
 keeps the stacked drawing, stage by stage. A portrait map reads no stage \code{width} and no lane \code{height}, and says so
 in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
-scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.}
+scrolls to differ in portrait (see "Scrolling and moving" in \code{\link[=stage_map]{stage_map()}}). The list of values may grow.}
 
 \item{motion}{\code{"on"}, the default, allows travelling dots between moments and the card gliding to its new stage;
 \code{"off"} moves between moments without them. \code{"once"}, motion on the first draw only, is not available yet: it stops
@@ -82,9 +82,9 @@ either value the reader still lets go with Escape, a second click on what is sel
 the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
 of a selected stage. One of the values the engine lists.}
 
-\item{player}{The player: its buttons, caption and moment list. \code{NULL} shows it once the map has moments from
-\code{\link[=add_moments]{add_moments()}} and hides it before. \code{TRUE} always shows it (without moments, the engine plays one moment per
-stage), and \code{FALSE} never does.}
+\item{player}{The player: its buttons, caption and moment list. \code{"auto"}, the default, shows it once the map has
+moments from \code{\link[=add_moments]{add_moments()}} and hides it before. \code{TRUE} always shows it (without moments, the engine plays one
+moment per stage), and \code{FALSE} never does. Give \code{"auto"} to a map whose \code{stagemap.options} sets another.}
 
 \item{panels}{\code{TRUE}, the default, shows what the map holds below and beside the picture: the details of the card
 under the pointer or selected, the side panel of the selected stage and the notes of the zones. \code{FALSE} hides all

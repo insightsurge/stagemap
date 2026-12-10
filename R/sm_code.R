@@ -251,8 +251,9 @@ code_map_switches <- function(args) {
   keep <- vapply(
     names(map_option_defaults),
     function(name) {
-      value <- args[[name]]
       default <- map_option_defaults[[name]]
+      # A switch the session's option sets is written at the map's value, its default when the map has none.
+      value <- args[[name]] %||% if (name %in% pinned) default %||% FALSE
       if (is.null(value)) {
         return(FALSE)
       }
@@ -266,7 +267,11 @@ code_map_switches <- function(args) {
   if (!any(keep)) {
     return(NULL)
   }
-  structure(args[names(map_option_defaults)[keep]], class = "stagemap_options")
+  written <- names(map_option_defaults)[keep]
+  values <- lapply(stats::setNames(nm = written), function(name) {
+    args[[name]] %||% map_option_defaults[[name]] %||% FALSE
+  })
+  structure(values, class = "stagemap_options")
 }
 
 # `args` without the named arguments that equal their default in `formals(fn)` (a number compares by value, so `1L`

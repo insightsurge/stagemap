@@ -272,7 +272,8 @@ stage_map <- function(
   # The switches: this map's `options` over the option `stagemap.options`, switch by switch, then the defaults.
   switches <- map_options_merge(options, getOption("stagemap.options"), call)$values
   orientation <- switches$orientation
-  player <- switches$player
+  # The widget keeps NULL for "auto", the player that comes with moments, as add_moments() reads it.
+  player <- if (!identical(switches$player, "auto")) switches$player
   panels <- switches$panels
   cell_columns <- switches$cell_columns
   stage_map_check_available(list(layout = layout, orientation = orientation), call)
@@ -306,7 +307,8 @@ stage_map <- function(
     into = into,
     statuses = if (is.character(statuses)) statuses,
     legend = switches$legend,
-    summary = switches$summary,
+    # Sent only when on: off is the engine's own default, so a map that turns it off sends what one that does not sends.
+    summary = if (isTRUE(switches$summary)) TRUE,
     cell_columns = if (is.numeric(cell_columns)) as.integer(cell_columns) else cell_columns,
     bundle_links = switches$bundle_links,
     flow = switches$flow,
