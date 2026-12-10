@@ -1816,3 +1816,15 @@ describe("the bar's copy buttons", {
     })
   })
 })
+
+describe("the start variant of a recipe", {
+  it("is edited on add_variants() and starts the built map on that variant", {
+    parts <- parts_of("validation")
+    edited <- app$rc_edit(parts, "variant", "low", "add_variants")
+    expect_identical(edited$args$variant, "low")
+    built <- app$recipes$recipe_build(edited)
+    expect_identical(sm_widget_data(built)$options$variant, "low")
+    code <- app$recipes$recipe_copy_text(edited)
+    expect_true(any(grepl('sm_variant("low")', code, fixed = TRUE)))
+  })
+})

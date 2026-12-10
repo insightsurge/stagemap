@@ -85,7 +85,6 @@
         stages,
         lanes,
         title = "Every layer",
-        variant = "full",
         statuses = c(done = "Pass"),
         cell_columns = 2,
         panels = FALSE,
@@ -100,5 +99,6 @@
           intro = "How the notes were written"
         ) |>
         add_variants(variants) |>
+        sm_variant("full") |>
         sm_highlight(c("a", "b"), links = "1")
 
