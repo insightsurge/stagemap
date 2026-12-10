@@ -1143,7 +1143,6 @@ describe("the default outside_click, \"drop\", beside the app's own buttons", {
   })
 
   it("lets the button's observer read the pick it was pressed for", {
-    skip("needs the engine's rule that a click on a control is not an outside click, which comes with the next copy")
     app <- open_app("stage-map-drop")
     click_card(app, "a")
     wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'a'")

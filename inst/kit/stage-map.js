@@ -6744,6 +6744,7 @@
   <ul class="sm-legend v-sm-legend" aria-label="Legend" data-stagemap-keep></ul>
   <div class="v-sm-filter" data-stagemap-keep hidden></div>
   <p class="sm-sr v-sm-filtersay" role="status"></p>
+  <p class="sm-sr v-sm-picksay" role="status"></p>
   <div class="v-sm-caption"></div>
   <div class="v-sm-notes"></div>
   <div class="v-sm-body">
@@ -6798,7 +6799,13 @@
       };
       const isBlank = (v) => typeof v === 'string' && v.trim() === '';
       const blankIsNone = (spec, key) => spec.optional.includes(key) && !spec.keep?.includes(key);
-      const OPTIONS = ['layout', 'title', 'subtitle', 'intro', 'alt', 'motion', 'motion_speed', 'motion_type', 'into', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'outside_click', 'highlight', 'focus_column', 'full_screen', 'flow', 'density', 'orientation', 'card_items', 'card_items_max', 'selected', 'stage', 'focus', 'moment', 'folded', 'item_bands', 'tone_labels'];
+      const OPTIONS = ['layout', 'title', 'subtitle', 'intro', 'alt', 'motion', 'motion_speed', 'motion_type', 'into', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'outside_click', 'highlight', 'focus_column', 'full_screen', 'flow', 'density', 'orientation', 'card_items', 'card_items_max', 'selected', 'stage', 'focus', 'moment', 'folded', 'item_bands', 'tone_labels', 'light_chain'];
+      const HOST_CONTROLS = 'button, a, input, select, textarea, label, [role="button"], [contenteditable]:not([contenteditable="false"])';
+      const onHostControl = (root, e) => {
+        if (root.contains(e.target)) return false;
+        const control = e.target.closest?.(HOST_CONTROLS);
+        return Boolean(control) && !control.contains(root);
+      };
       const OUTSIDE_CLICK = ['drop', 'keep'];
       const REGIONS = ['title', 'details', 'stage', 'moments', 'zones'];
       const STATUSES = stagemap.statuses.map((s) => (s === 'running' ? 'active' : s));
@@ -7077,6 +7084,9 @@
         pickItemOfLink: 'Pick the item of this link:',
         pickLinksOfBundle: 'Pick a link of this bundle:',
         pickItemsOfBundle: 'Pick an item of this bundle:',
+        panelName: 'Details',
+        panelNameOf: 'Details: {title}',
+        saidPicked: 'Picked {name}',
         bundleMembers: 'Links:\n{names}',
         foldedStage: 'in the folded stage {stage}',
         foldedLane: 'in the folded lane {lane}',
@@ -7484,7 +7494,7 @@
         }
         if (given(o, 'layout') && !LAYOUTS.includes(o.layout))
           p.push(`"options": "layout" must be one of ${oneOf(LAYOUTS)}, not ${show(o.layout)}`);
-        for (const key of ['legend', 'summary', 'full_screen', 'card_items', 'item_bands']) {
+        for (const key of ['legend', 'summary', 'full_screen', 'card_items', 'item_bands', 'light_chain']) {
           if (given(o, key) && typeof o[key] !== 'boolean')
             p.push(`"options": "${key}" must be true or false, not ${show(o[key])}`);
         }
@@ -7542,6 +7552,24 @@
           const bare = rows.stages.filter(([row]) => !given(row, 'date')).map(([row]) => (typeof row.id === 'string' ? show(row.id) : 'a row without an id'));
           if (bare.length)
             note('layout|dates', `The dates layout names each stage by its "date"; ${bare.length > 1 ? 'the stages' : 'the stage'} ${bare.join(', ')} ${bare.length > 1 ? 'have' : 'has'} none, so no day is drawn over ${bare.length > 1 ? 'them' : 'it'}.`);
+        }
+        if (ids.zones && (!given(o, 'layout') || o.layout === 'grid')) {
+          const at = new Map(rows.stages.map(([row], i) => [row.id, i]));
+          const folded = (list) => new Set([...rows[list].filter(([row]) => row.folded === true).map(([row]) => String(row.id)), ...listOf(o.folded?.[list]).map((x) => String(idText(x)))]);
+          const [shut, flat] = [folded('stages'), folded('lanes')];
+          const always = rows.nodes
+            .map(([row]) => row)
+            .filter((row) => row.hidden !== true && !given(row, 'variants') && at.has(row.stage) && row.lane !== undefined && !shut.has(String(row.stage)) && !flat.has(String(row.lane)));
+          for (const z of ids.zones) {
+            for (const [lane, cards] of d3.group(always, (row) => row.lane)) {
+              const mine = cards.filter((row) => row.zone === z).map((row) => at.get(row.stage));
+              if (!mine.length) continue;
+              const [first, last] = d3.extent(mine);
+              const between = cards.find((row) => row.zone !== z && at.get(row.stage) > first && at.get(row.stage) < last);
+              if (between)
+                p.push(`"zones": ${show(z)} skips over a stage: in the lane ${show(lane)} its cards are in the stages ${show(rows.stages[first][0].id)} and ${show(rows.stages[last][0].id)}, and the card ${show(between.id)} between them is not in it. Add that card to the zone, move it, or make two zones.`);
+            }
+          }
         }
         if (ids.zones && rows.nodes.length) {
           for (const z of ids.zones) {
@@ -8779,7 +8807,8 @@
               }),
             );
             const group = (n) => (n.zone ? d3.min(list.filter((o) => o.zone === n.zone), (o) => pull.get(o)) : pull.get(n));
-            list.sort((a, b) => group(a) - group(b) || pull.get(a) - pull.get(b) || a.i - b.i);
+            const place = (n) => (n.zone ? m.zones.indexOf(n.zone) : m.zones.length);
+            list.sort((a, b) => group(a) - group(b) || place(a) - place(b) || pull.get(a) - pull.get(b) || a.i - b.i);
             for (const [k, n] of list.entries()) rank.set(n, lane.i * 1000 + k);
           }
         }
@@ -8795,6 +8824,24 @@
           for (const [kind, links] of kinds) if (links.length >= BUNDLE_MIN) groups.push({ from, kind, links, parts: [] });
         }
         return groups;
+      }
+
+      function foldTrunks(links, group) {
+        const forward = links.filter((l) => l.to.stage.i > l.from.stage.i);
+        const found = [];
+        for (const from of group.slice(1)) {
+          for (const to of group) {
+            for (const leaving of [forward, forward.filter((l) => l.from.lane !== l.to.lane)]) {
+              for (const list of d3.group(leaving, (l) => from(l.from), (l) => l.kind.id ?? null).values()) {
+                for (const same of list.values()) {
+                  const lines = [...d3.group(same, (l) => to(l.to)).values()].filter((line) => !line[0].label || line.some((l) => l.label !== line[0].label));
+                  if (lines.length >= BUNDLE_MIN) found.push(lines.flat().map((l) => l.lid));
+                }
+              }
+            }
+          }
+        }
+        return found;
       }
 
       function bundleRow(group, m, foot, P = profileOf(m), F = frameOf(m, P)) {
@@ -9271,8 +9318,8 @@
         for (const z of m.zones) {
           if (!m.nodes.some((n) => n.zone === z)) continue;
           const boxes = zoneBoxes(z, m.nodes, F, P);
-          if (boxes[0]) {
-            const [nx0, ny0, nx1, ny1] = zoneLabelLayout(z, boxes[0], F, P).box;
+          for (const b of boxes) {
+            const [nx0, ny0, nx1, ny1] = zoneLabelLayout(z, b, F, P).box;
             markBox(nameNode, nameH, nameV, nx0, nx1, ny0, ny1);
           }
           if (portrait) {
@@ -10111,6 +10158,7 @@
       function placeLabels(m, paths, F = null, zones = [], P = profileOf(m)) {
         const frame = F ?? { orientation: 'landscape' };
         const boxes = m.nodes.map((n) => [n.x - 2, n.y - 2, n.x + n.w + 2, n.y + n.h + 2]);
+        if (!F) for (const [z, zboxes] of zones) for (const b of zboxes) boxes.push(zoneLabelLayout(z, b, null, P).box);
         const pic =
           F && m.stages?.length && m.lanes?.length
             ? [
@@ -10257,10 +10305,7 @@
           boxes.push(pb);
         });
         if (!F) return failed;
-        for (const [z, zboxes] of zones) {
-          const b = zboxes[0];
-          if (b) boxes.push(zoneLabelLayout(z, b, F, P).box);
-        }
+        for (const [z, zboxes] of zones) for (const b of zboxes) boxes.push(zoneLabelLayout(z, b, F, P).box);
         const isStraight = ([p, c1, c2, q]) => {
           const dx = q[0] - p[0];
           const dy = q[1] - p[1];
@@ -10292,7 +10337,7 @@
         const meets = (b, dots, segs) => dots.some(within(b)) || segs.some((seg) => isStraight(seg) && segHits([seg[0], seg[3]], b));
         const hitsLink = (b, own) => paths.some((p, j) => !own.has(j) && meets(b, points[j], p.segs));
         const fine = (segs) => segs.flatMap((seg) => d3.range(Math.ceil(flowLength([seg]) / 2) + 1).map((k, _, all) => bezier(seg, k / Math.max(1, all.length - 1))));
-        const stemSpot = (path, own, box) => {
+        const stemSpot = (path, own, box, free) => {
           const line = fine(path.segs);
           const back = line.slice(0, d3.leastIndex(line, ([x, y]) => Math.hypot(x - path.mark[0], y - path.mark[1]))).reverse();
           if (!back.length) return;
@@ -10307,11 +10352,25 @@
           const branches = [...own].flatMap((j) => fine(paths[j].branch).filter(within(area)));
           return back.find((s) => {
             const b = box(s);
-            if (over(b, cards) > 0 || over(b, ends) > 0 || meets(b, dots, segs) || branches.some(within(b))) return false;
+            const wide = [b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2];
+            if (!free(s) || over(b, cards) > 0 || over(b, ends) > 0 || meets(wide, dots, segs) || branches.some(within(b))) return false;
             return members.every((list) => list.some(([x, y]) => Math.hypot(x - s[0], y - s[1]) < 2));
           });
         };
+        const hitBox = ([x, y], w = 0, h = 0) => {
+          const [a, c] = [Math.max(MARK_HIT, w), Math.max(MARK_HIT, h)];
+          const [along, across] = frame.orientation === 'portrait' ? [c, a] : [a, c];
+          return [x - along / 2, y - across / 2, x + along / 2, y + across / 2];
+        };
+        const hits = m.links.flatMap((l, i) => (l.label && !l.offLine && paths[i].lines ? [hitBox(paths[i].mark, paths[i].w, paths[i].h)] : []));
+        const bare = [];
         const seenBundles = new Set();
+        const crowded = [];
+        const put = (path, at, word, w, h, box) => {
+          path.badge = { at, word, w, h };
+          boxes.push(box(at));
+          hits.push(hitBox(at, w, h));
+        };
         m.links.forEach((l, i) => {
           if (l.label || l.offLine) return;
           const group = l.bundle;
@@ -10324,12 +10383,27 @@
           const box = ([x, y]) => [x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2];
           const own = group ? new Set(m.links.map((k, j) => (k.bundle === group ? j : -1)).filter((j) => j >= 0)) : new Set([i]);
           const candidates = group ? [path.mark] : [path.mark, ...path.spots];
-          let spot = candidates.find((s) => s && over(box(s), boxes) === 0 && over(box(s), marks) === 0 && !hitsLink(box(s), own));
-          if (!spot && group) spot = stemSpot(path, own, box);
-          if (!spot) return;
-          path.badge = { at: spot, word, w, h };
-          boxes.push(box(spot));
+          const spot = candidates.find((s) => s && over(box(s), boxes) === 0 && over(box(s), marks) === 0 && over(hitBox(s, w, h), hits) === 0 && !hitsLink(box(s), own));
+          if (spot) put(path, spot, word, w, h, box);
+          else if (group) crowded.push({ path, own, word, w, h, box });
+          else bare.push({ path, own });
         });
+        for (const { path, own, word, w, h, box } of crowded) {
+          const spot = stemSpot(path, own, box, (s) => over(hitBox(s, w, h), hits) === 0);
+          if (spot) put(path, spot, word, w, h, box);
+          else bare.push({ path, own });
+        }
+        const DOT_OVER = 6;
+        const cardsBy = [0, DOT_OVER].map((into) => m.nodes.map((n) => [n.x + into, n.y + into, n.x + n.w - into, n.y + n.h - into]));
+        for (const { path, own } of bare) {
+          const near = ([x, y]) => Math.hypot(x - path.mark[0], y - path.mark[1]);
+          const others = [...own].map((j) => fine(paths[j].segs));
+          const shared = own.size > 1 ? (s) => others.every((list) => list.some(([x, y]) => Math.hypot(x - s[0], y - s[1]) < 2)) : () => true;
+          const free = (cards) => (s) => over(hitBox(s), hits) === 0 && over(hitBox(s), cards) === 0;
+          const line = [path.mark, ...fine(path.segs).sort((a, b) => near(a) - near(b)).filter(shared)];
+          path.dot = line.find(free(cardsBy[0])) ?? line.find(free(cardsBy[1])) ?? null;
+          if (path.dot) hits.push(hitBox(path.dot));
+        }
         return failed;
       }
 
@@ -10346,8 +10420,28 @@
       const touches = (m, l, n) => {
         if (!n) return false;
         if (m.itemPick && !n.pill && n.items.includes(m.itemPick)) return l.item === m.itemPick;
+        if (m.chain?.card === n) return (l.of ?? [l]).some((x) => m.chain.links.has(x.lid));
         return l.from === n || l.to === n || Boolean(l.of?.some((x) => x.from === n || x.to === n)) || (m.relay && !n.pill && l.item !== null && n.items.includes(l.item));
       };
+
+      function chainOf(links, ids) {
+        const out = new Set();
+        for (const [near, far] of [['from', 'to'], ['to', 'from']]) {
+          const by = d3.group(links, (l) => String(l[near].id));
+          const seen = new Set(ids);
+          const queue = [...ids];
+          while (queue.length) {
+            for (const l of by.get(queue.pop()) ?? []) {
+              out.add(l.lid);
+              const next = String(l[far].id);
+              if (seen.has(next)) continue;
+              seen.add(next);
+              queue.push(next);
+            }
+          }
+        }
+        return out;
+      }
 
       const inChain = (m, l) => l.item === m.itemPick || Boolean(l.of?.some((x) => x.item === m.itemPick));
       const inLinkPick = (m, l) => m.linkPick.has(l.lid) || Boolean(l.of?.some((x) => m.linkPick.has(x.lid)));
@@ -10459,8 +10553,12 @@
             badge.append('rect').attr('class', 'sm-chip-bg').attr('x', r1(bx - w / 2)).attr('y', r1(by - h / 2)).attr('width', r1(w)).attr('height', h).attr('rx', rxOf(m, 'badge', h));
             badge.append('text').attr('class', 'sm-chip-txt').attr('x', r1(bx)).attr('y', r1(by + 3.7)).attr('text-anchor', 'middle').text(word);
             m.pickMarks.push({ ...pickTarget(l, group), badge: true, x: bx, y: by, w, h });
-          } else if (l.to.stage.i > l.from.stage.i) {
-            one.append('circle').attr('class', 'v-sm-hand').attr('cx', r1(x)).attr('cy', r1(y)).attr('r', 2.6);
+          } else {
+            const target = pickTarget(l, group);
+            const bundle = isBundleKey(target.key);
+            const [cx, cy] = path.dot ?? path.mark;
+            if (bundle ? path.dot !== null : l.to.stage.i > l.from.stage.i) one.append('circle').attr('class', bundle ? 'v-sm-hand v-sm-bundledot' : 'v-sm-hand').attr('cx', r1(cx)).attr('cy', r1(cy)).attr('r', 2.6);
+            if (bundle && path.dot !== null) m.pickMarks.push({ ...target, badge: true, x: cx, y: cy, w: 0, h: 0 });
           }
           return;
         }
@@ -10518,7 +10616,30 @@
         }
         return runs.flatMap((r) => {
           const b = box(r.list);
-          return covers(b) ? d3.groups(r.list, (n) => n.lane.i).map(([, list]) => box(list)) : [b];
+          if (!covers(b)) return [b];
+          return d3.groups(r.list, (n) => n.lane.i).flatMap(([, list]) => {
+            const lane = box(list);
+            if (!covers(lane)) return [lane];
+            const runs = [];
+            for (const [, cell] of d3.groups(list, (n) => n.stage.i).sort((a, b) => a[0] - b[0])) {
+              if (runs.length && !covers(box([...runs.at(-1), ...cell]))) runs.at(-1).push(...cell);
+              else runs.push([...cell]);
+            }
+            return runs.map(box);
+          });
+        });
+      }
+
+      function relayZoneBoxes(z, m, P) {
+        return m.stages.flatMap((s) => {
+          const column = m.nodes.filter((n) => n.stage === s).sort((a, b) => a.y - b.y);
+          const runs = [];
+          column.forEach((n, k) => {
+            if (n.zone !== z) return;
+            if (k > 0 && column[k - 1].zone === z) runs.at(-1).push(n);
+            else runs.push([n]);
+          });
+          return runs.map((run) => zoneBoxes(z, run, null, P)[0]);
         });
       }
 
@@ -10566,11 +10687,11 @@
         };
       }
 
-      function drawZone(parent, z, boxes, m, P = profileOf(m), F = null) {
+      function drawZone(parent, z, boxes, m, P = profileOf(m), F = null, each = false) {
         const g = parent.append('g').attr('class', z.tone ? `v-sm-toned ${toneClass(z.tone)}` : null);
         boxes.forEach((b, k) => {
           g.append('rect').attr('class', 'v-sm-zone').attr('x', b.x0).attr('y', b.y0).attr('width', b.x1 - b.x0).attr('height', b.y1 - b.y0).attr('rx', rxOf(m, 'zone'));
-          if (k === 0) {
+          if (k === 0 || each) {
             const spec = zoneLabelLayout(z, b, F, P, true);
             const t = g.append('text').attr('class', 'v-sm-zonelabel');
             if (spec.portrait) {
@@ -10664,6 +10785,7 @@
                 branch: segs(p.branch),
                 mark: swap(p.mark),
                 badge: p.badge ? { ...p.badge, at: swap(p.badge.at) } : undefined,
+                dot: p.dot && swap(p.dot),
                 spots: p.spots.map(swap),
                 poly: p.poly?.map(swap),
               }))
@@ -10716,7 +10838,7 @@
             back.append('line').attr('class', 'v-sm-divider').attr('x1', div.x1).attr('x2', div.x2).attr('y1', div.y1).attr('y2', div.y2);
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
-        for (const [z, boxes] of screen.zones) drawZone(zones, z, boxes, m, P, F);
+        for (const [z, boxes] of screen.zones) drawZone(zones, z, boxes, m, P, F, true);
         const links = svg.append('g').attr('aria-hidden', 'true');
         for (const [i, l] of m.links.entries()) drawLink(links, l, screen.paths[i]);
         const cards = drawCards(svg, m, false, P);
@@ -11028,17 +11150,21 @@
               .sort((a, b) => (a.rows.length ? a.rows[0] : Number.POSITIVE_INFINITY) - (b.rows.length ? b.rows[0] : Number.POSITIVE_INFINITY) || a.i - b.i);
             const mine = bands.filter((b) => b[0] === s.i).sort((a, b) => a[1] - b[1]);
             let cursor = Number.NEGATIVE_INFINITY;
+            let above = null;
             for (const n of list) {
               const [r0, r1] = n.rows.length ? [n.rows[0], n.rows.at(-1)] : [null, null];
               let y = r0 === null ? foot : Math.max(rowTop[r0], (centre(r0) + centre(r1)) / 2 - n.h / 2);
               if (r0 === null && n.zone) y += P.gaps.zoneRoom;
               if (n.listed === 'aligned') y = centre(r0) - headH(n, P) - ROW_H / 2;
-              y = Math.max(y, cursor + cardGap);
+              const starts = Boolean(n.zone) && above?.zone !== n.zone;
+              y = Math.max(y, cursor + cardGap + (starts && above ? P.gaps.zoneRoom + (above.zone ? 6 : 0) : 0));
+              above = n;
+              const lift = starts ? (P.zone ?? PROFILE_DEFAULT.zone).landPad.prev : 0;
               if (n.listed === 'aligned') {
                 n.plan = rowPlan(m, n, rowOf, P, (r) => centre(r) - y);
                 n.h = n.plan.h;
               }
-              if (n.listed !== 'aligned') for (const [, b0, b1, l] of mine) if (l.from !== n && l.to !== n && y < b1 + oy && y + n.h + oy > b0) y = b1 + 2 + oy;
+              if (n.listed !== 'aligned') for (const [, b0, b1, l] of mine) if (l.from !== n && l.to !== n && y - lift < b1 + oy && y + n.h + oy > b0) y = b1 + 2 + oy + lift;
               Object.assign(n, { x: s.left, y });
               cursor = y + n.h;
               if (r1 !== null) {
@@ -11148,8 +11274,9 @@
           if (s.i > 0) back.append('line').attr('class', 'v-sm-divider').attr('x1', s.x).attr('x2', s.x).attr('y1', P.sizes.head - 6).attr('y2', H - 6);
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
-        for (const z of m.zones.filter((k) => m.nodes.some((n) => n.zone === k))) drawZone(zones, z, zoneBoxes(z, m.nodes, null, P), m, P);
-        placeLabels(m, paths);
+        const boxed = m.zones.filter((k) => m.nodes.some((n) => n.zone === k)).map((z) => [z, relayZoneBoxes(z, m, P)]);
+        for (const [z, boxes] of boxed) drawZone(zones, z, boxes, m, P, null, true);
+        placeLabels(m, paths, null, boxed, P);
         const links = svg.append('g').attr('aria-hidden', 'true');
         for (const [i, l] of m.links.entries()) drawLink(links, l, paths[i]);
         const cards = drawCards(svg, m, false, P);
@@ -11439,7 +11566,7 @@
         for (const z of m.zones.filter((k) => m.nodes.some((n) => n.zone === k))) {
           for (const s of m.stages) {
             const here = m.nodes.filter((n) => n.stage === s);
-            if (here.some((n) => n.zone === z)) drawZone(zones, z, zoneBoxes(z, here, null, P), m, P);
+            if (here.some((n) => n.zone === z)) drawZone(zones, z, zoneBoxes(z, here, null, P), m, P, null, true);
           }
         }
         const laneNames = svg.append('g').attr('aria-hidden', 'true');
@@ -11742,10 +11869,17 @@
             const td = tr.append('td').attr('data-col', s.id);
             const here = m.nodes.filter((n) => n.lane === lane && n.stage === s);
             if (!here.length) td.append('span').attr('class', 'v-sm-none').attr('aria-hidden', 'true').text('–');
-            for (const n of here) {
+            const boxes = new Map();
+            const order = (n) => (n.zone ? m.zones.indexOf(n.zone) : m.zones.length);
+            for (const n of [...here].sort((a, b) => order(a) - order(b))) {
+              if (n.zone && !boxes.has(n.zone)) {
+                const box = td.append('div').attr('class', n.zone.tone ? `v-sm-zonecell v-sm-toned ${toneClass(n.zone.tone)}` : 'v-sm-zonecell');
+                box.append('span').attr('class', 'v-sm-zonename').text(n.zone.label);
+                boxes.set(n.zone, box);
+              }
               const st = n.status ? m.statusLookup.get(n.status) : null;
               const look = st ? statusLook(st) : toneClass(cardTone(n) || 'accent');
-              const chip = td
+              const chip = (boxes.get(n.zone) ?? td)
                 .append('span')
                 .datum(n)
                 .attr('data-card', n.id)
@@ -11965,6 +12099,7 @@
             return;
           }
           if (m.o.outside_click === 'keep' && !ctx.root.contains(e.target)) return;
+          if (onHostControl(ctx.root, e)) return;
           if (stagePick.value === null || panel.contains(e.target)) return;
           if (ctx.root.contains(e.target) && e.target.closest('.sm-item, .v-sm-foldbtn, .v-sm-tools, .v-sm-steps, .v-sm-caption, .v-sm-picks, .v-sm-linkpick')) return;
           show(null, 'reader', e.detail === 0 ? 'key' : 'click');
@@ -13259,10 +13394,20 @@
         root.classList.toggle('v-sm-paged', paged);
         root.classList.toggle('v-sm-still', isOff(source.options ?? {}, 'motion'));
         if (paged && !root.classList.contains('v-sm-full')) {
-          const pad = getComputedStyle(root);
-          ctx.width = Math.round(root.clientWidth - (Number.parseFloat(pad.paddingLeft) || 0) - (Number.parseFloat(pad.paddingRight) || 0));
+          const px = (el, side) => (el ? Number.parseFloat(getComputedStyle(el)[side]) || 0 : 0);
+          const body = root.querySelector(':scope > .v-sm-body');
+          ctx.width = Math.round(root.clientWidth - px(root, 'paddingLeft') - px(root, 'paddingRight') - px(body, 'marginLeft') - px(body, 'marginRight'));
         }
-        ctx.cleanup(() => root.classList.remove('v-sm-paged', 'v-sm-still', 'v-sm-corner'));
+        const watch = new MutationObserver(() => {
+          const now = lookSets(root, '--stagemap-page');
+          watch.takeRecords();
+          if (now !== root.classList.contains('v-sm-paged')) ctx.redraw();
+        });
+        watch.observe(root, { attributes: true, attributeFilter: ['data-stagemap-root-look', 'data-stagemap-look', 'data-stagemap-mode', 'data-stagemap-theme'], childList: true });
+        ctx.cleanup(() => {
+          watch.disconnect();
+          root.classList.remove('v-sm-paged', 'v-sm-still', 'v-sm-corner');
+        });
       }
       function draw(ctx) {
         dropBlankMotion(ctx);
@@ -13585,6 +13730,7 @@
             const real = given.links.filter((l) => l.from && l.to && shownNow.has(String(l.from.id)) && shownNow.has(String(l.to.id)));
             for (const g of bundleGroups({ o: given.o, links: real })) wholes.add(bundleKey('trunk', g.links.map((l) => l.lid)));
             const group = [(n) => `c${n.id}`, (n) => `x${n.stage.id}/${n.lane.id}`, (n) => `s${n.stage.id}`];
+            if (isOn(given.o, 'bundle_links')) for (const ids of foldTrunks(real, group)) wholes.add(bundleKey('trunk', ids));
             for (const [ga, gb] of group.flatMap((a) => group.map((b) => [a, b]))) {
               const lines = new Map();
               for (const l of real) {
@@ -13625,9 +13771,14 @@
               if (now.length !== values.length) cardPick.quiet(now);
             }
             said.set('card', pickOf(now), by, via);
+            sayPicked(by === 'reader' && now.length ? record(now.at(-1))?.title : null);
             if (!pickNow.drawing && heldOf(now) !== pickNow.held) queueMicrotask(() => ctx.redraw());
           };
           pickNow.reportStage = ({ to, by, via = null }) => said.set('stage', stageOf(to), by, via);
+          const sayPicked = (name) => {
+            const line = ctx.select('.v-sm-picksay');
+            if (line) line.textContent = name ? sayWord('saidPicked', { name }) : '';
+          };
           const undrawn = new Map();
           return {
             pickOf,
@@ -13674,7 +13825,7 @@
             said.flush();
           };
           ctx.outside((e) => {
-            if ((!cardPick.values.length && stagePick.value === null) || (source.options?.outside_click === 'keep' && !ctx.root.contains(e.target)) || e.target.closest?.('.sm-detail')) return;
+            if ((!cardPick.values.length && stagePick.value === null) || (source.options?.outside_click === 'keep' && !ctx.root.contains(e.target)) || onHostControl(ctx.root, e) || e.target.closest?.('.sm-detail')) return;
             letGo({ by: 'reader', via: e.detail === 0 ? 'key' : 'click' });
           });
           ctx.handle('state', () => {
@@ -13733,6 +13884,7 @@
           for (const part of ['picture', 'lanes', 'variants', 'zones', 'tiles', 'legend', 'filter', ...(keep ? [] : ['steps', 'caption']), 'notes']) ctx.select(`.v-sm-${part}`)?.replaceChildren();
           ctx.select('.v-sm-filter').hidden = true;
           ctx.select('.v-sm-filtersay').textContent = '';
+          ctx.state.panelHad = null;
           ctx.select('.v-sm-picture').append(none);
           ctx.select('.v-sm-summary').textContent = 'No card to show.';
           if (keep) {
@@ -13796,7 +13948,6 @@
         if (m.dates) {
           m.every = m.links;
           m.links = [];
-          m.zones = [];
         }
         m.zones = m.zones.filter((z) => m.nodes.some((n) => n.zone === z));
         filtering(m);
@@ -13825,6 +13976,8 @@
         const room = beside ? ctx.width - PANEL_W - 12 : ctx.width;
         const stacked = !m.levels && !m.dates && !m.relay && !beside && room < STACK_BELOW;
         const asList = m.relay && !beside && room < STACK_BELOW && relayRows(m).length > 0;
+        if (asList) for (const key of ctx.root.querySelectorAll('.v-sm-legend .v-sm-swatch')) key.closest('li').remove();
+        ctx.select('.v-sm-legend').hidden = !ctx.select('.v-sm-legend').firstElementChild;
         q('.v-sm-body').classList.toggle('v-sm-stacked', stacked);
         q('.v-sm-body').classList.toggle('v-sm-listed', asList);
         if (asList) q('.v-sm-panel').hidden = true;
@@ -13982,6 +14135,9 @@
           const stage = m.panel && !asList ? (stagePick.value ?? resting()?.id ?? null) : null;
           const own = !on && (m.itemPick || m.linkPick) ? true : false;
           const active = Boolean(on) || own;
+          const picked = !m.relay && m.o.light_chain === true ? cardPick.values.filter(isCardKey).map(cardOfKey) : [];
+          const onPicked = Boolean(on) && (on.pill ? holdsPick(m, on) : picked.includes(String(on.id)));
+          m.chain = onPicked && picked.length ? { card: on, links: chainOf(m.real?.links ?? m.every ?? m.links, picked) } : null;
           const reached = (l) => (own ? (m.itemPick ? inChain(m, l) : inLinkPick(m, l)) : touches(m, l, on));
           const step = m.player ? (ctx.state.player?.i ?? -1) : -1;
           const traced = m.hl.ids.length > 0 || m.hl.items.length > 0;
@@ -14033,7 +14189,12 @@
         };
         ctx.root.addEventListener('click', noteHead, true);
         ctx.cleanup(() => ctx.root.removeEventListener('click', noteHead, true));
-        const keeping = Object.create(cardPick, { clear: { value: (info) => (headClick && headClick.eventPhase !== Event.NONE ? false : cardPick.clear(info)) } });
+        let hostClick = null;
+        ctx.outside((e) => {
+          hostClick = onHostControl(ctx.root, e) ? e : null;
+        });
+        const hearing = (click) => click !== null && click.eventPhase !== Event.NONE;
+        const keeping = Object.create(cardPick, { clear: { value: (info) => (hearing(headClick) || (info?.by === 'reader' && hearing(hostClick)) ? false : cardPick.clear(info)) } });
         let looked = null;
         cards
           .on('mouseenter.look focus.look', (_, n) => {
@@ -14105,6 +14266,27 @@
           cardPick.set([key], { by: 'reader', via: e.detail === 0 ? 'key' : 'click' });
           if (ctx.state.panelFocus && heldOf(cardPick.values) === pickNow.held) settlePanelFocus();
         };
+        const shortened = ({ words, list }) => ({ words, short: shortList(list, list.filter((one) => one.picked).length) });
+        const sigOf = ({ words, short }) => JSON.stringify([sayWord(words), short.shown.map((one) => [one.key, one.label, one.name]), short.more]);
+        const make = ({ words, short }) => {
+          const doc = ctx.root.ownerDocument;
+          const box = doc.createElement('div');
+          box.className = 'v-sm-picks';
+          box.dataset.sig = sigOf({ words, short });
+          box.setAttribute('role', 'group');
+          box.setAttribute('aria-label', sayWord(words));
+          box.append(Object.assign(doc.createElement('span'), { className: 'v-sm-pickhead', textContent: sayWord(words) }));
+          box.firstChild.setAttribute('aria-hidden', 'true');
+          for (const one of short.shown) {
+            const b = Object.assign(doc.createElement('button'), { type: 'button', className: 'sm-btn v-sm-pickbtn', textContent: one.label });
+            b.dataset.pick = one.key;
+            b.setAttribute('aria-label', one.name);
+            b.addEventListener('click', (e) => ctx.state.pressPick(b.dataset.pick, e));
+            box.append(b);
+          }
+          if (short.more) box.append(Object.assign(doc.createElement('span'), { className: 'v-sm-pickmore', textContent: short.more }));
+          return box;
+        };
         const panelList = (n) => {
           const panel = ctx.select('.sm-detail');
           const doc = ctx.root.ownerDocument;
@@ -14114,26 +14296,7 @@
           const key = n ? (n.pill ? null : n.block ? itemKey(n.id) : cardKey(n.id)) : cardPick.value;
           const groups = key === null || !holds(n) || m.hosted.has('details') ? [] : picks.listFor(key);
           const count = panel.querySelector('.sm-d-picked');
-          const lists = groups.map(({ words, list }) => ({ words, short: shortList(list, list.filter((one) => one.picked).length) }));
-          const sigOf = ({ words, short }) => JSON.stringify([sayWord(words), short.shown.map((one) => [one.key, one.label, one.name]), short.more]);
-          const make = ({ words, short }) => {
-            const box = doc.createElement('div');
-            box.className = 'v-sm-picks';
-            box.dataset.sig = sigOf({ words, short });
-            box.setAttribute('role', 'group');
-            box.setAttribute('aria-label', sayWord(words));
-            box.append(Object.assign(doc.createElement('span'), { className: 'v-sm-pickhead', textContent: sayWord(words) }));
-            box.firstChild.setAttribute('aria-hidden', 'true');
-            for (const one of short.shown) {
-              const b = Object.assign(doc.createElement('button'), { type: 'button', className: 'sm-btn v-sm-pickbtn', textContent: one.label });
-              b.dataset.pick = one.key;
-              b.setAttribute('aria-label', one.name);
-              b.addEventListener('click', (e) => ctx.state.pressPick(b.dataset.pick, e));
-              box.append(b);
-            }
-            if (short.more) box.append(Object.assign(doc.createElement('span'), { className: 'v-sm-pickmore', textContent: short.more }));
-            return box;
-          };
+          const lists = groups.map(shortened);
           if (old.length !== lists.length || !lists.every((one, i) => old[i].dataset.sig === sigOf(one))) {
             for (const el of old) el.remove();
             for (const one of lists) {
@@ -14142,6 +14305,7 @@
             }
           }
           if (count) panel.append(count);
+          if (key !== null && isBundleKey(key) && groups.length) panel.querySelector('.sm-d-text')?.remove();
           if (groups.length || here) panel.style.minHeight = `${Math.max(Number.parseFloat(panel.style.minHeight) || 0, Math.min(Math.ceil(panel.getBoundingClientRect().height), 240))}px`;
           if (!ctx.state.panelFocus && ctx.state.pickFocus && !panel.contains(doc.activeElement)) {
             const again = [...panel.querySelectorAll('.v-sm-pickbtn')].find((b) => b.dataset.pick === ctx.state.pickFocus);
@@ -14161,10 +14325,113 @@
         };
         const panelEl = ctx.select('.sm-detail');
         panelEl.replaceChildren = (...nodes) => {
+          const at = ctx.root.ownerDocument.activeElement;
+          if (panelEl.contains(at) && at.classList.contains('sm-d-title')) {
+            ctx.state.panelHad = { pick: null, title: true, keys: keyed(at), card: ctx.state.detailBack };
+            panelEl.focus({ preventScroll: true });
+            queueMicrotask(() => queueMicrotask(() => putBack()));
+          }
           if (nodes.length) Element.prototype.replaceChildren.apply(panelEl, nodes);
           else for (const el of [...panelEl.childNodes]) if (!el.classList?.contains('v-sm-picks')) el.remove();
         };
         ctx.cleanup(() => delete panelEl.replaceChildren);
+        const keyed = (el) => {
+          try {
+            return el.matches(':focus-visible');
+          } catch {
+            return true;
+          }
+        };
+        panelEl.setAttribute('role', 'region');
+        const titled = text(source.options?.title);
+        panelEl.setAttribute('aria-label', titled ? sayWord('panelNameOf', { title: titled }) : sayWord('panelName'));
+        panelEl.tabIndex = -1;
+        let drawn = true;
+        ctx.cleanup(() => {
+          drawn = false;
+          const at = ctx.root.ownerDocument.activeElement;
+          if (panelEl.contains(at) && !(at === panelEl && ctx.state.panelHad)) ctx.state.panelHad = { pick: at.dataset?.pick ?? null, title: at.classList.contains('sm-d-title'), keys: keyed(at), card: ctx.state.detailBack };
+        });
+        const tabbable = (box) => [...box.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+        const between = (card) =>
+          tabbable(ctx.root).filter(
+            (el) => card.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && el.compareDocumentPosition(panelEl) & Node.DOCUMENT_POSITION_FOLLOWING && !panelEl.contains(el) && !cards.nodes().includes(el),
+          );
+        const keyOf = (el) => {
+          const n = d3.select(el).datum();
+          return n.block ? itemKey(n.id) : n.pill ? n.id : cardKey(n.id);
+        };
+        const markOf = (key) => cards.nodes().find((el) => keyOf(el) === key);
+        const onTab = (e) => {
+          if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+          const at = e.target;
+          const onCard = cards.nodes().find((el) => el === at);
+          const card = onCard ?? markOf(ctx.state.tabbedFrom);
+          if (!card) return;
+          const [inside, mid] = [tabbable(panelEl), between(card)];
+          if (!inside.length || !mid.length) return;
+          const after = tabbable(ctx.root).filter((el) => panelEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !panelEl.contains(el));
+          let to = null;
+          if (onCard) to = e.shiftKey ? null : inside[0];
+          else if (!e.shiftKey && at === inside.at(-1)) to = mid[0];
+          else if (!e.shiftKey && at === mid.at(-1)) {
+            if (!after.length) inside.at(-1).focus({ preventScroll: true });
+            else to = after[0];
+          } else if (e.shiftKey && at === inside[0]) to = card;
+          else if (e.shiftKey && at === mid[0]) to = inside.at(-1);
+          else if (e.shiftKey && at === after[0]) to = mid.at(-1);
+          if (!to) return;
+          e.preventDefault();
+          ctx.state.pickFocus = null;
+          if (onCard) ctx.state.tabbedFrom = keyOf(card);
+          to.focus();
+        };
+        let backwards = false;
+        const noteKey = (e) => {
+          backwards = e.key === 'Tab' && e.shiftKey;
+        };
+        const onBack = (e) => {
+          const card = backwards && !ctx.root.contains(e.relatedTarget) ? markOf(ctx.state.tabbedFrom) : null;
+          if (card && e.target === tabbable(panelEl).at(-1)) between(card).at(-1)?.focus();
+        };
+        const byPointer = () => {
+          ctx.state.tabbedFrom = null;
+        };
+        const page = ctx.root.ownerDocument;
+        ctx.root.addEventListener('keydown', onTab);
+        panelEl.addEventListener('focusin', onBack);
+        page.addEventListener('keydown', noteKey, true);
+        page.addEventListener('pointerdown', byPointer, true);
+        ctx.cleanup(() => {
+          ctx.root.removeEventListener('keydown', onTab);
+          panelEl.removeEventListener('focusin', onBack);
+          page.removeEventListener('keydown', noteKey, true);
+          page.removeEventListener('pointerdown', byPointer, true);
+        });
+        const putBack = () => {
+          const had = ctx.state.panelHad;
+          if (!had || !drawn) return;
+          ctx.state.panelHad = null;
+          const doc = ctx.root.ownerDocument;
+          const at = doc.activeElement;
+          if (panelEl.contains(at) && !(at === panelEl && had.title)) return;
+          if (at !== doc.body && at !== panelEl && !(had.keys && cards.nodes().includes(at))) return;
+          const button = () => (had.pick === null ? null : ([...panelEl.querySelectorAll('.v-sm-pickbtn')].find((b) => b.dataset.pick === had.pick) ?? null));
+          const head = had.title && panelEl.querySelector('.sm-d-title');
+          if (button()) button().focus({ preventScroll: true });
+          else if (head) {
+            head.setAttribute('tabindex', '-1');
+            head.focus({ preventScroll: true });
+          } else if (!had.keys) panelEl.focus({ preventScroll: true });
+          else if (at === doc.body || at === panelEl) {
+            const card = markOf(had.card) ?? cards.nodes().find((el) => el.tabIndex === 0);
+            if (!card) return;
+            for (const el of cards.nodes()) el.tabIndex = el === card ? 0 : -1;
+            card.focus({ preventScroll: true });
+            button()?.focus({ preventScroll: true });
+          }
+        };
+        queueMicrotask(() => queueMicrotask(putBack));
         const onFocusIn = (e) => {
           if (e.target.dataset?.pick) ctx.state.pickFocus = e.target.dataset.pick;
         };
@@ -14207,6 +14474,47 @@
             outside: m.o.outside_click !== 'keep',
           },
         );
+        let heldAt = 0;
+        const holdLists = () => {
+          const width = panelEl.getBoundingClientRect().width;
+          if (!width || width === heldAt || stacked || asList || m.hosted.has('details')) return;
+          heldAt = width;
+          const probe = panelEl.cloneNode(false);
+          probe.removeAttribute('role');
+          probe.removeAttribute('aria-label');
+          probe.setAttribute('aria-hidden', 'true');
+          probe.style.cssText = `position:absolute;visibility:hidden;width:${width}px`;
+          panelEl.after(probe);
+          let tallest = Number.parseFloat(panelEl.style.minHeight) || 0;
+          cards.each((n) => {
+            if (n.pill || n.block || tallest > 240) return;
+            const groups = picks.listFor(cardKey(n.id));
+            const here = picks.hereNow(String(n.id), stepNow());
+            if (!groups.length && !here) return;
+            ui.record(probe, factsOf(n, m), '', {});
+            if (here) probe.append(Object.assign(ctx.root.ownerDocument.createElement('p'), { className: 'v-sm-herenow', textContent: here }));
+            probe.append(...groups.map(shortened).map(make));
+            tallest = Math.max(tallest, probe.getBoundingClientRect().height);
+          });
+          probe.remove();
+          if (Math.ceil(tallest) <= 240) panelEl.style.minHeight = `${Math.ceil(tallest)}px`;
+        };
+        holdLists();
+        let holding = true;
+        const heightWatch = new ResizeObserver(() => requestAnimationFrame(() => holding && holdLists()));
+        heightWatch.observe(panelEl);
+        const { fonts } = ctx.root.ownerDocument;
+        if (fonts && fonts.status !== 'loaded') {
+          fonts.ready.then(() => {
+            if (!holding) return;
+            heldAt = 0;
+            holdLists();
+          });
+        }
+        ctx.cleanup(() => {
+          holding = false;
+          heightWatch.disconnect();
+        });
         if (ctx.state.panelFocus) settlePanelFocus();
         const heldCards = new Set(cardPick.values.filter(isCardKey).map(cardOfKey));
         const saying = (el, word) => el.setAttribute('aria-label', `${el.getAttribute('aria-label')}. ${sayWord(word)}`);
