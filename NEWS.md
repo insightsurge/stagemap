@@ -90,4 +90,7 @@
 * The read and check functions (`sm_trace()`, `sm_path()`, `sm_unlinked()`, `sm_check()`, `summary()`) read the variant the reader sees first when `variant` is `NULL`: the map's own `variant`, else its first variant (#250).
 * Each help page's example comes from a field of its own, such as a bakery or a river, and the help says "selected" for what the map holds and "pick" for what the reader does.
 * `stage_map()` takes `subtitle`, one line under the title, and `alt`, the map's name for screen readers.
+* The state verbs `sm_select()`, `sm_focus()`, `sm_fold()`, `sm_unfold()`, `sm_show()`, `sm_hide()`, `sm_enable()` and `sm_disable()` also take a `stage_map()` widget, as `sm_highlight()` did, and set what its first draw shows; `sm_code()` writes them back. A pick set so reaches `input$<id>_pick` once, with `by = "data"`.
+* `sm_moment()` shows a moment of the player and `sm_variant()` a variant, on a map in Shiny or at the first draw.
+* `sm_select()` takes `stage` and `link`, to select a stage (alone or beside cards) or a link.
 * Breaking: `stage_map(layout = "levels")` and `stage_map(layout = "dates")` check what `level_map()` and `date_map()` check, and stop with an error of class `stagemap_error_data` where the map cannot be drawn: without `into`, and without `stages` that give a day in each row, in date order.

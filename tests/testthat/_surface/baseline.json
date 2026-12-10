@@ -334,6 +334,16 @@
         "default": "NULL"
       }
     ],
+    "sm_moment": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "id",
+        "default": null
+      }
+    ],
     "sm_output": [
       {
         "name": "output_id",
@@ -418,6 +428,14 @@
       {
         "name": "...",
         "default": null
+      },
+      {
+        "name": "stage",
+        "default": "NULL"
+      },
+      {
+        "name": "link",
+        "default": "NULL"
       }
     ],
     "sm_show": [
@@ -512,6 +530,16 @@
       {
         "name": "variant",
         "default": "NULL"
+      }
+    ],
+    "sm_variant": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "id",
+        "default": null
       }
     ],
     "stage_map": [

@@ -94,8 +94,10 @@ is a pick of kind \code{"card"} with no cards), so \code{cleared} is the test fo
 \code{observeEvent(input$map_pick, if (isTRUE(input$map_pick$cleared)) shown(NULL))}. \code{kept} is \code{NULL}, or, when the
 reader lets go of one kind while another stays selected (a card stays selected when the stage is let go), the pick
 record of what stays. The pick changes when the reader picks or lets go, and when new data changes it, never for a
-verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
-selected card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a selected stage, as a pick of kind \code{"stage"} with no stage.
+verb sent through a proxy. A pick that \code{\link[=sm_select]{sm_select()}} set on the widget before the first draw is reported once,
+with \code{by = "data"}. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid
+layout for a selected card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a selected stage, as a pick of kind \code{"stage"} with
+no stage.
 Fields may be added later and none will be removed.
 \item \code{input$map_state}: what the map holds now: the pick record, then \code{moment} (the id of the moment the player shows;
 \code{NULL} at the start or without a player), \code{variant} (the id of the variant shown), \code{highlight} (a list of \code{ids},

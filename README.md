@@ -155,14 +155,14 @@ A week before a review, a programmer is asked which study requirements have no t
 | Theme | `map_theme()`: a map's colours and font, as `theme =` on any map, or once with `options(stagemap.theme = )` |
 | Ask | `sm_trace()`, `sm_unlinked()`, `sm_path()`, `sm_check()`, `sm_compare()`, `summary()` |
 | Read back | `sm_tables()` (the tables a map holds), `sm_code()` (the R code that builds it) |
-| Shiny | `sm_output()`, `sm_render()`, `sm_proxy()`, `sm_select()`, `sm_highlight()`, `sm_show()` (experimental), `sm_hide()` (experimental), `sm_enable()` (experimental), `sm_disable()` (experimental), `sm_focus()` (experimental), `sm_fold()` (experimental), `sm_unfold()` (experimental) |
+| Shiny | `sm_output()`, `sm_render()`, `sm_proxy()`, `sm_select()`, `sm_highlight()`, `sm_show()` (experimental), `sm_hide()` (experimental), `sm_enable()` (experimental), `sm_disable()` (experimental), `sm_focus()` (experimental), `sm_fold()` (experimental), `sm_unfold()` (experimental), `sm_moment()`, `sm_variant()` |
 | Examples | `stagemap_example()`: list the example apps, or run one by name |
 
 Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap.html) article (`vignette("stagemap")`) for zones, moments and Shiny, or run the demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps, such as `"recipes"`, where you change a map's code beside the map, copy it with "Copy code" or as a whole app with the map in a Shiny module with "Copy Shiny module", and see the inputs a Shiny app receives and what the map's checks find.
 
 ## Status
 
-Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `level_map()`, `date_map()`, `board_map()`, `add_variants()`, the `"levels"` and `"dates"` layouts with `into` and `variant`, the `flow`, `focus_column`, `density` and `full_screen` arguments of `stage_map()`, `sm_focus()`, `sm_fold()`, `sm_unfold()`, `sm_show()`, `sm_hide()`, `sm_enable()`, `sm_disable()`, the `focus`, `folded`, `full_screen` and `paused` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. The package does not write static images; [the scope page](https://github.com/insightsurge/stagemap/blob/main/docs/scope.md) lists what is planned and not built.
+Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `level_map()`, `date_map()`, `board_map()`, `add_variants()`, the `"levels"` and `"dates"` layouts with `into` and `variant`, the `flow`, `focus_column`, `density` and `full_screen` arguments of `stage_map()`, `sm_focus()`, `sm_fold()`, `sm_unfold()`, `sm_moment()`, `sm_variant()`, `sm_show()`, `sm_hide()`, `sm_enable()`, `sm_disable()`, the `focus`, `folded`, `full_screen` and `paused` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. The package does not write static images; [the scope page](https://github.com/insightsurge/stagemap/blob/main/docs/scope.md) lists what is planned and not built.
 
 The coverage badge counts the R code the tests run. The JavaScript engine that draws the maps in the browser is tested there and is not part of that figure.
 

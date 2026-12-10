@@ -4,7 +4,8 @@
 #' The R code that builds a stage map
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
-#' [stage_map()] and the `add_*()` functions. Run the code and you get a map that sends the same data to the engine,
+#' [stage_map()] and the `add_*()` functions, and the verbs that set its first draw ([sm_moment()], [sm_fold()] and
+#' [sm_unfold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you get a map that sends the same data to the engine,
 #' and that [sm_trace()] and [sm_unlinked()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is

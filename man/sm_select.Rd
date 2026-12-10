@@ -58,7 +58,8 @@ Verbs that select, light, show, hide and disable cards; \code{\link[=sm_focus]{s
 a map. Each takes the map first and returns it, so calls pipe. Given a proxy from \code{\link[=sm_proxy]{sm_proxy()}}, a verb changes a map
 already on the page and returns the proxy invisibly; it changes what the reader sees and what
 \verb{input$<id>_selected} and \verb{input$<id>_state} report (see \code{\link[=sm_output]{sm_output()}}), and never \verb{input$<id>_pick}, which is the
-reader's. Given a \code{\link[=stage_map]{stage_map()}} widget, it sets how the map looks at its first draw and returns the widget.
+reader's. Given a \code{\link[=stage_map]{stage_map()}} widget, it sets how the map looks at its first draw and returns the widget; a pick
+set so is reported once, by \code{"data"}.
 }
 \details{
 \itemize{

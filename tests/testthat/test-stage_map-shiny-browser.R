@@ -1163,7 +1163,8 @@ describe("a map whose first draw the verbs set", {
     expect_identical(ids(d$state$moment), "two")
     expect_identical(ids(d$state$folded$lanes), "m")
     expect_identical(ids(d$state$focus$statuses), "done")
-    # What the start pick does to input$map_pick, written down for the help
-    cat("\nstart pick:", jsonlite::toJSON(d$pick, auto_unbox = TRUE, null = "null"), "picks:", d$picks, "\n")
+    # The start pick reaches input$map_pick once, as new data's pick, not the reader's
+    expect_identical(d$picks, 1L)
+    expect_identical(ids(d$pick[c("kind", "id", "by")]), c(kind = "card", id = "b", by = "data"))
   })
 })

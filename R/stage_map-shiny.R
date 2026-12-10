@@ -184,8 +184,10 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   `observeEvent(input$map_pick, if (isTRUE(input$map_pick$cleared)) shown(NULL))`. `kept` is `NULL`, or, when the
 #'   reader lets go of one kind while another stays selected (a card stays selected when the stage is let go), the pick
 #'   record of what stays. The pick changes when the reader picks or lets go, and when new data changes it, never for a
-#'   verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
-#'   selected card (see [add_moments()]); it lets go of a selected stage, as a pick of kind `"stage"` with no stage.
+#'   verb sent through a proxy. A pick that [sm_select()] set on the widget before the first draw is reported once,
+#'   with `by = "data"`. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid
+#'   layout for a selected card (see [add_moments()]); it lets go of a selected stage, as a pick of kind `"stage"` with
+#'   no stage.
 #'   Fields may be added later and none will be removed.
 #' * `input$map_state`: what the map holds now: the pick record, then `moment` (the id of the moment the player shows;
 #'   `NULL` at the start or without a player), `variant` (the id of the variant shown), `highlight` (a list of `ids`,
@@ -301,7 +303,8 @@ sm_proxy <- function(
 #' a map. Each takes the map first and returns it, so calls pipe. Given a proxy from [sm_proxy()], a verb changes a map
 #' already on the page and returns the proxy invisibly; it changes what the reader sees and what
 #' `input$<id>_selected` and `input$<id>_state` report (see [sm_output()]), and never `input$<id>_pick`, which is the
-#' reader's. Given a [stage_map()] widget, it sets how the map looks at its first draw and returns the widget.
+#' reader's. Given a [stage_map()] widget, it sets how the map looks at its first draw and returns the widget; a pick
+#' set so is reported once, by `"data"`.
 #'
 #' * `sm_select()` selects the cards in `ids`, the last as the lead, or a `stage` or a `link`, and lets go of what was
 #'   selected before. A `stage` beside cards selects both, as a reader's click on a stage keeps a card. It opens
