@@ -1153,3 +1153,17 @@ describe("the default outside_click, \"drop\", beside the app's own buttons", {
     expect_identical(seen_by_server(app)$selected, list("a"))
   })
 })
+
+describe("a map whose first draw the verbs set", {
+  it("reports the start pick, fold, focus and moment in the state at the first draw", {
+    app <- open_app("stage-map-start")
+    wait_for_server(app, "d.state && d.state.moment !== undefined && d.selected !== null")
+    d <- seen_by_server(app)
+    expect_identical(ids(d$selected), "b")
+    expect_identical(ids(d$state$moment), "two")
+    expect_identical(ids(d$state$folded$lanes), "m")
+    expect_identical(ids(d$state$focus$statuses), "done")
+    # What the start pick does to input$map_pick, written down for the help
+    cat("\nstart pick:", jsonlite::toJSON(d$pick, auto_unbox = TRUE, null = "null"), "picks:", d$picks, "\n")
+  })
+})
