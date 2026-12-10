@@ -1238,7 +1238,7 @@ describe("rc_followed_state() and rc_state_events()", {
   }
 
   it("follows the filter, the folds and full screen, and no lit card", {
-    expect_named(state(), c("filter", "folded", "full_screen"))
+    expect_named(state(), c("focus", "folded", "full_screen"))
     expect_identical(app$rc_state_events(state(), state()), list())
     expect_identical(app$rc_followed_state(NULL)$full_screen, FALSE)
   })
@@ -1246,7 +1246,7 @@ describe("rc_followed_state() and rc_state_events()", {
   it("writes the call that filters the same, and the one that lets go", {
     kept <- state(filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()))
     entry <- app$rc_state_events(state(), kept)[[1]]
-    expect_identical(entry$input, "input$map_state$filter")
+    expect_identical(entry$input, "input$map_state$focus")
     expect_identical(entry$value, "statuses = \"done\"")
     expect_match(entry$drive, "sm_focus(statuses = \"done\")", fixed = TRUE)
     entry <- app$rc_state_events(kept, state())[[1]]
@@ -1530,7 +1530,7 @@ describe("the server's results and events", {
       }
       session$setInputs(map_state = state(list("done")))
       session$setInputs(recipe = "sample")
-      expect_identical(seen_state()$filter$statuses, character())
+      expect_identical(seen_state()$focus$statuses, character())
       session$setInputs(map_state = state(list("active")))
       expect_length(events(), 1L)
     })

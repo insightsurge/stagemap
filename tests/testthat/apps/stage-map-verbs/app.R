@@ -11,7 +11,12 @@ build_map <- function(without_b = FALSE) {
     stage = c("write", "check", "check", "ship"),
     lane = c("docs", "docs", "code", "code")
   )
-  links <- data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", NA))
+  links <- data.frame(
+    id = c("ab", "bc", "cd"),
+    from = c("a", "b", "c"),
+    to = c("b", "c", "d"),
+    kind = c("hand", "hand", NA)
+  )
   if (without_b) {
     cards <- cards[cards$id != "b", ]
     links <- links[links$from != "b" & links$to != "b", ]
@@ -38,7 +43,7 @@ ui <- fluidPage(
   actionButton("disable_c", "Disable c"),
   actionButton("enable_c", "Enable c"),
   actionButton("light", "Light a and b"),
-  actionButton("light_no_kind", "Light a and b with a link of no kind"),
+  actionButton("light_two", "Light a and b with a link of no kind"),
   actionButton("light_none", "Light none"),
   actionButton("restore", "Restore the lit cards from the state"),
   actionButton("redraw", "Draw the map again"),
@@ -73,10 +78,10 @@ server <- function(input, output, session) {
   verb("disable_c", function() sm_disable(proxy, "c", "Not ready"))
   verb("enable_c", function() sm_enable(proxy, "c"))
   verb("light", function() {
-    sm_highlight(proxy, c("a", "b", "c"), links = data.frame(from = "a", to = "b", kind = "hand"))
+    sm_highlight(proxy, c("a", "b", "c"), links = "ab")
   })
-  verb("light_no_kind", function() {
-    sm_highlight(proxy, c("a", "b"), links = data.frame(from = "a", to = "b"))
+  verb("light_two", function() {
+    sm_highlight(proxy, c("a", "b"), links = "ab")
   })
   verb("light_none", function() sm_highlight(proxy, NULL))
   verb("restore", function() {

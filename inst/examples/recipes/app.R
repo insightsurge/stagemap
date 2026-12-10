@@ -896,21 +896,21 @@ rc_pick_event <- function(pick, cards) {
   rc_event("input$map_pick", value, drive)
 }
 
-# The parts of the map's state the Events tab follows: the filter, the folds and full screen. The lit and picked cards
+# The parts of the map's state the Events tab follows: the focus, the folds and full screen. The lit and picked cards
 # are left out: the app lights cards itself, and a pick has its own input.
 rc_followed_state <- function(state) {
   checkmate::assert_list(state, null.ok = TRUE)
   list(
-    filter = lapply(as.list(state$filter), function(x) as.character(unlist(x))),
+    focus = lapply(as.list(state$focus), function(x) as.character(unlist(x))),
     folded = lapply(as.list(state$folded), function(x) as.character(unlist(x))),
     full_screen = isTRUE(state$full_screen)
   )
 }
 
-# A followed state with nothing filtered and nothing folded; full screen stays.
+# A followed state with nothing focused on and nothing folded; full screen stays.
 rc_cleared_state <- function(state) {
   checkmate::assert_list(state)
-  state$filter <- lapply(state$filter, function(x) character())
+  state$focus <- lapply(state$focus, function(x) character())
   state$folded <- lapply(state$folded, function(x) character())
   state
 }
@@ -920,10 +920,10 @@ rc_state_events <- function(old, new) {
   checkmate::assert_list(old)
   checkmate::assert_list(new)
   out <- list()
-  if (!identical(old$filter, new$filter)) {
-    set <- Filter(length, new$filter)
-    value <- if (length(set) == 0L) "nothing filtered" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
-    out <- c(out, list(rc_event("input$map_state$filter", value, rc_proxy_call("sm_focus", set))))
+  if (!identical(old$focus, new$focus)) {
+    set <- Filter(length, new$focus)
+    value <- if (length(set) == 0L) "nothing focused on" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
+    out <- c(out, list(rc_event("input$map_state$focus", value, rc_proxy_call("sm_focus", set))))
   }
   if (!identical(old$folded, new$folded)) {
     set <- Filter(length, new$folded)
@@ -970,7 +970,7 @@ rc_events_html <- function(events) {
   if (length(events) == 0L) {
     return(tags$p(
       class = "rc-empty",
-      "Click a card or a stage name, filter or fold: what the app receives shows here."
+      "Click a card or a stage name, focus or fold: what the app receives shows here."
     ))
   }
   tags$ol(
@@ -1518,7 +1518,7 @@ server <- function(input, output, session) {
       open("cards")
       start_afresh()
       events(list())
-      # The map keeps the reader's filter and folds when it is drawn again. They are let go on the map being left, at
+      # The map keeps the reader's focus and folds when it is drawn again. They are let go on the map being left, at
       # once, and that is taken as seen: the page says nothing of a state that stays as it was, so the next change must
       # be compared with it.
       before <- seen_state()
