@@ -38,6 +38,7 @@ VignetteBuilder: knitr
 Config/quality-gate/coverage: 70
 Config/quality-gate/extra-dirs: tools
 Config/launchR/checklists: Set up, Next release
+Config/Needs/lint: lifecycle, shiny
 Config/testthat/edition: 3
 Config/testthat/parallel: true
 Encoding: UTF-8
