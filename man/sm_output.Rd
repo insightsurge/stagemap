@@ -93,16 +93,18 @@ stays, filled as above. The pick changes when the reader picks or lets go, and w
 a verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
 picked card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a chosen stage, as a pick of kind \code{"stage"} with no stage. Fields
 may be added later and none will be removed.
-\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage} (the chosen stage's id, or \code{character(0)}), \code{moment} (the id of
-the moment the player shows; \code{character(0)} at the start or without a player), \code{variant} (the id of the variant
-shown, or \code{character(0)}), \code{links} and \code{items} (the ids behind a link, bundle or item pick), \code{highlighted} (a list
-of \code{ids}, \code{links} and \code{items}, the lit cards, link ids and item ids), \code{hidden} and \code{disabled} (card ids), and,
-experimental (\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}), \code{focus} (a list of \code{kinds}, \code{statuses}, \code{values} and
-\code{column}, the column the values are read in, as the legend, the \code{focus_column} list or \code{\link[=sm_focus]{sm_focus()}} left it;
-\code{character(0)} for what is not focused on), \code{folded} (a list of \code{stages} and \code{lanes}, the ids folded now),
-\code{full_screen} (\code{TRUE} while the map is over the whole window) and \code{paused} (\code{TRUE} while the reader has the dots of
-\code{flow} paused). It changes when any of them changes, whether the reader or a verb changed it. Fields may be added
-later and, but for the experimental ones, none will be removed. \code{sm_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards and links, and \code{sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values, column = state$focus$column)} puts back the focus.
+\item \code{input$map_state}: what the map holds now, as a list of \code{selected} (the selected card ids, the lead last), \code{stage}
+(the chosen stage's id, or \code{character(0)}), \code{moment} (the id of the moment the player shows; \code{character(0)} at the
+start or without a player), \code{variant} (the id of the variant shown, or \code{character(0)}), \code{links} and \code{items} (the
+ids behind a link, bundle or item pick), \code{highlighted} (a list of \code{ids}, \code{links} and \code{items}, the lit cards, link
+ids and item ids), \code{hidden} and \code{disabled} (card ids), and, experimental (\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}),
+\code{focus} (a list of \code{kinds}, \code{statuses}, \code{values} and \code{column}, the column the values are read in, as the legend,
+the \code{focus_column} list or \code{\link[=sm_focus]{sm_focus()}} left it; \code{character(0)} for what is not focused on), \code{folded} (a list of
+\code{stages} and \code{lanes}, the ids folded now), \code{full_screen} (\code{TRUE} while the map is over the whole window) and
+\code{paused} (\code{TRUE} while the reader has the dots of \code{flow} paused). It changes when any of them changes, whether the
+reader or a verb changed it. Fields may be added later and, but for the experimental ones, none will be removed.
+\code{sm_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)} puts back the lit cards and links,
+and \code{sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values, column = state$focus$column)} puts back the focus.
 }
 
 Bookmarking in Shiny does not save the map's selection, focus or folds, or what a verb changed. To restore them,

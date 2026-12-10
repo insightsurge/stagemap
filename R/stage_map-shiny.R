@@ -175,18 +175,19 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   a verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
 #'   picked card (see [add_moments()]); it lets go of a chosen stage, as a pick of kind `"stage"` with no stage. Fields
 #'   may be added later and none will be removed.
-#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage` (the chosen stage's id, or `character(0)`), `moment` (the id of
-#'   the moment the player shows; `character(0)` at the start or without a player), `variant` (the id of the variant
-#'   shown, or `character(0)`), `links` and `items` (the ids behind a link, bundle or item pick), `highlighted` (a list
-#'   of `ids`, `links` and `items`, the lit cards, link ids and item ids), `hidden` and `disabled` (card ids), and,
-#'   experimental (`r lifecycle::badge("experimental")`), `focus` (a list of `kinds`, `statuses`, `values` and
-#'   `column`, the column the values are read in, as the legend, the `focus_column` list or [sm_focus()] left it;
-#'   `character(0)` for what is not focused on), `folded` (a list of `stages` and `lanes`, the ids folded now),
-#'   `full_screen` (`TRUE` while the map is over the whole window) and `paused` (`TRUE` while the reader has the dots of
-#'   `flow` paused). It changes when any of them changes, whether the reader or a verb changed it. Fields may be added
-#'   later and, but for the experimental ones, none will be removed. `sm_highlight(proxy, state$highlighted$ids, links =
-#'   state$highlighted$links)` puts back the lit cards and links, and `sm_focus(proxy, kinds = state$focus$kinds,
-#'   statuses = state$focus$statuses, values = state$focus$values, column = state$focus$column)` puts back the focus.
+#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
+#'   (the chosen stage's id, or `character(0)`), `moment` (the id of the moment the player shows; `character(0)` at the
+#'   start or without a player), `variant` (the id of the variant shown, or `character(0)`), `links` and `items` (the
+#'   ids behind a link, bundle or item pick), `highlighted` (a list of `ids`, `links` and `items`, the lit cards, link
+#'   ids and item ids), `hidden` and `disabled` (card ids), and, experimental (`r lifecycle::badge("experimental")`),
+#'   `focus` (a list of `kinds`, `statuses`, `values` and `column`, the column the values are read in, as the legend,
+#'   the `focus_column` list or [sm_focus()] left it; `character(0)` for what is not focused on), `folded` (a list of
+#'   `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE` while the map is over the whole window) and
+#'   `paused` (`TRUE` while the reader has the dots of `flow` paused). It changes when any of them changes, whether the
+#'   reader or a verb changed it. Fields may be added later and, but for the experimental ones, none will be removed.
+#'   `sm_highlight(proxy, state$highlighted$ids, links = state$highlighted$links)` puts back the lit cards and links,
+#'   and `sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values,
+#'   column = state$focus$column)` puts back the focus.
 #'
 #' Bookmarking in Shiny does not save the map's selection, focus or folds, or what a verb changed. To restore them,
 #' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored. [sm_select()] opens the
