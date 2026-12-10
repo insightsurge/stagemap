@@ -52,7 +52,8 @@ no default and cannot be blank.}
 The \code{map}: a proxy invisibly, a widget as it is, changed. An id that a widget does not have is an error of
 class \code{stagemap_error_id}; a link that does not join \code{ids}, \code{ids} with a \code{link}, \code{sm_select()} with neither \code{ids}
 nor \code{stage} nor \code{link}, a pick record with \code{stage} or \code{link} and a link pick of more than one link are errors of
-class \code{stagemap_error_data}; and a \code{map} that is neither a proxy nor a widget an error of class \code{stagemap_error_widget}.
+class \code{stagemap_error_data}; and a \code{map} that is neither a proxy nor a widget an error of class
+\code{stagemap_error_widget}.
 }
 \description{
 Verbs that select, light, show, hide and disable cards; \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}} focus and fold

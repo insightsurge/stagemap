@@ -45,10 +45,9 @@ output; anything but a \code{\link[=stage_map]{stage_map()}} widget (or \code{NU
 }
 \description{
 \code{sm_output()} puts a map in the user interface and \code{sm_render()} draws a \code{\link[=stage_map]{stage_map()}} in it from the
-server. \code{sm_proxy()} makes the proxy that the verbs (\code{\link[=sm_select]{sm_select()}}, \code{\link[=sm_highlight]{sm_highlight()}},
-\code{\link[=sm_show]{sm_show()}}, \code{\link[=sm_hide]{sm_hide()}}, \code{\link[=sm_enable]{sm_enable()}}, \code{\link[=sm_disable]{sm_disable()}}, \code{\link[=sm_focus]{sm_focus()}},
-\code{\link[=sm_fold]{sm_fold()}}, \code{\link[=sm_unfold]{sm_unfold()}}, \code{\link[=sm_moment]{sm_moment()}} and \code{\link[=sm_variant]{sm_variant()}}) send their commands through, so the map changes without being drawn
-again.
+server. \code{sm_proxy()} makes the proxy that the verbs (\code{\link[=sm_select]{sm_select()}}, \code{\link[=sm_highlight]{sm_highlight()}}, \code{\link[=sm_show]{sm_show()}}, \code{\link[=sm_hide]{sm_hide()}},
+\code{\link[=sm_enable]{sm_enable()}}, \code{\link[=sm_disable]{sm_disable()}}, \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}}, \code{\link[=sm_unfold]{sm_unfold()}}, \code{\link[=sm_moment]{sm_moment()}} and \code{\link[=sm_variant]{sm_variant()}}) send
+their commands through, so the map changes without being drawn again.
 }
 \details{
 The map is drawn again whenever the expression of \code{sm_render()} gives a new map, in place. A selected card stays

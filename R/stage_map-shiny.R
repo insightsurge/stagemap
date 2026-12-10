@@ -137,10 +137,9 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' Show a stage map in a Shiny app
 #'
 #' `sm_output()` puts a map in the user interface and `sm_render()` draws a [stage_map()] in it from the
-#' server. `sm_proxy()` makes the proxy that the verbs ([sm_select()], [sm_highlight()],
-#' [sm_show()], [sm_hide()], [sm_enable()], [sm_disable()], [sm_focus()],
-#' [sm_fold()], [sm_unfold()], [sm_moment()] and [sm_variant()]) send their commands through, so the map changes without being drawn
-#' again.
+#' server. `sm_proxy()` makes the proxy that the verbs ([sm_select()], [sm_highlight()], [sm_show()], [sm_hide()],
+#' [sm_enable()], [sm_disable()], [sm_focus()], [sm_fold()], [sm_unfold()], [sm_moment()] and [sm_variant()]) send
+#' their commands through, so the map changes without being drawn again.
 #'
 #' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. A selected card stays
 #' selected while it is still in the new map, folded away or not, and is let go when the card is gone: `input$map_pick`
@@ -358,7 +357,8 @@ sm_proxy <- function(
 #' @returns The `map`: a proxy invisibly, a widget as it is, changed. An id that a widget does not have is an error of
 #'   class `stagemap_error_id`; a link that does not join `ids`, `ids` with a `link`, `sm_select()` with neither `ids`
 #'   nor `stage` nor `link`, a pick record with `stage` or `link` and a link pick of more than one link are errors of
-#'   class `stagemap_error_data`; and a `map` that is neither a proxy nor a widget an error of class `stagemap_error_widget`.
+#'   class `stagemap_error_data`; and a `map` that is neither a proxy nor a widget an error of class
+#'   `stagemap_error_widget`.
 #' @family shiny
 #' @examples
 #' # A river from its spring to the sea
@@ -749,8 +749,8 @@ sm_unfold <- function(map, ..., stages = NULL, lanes = NULL) {
 #'
 #' A moment is an id of the map's moments from [add_moments()], or a stage's id when the map has none, since the player
 #' then plays one moment per stage; `NULL` is the start. A map with fewer than two moments has nothing to play: the
-#' moment is kept but not shown, and the page writes a warning to the browser's console. A variant is an id of the map's variants from
-#' [add_variants()]: a selected card that the variant still holds stays selected, and one it leaves out is let go of.
+#' moment is kept but not shown, and the page writes a warning to the browser's console. A variant is an id of the
+#' map's variants from [add_variants()]: a selected card that the variant still holds stays selected, and one it leaves out is let go of.
 #' Without `sm_variant()`, the map starts on its first variant.
 #'
 #' On a widget the ids are checked against the map, so each goes after the `add_*()` call that adds what it names: an
