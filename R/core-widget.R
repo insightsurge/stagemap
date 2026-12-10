@@ -65,7 +65,8 @@ sm_widget <- function(
   assert_widget_args(width, height, element_id)
   checkmate::assert_environment(call)
   spec <- sm_spec()
-  fields <- sm_lens_fields(sm_unreserved_fields(spec$fields), as.list(data$options)[["lens"]])
+  options <- as.list(data$options)
+  fields <- sm_required_for(sm_lens_fields(sm_unreserved_fields(spec$fields), options[["lens"]]), options)
   assert_sm_data(data, fields, call)
   x <- list(
     v = 1L,

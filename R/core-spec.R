@@ -55,13 +55,37 @@ normalise_field <- function(field) {
   if (identical(type, "json")) {
     type <- "any"
   }
+  values <- field$values
   list(
     type = type,
     required = isTRUE(field$required),
-    values = unlist(field$values),
+    required_unless = field$required_unless,
+    values = if (!is.null(values)) vapply(values, as.character, ""),
+    flags = if (!is.null(values)) as.logical(unlist(Filter(is.logical, values))),
     default = field$default,
     fields = if (!is.null(field$fields)) lapply(current_fields(field$fields), normalise_field)
   )
+}
+
+# `fields` (the fields of a map's data, or of one of its tables) with each field the contract requires only unless the
+# options say otherwise (`required_unless`, such as `list(layout = "relay")`) made optional where `options` match every
+# value given there. Caller: sm_widget(), which knows the map's options.
+sm_required_for <- function(fields, options) {
+  checkmate::assert_list(fields, names = "named")
+  checkmate::assert_list(options, null.ok = TRUE)
+  lapply(fields, function(field) {
+    unless <- field$required_unless
+    if (isTRUE(field$required) && length(unless) > 0L) {
+      met <- vapply(names(unless), function(name) identical(as_text(options[[name]]), as_text(unless[[name]])), TRUE)
+      if (all(met)) {
+        field$required <- FALSE
+      }
+    }
+    if (!is.null(field$fields)) {
+      field$fields <- sm_required_for(field$fields, options)
+    }
+    field
+  })
 }
 
 # The fields a widget's data holds. The contract lists the map's `options` beside its `data`, but the engine reads

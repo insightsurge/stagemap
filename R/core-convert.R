@@ -52,8 +52,9 @@ vector_problems <- function(x, spec, label, scalar) {
   if (!blank && !rule$ok(x, spec)) {
     return(sprintf("`%s` must be %s, not %s.", label, rule$want(spec), class(x)[[1]]))
   }
-  # A factor with NA as one of its levels holds NA as a value that is.na() does not see: its text is NA.
-  missing <- is.na(x) | (is.factor(x) & is.na(as.character(x)))
+  # A factor with NA as one of its levels holds NA as a value that is.na() does not see: its text is NA. Blank text in
+  # an optional field is left out, as NA is (see blank_cells()).
+  missing <- is.na(x) | (is.factor(x) & is.na(as.character(x))) | blank_cells(x, spec)
   out <- character()
   at <- function(index) if (scalar) label else paste0(label, rows_text(index))
   if (spec$required && any(missing)) {

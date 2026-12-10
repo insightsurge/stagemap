@@ -67,6 +67,50 @@ assert_id_values <- function(x, label, len = NULL, null_ok = FALSE, call = NULL)
   with_caller_call(checkmate::makeAssertion(x, found, label, NULL), call)
 }
 
+# The engine's blank rule: text that is empty or only white space, in a field a row or the options may leave out, is
+# left out, as NA is. A required field still refuses it (an id is never blank), and text and Markdown fields keep it,
+# since there the blank is text the engine reads as nothing. `blank_cells()` says which values of `x` (a column or one
+# value of the field `spec`) are such blanks; `blank_as_na()` gives `x` with them as NA, as they are written.
+blank_cells <- function(x, spec) {
+  checkmate::assert_list(spec)
+  if (isTRUE(spec$required) || spec$type %in% c("string", "markdown", vector_types)) {
+    return(rep(FALSE, length(x)))
+  }
+  if (!is.character(x) && !is.factor(x)) {
+    return(rep(FALSE, length(x)))
+  }
+  text <- as.character(x)
+  !is.na(text) & grepl("^[[:space:]]*$", text)
+}
+
+blank_as_na <- function(x, spec) {
+  checkmate::assert_list(spec)
+  blank <- blank_cells(x, spec)
+  if (!any(blank)) {
+    return(x)
+  }
+  x <- as.character(x)
+  x[blank] <- NA_character_
+  x
+}
+
+# The values of a column of the enum field `spec` whose contract values hold TRUE or FALSE, as a list of JSON scalars,
+# one per row, so that one column holds booleans and words: TRUE and FALSE, as logicals or as text, become booleans,
+# NA becomes null and a word stays a word. Callers: prepare_frame() and prepare_field().
+enum_cells <- function(x, spec) {
+  checkmate::assert_list(spec)
+  text <- as.character(x)
+  lapply(text, function(value) {
+    if (is.na(value)) {
+      jsonlite::unbox(NA)
+    } else if (value %in% as.character(spec$flags)) {
+      jsonlite::unbox(as.logical(value))
+    } else {
+      jsonlite::unbox(value)
+    }
+  })
+}
+
 date_pattern <- "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
 
 # The field types that hold a vector, always written as a JSON array, even with one item.
@@ -114,10 +158,15 @@ type_rules <- list(
     want = function(spec) "TRUE or FALSE",
     to = function(x) as.logical(x)
   ),
+  # A set of words. Where the contract's values hold TRUE or FALSE beside words, a logical value is taken too, and
+  # TRUE and FALSE (or their text) are written as JSON booleans: see enum_cells().
   enum = list(
-    ok = function(x, spec) is.character(x) || is.factor(x),
+    ok = function(x, spec) is.character(x) || is.factor(x) || (length(spec$flags) > 0L && is.logical(x)),
     bad = function(x, spec) !(as.character(x) %in% spec$values),
-    want = function(spec) paste0("one of ", paste0("\"", spec$values, "\"", collapse = ", ")),
+    want = function(spec) {
+      shown <- ifelse(spec$values %in% as.character(spec$flags), spec$values, paste0("\"", spec$values, "\""))
+      paste0("one of ", paste(shown, collapse = ", "))
+    },
     to = function(x) as.character(x)
   ),
   # Plain words, always written as a JSON array, even with one word. `values` limit them, when the spec has them.
