@@ -21,8 +21,8 @@ for a label that differs from the id, or to check the spelling. Links read best 
 choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
 card with its \code{sub} column instead.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{variant}, \code{theme} or \code{class}.
-\code{layout} is set by this function. \code{orientation = "portrait"} is not drawn on levels yet: it stops with an error
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{options}, \code{theme} or \code{class}.
+\code{layout} is set by this function. Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on levels yet: it stops with an error
 of class \code{stagemap_error_not_yet_available}. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given
 twice and \code{layout} are errors of class \code{stagemap_error_dots}.}
 
@@ -71,6 +71,7 @@ Other stage map:
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},

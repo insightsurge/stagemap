@@ -7,7 +7,7 @@ map <- stage_map(
   data.frame(id = c("a", "b", "c"), label = c("A", "B", "C"), stage = c("s", "t", "t"), lane = c("l", "l", "m")),
   stages = data.frame(id = c("s", "t"), label = c("S", "T")),
   lanes = data.frame(id = c("l", "m"), label = c("L", "M")),
-  outside_click = "keep"
+  options = map_options(outside_click = "keep")
 ) |>
   add_links(data.frame(from = "a", to = "b")) |>
   add_moments(data.frame(id = c("one", "two"), label = c("One", "Two"))) |>

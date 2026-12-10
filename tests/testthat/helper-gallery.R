@@ -222,12 +222,12 @@ gallery_cases <- function() {
     })
   }
 
-  for (val in value_lists[["stage_map(orientation)"]]$values) {
+  for (val in value_lists[["map_options(orientation)"]]$values) {
     local({
       v <- val
       add_full(
         paste0("stage_map-orientation-", v),
-        "stage_map",
+        "map_options",
         "orientation",
         v,
         orientation = v,
@@ -248,12 +248,12 @@ gallery_cases <- function() {
 
   moments <- data.frame(id = c("s1", "s2"), label = c("Start", "Finish"), stage = c("write", "ship"))
   changes <- data.frame(moment = "s2", card = "b", stage = "ship", status = "done")
-  for (val in value_lists[["stage_map(motion)"]]$values) {
+  for (val in value_lists[["map_options(motion)"]]$values) {
     local({
       v <- val
       add_full(
         paste0("stage_map-motion-", v),
-        "stage_map",
+        "map_options",
         "motion",
         v,
         widget = full_map(motion = v, flow = "on", element_id = "map") |>
@@ -286,15 +286,15 @@ gallery_cases <- function() {
     status = c("done", "active", "waiting", "done", "waiting")
   )
   bundle_links <- data.frame(from = rep("hub", 4L), to = c("b1", "b2", "b3", "b4"), kind = rep("send", 4L))
-  for (val in value_lists[["stage_map(bundle_links)"]]$values) {
+  for (val in value_lists[["map_options(bundle_links)"]]$values) {
     local({
       v <- val
       add(
         paste0("stage_map-bundle_links-", v),
-        "stage_map",
+        "map_options",
         "bundle_links",
         v,
-        stagemap::stage_map(bundle_cards, bundle_links = v, element_id = "map") |>
+        stagemap::stage_map(bundle_cards, element_id = "map", options = stagemap::map_options(bundle_links = v)) |>
           stagemap::add_links(bundle_links, kinds = data.frame(id = "send", label = "Sent")),
         bundle_cards$id,
         c("in", "out"),
@@ -313,10 +313,10 @@ gallery_cases <- function() {
     })
   }
 
-  for (val in value_lists[["stage_map(flow)"]]$values) {
+  for (val in value_lists[["map_options(flow)"]]$values) {
     local({
       v <- val
-      add_full(paste0("stage_map-flow-", v), "stage_map", "flow", v, flow = v, check = function(s, m) {
+      add_full(paste0("stage_map-flow-", v), "map_options", "flow", v, flow = v, check = function(s, m) {
         if (identical(v, "on")) {
           if (!isTRUE(m$pause_shown) || m$flow_dots == 0L) {
             sprintf("expected pause button and flow dots for flow = 'on', pause=%s dots=%s", m$pause_shown, m$flow_dots)
@@ -336,10 +336,10 @@ gallery_cases <- function() {
     })
   }
 
-  for (val in value_lists[["stage_map(density)"]]$values) {
+  for (val in value_lists[["map_options(density)"]]$values) {
     local({
       v <- val
-      add_full(paste0("stage_map-density-", v), "stage_map", "density", v, density = v, check = function(s, m) {
+      add_full(paste0("stage_map-density-", v), "map_options", "density", v, density = v, check = function(s, m) {
         ws <- vapply(s$cards, function(c) c$box[[3L]], 0)
         hs <- vapply(s$cards, function(c) c$box[[4L]], 0)
         if (identical(v, "compact")) {
@@ -524,7 +524,7 @@ gallery_cases <- function() {
       v <- val
       add_full(
         paste0("stage_map-legend-", tolower(as.character(v))),
-        "stage_map",
+        "map_options",
         "legend",
         as.character(v),
         legend = v,
@@ -538,7 +538,7 @@ gallery_cases <- function() {
       )
       add_full(
         paste0("stage_map-full_screen-", tolower(as.character(v))),
-        "stage_map",
+        "map_options",
         "full_screen",
         as.character(v),
         full_screen = v,
@@ -552,7 +552,7 @@ gallery_cases <- function() {
       )
       add_full(
         paste0("stage_map-panels-", tolower(as.character(v))),
-        "stage_map",
+        "map_options",
         "panels",
         as.character(v),
         panels = v,
@@ -581,10 +581,16 @@ gallery_cases <- function() {
       w_px <- if (identical(v, "auto")) "640px" else NULL
       add(
         paste0("stage_map-cell_columns-", v),
-        "stage_map",
+        "map_options",
         "cell_columns",
         as.character(v),
-        stagemap::stage_map(cell_cards, cell_stage, panels = FALSE, cell_columns = v, width = w_px, element_id = "map"),
+        stagemap::stage_map(
+          cell_cards,
+          cell_stage,
+          width = w_px,
+          element_id = "map",
+          options = stagemap::map_options(panels = FALSE, cell_columns = v)
+        ),
         cell_cards$id,
         "bay",
         FALSE,
@@ -628,7 +634,7 @@ gallery_cases <- function() {
   )
   add_full(
     "stage_map-player-null",
-    "stage_map",
+    "map_options",
     "player",
     "NULL",
     widget = full_map(player = NULL, element_id = "map") |> stagemap::add_moments(moments, changes = changes),
@@ -636,7 +642,7 @@ gallery_cases <- function() {
   )
   add_full(
     "stage_map-player-false",
-    "stage_map",
+    "map_options",
     "player",
     "FALSE",
     widget = full_map(player = FALSE, element_id = "map") |> stagemap::add_moments(moments, changes = changes),
@@ -644,7 +650,7 @@ gallery_cases <- function() {
   )
   add_full(
     "stage_map-player-true",
-    "stage_map",
+    "map_options",
     "player",
     "TRUE",
     player = TRUE,
@@ -928,7 +934,7 @@ gallery_cases <- function() {
     list(
       cards = cards,
       edges = sprintf("%sa_%d -> %sb_%d", prefix, seq_len(n), prefix, seq_len(n)),
-      widget = stagemap::stage_map(cards, panels = FALSE, element_id = "map") |>
+      widget = stagemap::stage_map(cards, element_id = "map", options = stagemap::map_options(panels = FALSE)) |>
         stagemap::add_links(links, kinds = kinds_tbl)
     )
   }
@@ -949,7 +955,7 @@ gallery_cases <- function() {
     "stage_map",
     "statuses (built in)",
     paste(length(bi_vals), "built-in"),
-    stagemap::stage_map(bi_cards, panels = FALSE, element_id = "map"),
+    stagemap::stage_map(bi_cards, element_id = "map", options = stagemap::map_options(panels = FALSE)),
     bi_ids,
     unique(bi_pos$stages),
     FALSE,
@@ -990,7 +996,12 @@ gallery_cases <- function() {
     "stage_map",
     "statuses$icon",
     paste(length(ic_vals), "icons"),
-    stagemap::stage_map(ic_cards, statuses = ic_statuses, panels = FALSE, cell_columns = 2L, element_id = "map"),
+    stagemap::stage_map(
+      ic_cards,
+      statuses = ic_statuses,
+      element_id = "map",
+      options = stagemap::map_options(panels = FALSE, cell_columns = 2L)
+    ),
     ic_ids,
     unique(ic_pos$stages),
     FALSE,
@@ -1035,7 +1046,11 @@ gallery_cases <- function() {
     "stage_map",
     "cards$tone",
     paste(length(ct_vals), "tones"),
-    stagemap::stage_map(ct_cards, panels = FALSE, cell_columns = 2L, element_id = "map"),
+    stagemap::stage_map(
+      ct_cards,
+      element_id = "map",
+      options = stagemap::map_options(panels = FALSE, cell_columns = 2L)
+    ),
     ct_ids,
     unique(ct_pos$stages),
     FALSE,
@@ -1069,7 +1084,7 @@ gallery_cases <- function() {
     "stage_map",
     "stages$tone",
     paste(length(st_vals), "tones"),
-    stagemap::stage_map(st_cards, st_stages, panels = FALSE, element_id = "map"),
+    stagemap::stage_map(st_cards, st_stages, element_id = "map", options = stagemap::map_options(panels = FALSE)),
     st_cards$id,
     st_ids,
     FALSE,
@@ -1103,7 +1118,12 @@ gallery_cases <- function() {
     "stage_map",
     "lanes$tone",
     paste(length(ln_vals), "tones"),
-    stagemap::stage_map(ln_cards, lanes = ln_lanes, panels = FALSE, element_id = "map"),
+    stagemap::stage_map(
+      ln_cards,
+      lanes = ln_lanes,
+      element_id = "map",
+      options = stagemap::map_options(panels = FALSE)
+    ),
     ln_cards$id,
     "s1",
     FALSE,
@@ -1144,7 +1164,12 @@ gallery_cases <- function() {
     "stage_map",
     "statuses$tone",
     paste(length(stt_vals), "tones"),
-    stagemap::stage_map(stt_cards, statuses = stt_tbl, panels = FALSE, cell_columns = 2L, element_id = "map"),
+    stagemap::stage_map(
+      stt_cards,
+      statuses = stt_tbl,
+      element_id = "map",
+      options = stagemap::map_options(panels = FALSE, cell_columns = 2L)
+    ),
     stt_cards$id,
     unique(stt_pos$stages),
     FALSE,
@@ -1289,7 +1314,7 @@ gallery_cases <- function() {
     "stage_map",
     "kinds$colour_from",
     paste(cf_vals, collapse = ", "),
-    stagemap::stage_map(cf_cards, panels = FALSE, element_id = "map") |>
+    stagemap::stage_map(cf_cards, element_id = "map", options = stagemap::map_options(panels = FALSE)) |>
       stagemap::add_links(cf_links, kinds = cf_kinds),
     cf_cards$id,
     c("s1", "s2"),
@@ -1362,7 +1387,12 @@ gallery_cases <- function() {
     "stage_map",
     "zones$tone",
     paste(length(zn_vals), "tones"),
-    stagemap::stage_map(zn_cards, panels = FALSE, cell_columns = 2L, element_id = "map") |> stagemap::add_zones(zn_tbl),
+    stagemap::stage_map(
+      zn_cards,
+      element_id = "map",
+      options = stagemap::map_options(panels = FALSE, cell_columns = 2L)
+    ) |>
+      stagemap::add_zones(zn_tbl),
     zn_cards$id,
     unique(zn_pos$stages),
     FALSE,
@@ -1396,7 +1426,7 @@ gallery_missing <- function(cases) {
   non_gallery_lists <- c(
     "cards$list_items",
     "sm_check(checks)",
-    "stage_map(outside_click)",
+    "map_options(outside_click)",
     "sm_trace(direction)",
     "input$<id>_pick$kind",
     "input$<id>_pick$by"

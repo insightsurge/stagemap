@@ -11,11 +11,13 @@
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
 #' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
 #' except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
-#' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. A column
-#' that holds only `NA` is not written: the map reads it as left out, so it is the one column [sm_tables()] of
-#' the rebuilt map lacks (the `focus_column` is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
-#' are written as you would type them; a column of another class is written as its values inside `structure()`, with its
-#' attributes.
+#' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. The
+#' switches of [map_options()] are written as `options = map_options(...)`: those that differ from their defaults, and
+#' those that the option `stagemap.options` sets where the code is written, so the code builds the same map in a session
+#' without that option (as `theme` is written when `stagemap.theme` is set). A column that holds only `NA` is not
+#' written: the map reads it as left out, so it is the one column [sm_tables()] of the rebuilt map lacks (the
+#' `focus_column` is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates are written as you would
+#' type them; a column of another class is written as its values inside `structure()`, with its attributes.
 #'
 #' The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 #' bytes as they are and parse the file as UTF-8, as the example does: `writeLines(code, path, useBytes = TRUE)`, then
@@ -129,8 +131,10 @@ code_map_calls <- function(tables, args) {
     if (write_lanes) stats::setNames(list(table("lanes")), if (write_stages) "" else "lanes")
   )
   names(map_args) <- names(map_args) %||% rep("", length(map_args))
-  options <- args[setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))]
-  names(options) <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", "options"))
+  options <- args[own]
+  names(options) <- own
+  options$options <- code_map_switches(args)
   if (has("statuses")) {
     options$statuses <- table("statuses")
   }
@@ -225,6 +229,35 @@ code_map_start_calls <- function(tables, args) {
   calls
 }
 
+# The switches of `args` (see map_parts()) to write as `options = map_options(...)`, as a `stagemap_options` object, or
+# NULL when there are none: each switch that differs from its default, and each that the option `stagemap.options`
+# sets where the code is written, so the code builds the same map wherever that option is set otherwise. The order is
+# map_options()'s.
+code_map_switches <- function(args) {
+  checkmate::assert_list(args)
+  global <- getOption("stagemap.options")
+  pinned <- if (inherits(global, "stagemap_options")) names(global) else character()
+  keep <- vapply(
+    names(map_option_defaults),
+    function(name) {
+      value <- args[[name]]
+      default <- map_option_defaults[[name]]
+      if (is.null(value)) {
+        return(FALSE)
+      }
+      if (name %in% pinned || is.null(default)) {
+        return(TRUE)
+      }
+      if (is.numeric(value) && is.numeric(default)) !isTRUE(value == default) else !identical(value, default)
+    },
+    logical(1)
+  )
+  if (!any(keep)) {
+    return(NULL)
+  }
+  structure(args[names(map_option_defaults)[keep]], class = "stagemap_options")
+}
+
 # `args` without the named arguments that equal their default in `formals(fn)` (a number compares by value, so `1L`
 # is the default `1`). Positional arguments (no name) stay. Caller: code_map_calls().
 code_map_given <- function(args, fn) {
@@ -286,6 +319,9 @@ code_map_node <- function(call, tables, variables, focus_column = NULL) {
   args <- lapply(call$args, function(value) {
     if (inherits(value, "stagemap_theme")) {
       return(code_map_theme(value))
+    }
+    if (inherits(value, "stagemap_options")) {
+      return(code_call("map_options", lapply(unclass(value), code_value)))
     }
     if (!code_map_is_table(value)) {
       return(code_value(value))

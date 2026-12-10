@@ -65,10 +65,17 @@ build_map <- function(layout) {
       title = "Garden shed",
       layout = "levels",
       into = "handover",
-      outside_click = "keep"
+      options = map_options(outside_click = "keep")
     )
   } else {
-    stage_map(cards, stages, lanes, title = "Garden shed", layout = layout, outside_click = "keep")
+    stage_map(
+      cards,
+      stages,
+      lanes,
+      title = "Garden shed",
+      layout = layout,
+      options = map_options(outside_click = "keep")
+    )
   }
   base |>
     add_links(links, kinds = kinds) |>

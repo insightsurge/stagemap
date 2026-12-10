@@ -23,11 +23,9 @@ build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
   map <- stage_map(
     cards,
     title = title,
-    flow = if (rich) "on" else "off",
     focus_column = if (rich) "owner",
-    full_screen = TRUE,
     theme = theme,
-    outside_click = "keep"
+    options = map_options(flow = if (rich) "on" else "off", full_screen = TRUE, outside_click = "keep")
   ) |>
     add_links(data.frame(from = c("a", "b"), to = c("c", "c")))
   if (rich) {

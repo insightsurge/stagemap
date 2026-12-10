@@ -27,7 +27,7 @@ cases <- list(
     folded$folded <- c(FALSE, FALSE, TRUE)
     rows <- lanes
     rows$folded <- c(FALSE, FALSE, TRUE)
-    stage_map(cards, folded, rows, bundle_links = "trunk", element_id = "map") |>
+    stage_map(cards, folded, rows, element_id = "map", options = map_options(bundle_links = "trunk")) |>
       add_links(data.frame(from = c("a", "a", "a", "e", "b", "f"), to = c("b", "c", "f", "f", "d", "h")))
   },
   "board" = function() {

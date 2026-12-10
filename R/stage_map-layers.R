@@ -143,7 +143,7 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 #' Add zones to a stage map
 #'
 #' Draws a labelled outline around a group of cards, such as "On loan". A card joins a zone through its `zone`
-#' column. The map shows the zone notes beside the picture unless [stage_map()] was given `panels = FALSE`.
+#' column. The map shows the zone notes beside the picture unless [map_options()] has `panels = FALSE`.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -192,7 +192,7 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' Add moments to play through a stage map
 #'
 #' Turns the map into a story the reader plays step by step, with a caption for each moment. Without moments, the map
-#' has one moment per stage and shows no player. Adding moments brings the player, unless [stage_map()] was given
+#' has one moment per stage and shows no player. Adding moments brings the player, unless [map_options()] has
 #' `player = FALSE`.
 #'
 #' A moment can also change cards. `changes` lists, for each moment, the cards whose status, stage or visibility change

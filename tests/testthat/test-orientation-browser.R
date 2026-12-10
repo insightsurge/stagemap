@@ -223,7 +223,7 @@ describe("orientation across map functions in a browser", {
     zones <- data.frame(id = "hold", label = "Customs hold", text = "Inspect paperwork before release.")
 
     make_depot <- function(ori) {
-      stage_map(cards, stages, lanes, title = "Parcel depot", orientation = ori) |>
+      stage_map(cards, stages, lanes, title = "Parcel depot", options = map_options(orientation = ori)) |>
         add_links(links, kinds = kinds) |>
         add_zones(zones)
     }
@@ -277,7 +277,13 @@ describe("orientation across map functions in a browser", {
     kinds <- data.frame(id = "route", label = "Routed")
 
     make_bindery <- function(ori) {
-      stage_map(cards, stages, lanes, title = "Bookbinding", orientation = ori, bundle_links = "trunk") |>
+      stage_map(
+        cards,
+        stages,
+        lanes,
+        title = "Bookbinding",
+        options = map_options(orientation = ori, bundle_links = "trunk")
+      ) |>
         add_links(links, kinds = kinds)
     }
 
@@ -321,7 +327,7 @@ describe("orientation across map functions in a browser", {
         columns = c("waiting", "active", "done"),
         statuses = c(waiting = "Queued", active = "In oven", done = "Cooled"),
         title = "Morning bake",
-        orientation = ori
+        options = map_options(orientation = ori)
       ) |>
         add_links(links)
     }
@@ -363,10 +369,10 @@ describe("orientation across map functions in a browser", {
     )
 
     for (call in list(
-      function() level_map(cards, into = "b", orientation = "portrait"),
-      function() date_map(cards, days, orientation = "portrait"),
-      function() stage_map(cards, layout = "levels", into = "b", orientation = "portrait"),
-      function() stage_map(cards, days, layout = "dates", orientation = "portrait")
+      function() level_map(cards, into = "b", options = map_options(orientation = "portrait")),
+      function() date_map(cards, days, options = map_options(orientation = "portrait")),
+      function() stage_map(cards, layout = "levels", into = "b", options = map_options(orientation = "portrait")),
+      function() stage_map(cards, days, layout = "dates", options = map_options(orientation = "portrait"))
     )) {
       err <- expect_error(call(), class = "stagemap_error_not_yet_available")
       expect_match(conditionMessage(err), "portrait", fixed = TRUE)

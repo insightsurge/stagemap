@@ -43,7 +43,21 @@ describe("stage_map() arguments", {
   it("does not take the layers' data, and says which arguments it takes", {
     error <- expect_error(slim(links = data.frame(from = "a", to = "a")), class = "stagemap_error_dots")
     expect_match(conditionMessage(error), "links", fixed = TRUE)
-    expect_match(conditionMessage(error), "outside_click", fixed = TRUE)
+    expect_match(conditionMessage(error), "options", fixed = TRUE)
+  })
+
+  it("takes the switches only through options, so a switch given to it is an error", {
+    for (name in names(map_option_defaults)) {
+      expect_error(
+        do.call(
+          stage_map,
+          c(list(data.frame(id = "a", label = "A", stage = "s", lane = "l")), stats::setNames(list(TRUE), name))
+        ),
+        class = "stagemap_error_dots",
+        info = name
+      )
+    }
+    expect_error(slim(options = list(motion = "off")), "map_options", class = "stagemap_error_options")
   })
 
   it("takes the layouts grid, levels and dates, each one the engine's contract lists", {
@@ -72,7 +86,7 @@ describe("stage_map() arguments", {
   })
 
   it("refuses an orientation that is not one of its names", {
-    for (value in list("sideways", c("landscape", "portrait"), NA_character_, NULL, TRUE)) {
+    for (value in list("sideways", c("landscape", "portrait"), NA_character_, TRUE)) {
       expect_error(do.call(slim, list(orientation = value)[1]), "orientation")
     }
   })
@@ -92,7 +106,6 @@ describe("stage_map() arguments", {
   it("refuses an option that is not TRUE or FALSE", {
     expect_error(slim(legend = NA), "legend")
     expect_error(slim(player = "no"), "player")
-    expect_error(slim(panels = NULL), "panels")
     expect_error(slim(panels = NA), "panels")
   })
 
@@ -140,7 +153,6 @@ describe("stage_map() arguments", {
     expect_no_error(slim(cell_columns = 1))
     expect_no_error(slim(cell_columns = 6L))
     expect_no_error(slim(cell_columns = "auto"))
-    expect_error(slim(cell_columns = NULL), "cell_columns")
     expect_error(slim(cell_columns = 0), "cell_columns")
     expect_error(slim(cell_columns = 7), "cell_columns")
     expect_error(slim(cell_columns = 2.5), "cell_columns")
@@ -151,7 +163,7 @@ describe("stage_map() arguments", {
 
   it("refuses a bundle_links, flow or motion that is not one of its names, TRUE and FALSE among them", {
     for (name in c("bundle_links", "flow", "motion")) {
-      for (value in list(TRUE, FALSE, "yes", NA, c("on", "off"), NULL)) {
+      for (value in list(TRUE, FALSE, "yes", NA, c("on", "off"))) {
         expect_error(do.call(slim, stats::setNames(list(value), name)), name, info = name)
       }
     }
@@ -168,19 +180,12 @@ describe("stage_map() arguments", {
 
   it("stops for a value that is named but not drawn yet, with a class of its own", {
     later <- list(bundle_links = "pair", flow = "once", flow = "picked", motion = "once")
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
     for (i in seq_along(later)) {
-      given <- c(list(cards), later[i])
-      error <- expect_error(do.call("stage_map", given), class = "stagemap_error_not_yet_available")
+      error <- expect_error(do.call("map_options", later[i]), class = "stagemap_error_not_yet_available")
       expect_s3_class(error, "stagemap_error")
       expect_match(conditionMessage(error), sprintf("%s = \"%s\"", names(later)[[i]], later[[i]]), fixed = TRUE)
-      expect_identical(error$call[[1]], quote(stage_map))
+      expect_identical(error$call[[1]], quote(map_options))
     }
-    error <- expect_error(
-      board_map(data.frame(id = "a", label = "A", lane = "l", status = "done"), flow = "once"),
-      class = "stagemap_error_not_yet_available"
-    )
-    expect_identical(error$call[[1]], quote(board_map))
   })
 
   it("checks the size arguments", {
@@ -292,8 +297,8 @@ describe("stage_map() mapping", {
 
   it("carries outside_click = \"drop\", the engine's own default, when the map is built with no options", {
     expect_identical(data_of(slim())$options$outside_click, "drop")
-    expect_identical(eval(formals(stage_map)$outside_click), "drop")
-    expect_identical(eval(formals(stage_map)$outside_click), sm_spec()$fields$options$fields$outside_click$default)
+    expect_identical(map_option_defaults$outside_click, "drop")
+    expect_identical(map_option_defaults$outside_click, sm_spec()$fields$options$fields$outside_click$default)
   })
 
   it("sends each outside_click the engine lists as given, and refuses any other", {
@@ -302,7 +307,6 @@ describe("stage_map() mapping", {
     }
     expect_error(slim(outside_click = "never"), "outside_click")
     expect_error(slim(outside_click = c("drop", "keep")), "outside_click")
-    expect_error(slim(outside_click = NULL), "outside_click")
   })
 
   it("shows the details, the stage panel and the zone notes by default: it hands no panel over", {
@@ -519,41 +523,35 @@ describe("stage_map() and blank text", {
 })
 
 describe("stage_map() defaults", {
-  it("has the defaults of the engine's contract for the options with one", {
+  it("has the defaults of the engine's contract for the layout and every switch with one", {
     options <- sm_spec()$fields$options$fields
+    expect_identical(formals(stage_map)$layout, options$layout$default)
     for (name in c(
-      "layout",
       "orientation",
       "motion",
       "legend",
+      "summary",
       "cell_columns",
       "bundle_links",
       "flow",
       "density",
-      "full_screen"
+      "full_screen",
+      "outside_click"
     )) {
-      expect_identical(
-        as.character(formals(stage_map)[[name]]),
-        as.character(options[[name]]$default),
-        info = name
-      )
+      default <- map_option_defaults[[name]] %||% FALSE
+      expect_identical(as.character(default), as.character(options[[name]]$default), info = name)
     }
   })
 
-  it("takes no NULL for them", {
-    for (name in c(
-      "layout",
-      "orientation",
-      "motion",
-      "legend",
-      "cell_columns",
-      "bundle_links",
-      "flow",
-      "density",
-      "full_screen"
-    )) {
-      expect_error(do.call(slim, stats::setNames(list(NULL), name)), name)
-    }
+  it("takes no NULL for the layout, and NULL for a switch as not set", {
+    expect_error(slim(layout = NULL), "layout")
+    expect_identical(
+      data_of(stage_map(
+        data.frame(id = "a", label = "A", stage = "s", lane = "l"),
+        options = map_options(motion = NULL)
+      ))$options$motion,
+      "on"
+    )
   })
 })
 

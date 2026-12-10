@@ -1815,7 +1815,27 @@ recipe_assert_parts <- function(parts, cards = TRUE) {
 
 # The arguments of stage_map() that the app edits or shows: all but the tables and the dots.
 recipe_arg_names <- function() {
-  setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  # The switches of map_options() are arguments of the map in the app, where stage_map() takes `options`.
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  at <- match("options", own)
+  c(own[seq_len(at - 1L)], names(map_option_defaults), own[-seq_len(at)])
+}
+
+# `args` (named, in any order) with the switches of map_options() among them gathered into one `options` value, made by
+# map_options(), at the place of `options` in stage_map()'s arguments. Callers: recipe_build() and recipe_chain_calls().
+recipe_nest_switches <- function(args) {
+  checkmate::assert_list(args)
+  switch_names <- names(map_option_defaults)
+  is_switch <- names(args) %in% switch_names
+  if (!any(is_switch)) {
+    return(args)
+  }
+  switches <- args[is_switch]
+  switches <- switches[order(match(names(switches), switch_names))]
+  rest <- args[!is_switch]
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  before <- names(rest) %in% own[seq_len(match("options", own) - 1L)] | !names(rest) %in% own
+  c(rest[before], list(options = do.call(map_options, switches)), rest[!before])
 }
 
 # --- The map ------------------------------------------------------------------------------------------------------
@@ -1831,6 +1851,7 @@ recipe_build <- function(parts) {
   if (has("statuses")) {
     options$statuses <- tables$statuses
   }
+  options <- recipe_nest_switches(options)
   map <- do.call(
     stage_map,
     c(
@@ -2036,12 +2057,18 @@ recipe_chain_calls <- function(tables, args) {
     calls[[match("sm_variant", fns)]]$arg_key <- paste0(match("add_variants", fns), ":variant")
   }
   first <- calls[[1L]]$args
+  # The map's switches come back flat, so a default the parts hold is written too, then nest again in map_options().
+  nested <- first[["options"]]
+  first[["options"]] <- NULL
+  if (!is.null(nested)) {
+    first <- c(first, unclass(nested))
+  }
   option <- names(first) %in% recipe_arg_names()
   given <- first[option]
   extra <- drop_nulls(args[setdiff(intersect(recipe_arg_names(), names(args)), names(given))])
   options <- c(given, extra)
   options <- options[order(match(names(options), recipe_arg_names()))]
-  calls[[1L]]$args <- c(first[!option], options)
+  calls[[1L]]$args <- c(first[!option], recipe_nest_switches(options))
   calls
 }
 
@@ -2087,6 +2114,37 @@ recipe_layout <- function(parts, indent = 0L) {
 # One call of the pipeline laid out as code_lines() does: on one line when it fits, else its name, one argument on
 # each line (every line of an argument as code_lines() writes it), and the closing bracket.
 recipe_layout_call <- function(call, i, tables, variables) {
+  laid <- recipe_layout_call_plain(call, i, tables, variables)
+  nested <- Filter(function(value) inherits(value, "stagemap_options"), call$args)
+  if (length(nested) == 0L) {
+    return(laid)
+  }
+  recipe_key_switches(laid, nested[[1L]], i)
+}
+
+# `laid` (lines and keys, see recipe_layout_call()) with each `name = value` of the switches `switches`, written inside
+# `map_options()`, keyed `<i>:<name>`, so the app opens each switch as an argument of the map.
+recipe_key_switches <- function(laid, switches, i) {
+  checkmate::assert_list(laid)
+  checkmate::assert_class(switches, "stagemap_options")
+  checkmate::assert_count(i, positive = TRUE)
+  line <- 1L
+  for (name in names(switches)) {
+    text <- paste0(code_name(name), " = ", code_flat(code_value(switches[[name]])))
+    while (line <= length(laid$lines)) {
+      at <- regexpr(text, laid$lines[[line]], fixed = TRUE)
+      if (at > 0L) {
+        laid$keys[[line]][seq(at, length.out = nchar(text))] <- paste0(i, ":", name)
+        break
+      }
+      line <- line + 1L
+    }
+  }
+  laid
+}
+
+# recipe_layout_call() before the switches are keyed: each argument of `call` keyed by recipe_arg_key().
+recipe_layout_call_plain <- function(call, i, tables, variables) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
@@ -2520,6 +2578,7 @@ recipe_arg_notes <- function() {
       "Motion follows the reader's own reduced-motion setting, so the app leaves it as the recipe writes it."
     ),
     legend = list(kind = "flag", help = "Whether the legend is shown."),
+    summary = list(kind = "flag", help = "Whether summary tiles above the map count its cards, stages and lanes."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
     bundle_links = list(kind = "choice", help = "Whether links of one kind that leave a card share a trunk."),
     flow = list(kind = "choice", help = "Whether dots run along the links to show work going on."),
@@ -2630,6 +2689,13 @@ recipe_is_default <- function(name, value) {
   if (is.null(value)) {
     return(TRUE)
   }
+  if (name %in% names(map_option_defaults)) {
+    default <- map_option_defaults[[name]]
+    return(
+      !is.null(default) &&
+        if (is.numeric(value) && is.numeric(default)) isTRUE(value == default) else identical(value, default)
+    )
+  }
   if (!name %in% names(formals(stage_map))) {
     return(FALSE)
   }
@@ -2642,7 +2708,10 @@ recipe_fn_args <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
   # Read from the function itself, so a new argument appears here until it is described.
   # A layer's `column_names` is left out: the app's tables already use the map's column names.
-  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else c("map", "column_names")
+  if (identical(fn, "stage_map")) {
+    return(recipe_arg_names())
+  }
+  tables <- c("map", "column_names")
   # The variant to start on is sm_variant()'s, written after add_variants(): the app keeps it with that call.
   c(setdiff(names(formals(match.fun(fn))), c(tables, "...")), if (identical(fn, "add_variants")) "variant")
 }
@@ -2669,7 +2738,11 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value <- parts$args[[name]]
     # Written is being in the parts, even at the default: the code writes it (see recipe_chain_calls()).
     written <- !is.null(value)
-    default <- eval(formals(match.fun(fn))[[name]])
+    default <- if (name %in% names(map_option_defaults)) {
+      map_option_defaults[[name]]
+    } else {
+      eval(formals(match.fun(fn))[[name]])
+    }
     text <- recipe_text(if (written) value else default)
   }
   data.frame(

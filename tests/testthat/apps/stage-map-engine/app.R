@@ -17,10 +17,8 @@ build_map <- function(title, focus_column = "owner") {
   stage_map(
     cards,
     title = title,
-    flow = "on",
     focus_column = focus_column,
-    full_screen = TRUE,
-    outside_click = "keep"
+    options = map_options(flow = "on", full_screen = TRUE, outside_click = "keep")
   ) |>
     add_links(
       data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", "send")),
@@ -51,7 +49,7 @@ server <- function(input, output, session) {
   observeEvent(input$no_lens, focus_column(NULL))
   observeEvent(input$other_lens, focus_column("label"))
   output$map <- sm_render(build_map(paste("Map", input$redraw), focus_column()))
-  output$compact <- sm_render(stage_map(cards, density = "compact", outside_click = "keep"))
+  output$compact <- sm_render(stage_map(cards, options = map_options(density = "compact", outside_click = "keep")))
   proxy <- sm_proxy("map", session)
   sent <- reactiveVal(0L)
   verb <- function(button, action) {

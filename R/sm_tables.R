@@ -89,7 +89,11 @@ map_parts <- function(map, call = rlang::caller_env()) {
     element_id = map$elementId
   )
   # Read from the function itself, so no argument is left out.
-  given <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  # The switches of map_options() come back as arguments of their own, beside stage_map()'s, as the map holds them.
+  given <- setdiff(
+    c(names(formals(stage_map)), names(map_option_defaults)),
+    c("cards", "stages", "lanes", "...", "options")
+  )
   args <- lapply(stats::setNames(nm = given), function(name) {
     if (name %in% names(elsewhere)) elsewhere[[name]] else options[[name]]
   })

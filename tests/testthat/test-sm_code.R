@@ -33,10 +33,8 @@ describe("sm_code()", {
     # Given a map with each of them, and a focus_column column on the cards and the links
     map <- stage_map(
       data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = c("Ann", "Bo")),
-      flow = "on",
       focus_column = "owner",
-      density = "compact",
-      full_screen = TRUE
+      options = map_options(flow = "on", density = "compact", full_screen = TRUE)
     ) |>
       add_links(data.frame(from = "a", to = "b", owner = "Ann"))
     # Then the code builds the same map again, and says each
@@ -172,11 +170,10 @@ describe("sm_code()", {
       data.frame(id = "s", label = "s"),
       data.frame(id = "l", label = "l"),
       layout = "grid",
-      cell_columns = 1L,
-      motion = "on"
+      options = map_options(cell_columns = 1L, motion = "on")
     )
     code <- paste(sm_code(map), collapse = "\n")
-    expect_no_match(code, "stages|lanes|layout|cell_columns|motion")
+    expect_no_match(code, "stages|lanes|layout|cell_columns|motion|map_options")
   })
 
   it("writes lanes by name when the stages are left out", {

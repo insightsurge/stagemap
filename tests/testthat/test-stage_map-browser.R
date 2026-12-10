@@ -100,9 +100,8 @@ describe("stage_map() in a browser", {
         tone = c("good", "bad"),
         icon = c(NA, "lock")
       ),
-      cell_columns = 3,
-      bundle_links = "trunk",
-      element_id = "map"
+      element_id = "map",
+      options = map_options(cell_columns = 3, bundle_links = "trunk")
     ) |>
       add_links(data.frame(from = "a", to = "d")) |>
       add_moments(
@@ -207,7 +206,10 @@ describe("stage_map(orientation = \"portrait\") in a browser", {
       lane = c("docs", "code", "docs"),
       status = c("done", "active", "waiting")
     )
-    page <- open_widget(board_map(cards, orientation = "portrait", element_id = "map"), viewport = c(1200, 900))
+    page <- open_widget(
+      board_map(cards, element_id = "map", options = map_options(orientation = "portrait")),
+      viewport = c(1200, 900)
+    )
     structure <- read_structure(page)
     expect_identical(vapply(structure$stages, function(stage) stage$id, ""), c("done", "active", "waiting"))
     expect_true(all(diff(vapply(structure$stages, function(stage) stage$box[[2L]], 0)) > 0))
@@ -231,7 +233,12 @@ describe("a folded map and a trunk bundle in a browser", {
     )
     stages <- data.frame(id = c("s1", "s2", "s3"), label = c("One", "Two", "Three"), folded = c(FALSE, TRUE, FALSE))
     # Comfortable density leaves the gap a count needs; where there is none, the engine draws a dot
-    map <- stage_map(cards, stages, density = "comfortable", bundle_links = "trunk", element_id = "map") |>
+    map <- stage_map(
+      cards,
+      stages,
+      element_id = "map",
+      options = map_options(density = "comfortable", bundle_links = "trunk")
+    ) |>
       add_links(
         data.frame(from = c("a", "a", "a", "b"), to = c("b", "c", "d", "c"), kind = "k"),
         kinds = data.frame(id = "k", label = "Hands on", effect = "move")
@@ -328,7 +335,7 @@ describe("a folded map and a trunk bundle in a browser", {
       lane = c("docs", "docs", "code", "ops", "docs")
     )
     # A labelled link beside the trunk widens the gap
-    map <- stage_map(cards, bundle_links = "trunk", element_id = "map") |>
+    map <- stage_map(cards, element_id = "map", options = map_options(bundle_links = "trunk")) |>
       add_links(data.frame(from = "a", to = c("b", "c", "d", "e"), label = c(NA, NA, NA, "final report")))
     page <- open_widget(map, viewport = c(1200, 900))
     wait_for_page(page, "document.querySelector('#map [data-card]') !== null")

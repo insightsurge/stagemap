@@ -151,6 +151,7 @@ rc_effects <- c(
   orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
   into = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend above the cards.",
+  summary = "Shows or hides the tiles that count the cards, stages and lanes above the map.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
   bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
   flow = "Starts or stops the dots that run along the links.",

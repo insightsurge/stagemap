@@ -22,7 +22,7 @@ card with its \code{sub} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
 \code{into} cannot be given: this function sets the layout, and the dates layout flows into no card.
-\code{orientation = "portrait"} is not drawn on dates yet: it stops with an error of class
+Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on dates yet: it stops with an error of class
 \code{stagemap_error_not_yet_available}. A value with no name,
 a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 
@@ -77,6 +77,7 @@ Other stage map:
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},

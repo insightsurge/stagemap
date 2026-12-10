@@ -25,7 +25,7 @@ class \code{stagemap_error_data} that name the ids.
 }
 \description{
 Draws a labelled outline around a group of cards, such as "On loan". A card joins a zone through its \code{zone}
-column. The map shows the zone notes beside the picture unless \code{\link[=stage_map]{stage_map()}} was given \code{panels = FALSE}.
+column. The map shows the zone notes beside the picture unless \code{\link[=map_options]{map_options()}} has \code{panels = FALSE}.
 }
 \section{Columns}{
 
@@ -62,6 +62,7 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},

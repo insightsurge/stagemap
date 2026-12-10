@@ -19,20 +19,21 @@ expected_keys <- function(parts) {
   calls <- calls_of(parts)
   unlist(lapply(seq_along(calls), function(i) {
     call <- calls[[i]]
-    args <- vapply(
+    args <- unlist(lapply(
       seq_along(call$args),
       function(j) {
         name <- names(call$args)[[j]]
-        if (nzchar(name)) {
+        if (inherits(call$args[[j]], "stagemap_options")) {
+          c(name, names(call$args[[j]]))
+        } else if (nzchar(name)) {
           name
         } else if (is.list(call$args[[j]])) {
           call$args[[j]]$table
         } else {
           "ids"
         }
-      },
-      ""
-    )
+      }
+    ))
     # sm_variant()'s variant is keyed to add_variants(), where the app sets it
     c(as.character(i), if (!is.null(call$arg_key)) call$arg_key else paste0(i, ":", args))
   }))
@@ -659,7 +660,10 @@ describe("recipe_args()", {
   it("has one row for each stage_map() argument but the tables and the dots, in the order of the function", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(args, recipes$recipe_args(all_recipes$sample$parts, "stage_map"))
-    expect_identical(args$name, setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")))
+    # stage_map()'s own arguments, with the switches of map_options() where it takes `options`
+    own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+    at <- match("options", own)
+    expect_identical(args$name, c(own[seq_len(at - 1L)], names(formals(map_options))[-1L], own[-seq_len(at)]))
     expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
     expect_type(args$choices, "list")
     expect_type(args$written, "logical")
@@ -859,7 +863,16 @@ describe("recipe_set_arg()", {
     args <- recipes$recipe_args(kept)
     expect_true(args$written[args$name == "legend"])
     code <- recipes$recipe_code(kept)
-    expect_identical(code$lines, "stage_map(cards, title = \"A lab sample's journey\", legend = TRUE)")
+    expect_identical(
+      code$lines,
+      c(
+        "stage_map(",
+        "  cards,",
+        "  title = \"A lab sample's journey\",",
+        "  options = map_options(legend = TRUE)",
+        ")"
+      )
+    )
     expect_true("1:legend" %in% span_keys(code))
     expect_identical(span_text(code), code$lines)
     expect_true(any(grepl("legend = TRUE", recipes$recipe_copy_text(kept), fixed = TRUE)))
@@ -886,8 +899,7 @@ describe("recipe_set_arg()", {
         "  cards,",
         "  title = \"A lab sample's journey\",",
         "  layout = \"grid\",",
-        "  cell_columns = 1,",
-        "  bundle_links = \"none\"",
+        "  options = map_options(cell_columns = 1, bundle_links = \"none\")",
         ")"
       )
     )

@@ -49,6 +49,7 @@ describe("map_parts()", {
       statuses = c(done = "Pass"),
       motion = "off",
       legend = FALSE,
+      summary = TRUE,
       cell_columns = 3,
       bundle_links = "trunk",
       flow = "on",
@@ -67,16 +68,19 @@ describe("map_parts()", {
     map <- do.call(slim, given)
     args <- map_parts(map)$args
     expect_identical(args[names(given)], given)
-    # Every argument is given above but column_names, which is not kept: a new argument joins the list.
+    # Every argument and switch is given above but column_names, which is not kept, and options, which comes back as
+    # its switches: a new argument joins the list.
     expect_identical(
       setdiff(names(formals(stage_map)), c(names(given), "cards", "stages", "lanes", "...")),
-      "column_names"
+      c("column_names", "options")
     )
+    expect_identical(setdiff(names(map_option_defaults), names(given)), character())
     expect_null(args$column_names)
     expect_identical(
       names(args),
       c(
-        setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")),
+        setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...", "options")),
+        names(map_option_defaults),
         "intro",
         "highlight",
         "selected",

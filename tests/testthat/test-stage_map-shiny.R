@@ -75,7 +75,7 @@ describe("sm_render()", {
   it("sends a portrait map to the output with its orientation", {
     shiny::testServer(
       function(input, output, session) {
-        output$map <- sm_render(stage_map(cards3, orientation = "portrait"))
+        output$map <- sm_render(stage_map(cards3, options = map_options(orientation = "portrait")))
       },
       {
         x <- jsonlite::fromJSON(output$map, simplifyVector = FALSE)$x
@@ -505,7 +505,7 @@ describe("sm_highlight() on a widget", {
   })
 
   it("keeps the rest of the map: its layers, its size and its element id, and what a later layer adds", {
-    map <- stage_map(cards3, height = 300, element_id = "mine", panels = FALSE) |>
+    map <- stage_map(cards3, height = 300, element_id = "mine", options = map_options(panels = FALSE)) |>
       sm_highlight("a") |>
       add_links(data.frame(from = "a", to = "b"))
     expect_identical(map$elementId, "mine")

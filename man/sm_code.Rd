@@ -24,11 +24,13 @@ get a map that sends the same data to the engine, and that \code{\link[=sm_trace
 The code starts with \code{library(stagemap)}. A table that would not let the call that takes it fit on one line is
 written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,
 except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
-are written, and \code{stages} and \code{lanes} are left out when they are what \code{\link[=stage_map]{stage_map()}} takes from the cards. A column
-that holds only \code{NA} is not written: the map reads it as left out, so it is the one column \code{\link[=sm_tables]{sm_tables()}} of
-the rebuilt map lacks (the \code{focus_column} is written even then). Text, numbers, \code{TRUE} and \code{FALSE}, factors and dates
-are written as you would type them; a column of another class is written as its values inside \code{structure()}, with its
-attributes.
+are written, and \code{stages} and \code{lanes} are left out when they are what \code{\link[=stage_map]{stage_map()}} takes from the cards. The
+switches of \code{\link[=map_options]{map_options()}} are written as \code{options = map_options(...)}: those that differ from their defaults, and
+those that the option \code{stagemap.options} sets where the code is written, so the code builds the same map in a session
+without that option (as \code{theme} is written when \code{stagemap.theme} is set). A column that holds only \code{NA} is not
+written: the map reads it as left out, so it is the one column \code{\link[=sm_tables]{sm_tables()}} of the rebuilt map lacks (the
+\code{focus_column} is written even then). Text, numbers, \code{TRUE} and \code{FALSE}, factors and dates are written as you would
+type them; a column of another class is written as its values inside \code{structure()}, with its attributes.
 
 The text is UTF-8, with every letter as it is. To save it so that it reads back the same in any locale, write the
 bytes as they are and parse the file as UTF-8, as the example does: \code{writeLines(code, path, useBytes = TRUE)}, then
@@ -68,6 +70,7 @@ Other stage map:
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

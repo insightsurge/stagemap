@@ -1,0 +1,227 @@
+# map_options(): the switches for how a map looks and behaves, set for one map through stage_map(options =) or for
+# every map through the option `stagemap.options`. stage_map() merges the two field by field (map_options_merge()).
+
+#' Set how a stage map looks and behaves
+#'
+#' `map_options()` gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
+#' merged links, flowing dots, density, full screen button, what a click outside does, the player and the panels. Give
+#' it to [stage_map()] as `options`, or to every map at once with `options(stagemap.options = map_options(...))`.
+#'
+#' Every argument is `NULL` by default, which means not set: a switch the map's `options` leaves out comes from the
+#' option `stagemap.options`, and one neither sets takes the default named below. The two are merged switch by switch,
+#' so a document can set the motion of every map and one map its own legend. The wrappers [level_map()], [date_map()]
+#' and [board_map()] take `options` too.
+#'
+#' Some switches mean something only in some layouts (each says which): the others ignore them.
+#'
+#' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in a switch's name an
+#'   error of class `stagemap_error_dots`.
+#' @param orientation Which way the stages run. `"landscape"`, the default, draws the stages as columns from left to
+#'   right and the lanes as rows. `"portrait"` draws the stages as rows from top to bottom and the lanes as columns,
+#'   with the text upright. Only the `"grid"` layout draws portrait so far: `"portrait"` with the `"levels"` or
+#'   `"dates"` layout stops with an error of class `stagemap_error_not_yet_available`. A box under 500 pixels wide
+#'   keeps the stacked drawing, stage by stage. A portrait map reads no stage `width` and no lane `height`, and says so
+#'   in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
+#'   scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.
+#' @param motion `"on"`, the default, allows travelling dots between moments and the card gliding to its new stage;
+#'   `"off"` moves between moments without them. `"once"`, motion on the first draw only, is not available yet: it stops
+#'   with an error of class `stagemap_error_not_yet_available`. The reader's own reduced-motion setting is always
+#'   respected.
+#' @param legend `FALSE` hides the legend; `TRUE`, the default, shows it.
+#' @param cell_columns How many columns of cards a cell holds when a stage has several cards in one lane: a whole
+#'   number from 1 to 6, or `"auto"` to let the map's width decide (up to 6). The default is `1`. Six is the most
+#'   because six cards side by side are wider than a screen and would scroll. It is one number for the whole map, and a
+#'   stage with several columns is wider than the others. Only the `"grid"` layout uses it, and a box under 500
+#'   pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
+#'   fit the box, `"auto"` takes columns away, a lane at a time, until they do or every lane has one, and a number falls
+#'   back to one column in every lane.
+#' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
+#'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
+#'   label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the `"grid"`
+#'   layout uses it, and a box under 500 pixels wide ignores it. `"pair"`, all links between the same two cards as one
+#'   line with a count, is not available yet: it stops with an error of class `stagemap_error_not_yet_available`.
+#' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
+#'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
+#'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
+#'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
+#'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
+#'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with
+#'   an error of class `stagemap_error_not_yet_available`.
+#' @param density `r lifecycle::badge("experimental")` How much room the grid takes, one of the values the engine
+#'   lists: `"auto"` (the default), `"compact"` (shorter, narrower cards with the label on one line), `"comfortable"`
+#'   (taller, wider cards and more room for links) or `"fit"` (each stage as wide as its longest card label needs; a
+#'   stage's own `width` wins; in portrait it is each lane's column that takes the width its longest card label needs,
+#'   when they all fit the box, the lanes share one card width when they do not, and a stage's `width` is not read).
+#'   A box under 500 pixels wide changes only the cards' height and the gaps, and the
+#'   `"levels"` and `"dates"` layouts ignore it. The list of values may grow.
+#' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
+#'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
+#' @param outside_click What a click outside the map does to what the reader has selected (a card or a stage).
+#'   `"drop"`, the default, lets go of it on any click outside the map, as the engine does. `"keep"` keeps it, so a
+#'   click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save it. With
+#'   either value the reader still lets go with Escape, a second click on what is selected, or a click on empty space in
+#'   the map. Folding and unfolding keep a selected card, and so does the player in the grid layout; the player lets go
+#'   of a selected stage. One of the values the engine lists.
+#' @param player The player: its buttons, caption and moment list. `NULL` shows it once the map has moments from
+#'   [add_moments()] and hides it before. `TRUE` always shows it (without moments, the engine plays one moment per
+#'   stage), and `FALSE` never does.
+#' @param panels `TRUE`, the default, shows what the map holds below and beside the picture: the details of the card
+#'   under the pointer or selected, the side panel of the selected stage and the notes of the zones. `FALSE` hides all
+#'   three, for a page that shows them itself or none at all.
+#' @param summary `TRUE` shows a row of summary tiles above the map: the number of cards, the first and last stage,
+#'   and the lanes. `FALSE`, the default, shows none.
+#' @returns A list of class `stagemap_options` holding the switches set, as given; it prints as one line for each. A
+#'   value a switch does not take is an error: checkmate's for the wrong type, and of class
+#'   `stagemap_error_not_yet_available` for a value the map cannot draw yet.
+#' @family stage map
+#' @examples
+#' # A tidy map for a printed report: no motion, no legend, two cards side by side
+#' quiet <- map_options(motion = "off", legend = FALSE, cell_columns = 2)
+#' quiet
+#'
+#' # A seed swap at a village hall: seeds handed in, sorted, then given out
+#' map <- stage_map(
+#'   data.frame(
+#'     id = c("in", "sorted", "out"),
+#'     label = c("Seeds handed in", "Sorted by kind", "Given out"),
+#'     stage = c("arrive", "sort", "leave"),
+#'     lane = "table"
+#'   ),
+#'   options = quiet
+#' )
+#'
+#' # Every map after this line runs without motion, unless its own options say otherwise.
+#' old <- options(stagemap.options = map_options(motion = "off"))
+#' map <- stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"))
+#' options(old)
+#' @examplesIf interactive()
+#' map
+#' @export
+map_options <- function(
+  ...,
+  orientation = NULL,
+  motion = NULL,
+  legend = NULL,
+  summary = NULL,
+  cell_columns = NULL,
+  bundle_links = NULL,
+  flow = NULL,
+  density = NULL,
+  full_screen = NULL,
+  outside_click = NULL,
+  player = NULL,
+  panels = NULL
+) {
+  check_dots(...)
+  checkmate::assert_choice(orientation, stage_map_choices$orientation, null.ok = TRUE)
+  checkmate::assert_choice(motion, stage_map_choices$motion, null.ok = TRUE)
+  checkmate::assert_flag(legend, null.ok = TRUE)
+  checkmate::assert_flag(summary, null.ok = TRUE)
+  checkmate::assert(
+    checkmate::check_null(cell_columns),
+    checkmate::check_int(cell_columns, lower = 1L, upper = 6L),
+    checkmate::check_choice(cell_columns, "auto"),
+    .var.name = "cell_columns (a whole number from 1 to 6, or \"auto\")"
+  )
+  checkmate::assert_choice(bundle_links, stage_map_choices$bundle_links, null.ok = TRUE)
+  checkmate::assert_choice(flow, stage_map_choices$flow, null.ok = TRUE)
+  checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values, null.ok = TRUE)
+  checkmate::assert_flag(full_screen, null.ok = TRUE)
+  if (!is.null(outside_click)) {
+    assert_outside_click(outside_click)
+  }
+  checkmate::assert_flag(player, null.ok = TRUE)
+  checkmate::assert_flag(panels, null.ok = TRUE)
+  call <- rlang::current_env()
+  # A value the map cannot draw yet, in any layout; portrait off the grid is checked by stage_map(), which knows it.
+  stage_map_check_available(
+    drop_nulls(list(motion = motion, bundle_links = bundle_links, flow = flow)),
+    call
+  )
+  given <- list(
+    orientation = orientation,
+    motion = motion,
+    legend = legend,
+    summary = summary,
+    cell_columns = cell_columns,
+    bundle_links = bundle_links,
+    flow = flow,
+    density = density,
+    full_screen = full_screen,
+    outside_click = outside_click,
+    player = player,
+    panels = panels
+  )
+  structure(drop_nulls(given), class = "stagemap_options")
+}
+
+# The value each switch of map_options() takes when neither the map nor the option `stagemap.options` sets it. NULL
+# for a switch whose absence is its default (`summary` is not sent; `player` follows the moments).
+map_option_defaults <- list(
+  orientation = "landscape",
+  motion = "on",
+  legend = TRUE,
+  summary = NULL,
+  cell_columns = 1,
+  bundle_links = "none",
+  flow = "off",
+  density = "auto",
+  full_screen = FALSE,
+  outside_click = "drop",
+  player = NULL,
+  panels = TRUE
+)
+
+# The switches of a map: `map` (stage_map()'s `options`) over `global` (the option `stagemap.options`), switch by
+# switch, then the defaults. A list of `values` (every switch, NULL where none applies) and `from`, a named character
+# vector saying where each value came from: "map", "global" or "default". Either may be NULL; anything else is an
+# error of class `stagemap_error_options` naming where it came from. `call` is stage_map().
+map_options_merge <- function(map, global, call) {
+  checkmate::assert_environment(call)
+  check <- function(value, what) {
+    if (!is.null(value) && !inherits(value, "stagemap_options")) {
+      sm_abort(
+        c(
+          "{what} must be made by {.fn map_options}.",
+          "x" = "It is {.cls {class(value)}}."
+        ),
+        class = "stagemap_error_options",
+        call = call
+      )
+    }
+  }
+  check(map, cli::format_inline("{.arg options}"))
+  check(global, cli::format_inline("The option {.code stagemap.options}"))
+  names <- names(map_option_defaults)
+  from <- vapply(
+    names,
+    function(name) {
+      if (!is.null(map[[name]])) {
+        "map"
+      } else if (!is.null(global[[name]])) {
+        "global"
+      } else {
+        "default"
+      }
+    },
+    ""
+  )
+  values <- lapply(stats::setNames(nm = names), function(name) {
+    switch(from[[name]], map = map[[name]], global = global[[name]], default = map_option_defaults[[name]])
+  })
+  list(values = values, from = from)
+}
+
+#' @export
+#' @noRd
+format.stagemap_options <- function(x, ...) {
+  lines <- vapply(names(x), function(name) paste0(name, ": ", format(x[[name]])), "")
+  c("<stagemap_options>", if (length(lines) > 0L) paste0("  ", lines) else "  (nothing set)")
+}
+
+#' @export
+#' @noRd
+print.stagemap_options <- function(x, ...) {
+  cli::cat_line(format(x, ...))
+  invisible(x)
+}

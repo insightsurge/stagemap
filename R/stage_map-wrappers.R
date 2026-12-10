@@ -48,8 +48,8 @@ check_map_dots <- function(dots, why, call) {
 #' builds the same map.
 #'
 #' @inheritParams stage_map
-#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `variant`, `theme` or `class`.
-#'   `layout` is set by this function. `orientation = "portrait"` is not drawn on levels yet: it stops with an error
+#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `options`, `theme` or `class`.
+#'   `layout` is set by this function. Portrait (see [map_options()]) is not drawn on levels yet: it stops with an error
 #'   of class `stagemap_error_not_yet_available`. A value with no name, a name [stage_map()] does not take, a name given
 #'   twice and `layout` are errors of class `stagemap_error_dots`.
 #' @param into The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
@@ -101,7 +101,7 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
 #'   days given, not every day between them. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `theme` or `class`. `layout` and
 #'   `into` cannot be given: this function sets the layout, and the dates layout flows into no card.
-#'   `orientation = "portrait"` is not drawn on dates yet: it stops with an error of class
+#'   Portrait (see [map_options()]) is not drawn on dates yet: it stops with an error of class
 #'   `stagemap_error_not_yet_available`. A value with no name,
 #'   a name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
 #' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column (or with one
@@ -229,7 +229,7 @@ date_map_day_problems <- function(date) {
 #' Draw cards in one column or row for each status
 #'
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
-#' card sits in the column of its `status`, or in its row with `orientation = "portrait"`. It returns the widget
+#' card sits in the column of its `status`, or in its row in portrait (see [map_options()]). It returns the widget
 #' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The stages are made once, from
 #' the cards as given: a status that changes later, at a moment of [add_moments()], does not move the card unless the
 #' moment gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the
@@ -240,7 +240,7 @@ date_map_day_problems <- function(date) {
 #'
 #' @param cards A data frame with one row per card, with the columns of "Columns" in [stage_map()]. Every card needs a
 #'   `status`; `stage` is not needed, and a `stage` column is replaced by the status. It has no default.
-#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `statuses`, `orientation`, `theme` or
+#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `statuses`, `options`, `theme` or
 #'   `class`. `stages`, `layout` and `into` cannot be given: this function makes the stages and draws a grid. A value
 #'   with no name, a name [stage_map()] does not take and a name given twice are errors too, all of class
 #'   `stagemap_error_dots`.
