@@ -352,9 +352,9 @@ describe("orientation across map functions in a browser", {
     )
 
     for (call in list(
-      function() level_map(cards, target = "b", orientation = "portrait"),
+      function() level_map(cards, into = "b", orientation = "portrait"),
       function() date_map(cards, days, orientation = "portrait"),
-      function() stage_map(cards, layout = "levels", target = "b", orientation = "portrait"),
+      function() stage_map(cards, layout = "levels", into = "b", orientation = "portrait"),
       function() stage_map(cards, days, layout = "dates", orientation = "portrait")
     )) {
       err <- expect_error(call(), class = "stagemap_error_not_yet_available")

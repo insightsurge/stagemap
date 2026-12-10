@@ -368,7 +368,7 @@ describe("the data layers together", {
       add_links(data.frame(from = "a", to = "a")) |>
       add_moments(data.frame(id = "x", label = "X"), intro = "I")
     expect_identical(data_of(map)$options$highlight, list(ids = list("a")))
-    expect_identical(data_of(map)$options$dismiss, "no_outside")
+    expect_identical(data_of(map)$options$outside_click, "keep")
     expect_setequal(hosted_of(map), c("details", "stage", "zones"))
     expect_identical(map$height, 300)
   })
@@ -380,10 +380,10 @@ describe("column_names on the add_*() functions", {
   it("renames a developer's own columns in every table each function takes", {
     linked <- add_links(
       map(),
-      data.frame(source = "a", target = "b", type = "k"),
+      data.frame(source = "a", into = "b", type = "k"),
       kinds = data.frame(key = "k", name = "Kind"),
       column_names = list(
-        links = c(from = "source", to = "target", kind = "type"),
+        links = c(from = "source", to = "into", kind = "type"),
         kinds = c(id = "key", label = "name")
       )
     )
@@ -403,9 +403,9 @@ describe("column_names on the add_*() functions", {
   })
 
   it("treats a table that adds nothing alike, whether NULL, without rows, without columns or not added", {
-    wanted <- list(links = c(from = "source", to = "target"), kinds = c(id = "key"))
+    wanted <- list(links = c(from = "source", to = "into"), kinds = c(id = "key"))
     kinds <- data.frame(key = "k", label = "K")
-    empty <- data.frame(source = character(), target = character())
+    empty <- data.frame(source = character(), into = character())
     for (links in list(NULL, data.frame(), empty)) {
       out <- add_links(map(), links, column_names = wanted)
       expect_null(data_of(out)$links)
@@ -514,8 +514,8 @@ describe("add_links(kinds = ) effect", {
 # A guard, not a test of a change: it passed before the blank rule too, and fails if R ever sends a name the engine's
 # contract does not list (the engine notes every unknown name).
 describe("what a map sends (a guard)", {
-  it("sends only the fields of the engine's contract, and the lens column, from every table and layer", {
-    # Given a map with every table, a lens, a statuses data frame and a column the engine has no field for in each
+  it("sends only the fields of the engine's contract, and the focus column, from every table and layer", {
+    # Given a map with every table, a focus column, a statuses data frame and a column the engine has no field for in each
     extra <- function(table) cbind(table, own_note = "kept in R")
     cards <- data.frame(
       id = c("a", "b", "c"),
@@ -532,7 +532,7 @@ describe("what a map sends (a guard)", {
       stages = extra(data.frame(id = c("s1", "s2"), label = c("Start", "End"))),
       lanes = extra(data.frame(id = "l1", label = "Row")),
       statuses = extra(data.frame(id = "fresh", label = "Fresh", tone = "good")),
-      lens = "owner"
+      focus_column = "owner"
     ) |>
       add_links(
         extra(data.frame(from = c("a", "b"), to = c("b", "c"), kind = "k", moment = c("m1", NA), owner = "Ana")),
@@ -547,7 +547,7 @@ describe("what a map sends (a guard)", {
     # When the data the page receives is read
     sent <- data_of(map)
     fields <- sm_spec()$fields
-    # Then every table and row holds only the contract's names, the lens column beside them
+    # Then every table and row holds only the contract's names, the focus_column column beside them
     for (table in setdiff(names(sent), "options")) {
       known <- c(names(fields[[table]]$fields), if (table %in% c("cards", "links")) "owner")
       for (row in sent[[table]]) {

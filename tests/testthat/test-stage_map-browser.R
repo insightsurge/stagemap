@@ -114,7 +114,7 @@ describe("stage_map() in a browser", {
       lane = "l",
       variants = c("v1,v2", " v2 , v1,")
     )
-    map <- stage_map(cards, layout = "levels", target = "b", variant = "v1", element_id = "map") |>
+    map <- stage_map(cards, layout = "levels", into = "b", variant = "v1", element_id = "map") |>
       add_variants(data.frame(id = c("v1", "v2"), label = c("V1", "V2"))) |>
       add_links(data.frame(from = "a", to = "b", moment = "p")) |>
       add_moments(data.frame(id = "p", label = "P", stage = "two"))
@@ -341,7 +341,7 @@ describe("stage_map(class = ) in a browser", {
   classed_maps <- list(
     stage_map = function(class) stage_map(cards, class = class, element_id = "map"),
     board_map = function(class) board_map(cards, class = class, element_id = "map"),
-    level_map = function(class) level_map(cards, target = "c", class = class, element_id = "map"),
+    level_map = function(class) level_map(cards, into = "c", class = class, element_id = "map"),
     date_map = function(class) date_map(cards, days, class = class, element_id = "map")
   )
 

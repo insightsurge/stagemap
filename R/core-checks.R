@@ -108,9 +108,9 @@ check_dots <- function(..., call = rlang::caller_env()) {
   )
 }
 
-# Checks `dismiss` against the values the engine's contract lists for that option, so no function retypes them.
-assert_dismiss <- function(dismiss) {
-  checkmate::assert_choice(dismiss, sm_spec()$fields$options$fields$dismiss$values)
+# Checks `outside_click` against the values the engine's contract lists for that option, so no function retypes them.
+assert_outside_click <- function(outside_click) {
+  checkmate::assert_choice(outside_click, sm_spec()$fields$options$fields$outside_click$values)
 }
 
 # Checks the arguments every widget function ends with: the two sizes and the HTML id. A size is CSS text or a number

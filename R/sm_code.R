@@ -12,7 +12,7 @@
 #' except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
 #' are written, and `stages` and `lanes` are left out when they are what [stage_map()] takes from the cards. A column
 #' that holds only `NA` is not written: the map reads it as left out, so it is the one column [sm_tables()] of
-#' the rebuilt map lacks (the `lens` column is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
+#' the rebuilt map lacks (the `focus_column` is written even then). Text, numbers, `TRUE` and `FALSE`, factors and dates
 #' are written as you would type them; a column of another class is written as its values inside `structure()`, with its
 #' attributes.
 #'
@@ -80,22 +80,26 @@ code_map <- function(parts) {
   variables <- character()
   for (i in seq_along(calls)) {
     repeat {
-      node <- code_map_node(calls[[i]], tables, variables, args$lens)
+      node <- code_map_node(calls[[i]], tables, variables, args$focus_column)
       line <- paste0(strrep(" ", calls[[i]]$indent), code_flat(node), calls[[i]]$suffix)
       inline <- setdiff(code_map_table_args(calls[[i]]), variables)
       if (nchar(line) <= code_width || length(inline) == 0L) {
         break
       }
-      sizes <- vapply(inline, function(name) nchar(code_flat(code_map_frame(tables, name, args$lens))), integer(1))
+      sizes <- vapply(
+        inline,
+        function(name) nchar(code_flat(code_map_frame(tables, name, args$focus_column))),
+        integer(1)
+      )
       variables <- c(variables, inline[[which.max(sizes)]])
     }
   }
   variables <- intersect(map_table_names, variables)
   defined <- unlist(lapply(variables, function(name) {
-    code_lines(code_map_frame(tables, name, args$lens), prefix = paste0(name, " <- "))
+    code_lines(code_map_frame(tables, name, args$focus_column), prefix = paste0(name, " <- "))
   }))
   pipeline <- unlist(lapply(calls, function(call) {
-    code_lines(code_map_node(call, tables, variables, args$lens), call$indent, suffix = call$suffix)
+    code_lines(code_map_node(call, tables, variables, args$focus_column), call$indent, suffix = call$suffix)
   }))
   c("library(stagemap)", "", if (length(defined) > 0L) c(defined, ""), pipeline)
 }
@@ -203,21 +207,21 @@ code_map_is_table <- function(value) {
   is.list(value) && !is.data.frame(value) && identical(names(value), "table")
 }
 
-# The table `name` as its `data.frame()` node. The cards and links keep their `lens` column even when it holds only NA:
+# The table `name` as its `data.frame()` node. The cards and links keep their `focus_column` even when it holds only NA:
 # the map needs it.
-code_map_frame <- function(tables, name, lens) {
+code_map_frame <- function(tables, name, focus_column) {
   checkmate::assert_list(tables)
   checkmate::assert_string(name, min.chars = 1L)
-  checkmate::assert_string(lens, null.ok = TRUE)
-  code_frame(tables[[name]], keep = if (name %in% c("cards", "links")) lens)
+  checkmate::assert_string(focus_column, null.ok = TRUE)
+  code_frame(tables[[name]], keep = if (name %in% c("cards", "links")) focus_column)
 }
 
 # A call of the pipeline as a node: a table in `variables` is its name, any other table its `data.frame()` call.
-code_map_node <- function(call, tables, variables, lens = NULL) {
+code_map_node <- function(call, tables, variables, focus_column = NULL) {
   checkmate::assert_list(call)
   checkmate::assert_list(tables)
   checkmate::assert_character(variables, any.missing = FALSE)
-  checkmate::assert_string(lens, null.ok = TRUE)
+  checkmate::assert_string(focus_column, null.ok = TRUE)
   args <- lapply(call$args, function(value) {
     if (inherits(value, "stagemap_theme")) {
       return(code_map_theme(value))
@@ -225,7 +229,7 @@ code_map_node <- function(call, tables, variables, lens = NULL) {
     if (!code_map_is_table(value)) {
       return(code_value(value))
     }
-    if (value$table %in% variables) code_atom(value$table) else code_map_frame(tables, value$table, lens)
+    if (value$table %in% variables) code_atom(value$table) else code_map_frame(tables, value$table, focus_column)
   })
   code_call(call$fn, args)
 }

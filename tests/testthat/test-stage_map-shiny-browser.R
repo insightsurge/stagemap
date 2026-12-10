@@ -710,7 +710,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     wait_for_server(app, "d.state.paused[0] === false")
   })
 
-  it("lists the lens column's values, fades the rest on a pick and tells the server", {
+  it("lists the focus_column column's values, fades the rest on a pick and tells the server", {
     app <- open_engine_app()
     # Given a button for each value of the column
     values <- app$get_js(
@@ -761,7 +761,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
 describe("sm_filter() in a Shiny app", {
   it("fades what the filter does not keep, replaces the reader's choice, and lets go with no argument", {
     app <- open_engine_app()
-    # Given a value the reader picked in the lens list
+    # Given a value the reader picked in the focus_column list
     click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Bo]")
     wait_for_server(app, "d.state.filter.values[0] === 'Bo'")
     # When the server filters by another value
@@ -808,13 +808,13 @@ describe("sm_filter() in a Shiny app", {
   })
 
   for (button in c("no_lens", "other_lens")) {
-    it(paste("lets go of the lens's values, and keeps the statuses, when the map is drawn with", button), {
+    it(paste("lets go of the focus_column's values, and keeps the statuses, when the map is drawn with", button), {
       app <- open_engine_app()
-      # Given a status the reader filters by, and a value of the lens
+      # Given a status the reader filters by, and a value of the focus_column
       click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
       click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Ann]")
       wait_for_server(app, "d.state.filter.values[0] === 'Ann' && d.state.filter.statuses[0] === 'done'")
-      # When the map is drawn again without that lens
+      # When the map is drawn again without that focus_column
       click_now(app, paste0("#", button))
       # Then only the status filters
       wait_for_server(app, "d.state.filter.values.length === 0")

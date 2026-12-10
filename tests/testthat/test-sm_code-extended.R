@@ -6,9 +6,9 @@ skip_unless_extended()
 describe("sm_code() on many maps", {
   it("rebuilds every combination of arguments worth having", {
     cases <- list(
-      list(title = "T", layout = "levels", target = "a"),
+      list(title = "T", layout = "levels", into = "a"),
       list(layout = "dates"),
-      list(motion = "off", legend = FALSE, bundle_links = "trunk", dismiss = "any"),
+      list(motion = "off", legend = FALSE, bundle_links = "trunk", outside_click = "drop"),
       list(cell_columns = "auto"),
       list(cell_columns = 6L),
       list(player = TRUE, panels = FALSE),

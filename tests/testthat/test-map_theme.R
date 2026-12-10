@@ -80,7 +80,7 @@ describe("map_theme()", {
   })
 
   it("knows the map's own roles from the engine's contract", {
-    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "target")
+    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "into")
     expect_true(all(own %in% theme_role_names()))
     expect_false("motion-flow-speed" %in% theme_role_names())
   })
@@ -226,7 +226,7 @@ describe("stage_map(theme = )", {
   it("reaches every kind of map, through the wrappers' dots", {
     want <- theme_look(three_seeds())
     expect_identical(board_map(theme_cards, theme = three_seeds())$x$look, want)
-    expect_identical(level_map(theme_cards, target = "c", theme = three_seeds())$x$look, want)
+    expect_identical(level_map(theme_cards, into = "c", theme = three_seeds())$x$look, want)
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     expect_identical(date_map(theme_cards, days, theme = three_seeds())$x$look, want)
   })
@@ -302,7 +302,7 @@ describe("the rule that every kind of map is themeable", {
     args <- list(
       stage_map = list(theme_cards),
       board_map = list(theme_cards),
-      level_map = list(theme_cards, target = "c"),
+      level_map = list(theme_cards, into = "c"),
       date_map = list(
         theme_cards,
         data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))

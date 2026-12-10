@@ -77,11 +77,11 @@ describe("sm_add_data() with the stage map's own fields", {
     added <- sm_add_data(
       sm_widget(map_data()),
       list(links = data.frame(from = "a", to = "a")),
-      options = list(dismiss = "no_outside")
+      options = list(outside_click = "keep")
     )
     parsed <- as_list(added$x$data)
     expect_identical(parsed$links, list(list(from = "a", to = "a")))
-    expect_identical(parsed$options$dismiss, "no_outside")
+    expect_identical(parsed$options$outside_click, "keep")
     expect_identical(parsed$options$title, "T")
   })
 })

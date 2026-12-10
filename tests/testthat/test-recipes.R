@@ -52,7 +52,7 @@ kept_args <- c(
   "column_names",
   "statuses",
   "motion",
-  "dismiss",
+  "outside_click",
   "player",
   "panels",
   "theme",
@@ -163,7 +163,7 @@ describe("recipes_all()", {
     expect_identical(layers("validation"), recipes$recipe_fns[-1L])
     expect_identical(args("validation")$layout, "levels")
     validation <- all_recipes$validation$parts$tables
-    expect_true(args("validation")$target %in% validation$cards$id)
+    expect_true(args("validation")$into %in% validation$cards$id)
     expect_true(args("validation")$variant %in% validation$variants$id)
     expect_true(all(c("stages", "lanes", "kinds", "changes") %in% tables("validation")))
     expect_setequal(
@@ -413,7 +413,7 @@ describe("recipe_build()", {
     expect_identical(sm_widget_data(map)$options$intro, all_recipes$overnight$parts$args$intro)
     map <- recipes$recipe_build(all_recipes$validation$parts)
     expect_identical(sm_widget_data(map)$options$layout, "levels")
-    expect_identical(sm_widget_data(map)$options$target, "release")
+    expect_identical(sm_widget_data(map)$options$into, "release")
     expect_identical(sm_widget_data(map)$options$variant, "high")
     map <- recipes$recipe_build(all_recipes$learn_11$parts)
     expect_identical(sm_widget_data(map)$options$cell_columns, 2L)
@@ -497,7 +497,7 @@ describe("recipe_code()", {
       c("1:cards", "1:stages", "1:lanes", "2:links", "2:kinds", "3:zones", "4:moments", "4:changes", "4:intro") %in%
         span_keys(code)
     ))
-    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:target", "1:variant") %in% span_keys(code)))
+    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:into", "1:variant") %in% span_keys(code)))
     expect_true("1:statuses" %in% span_keys(recipes$recipe_code(all_recipes$qc$parts)))
   })
 
@@ -700,9 +700,9 @@ describe("recipe_args()", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     kind <- stats::setNames(args$kind, args$name)
     expect_identical(unname(kind[c("title")]), "text")
-    expect_identical(unname(kind[c("layout", "orientation", "target", "variant")]), rep("choice", 4L))
+    expect_identical(unname(kind[c("layout", "orientation", "into", "variant")]), rep("choice", 4L))
     expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
-    expect_identical(unname(kind[c("bundle_links", "flow", "lens", "density")]), rep("choice", 4L))
+    expect_identical(unname(kind[c("bundle_links", "flow", "focus_column", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
     expect_identical(sort(names(kind)[kind == "kept"]), sort(kept_args))
   })
@@ -725,7 +725,7 @@ describe("recipe_args()", {
 
   it("marks target and variant as levels only, and explains every kept argument without naming the studio", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
-    expect_identical(args$name[args$levels_only], c("target", "variant"))
+    expect_identical(args$name[args$levels_only], c("into", "variant"))
     kept <- args[args$kind == "kept", ]
     expect_true(all(!is.na(kept$why) & nzchar(kept$why)))
     expect_true(all(is.na(args$why[args$kind != "kept"])))
@@ -740,15 +740,15 @@ describe("recipe_args()", {
     expect_identical(choices$layout, c("grid", "levels", "dates"))
     # A levels recipe: only a grid draws portrait
     expect_identical(choices$orientation, "landscape")
-    expect_identical(choices$dismiss, character(0))
+    expect_identical(choices$outside_click, character(0))
     expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
     # Only the values the map draws
     expect_identical(choices$bundle_links, c("none", "trunk"))
     expect_identical(choices$flow, c("off", "on"))
     cards <- all_recipes$validation$parts$tables$cards
-    expect_true(all(choices$lens %in% setdiff(names(cards), "id")))
-    expect_true("lane" %in% choices$lens)
-    expect_identical(choices$target, all_recipes$validation$parts$tables$cards$id)
+    expect_true(all(choices$focus_column %in% setdiff(names(cards), "id")))
+    expect_true("lane" %in% choices$focus_column)
+    expect_identical(choices$into, all_recipes$validation$parts$tables$cards$id)
     expect_identical(choices$variant, c("low", "high"))
     expect_identical(choices$title, character(0))
     sample <- recipes$recipe_args(all_recipes$sample$parts)
@@ -760,11 +760,11 @@ describe("recipe_args()", {
     row <- function(name) args[args$name == name, ]
     expect_true(row("layout")$written)
     expect_identical(row("layout")$value, "\"levels\"")
-    expect_identical(row("target")$value, "\"release\"")
+    expect_identical(row("into")$value, "\"release\"")
     expect_false(row("legend")$written)
     expect_identical(row("legend")$value, "TRUE")
     expect_identical(row("cell_columns")$value, "1")
-    expect_identical(row("dismiss")$value, "\"no_outside\"")
+    expect_identical(row("outside_click")$value, "\"no_outside\"")
     sample <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
@@ -863,7 +863,7 @@ describe("recipe_set_arg()", {
     expect_false("legend" %in% names(recipes$recipe_set_arg(kept, "legend", TRUE)$args))
     expect_identical(recipes$recipe_set_arg(kept, "legend", NULL), parts)
     # NULL is the argument without a value: keep_default does not keep it.
-    expect_false("target" %in% names(recipes$recipe_set_arg(parts, "target", NULL, keep_default = TRUE)$args))
+    expect_false("into" %in% names(recipes$recipe_set_arg(parts, "into", NULL, keep_default = TRUE)$args))
   })
 
   it("puts a held default among the options in the order of the function, for every argument that has one", {
@@ -906,8 +906,8 @@ describe("recipe_set_arg()", {
   })
 
   it("removes an argument that is set to NULL, and leaves the rest as it was", {
-    parts <- recipes$recipe_set_arg(all_recipes$validation$parts, "target", NULL)
-    expect_false("target" %in% names(parts$args))
+    parts <- recipes$recipe_set_arg(all_recipes$validation$parts, "into", NULL)
+    expect_false("into" %in% names(parts$args))
     expect_identical(parts$tables, all_recipes$validation$parts$tables)
     expect_identical(parts$args$layout, "levels")
     parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", NULL)
@@ -945,7 +945,7 @@ describe("recipe_set_arg()", {
     expect_identical(recipes$recipe_set_arg(written, "layout", "levels")$args$orientation, "landscape")
     # And the recipe on another layout still builds
     target <- as.character(sample$tables$cards$id[[1L]])
-    levels <- recipes$recipe_set_arg(recipes$recipe_set_arg(portrait, "layout", "levels"), "target", target)
+    levels <- recipes$recipe_set_arg(recipes$recipe_set_arg(portrait, "layout", "levels"), "into", target)
     expect_s3_class(recipes$recipe_build(levels), "stagemap_widget")
   })
 

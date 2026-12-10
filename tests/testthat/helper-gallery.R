@@ -41,7 +41,7 @@ gallery_role_palette <- function(roles) {
     "bad-soft",
     "stage-map-card-fill",
     "stage-map-band",
-    "stage-map-target"
+    "stage-map-into"
   )
   stats::setNames(
     lapply(roles, function(role) {
@@ -64,7 +64,7 @@ gallery_css_rgb <- function(hex) {
 }
 
 # Expected sorted "from -> to" link descriptions from a built widget's JSON payload.
-gallery_widget_links <- function(widget, target = NULL) {
+gallery_widget_links <- function(widget, into = NULL) {
   checkmate::assert_class(widget, "stagemap_widget")
   checkmate::assert_string(target, min.chars = 1L, null.ok = TRUE)
   raw <- jsonlite::fromJSON(unclass(widget$x$data), simplifyVector = FALSE)
@@ -154,7 +154,7 @@ gallery_cases <- function() {
           depot$stages,
           depot$lanes,
           layout = "levels",
-          target = "p6",
+          into = "p6",
           element_id = "map"
         ) |>
           stagemap::add_links(depot$links, kinds = depot$kinds),
@@ -210,7 +210,7 @@ gallery_cases <- function() {
             sprintf("no expectation for layout = '%s'", v)
           }
         },
-        expected_links = if (identical(v, "levels")) gallery_widget_links(w, target = "p6") else NULL
+        expected_links = if (identical(v, "levels")) gallery_widget_links(w, into = "p6") else NULL
       )
     })
   }
@@ -374,7 +374,7 @@ gallery_cases <- function() {
     title = "Release notes",
     check = function(s, m) if (!identical(m$title_text, "Release notes")) "expected title text 'Release notes'"
   )
-  add_full("stage_map-target-null", "stage_map", "target", "NULL", target = NULL, check = function(s, m) {
+  add_full("stage_map-into-null", "stage_map", "into", "NULL", into = NULL, check = function(s, m) {
     if (!is.null(m$target_card)) sprintf("expected no target box, got '%s'", m$target_card)
   })
   for (tgt in c("p6", "p4")) {
@@ -388,14 +388,14 @@ gallery_cases <- function() {
         depot$stages,
         depot$lanes,
         layout = "levels",
-        target = t,
+        into = t,
         element_id = "map"
       ) |>
         stagemap::add_links(depot$links, kinds = depot$kinds)
       add(
-        paste0("stage_map-target-", t),
+        paste0("stage_map-into-", t),
         "stage_map",
-        "target",
+        "into",
         t,
         w_stage,
         depot$cards$id,
@@ -403,20 +403,20 @@ gallery_cases <- function() {
         TRUE,
         TRUE,
         check_target,
-        expected_links = gallery_widget_links(w_stage, target = t)
+        expected_links = gallery_widget_links(w_stage, into = t)
       )
       w_level <- stagemap::level_map(
         depot$cards,
         depot$stages,
         depot$lanes,
-        target = t,
+        into = t,
         element_id = "map"
       ) |>
         stagemap::add_links(depot$links, kinds = depot$kinds)
       add(
-        paste0("level_map-target-", t),
+        paste0("level_map-into-", t),
         "level_map",
-        "target",
+        "into",
         t,
         w_level,
         depot$cards$id,
@@ -424,7 +424,7 @@ gallery_cases <- function() {
         TRUE,
         TRUE,
         check_target,
-        expected_links = gallery_widget_links(w_level, target = t)
+        expected_links = gallery_widget_links(w_level, into = t)
       )
     })
   }
@@ -586,12 +586,26 @@ gallery_cases <- function() {
     })
   }
 
-  add_full("stage_map-lens-null", "stage_map", "lens", "NULL", lens = NULL, check = function(s, m) {
-    if (m$lens_count > 0L) "expected no lens picker"
-  })
-  add_full("stage_map-lens-owner", "stage_map", "lens", "owner", lens = "owner", check = function(s, m) {
-    if (m$lens_count == 0L) "expected lens picker"
-  })
+  add_full(
+    "stage_map-focus_column-null",
+    "stage_map",
+    "focus_column",
+    "NULL",
+    focus_column = NULL,
+    check = function(s, m) {
+      if (m$lens_count > 0L) "expected no focus_column picker"
+    }
+  )
+  add_full(
+    "stage_map-focus_column-owner",
+    "stage_map",
+    "focus_column",
+    "owner",
+    focus_column = "owner",
+    check = function(s, m) {
+      if (m$lens_count == 0L) "expected focus_column picker"
+    }
+  )
   add_full(
     "stage_map-player-null",
     "stage_map",
@@ -1360,7 +1374,12 @@ gallery_missing <- function(cases) {
   covered_pairs <- unique(vapply(cases, function(c) sprintf("%s(%s)", c$fn, c$argument), ""))
   want_pairs <- sprintf("%s(%s)", draw_args$fn, draw_args$argument)
   missing_args <- setdiff(want_pairs, covered_pairs)
-  non_gallery_lists <- c("stage_map(dismiss)", "sm_trace(direction)", "input$<id>_pick$kind", "input$<id>_pick$by")
+  non_gallery_lists <- c(
+    "stage_map(outside_click)",
+    "sm_trace(direction)",
+    "input$<id>_pick$kind",
+    "input$<id>_pick$by"
+  )
   check_keys <- union(
     intersect(want_pairs, names(value_lists)),
     setdiff(names(value_lists), non_gallery_lists)

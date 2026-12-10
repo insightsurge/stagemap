@@ -84,7 +84,7 @@
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
-#                    the recipe writes them: column_names, statuses, motion, dismiss, player, panels, width, height,
+#                    the recipe writes them: column_names, statuses, motion, outside_click, player, panels, width, height,
 #                    element_id on stage_map()); the Inspector lists them with their reasons; aria-pressed="true" while
 #                    its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments
 #                    of <fn>() kept as written"
@@ -147,12 +147,12 @@ rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
   orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
-  target = "Chooses the card the levels layout flows towards.",
+  into = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend above the cards.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
   bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
   flow = "Starts or stops the dots that run along the links.",
-  lens = "Lists a column's values after the legend, to pick cards by.",
+  focus_column = "Lists a column's values after the legend, to pick cards by.",
   density = "Makes the cards smaller or larger, to fit more or leave more room.",
   full_screen = "Shows or removes the Full screen button.",
   intro = "Sets the caption shown before the first moment."

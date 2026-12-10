@@ -300,7 +300,7 @@ describe("rc_value_from_input()", {
     expect_true(app$rc_value_from_input(row("layout"), "levels")$ok)
     expect_false(app$rc_value_from_input(row("layout"), "diagonal")$ok)
     expect_false(app$rc_value_from_input(row("layout"), "")$ok)
-    expect_true(app$rc_value_from_input(row("target"), "")$ok)
+    expect_true(app$rc_value_from_input(row("into"), "")$ok)
   })
 
   it("takes a flag only as TRUE or FALSE", {
@@ -381,7 +381,7 @@ describe("rc_control()", {
   })
 
   it("offers none for an argument that can be left out, and draws a text it has no value for as blank", {
-    expect_match(html("target", NULL), "(none)", fixed = TRUE)
+    expect_match(html("into", NULL), "(none)", fixed = TRUE)
     expect_match(html("title", NULL), 'value=""', fixed = TRUE)
   })
 
@@ -441,7 +441,17 @@ describe("rc_inspector_ui()", {
   it("lists the kept arguments with their reasons", {
     html <- ui("1:kept")
     expect_match(html, "kept as written", fixed = TRUE)
-    kept <- c("column_names", "statuses", "motion", "dismiss", "player", "panels", "width", "height", "element_id")
+    kept <- c(
+      "column_names",
+      "statuses",
+      "motion",
+      "outside_click",
+      "player",
+      "panels",
+      "width",
+      "height",
+      "element_id"
+    )
     for (name in kept) {
       expect_match(html, sprintf("<code>%s</code>", name), fixed = TRUE)
     }
@@ -462,12 +472,12 @@ describe("rc_inspector_ui()", {
   })
 
   it("says an argument is used only by the levels layout whenever the layout is not levels, naming the layout", {
-    grid <- ui("1:target", "submission")
+    grid <- ui("1:into", "submission")
     expect_match(grid, "the layout is grid", fixed = TRUE)
-    dates <- ui("1:target", "startup")
+    dates <- ui("1:into", "startup")
     expect_match(dates, "the layout is dates", fixed = TRUE)
     expect_match(ui("1:variant", "validation", list(layout = "dates")), "the layout is dates", fixed = TRUE)
-    expect_no_match(ui("1:target", "validation"), "Only the levels layout uses this", fixed = TRUE)
+    expect_no_match(ui("1:into", "validation"), "Only the levels layout uses this", fixed = TRUE)
     expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
 
@@ -499,7 +509,7 @@ describe("rc_add_chips()", {
     parts <- parts_of("submission")
     chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
     expect_equal(utils::tail(chips[["1"]], 1L), "kept")
-    expect_false(any(c("motion", "dismiss", "player", "panels", "statuses") %in% chips[["1"]]))
+    expect_false(any(c("motion", "outside_click", "player", "panels", "statuses") %in% chips[["1"]]))
     expect_false("kept" %in% unlist(chips[names(chips) != "1"]))
   })
 
@@ -515,9 +525,9 @@ describe("chips that can take no value", {
 
   it("leaves out target and variant while the layout is not levels, and variant while there are no variants", {
     sample <- parts_of("sample")
-    expect_false(any(c("target", "variant") %in% chips_of(sample)[["1"]]))
+    expect_false(any(c("into", "variant") %in% chips_of(sample)[["1"]]))
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
-    expect_true("target" %in% chips_of(levels)[["1"]])
+    expect_true("into" %in% chips_of(levels)[["1"]])
     expect_false("variant" %in% chips_of(levels)[["1"]])
     with_variants <- app$recipes$recipe_add_call(levels, "add_variants")
     expect_true("variant" %in% chips_of(with_variants)[["1"]])
@@ -527,11 +537,11 @@ describe("chips that can take no value", {
     sample <- parts_of("sample")
     calls <- app$recipes$recipe_calls(sample)
     args_of <- app$rc_args_of(sample)
-    expect_null(app$rc_add_arg(sample, calls, "1:target", args_of))
+    expect_null(app$rc_add_arg(sample, calls, "1:into", args_of))
     expect_null(app$rc_add_arg(sample, calls, "1:variant", args_of))
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
     expect_null(app$rc_add_arg(levels, calls, "1:variant", app$rc_args_of(levels)))
-    expect_false(is.null(app$rc_add_arg(levels, calls, "1:target", app$rc_args_of(levels))))
+    expect_false(is.null(app$rc_add_arg(levels, calls, "1:into", app$rc_args_of(levels))))
   })
 })
 
@@ -1094,7 +1104,7 @@ describe("the server", {
       before <- parts_rv()
       session$setInputs(rc_add = "1:kinds")
       session$setInputs(rc_add = "1:changes")
-      session$setInputs(rc_add = "1:target")
+      session$setInputs(rc_add = "1:into")
       session$setInputs(rc_add = "1:variant")
       expect_identical(parts_rv(), before)
       expect_null(sel())

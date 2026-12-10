@@ -47,7 +47,7 @@
 #                                    argument is not edited here; NA otherwise). A layer's rows include its tables
 #                                    (`links`, `kinds`, ...) as kind "table", so a chip can add one. An argument is
 #                                    "written" when it is in `parts$args`: the code writes it even when it equals the
-#                                    default. The kept arguments (column_names, statuses, motion, dismiss, player,
+#                                    default. The kept arguments (column_names, statuses, motion, outside_click, player,
 #                                    panels, width, height, element_id) belong to stage_map(); no layer takes them.
 # recipe_set_arg(parts, name, value, fn = "stage_map", keep_default = FALSE)
 #                                    parts with the argument `name` of the call `fn` set; `name` may also be a table,
@@ -807,7 +807,7 @@ recipe_validation <- function() {
     args = list(
       title = "Validating a function",
       layout = "levels",
-      target = "release",
+      into = "release",
       variant = "high",
       intro = "From requirements to release"
     )
@@ -1735,7 +1735,7 @@ recipe_learn_steps <- function() {
           variants = data$variants
         )
       ),
-      args = c(title, list(layout = "levels", target = "send", variant = "full"))
+      args = c(title, list(layout = "levels", into = "send", variant = "full"))
     ),
     list(
       title = "A lab sample: the dates layout",
@@ -1776,7 +1776,7 @@ recipe_learn_steps <- function() {
         motion = "off",
         cell_columns = 2,
         bundle_links = "trunk",
-        dismiss = "any",
+        outside_click = "drop",
         player = TRUE
       )
     )
@@ -2481,7 +2481,7 @@ recipe_arg_notes <- function() {
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
     layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into a target, or dates."),
     orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
-    target = list(kind = "choice", help = "The card the levels layout flows into."),
+    into = list(kind = "choice", help = "The card the levels layout flows into."),
     variant = list(kind = "choice", help = "The variant the map starts on, once variants are added."),
     statuses = kept(
       "Your own words and looks for the statuses, one row each.",
@@ -2499,10 +2499,10 @@ recipe_arg_notes <- function() {
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
     bundle_links = list(kind = "choice", help = "Whether links of one kind that leave a card share a trunk."),
     flow = list(kind = "choice", help = "Whether dots run along the links to show work going on."),
-    lens = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
+    focus_column = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
     density = list(kind = "choice", help = "How much room the grid takes."),
     full_screen = list(kind = "flag", help = "Whether the map has a Full screen button."),
-    dismiss = kept(
+    outside_click = kept(
       "Whether a click outside the map lets go of the chosen card.",
       "A click on the app's own buttons must not let go of the chosen card, so this stays as written."
     ),
@@ -2542,7 +2542,7 @@ recipe_arg_notes <- function() {
 }
 
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
-# densities and dismiss values it accepts, the recipe's cards for the target, their columns for the lens and its
+# densities and outside_click values it accepts, the recipe's cards for the target, their columns for the focus_column and its
 # variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
@@ -2550,7 +2550,7 @@ recipe_arg_choices <- function(name, parts) {
   options <- sm_spec()$fields$options$fields
   switch(
     name,
-    dismiss = options$dismiss$values,
+    outside_click = options$outside_click$values,
     density = options$density$values,
     layout = ,
     bundle_links = ,
@@ -2561,19 +2561,19 @@ recipe_arg_choices <- function(name, parts) {
     } else {
       stage_map_choices$orientation[[1L]]
     },
-    lens = recipe_lens_choices(parts$tables$cards),
-    target = as.character(parts$tables$cards$id),
+    focus_column = recipe_lens_choices(parts$tables$cards),
+    into = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),
     character()
   )
 }
 
-# The columns of `cards` a lens can pick by: those of text, factors or numbers, but for the id and for a name the engine
+# The columns of `cards` a focus_column can pick by: those of text, factors or numbers, but for the id and for a name the engine
 # uses for its own drawing.
 recipe_lens_choices <- function(cards) {
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))
-  setdiff(as.character(names(cards)[usable]), c("id", stage_map_lens_reserved))
+  setdiff(as.character(names(cards)[usable]), c("id", stage_map_focus_reserved))
 }
 
 # The R text of a value, as the code writes it.
@@ -2636,7 +2636,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value = text,
     kind = note$kind,
     help = note$help,
-    levels_only = identical(fn, "stage_map") && name %in% c("target", "variant"),
+    levels_only = identical(fn, "stage_map") && name %in% c("into", "variant"),
     grid_only = identical(fn, "stage_map") && identical(name, "orientation"),
     why = if (identical(note$kind, "kept")) note$why else NA_character_,
     stringsAsFactors = FALSE

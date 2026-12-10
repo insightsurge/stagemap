@@ -100,16 +100,16 @@ describe("the reserved column names", {
     expect_identical(reserved_names$need$feature, "how many branches of a group are needed")
   })
 
-  it("gives a hint that works: lens for the cards, another name for the links, neither elsewhere", {
+  it("gives a hint that works: focus_column for the cards, another name for the links, neither elsewhere", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
-    expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `lens` to send it", fixed = TRUE)
+    expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `focus_column` to send it", fixed = TRUE)
     map <- suppressMessages(stage_map(cards))
     links <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", group = "x")))$messages
     expect_match(links, "Give it another name", fixed = TRUE)
-    expect_match(links, "`lens` is a column of the cards", fixed = TRUE)
+    expect_match(links, "`focus_column` is a column of the cards", fixed = TRUE)
     expect_no_match(links, "Name it in", fixed = TRUE)
     lanes <- data.frame(id = "l", label = "L", parent = "p")
-    expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "lens")
+    expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "focus_column")
   })
 
   it("is a message of the package's class", {
@@ -143,19 +143,19 @@ describe("the reserved column names", {
     expect_null(data_of(out$value)$cards[[1]]$actor)
   })
 
-  it("sends the cards column that lens names, even one reserved in the cards, without a message", {
+  it("sends the cards column that focus_column names, even one reserved in the cards, without a message", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", value = c(3, 5))
-    out <- reserved_messages(stage_map(cards, lens = "value"))
+    out <- reserved_messages(stage_map(cards, focus_column = "value"))
     expect_length(out$messages, 0L)
     expect_identical(data_of(out$value)$cards[[1]]$value, "3")
   })
 
-  it("holds back a links column of the lens name where the name is reserved in the links, and says so", {
+  it("holds back a links column of the focus_column name where the name is reserved in the links, and says so", {
     # value is reserved in both tables, id in the links only
     for (name in c("value", "id")) {
       cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
       cards[[name]] <- if (name == "id") c("a", "b") else c("x", "y")
-      map <- reserved_messages(stage_map(cards, lens = name))
+      map <- reserved_messages(stage_map(cards, focus_column = name))
       expect_length(map$messages, 0L)
       links <- data.frame(from = "a", to = "b")
       links[[name]] <- "z"
@@ -172,15 +172,15 @@ describe("the reserved column names", {
 
   it("asks nothing of the type of a links column it holds back", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", value = c(3, 5))
-    map <- stage_map(cards, lens = "value")
+    map <- stage_map(cards, focus_column = "value")
     out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", value = TRUE)))
     expect_length(out$messages, 1L)
     expect_identical(names(data_of(out$value)$links[[1]]), c("from", "to"))
   })
 
-  it("sends the lens column of the links where the name is free in them", {
+  it("sends the focus_column column of the links where the name is free in them", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
-    map <- stage_map(cards, lens = "actor")
+    map <- stage_map(cards, focus_column = "actor")
     out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", actor = "y")))
     expect_length(out$messages, 0L)
     expect_identical(data_of(out$value)$links[[1]]$actor, "y")
@@ -196,7 +196,7 @@ describe("the reserved column names", {
     expect_error(unreserved_names(1, "cards"), "names")
     expect_error(unreserved_names("a", ""), "table")
     expect_error(inform_reserved_columns("cards"), "tables")
-    expect_error(inform_reserved_columns(list(), lens = 1), "lens")
+    expect_error(inform_reserved_columns(list(), focus_column = 1), "focus_column")
     expect_error(sm_unreserved_fields("cards"), "fields")
   })
 })

@@ -42,7 +42,7 @@ sm_value_lists <- function() {
     stats::setNames(drawn, sprintf("stage_map(%s)", names(drawn))),
     list(
       "stage_map(density)" = options$density$values,
-      "stage_map(dismiss)" = options$dismiss$values,
+      "stage_map(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "map_theme(roles)" = theme_role_names(),
       "statuses (built in)" = names(options$statuses$fields),
@@ -71,7 +71,7 @@ argument_draws <- list(
     title = TRUE,
     layout = TRUE,
     orientation = TRUE,
-    target = TRUE,
+    into = TRUE,
     variant = TRUE,
     statuses = TRUE,
     motion = TRUE,
@@ -79,10 +79,10 @@ argument_draws <- list(
     cell_columns = TRUE,
     bundle_links = TRUE,
     flow = TRUE,
-    lens = TRUE,
+    focus_column = TRUE,
     density = TRUE,
     full_screen = TRUE,
-    dismiss = FALSE,
+    outside_click = FALSE,
     player = TRUE,
     panels = TRUE,
     theme = TRUE,
@@ -91,7 +91,7 @@ argument_draws <- list(
     height = TRUE,
     element_id = FALSE
   ),
-  level_map = c(column_names = FALSE, target = TRUE),
+  level_map = c(column_names = FALSE, into = TRUE),
   date_map = c(column_names = FALSE),
   board_map = c(column_names = FALSE, columns = TRUE),
   add_links = c(column_names = FALSE),
@@ -191,31 +191,31 @@ reserved_names_help <- function() {
   list(taken = listed(map_table_names), later = listed(later_tables()))
 }
 
-# The tables whose column `lens` names is sent: the cards always, and the links unless the name is reserved in them.
-lens_tables <- function(lens) {
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
-  if (is.null(lens)) {
+# The tables whose column `focus_column` names is sent: the cards always, and the links unless the name is reserved in them.
+focus_tables <- function(focus_column) {
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
+  if (is.null(focus_column)) {
     return(character())
   }
-  c("cards", if (!lens %in% reserved_in("links")) "links")
+  c("cards", if (!focus_column %in% reserved_in("links")) "links")
 }
 
 # Says, once for each table and name, that a column of a table has a reserved name and is not sent, and what the name is
 # set aside for. `tables` is a named list of the tables one call was given (an item that is not a data frame is passed
-# over). A column that `lens` names and sends (see lens_tables()) gets no message.
-inform_reserved_columns <- function(tables, lens = NULL) {
+# over). A column that `focus_column` names and sends (see focus_tables()) gets no message.
+inform_reserved_columns <- function(tables, focus_column = NULL) {
   checkmate::assert_list(tables, names = "unique")
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   for (table in names(tables)) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
-    sent <- if (table %in% lens_tables(lens)) lens
-    # Only a column of the cards can be named in `lens`.
+    sent <- if (table %in% focus_tables(focus_column)) focus_column
+    # Only a column of the cards can be named in `focus_column`.
     hint <- switch(
       table,
-      cards = "Name it in {.arg lens} to send it, or give it another name.",
-      links = "Give it another name; a {.arg lens} is a column of the cards.",
+      cards = "Name it in {.arg focus_column} to send it, or give it another name.",
+      links = "Give it another name; a {.arg focus_column} is a column of the cards.",
       "It stays in the table in R."
     )
     for (column in setdiff(intersect(names(tables[[table]]), reserved_in(table)), sent)) {

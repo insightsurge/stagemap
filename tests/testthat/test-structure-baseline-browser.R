@@ -48,7 +48,7 @@ cases <- list(
       lane = c("docs", "code", "docs", "code", "code"),
       status = c("done", "active", "waiting", "waiting", "waiting")
     )
-    level_map(cards, stages[c("id", "label")], lanes[1:2, ], target = "e", element_id = "map") |>
+    level_map(cards, stages[c("id", "label")], lanes[1:2, ], into = "e", element_id = "map") |>
       add_links(data.frame(from = c("a", "b", "c", "d"), to = c("c", "d", "e", "e")))
   },
   "dates" = function() {

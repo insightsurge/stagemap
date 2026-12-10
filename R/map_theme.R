@@ -23,7 +23,7 @@
 #' * Links: `cat_1` to `cat_8`, the colours of the link kinds in order (the first follows `accent`); `seq_lo`,
 #'   `seq_hi`, `div_lo`, `div_mid` and `div_hi` for scales.
 #' * Cards, the map's own: `card_fill` (the fill of cards and targets), `card_line` (a card's edge), `band` (a lane's
-#'   band), `selected`, `hover`, `disabled` and `target` (the card the levels flow into). A `card_fill` must keep the
+#'   band), `selected`, `hover`, `disabled` and `into` (the card the levels flow into). A `card_fill` must keep the
 #'   words readable, at 4.5:1 or more with both `ink` and `muted`; the map does not check this.
 #' * Text: `ink` (words), `muted` (quieter words), `accent_ink` (words in the accent colour), `on_accent` (words on an
 #'   accent fill).
@@ -327,8 +327,8 @@ theme_engine_roles <- c(
 # map's parts, and the line width of links. The contract does not say which tokens are colours; test-kit.R checks the
 # others against the engine's list after every copy.
 theme_not_colours <- c(
-  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "target"), "-radius"),
-  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "target", "link"), "-stroke")
+  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "into"), "-radius"),
+  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "into", "link"), "-stroke")
 )
 
 # Every role name `roles` takes, with `-` between words: the engine's colour roles and the map's own, which the

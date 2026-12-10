@@ -58,7 +58,7 @@ variants <- data.frame(id = c("full", "basic"), label = c("Full finish", "Basic 
 # "dates" draws a table of lanes by stages, one stage a day.
 build_map <- function(layout) {
   base <- if (identical(layout, "levels")) {
-    stage_map(cards, stages, lanes, title = "Garden shed", layout = "levels", target = "handover", variant = "full")
+    stage_map(cards, stages, lanes, title = "Garden shed", layout = "levels", into = "handover", variant = "full")
   } else {
     stage_map(cards, stages, lanes, title = "Garden shed", layout = layout)
   }

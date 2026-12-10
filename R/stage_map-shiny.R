@@ -140,7 +140,7 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' over what the new map says, for as long as the card is in it, and is forgotten once the card is gone (a card that
 #' comes back has the new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that
 #' the new map has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and
-#' statuses the new map lacks (and, when the new map names another `lens` column or none, without the values picked in
+#' statuses the new map lacks (and, when the new map names another `focus_column` or none, without the values picked in
 #' the old one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that
 #' is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or
 #' a modal works as it does anywhere else. In a module, give the output `ns("map")` and the proxy `"map"` (the plain or
@@ -176,7 +176,7 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   player shows, counting from 1; `0` at the start or without a player), `highlighted` (a list of `ids` and `links`, a
 #'   data frame with the columns `from`, `to` and `kind`, with no rows when none), `hidden` and `disabled` (card ids),
 #'   and, experimental (`r lifecycle::badge("experimental")`), `filter` (a list of `kinds`, `statuses`, `values` and
-#'   `by`, the column the values are read in, as the legend, the `lens` list or [sm_filter()] left it; `character(0)`
+#'   `by`, the column the values are read in, as the legend, the `focus_column` list or [sm_filter()] left it; `character(0)`
 #'   for what is not filtered), `folded` (a list of `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE`
 #'   while the map is over the whole window) and `paused` (`TRUE` while the reader has the dots of `flow` paused). It
 #'   changes when any of them changes, whether the reader or a verb changed it. Fields may be added later and, but for
@@ -438,7 +438,7 @@ sm_disable <- function(map, ids, reason, ...) {
 #'
 #' `r lifecycle::badge("experimental")` Keeps the marks of a map already on the page clear by link kind, by status or
 #' by the values of a column, and fades the rest; nothing moves. It is the filter the reader changes with the legend and
-#' the `lens` list of [stage_map()], so a call replaces what the reader chose there.
+#' the `focus_column` list of [stage_map()], so a call replaces what the reader chose there.
 #'
 #' Each call sets the whole filter: an argument that is left out, `NULL` or of length zero filters nothing, and
 #' `sm_filter(proxy)` lets go of everything. A mark stays clear when it passes every argument given. `kinds`
@@ -446,7 +446,7 @@ sm_disable <- function(map, ids, reason, ...) {
 #' between two of them; `values` keeps the cards and links that hold one of those words in the column `by`. While cards
 #' are lit with [sm_highlight()], a mark is clear only when both keep it.
 #'
-#' The proxy does not know the map. For a kind or status the map does not have, or `values` on a map with no `lens` and
+#' The proxy does not know the map. For a kind or status the map does not have, or `values` on a map with no `focus_column` and
 #' no `by`, the page writes a warning to the browser's console and changes nothing. A value that no card holds is not an
 #' error: no card stays clear. `input$<id>_state$filter` reports the filter (see [sm_output()]).
 #'
@@ -457,9 +457,9 @@ sm_disable <- function(map, ids, reason, ...) {
 #' @param statuses Status ids, given like `kinds`.
 #' @param values The words to keep clear, as text that is not blank or finite numbers, with none missing; `NULL`, the
 #'   default, or a vector of length zero for all.
-#' @param by The name of the column to read `values` in, as one string: the column `lens` of [stage_map()] names, or
+#' @param by The name of the column to read `values` in, as one string: the column `focus_column` of [stage_map()] names, or
 #'   another column the map sends to the page (one the engine has a field for, such as `sub`). `NULL`, the default, or a
-#'   vector of length zero means the map's `lens` column. Without `values` it does nothing.
+#'   vector of length zero means the map's `focus_column`. Without `values` it does nothing.
 #' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
 #' @family shiny
 #' @examplesIf interactive()
@@ -476,7 +476,7 @@ sm_disable <- function(map, ids, reason, ...) {
 #'   sm_output("map", height = "420px")
 #' )
 #' server <- function(input, output, session) {
-#'   output$map <- sm_render(stage_map(cards, lens = "owner"))
+#'   output$map <- sm_render(stage_map(cards, focus_column = "owner"))
 #'   observeEvent(input$owner, {
 #'     sm_proxy("map") |> sm_filter(values = if (nzchar(input$owner)) input$owner)
 #'   })

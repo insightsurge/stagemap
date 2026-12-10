@@ -121,10 +121,10 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   renamed <- layer_rename(list(links = links, kinds = if (adds) kinds), column_names, call)
   links <- none_if_empty(renamed$links)
   kinds <- renamed$kinds
-  lens <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["lens"]]
-  # A links column of the lens name is checked only where it is sent.
-  if ("links" %in% lens_tables(lens)) {
-    stage_map_check_lens_column(links[[lens]], lens, "links", call)
+  focus_column <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["focus_column"]]
+  # A links column of the focus_column name is checked only where it is sent.
+  if ("links" %in% focus_tables(focus_column)) {
+    stage_map_check_focus_type(links[[focus_column]], focus_column, "links", call)
   }
   # The kinds belong to the links: with no links there is nothing to name, so none are added (a later call can).
   kinds <- if (!is.null(links)) none_if_empty(kinds)

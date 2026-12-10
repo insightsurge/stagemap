@@ -63,19 +63,19 @@ describe("assert_widget_args()", {
   })
 })
 
-describe("assert_dismiss()", {
+describe("assert_outside_click()", {
   it("takes the values the engine's contract lists for the option", {
-    expect_silent(assert_dismiss("no_outside"))
-    expect_silent(assert_dismiss("any"))
-    expect_error(assert_dismiss("never"), "dismiss")
+    expect_silent(assert_outside_click("keep"))
+    expect_silent(assert_outside_click("drop"))
+    expect_error(assert_outside_click("never"), "outside_click")
   })
 
   it("follows the contract, not a list of its own", {
     changed <- sm_spec()
-    changed$fields$options$fields$dismiss$values <- c("never")
+    changed$fields$options$fields$outside_click$values <- c("never")
     local_spec(list(fields = changed$fields))
-    expect_silent(assert_dismiss("never"))
-    expect_error(assert_dismiss("any"), "dismiss")
+    expect_silent(assert_outside_click("never"))
+    expect_error(assert_outside_click("drop"), "outside_click")
   })
 })
 

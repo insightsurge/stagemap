@@ -29,12 +29,12 @@ describe("sm_code()", {
     expect_code_rebuilds(story_map())
   })
 
-  it("writes flow, lens, density and full_screen when they are not the defaults", {
-    # Given a map with each of them, and a lens column on the cards and the links
+  it("writes flow, focus_column, density and full_screen when they are not the defaults", {
+    # Given a map with each of them, and a focus_column column on the cards and the links
     map <- stage_map(
       data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = c("Ann", "Bo")),
       flow = "on",
-      lens = "owner",
+      focus_column = "owner",
       density = "compact",
       full_screen = TRUE
     ) |>
@@ -42,11 +42,11 @@ describe("sm_code()", {
     # Then the code builds the same map again, and says each
     expect_code_rebuilds(map)
     code <- paste(sm_code(map), collapse = "\n")
-    for (words in c("flow = \"on\"", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
+    for (words in c("flow = \"on\"", "focus_column = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
       expect_match(code, words, fixed = TRUE)
     }
     # And a map at the defaults says none of them
-    expect_false(any(grepl("flow|lens|density|full_screen", sm_code(slim()))))
+    expect_false(any(grepl("flow|focus_column|density|full_screen", sm_code(slim()))))
   })
 
   it("writes orientation only when it is not the default", {
@@ -56,11 +56,11 @@ describe("sm_code()", {
     expect_false(any(grepl("orientation", sm_code(slim(orientation = "landscape")))))
   })
 
-  it("keeps a lens column that holds only NA, in the cards and the links, so the code runs", {
+  it("keeps a focus_column column that holds only NA, in the cards and the links, so the code runs", {
     for (empty in list(NA, NA_character_, NA_real_)) {
       map <- stage_map(
         data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = empty),
-        lens = "owner"
+        focus_column = "owner"
       ) |>
         add_links(data.frame(from = "a", to = "b", owner = empty))
       code <- expect_code_rebuilds(map)
@@ -71,7 +71,7 @@ describe("sm_code()", {
   it("writes a column name that holds a bidirectional control as a string, so the code parses", {
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", extra = "x")
     names(cards)[5] <- "bidi\u202ename"
-    map <- stage_map(cards, lens = "bidi\u202ename")
+    map <- stage_map(cards, focus_column = "bidi\u202ename")
     code <- expect_code_rebuilds(map)
     expect_false(any(grepl("\u202e", code, fixed = TRUE)))
     expect_identical(code_has_bidi(c("a", "b\u2066")), c(FALSE, TRUE))
@@ -81,7 +81,7 @@ describe("sm_code()", {
   it("checks the arguments of the table writer", {
     expect_error(code_map_frame("tables", "cards", NULL), "tables")
     expect_error(code_map_frame(list(), "", NULL), "name")
-    expect_error(code_map_frame(list(), "cards", 1), "lens")
+    expect_error(code_map_frame(list(), "cards", 1), "focus_column")
     expect_error(code_frame(data.frame(), keep = 1), "keep")
   })
 

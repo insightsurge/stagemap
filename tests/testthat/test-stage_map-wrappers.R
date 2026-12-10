@@ -19,13 +19,13 @@ stage_ids <- function(map) vapply(data_of(map)$stages, function(stage) stage$id,
 
 describe("level_map()", {
   it("is stage_map() with the levels layout and the target", {
-    map <- level_map(flow_cards, target = "c", title = "T")
+    map <- level_map(flow_cards, into = "c", title = "T")
     expect_s3_class(map, "stagemap_widget")
-    expect_identical(map$x$data, stage_map(flow_cards, title = "T", layout = "levels", target = "c")$x$data)
+    expect_identical(map$x$data, stage_map(flow_cards, title = "T", layout = "levels", into = "c")$x$data)
   })
 
   it("takes layers, and its code builds the same map", {
-    map <- level_map(flow_cards, target = "c") |>
+    map <- level_map(flow_cards, into = "c") |>
       add_links(data.frame(from = c("a", "b"), to = "c"))
     code <- expect_code_rebuilds(map)
     expect_match(paste(code, collapse = " "), "layout = \"levels\"", fixed = TRUE)
@@ -33,32 +33,32 @@ describe("level_map()", {
   })
 
   it("needs target, and names it", {
-    expect_error(level_map(flow_cards), "target", class = "stagemap_error_data")
-    expect_error(level_map(flow_cards, target = NULL), "target", class = "stagemap_error_data")
-    expect_error(level_map(flow_cards, target = c("a", "b")), "target")
-    expect_error(level_map(flow_cards, target = "z"), "target", class = "stagemap_error_data")
+    expect_error(level_map(flow_cards), "into", class = "stagemap_error_data")
+    expect_error(level_map(flow_cards, into = NULL), "into", class = "stagemap_error_data")
+    expect_error(level_map(flow_cards, into = c("a", "b")), "into")
+    expect_error(level_map(flow_cards, into = "z"), "into", class = "stagemap_error_data")
   })
 
   it("refuses layout, an unnamed value, an unknown name and a name given twice, naming itself", {
-    error <- expect_error(level_map(flow_cards, target = "c", layout = "grid"), class = "stagemap_error_dots")
+    error <- expect_error(level_map(flow_cards, into = "c", layout = "grid"), class = "stagemap_error_dots")
     expect_match(conditionMessage(error), "layout", fixed = TRUE)
     expect_identical(error$call[[1]], quote(level_map))
-    expect_error(level_map(flow_cards, NULL, NULL, "x", target = "c"), "without a name", class = "stagemap_error_dots")
-    expect_error(level_map(flow_cards, target = "c", titel = "T"), "titel", class = "stagemap_error_dots")
-    expect_error(level_map(flow_cards, target = "c", title = "a", title = "b"), "once", class = "stagemap_error_dots")
+    expect_error(level_map(flow_cards, NULL, NULL, "x", into = "c"), "without a name", class = "stagemap_error_dots")
+    expect_error(level_map(flow_cards, into = "c", titel = "T"), "titel", class = "stagemap_error_dots")
+    expect_error(level_map(flow_cards, into = "c", title = "a", title = "b"), "once", class = "stagemap_error_dots")
   })
 
   it("names itself in an error of stage_map(), and does not offer target among the names to pass on", {
-    error <- expect_error(level_map(flow_cards, target = "z"), class = "stagemap_error_data")
+    error <- expect_error(level_map(flow_cards, into = "z"), class = "stagemap_error_data")
     expect_identical(error$call[[1]], quote(level_map))
-    error <- expect_error(level_map(flow_cards, target = "c", titel = "T"), class = "stagemap_error_dots")
-    expect_false(grepl("target", conditionMessage(error), fixed = TRUE))
+    error <- expect_error(level_map(flow_cards, into = "c", titel = "T"), class = "stagemap_error_dots")
+    expect_false(grepl("into", conditionMessage(error), fixed = TRUE))
   })
 
   it("checks its tables", {
-    expect_error(level_map("cards", target = "c"), "cards")
-    expect_error(level_map(flow_cards, stages = "s", target = "c"), "stages")
-    expect_error(level_map(flow_cards, lanes = "l", target = "c"), "lanes")
+    expect_error(level_map("cards", into = "c"), "cards")
+    expect_error(level_map(flow_cards, stages = "s", into = "c"), "stages")
+    expect_error(level_map(flow_cards, lanes = "l", into = "c"), "lanes")
   })
 })
 
@@ -126,16 +126,16 @@ describe("date_map()", {
   })
 
   it("says why layout and target cannot be given", {
-    expect_error(date_map(flow_cards, days, target = "a"), "has no target", class = "stagemap_error_dots")
+    expect_error(date_map(flow_cards, days, into = "a"), "flows into no card", class = "stagemap_error_dots")
     expect_error(date_map(flow_cards, days, layout = "grid"), "draws the dates layout", class = "stagemap_error_dots")
-    expect_error(level_map(flow_cards, target = "c", layout = "grid"), "levels layout", class = "stagemap_error_dots")
-    expect_error(board_map(board_cards, target = "a"), "has no target", class = "stagemap_error_dots")
+    expect_error(level_map(flow_cards, into = "c", layout = "grid"), "levels layout", class = "stagemap_error_dots")
+    expect_error(board_map(board_cards, into = "a"), "flows into no card", class = "stagemap_error_dots")
     expect_error(board_map(board_cards, layout = "grid"), "is a grid", class = "stagemap_error_dots")
     expect_error(board_map(board_cards, stages = days), "columns", class = "stagemap_error_dots")
   })
 
   it("refuses layout, target, an unnamed value and an unknown name, naming itself", {
-    for (given in list(list(layout = "grid"), list(target = "a"), list(titel = "T"))) {
+    for (given in list(list(layout = "grid"), list(into = "a"), list(titel = "T"))) {
       error <- expect_error(
         do.call(date_map, c(list(flow_cards, days), given)),
         names(given),
@@ -249,7 +249,7 @@ describe("board_map()", {
   })
 
   it("refuses stages, layout, target, an unnamed value and an unknown name", {
-    for (given in list(list(stages = days), list(layout = "levels"), list(target = "a"), list(titel = "T"))) {
+    for (given in list(list(stages = days), list(layout = "levels"), list(into = "a"), list(titel = "T"))) {
       expect_error(do.call(board_map, c(list(board_cards), given)), names(given), class = "stagemap_error_dots")
     }
     expect_error(board_map(board_cards, days), "without a name", class = "stagemap_error_dots")
@@ -317,7 +317,7 @@ describe("the maps with a function of their own and warnings", {
   it("name the function called in a warning of stage_map()", {
     odd <- c(odd = "x")
     for (map in list(
-      quote(level_map(flow_cards, target = "c", statuses = odd)),
+      quote(level_map(flow_cards, into = "c", statuses = odd)),
       quote(date_map(flow_cards, days, statuses = odd)),
       quote(board_map(board_cards, statuses = odd))
     )) {
@@ -337,7 +337,7 @@ describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and da
   it("accept maps from board_map(), level_map() and date_map() in sm_highlight()", {
     maps <- list(
       board = board_map(board_cards),
-      level = level_map(flow_cards, target = "c"),
+      level = level_map(flow_cards, into = "c"),
       date = date_map(flow_cards, days)
     )
     for (name in names(maps)) {
@@ -351,7 +351,7 @@ describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and da
     skip_if_not_installed("shiny")
     maps <- list(
       board = board_map(board_cards),
-      level = level_map(flow_cards, target = "c"),
+      level = level_map(flow_cards, into = "c"),
       date = date_map(flow_cards, days)
     )
     for (name in names(maps)) {
@@ -394,7 +394,7 @@ describe("column_names on level_map(), date_map() and board_map()", {
   })
 
   it("renames the cards of a levels map", {
-    map <- level_map(tasks, column_names = list(cards = names_of), target = "c")
+    map <- level_map(tasks, column_names = list(cards = names_of), into = "c")
     expect_identical(sm_tables(map)$cards$id, c("a", "c"))
   })
 
@@ -423,7 +423,7 @@ describe("column_names on level_map(), date_map() and board_map()", {
     error <- expect_error(board_map(cards, column_names = list(cards = c(status = "state"))), "state")
     expect_identical(error$call[[1]], quote(board_map))
     expect_error(board_map(cards, column_names = "x"), "column_names")
-    expect_error(level_map(cards, column_names = "x", target = "a"), "column_names")
+    expect_error(level_map(cards, column_names = "x", into = "a"), "column_names")
     expect_error(date_map(cards, column_names = "x"), "column_names")
   })
 })
@@ -441,7 +441,7 @@ describe("orientation on level_map(), date_map() and board_map()", {
 
   it("takes landscape on a levels map and a dates map", {
     expect_identical(
-      data_of(level_map(cards, target = "a", orientation = "landscape"))$options$orientation,
+      data_of(level_map(cards, into = "a", orientation = "landscape"))$options$orientation,
       "landscape"
     )
     expect_identical(data_of(date_map(cards, stages, orientation = "landscape"))$options$orientation, "landscape")
@@ -449,7 +449,7 @@ describe("orientation on level_map(), date_map() and board_map()", {
 
   it("stops for portrait on levels and dates, naming the function the user called", {
     error <- expect_error(
-      level_map(cards, target = "a", orientation = "portrait"),
+      level_map(cards, into = "a", orientation = "portrait"),
       class = "stagemap_error_not_yet_available"
     )
     expect_identical(error$call[[1]], quote(level_map))
@@ -460,7 +460,7 @@ describe("orientation on level_map(), date_map() and board_map()", {
 
   it("refuses an orientation that is not one of its names", {
     expect_error(board_map(cards, orientation = "sideways"), "orientation")
-    expect_error(level_map(cards, target = "a", orientation = "sideways"), "orientation")
+    expect_error(level_map(cards, into = "a", orientation = "sideways"), "orientation")
     expect_error(date_map(cards, stages, orientation = "sideways"), "orientation")
   })
 })
