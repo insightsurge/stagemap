@@ -28,16 +28,29 @@ widget_check_ids <- function(data, table, values, what, arg, call, whats = paste
   check_known_ids(values, known, what, arg, empty, call, whats = whats)
 }
 
-# The widget `map` drawn again with its start option `name` set to `value`; NULL takes the option away. `call` is the
-# verb.
+# The options the verbs set for the first draw, in the order the widget keeps them: after every other option, so a
+# map whose verbs ran in another order, or whose code sm_code() wrote, holds the same data.
+widget_start_options <- c("moment", "folded", "focus", "selected", "highlight")
+
+# The widget `map` drawn again with its option `name` set to `value`; NULL takes the option away. `call` is the verb.
+# A start option goes in the order of widget_start_options; `variant` goes where stage_map() puts it.
 widget_set_option <- function(map, name, value, call) {
   checkmate::assert_class(map, "stagemap_widget")
   checkmate::assert_string(name, min.chars = 1L)
   checkmate::assert_environment(call)
   data <- sm_widget_data(map)
-  data$options <- as.list(data$options)
-  data$options[name] <- list(value)
-  data$options <- drop_nulls(data$options)
+  options <- as.list(data$options)
+  if (identical(name, "variant") && is.null(options$variant) && !is.null(value)) {
+    # Before the first option that stage_map() writes after it.
+    after <- c("statuses", "legend", "cell_columns", "bundle_links", "flow", "focus_column", "density", "full_screen")
+    at <- match(TRUE, names(options) %in% c(after, "outside_click", "hosted", widget_start_options), nomatch = 0L)
+    at <- if (at == 0L) length(options) else at - 1L
+    options <- append(options, list(variant = value), after = at)
+  }
+  options[name] <- list(value)
+  options <- drop_nulls(options)
+  start <- intersect(widget_start_options, names(options))
+  data$options <- c(options[setdiff(names(options), start)], options[start])
   sm_rebuild(map, data, call = call)
 }
 

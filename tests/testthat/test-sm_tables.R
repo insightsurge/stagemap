@@ -76,7 +76,15 @@ describe("map_parts()", {
     expect_null(args$column_names)
     expect_identical(
       names(args),
-      c(setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")), "intro", "highlight")
+      c(
+        setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")),
+        "intro",
+        "highlight",
+        "selected",
+        "focus",
+        "folded",
+        "moment"
+      )
     )
   })
 

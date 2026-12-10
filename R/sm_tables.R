@@ -102,10 +102,25 @@ map_parts <- function(map, call = rlang::caller_env()) {
           ids = as.character(unclass(highlight$ids)),
           links = if (!is.null(highlight$links)) as.character(unclass(highlight$links))
         )
-      }
+      },
+      # What the state verbs set for the first draw (see sm_start.R), as plain lists of text.
+      selected = start_plain(options[["selected"]]),
+      focus = start_plain(options[["focus"]]),
+      folded = start_plain(options[["folded"]]),
+      moment = options[["moment"]]
     )
   )
   list(tables = tables, args = args)
+}
+
+# A start option of the widget (a list of fields, each text or ids) as a plain list: each field's values as text,
+# without the class that keeps a single id an array. NULL stays NULL.
+start_plain <- function(value) {
+  if (is.null(value)) {
+    return(NULL)
+  }
+  checkmate::assert_list(value, names = "unique")
+  lapply(value, function(field) as.character(unclass(unlist(field))))
 }
 
 # Refuses a `hosted` option that stage_map() and add_moments() would not give with `panels` and `player`: the three

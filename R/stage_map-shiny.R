@@ -861,7 +861,5 @@ sm_highlight_widget <- function(map, ids, links, call) {
       call = call
     )
   }
-  data$options <- as.list(data$options)
-  data$options$highlight <- if (length(ids) > 0L) drop_nulls(list(ids = I(ids), links = links))
-  sm_rebuild(map, data, call = call)
+  widget_set_option(map, "highlight", if (length(ids) > 0L) drop_nulls(list(ids = I(ids), links = links)), call)
 }

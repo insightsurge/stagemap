@@ -327,3 +327,63 @@ describe("sm_code() with class", {
     expect_identical(run_code(code2)$x$class, c("release-map", "wide"))
   })
 })
+
+describe("sm_code() with the start state the verbs set", {
+  # Three cards, the first stage folded by its row, one link with an id, a kind, two moments and an item column.
+  start <- function() {
+    stage_map(
+      data.frame(id = c("a", "b", "c"), label = c("A", "B", "C"), stage = c("s", "t", "t"), lane = "l"),
+      stages = data.frame(id = c("s", "t"), label = c("S", "T"), folded = c(TRUE, FALSE))
+    ) |>
+      add_links(data.frame(from = "a", to = "b", id = "ab", kind = "k"), kinds = data.frame(id = "k", label = "K")) |>
+      add_moments(data.frame(id = c("one", "two"), label = c("One", "Two")))
+  }
+
+  it("writes each verb after the layers and builds the same map", {
+    for (map in list(
+      sm_moment(start(), "two"),
+      sm_fold(start(), stages = "t"),
+      sm_fold(start(), lanes = "l"),
+      sm_unfold(start(), stages = "s"),
+      sm_unfold(start(), stages = TRUE),
+      sm_fold(sm_unfold(start(), stages = "s"), stages = "t", lanes = "l"),
+      sm_focus(start(), kinds = "k", statuses = "done", values = "A", column = "label"),
+      sm_select(start(), c("a", "b"), stage = "t"),
+      sm_select(start(), stage = "s"),
+      sm_select(start(), link = "ab"),
+      sm_select(start(), list(kind = "card", id = "b", ids = c("a", "b"))),
+      sm_hide(start(), "c") |> sm_disable("a", "Shut")
+    )) {
+      expect_code_rebuilds(map)
+    }
+  })
+
+  it("writes them all together in one pipe, in the order moment, folds, focus, pick", {
+    map <- start() |>
+      sm_select("a") |>
+      sm_focus(statuses = "done") |>
+      sm_unfold(stages = TRUE) |>
+      sm_moment("one")
+    code <- expect_code_rebuilds(map)
+    verbs <- regmatches(code, regexpr("sm_[a-z]+", code))
+    expect_identical(verbs, c("sm_moment", "sm_unfold", "sm_focus", "sm_select"))
+    # The same verbs in another order hold the same data
+    other <- start() |> sm_moment("one") |> sm_select("a") |> sm_unfold(stages = TRUE) |> sm_focus(statuses = "done")
+    expect_identical(other$x$data, map$x$data)
+  })
+
+  it("builds the same map for a variant that sm_variant() set", {
+    varied <- start() |>
+      add_variants(data.frame(id = c("v", "w"), label = c("V", "W"))) |>
+      sm_variant("w") |>
+      sm_highlight("a")
+    expect_code_rebuilds(varied)
+    expect_identical(
+      varied$x$data,
+      (start() |>
+        add_variants(data.frame(id = c("v", "w"), label = c("V", "W"))) |>
+        sm_highlight("a") |>
+        sm_variant("w"))$x$data
+    )
+  })
+})

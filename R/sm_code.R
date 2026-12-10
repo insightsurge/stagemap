@@ -156,6 +156,7 @@ code_map_calls <- function(tables, args) {
   if (has("variants")) {
     calls <- c(calls, list(list(fn = "add_variants", args = list(table("variants")))))
   }
+  calls <- c(calls, code_map_start_calls(tables, args))
   highlight <- args$highlight
   if (!is.null(highlight) && length(highlight$ids) > 0L) {
     lit <- list(highlight$ids, links = highlight$links)
@@ -166,6 +167,57 @@ code_map_calls <- function(tables, args) {
     names(calls[[i]]$args) <- names(calls[[i]]$args) %||% rep("", length(calls[[i]]$args))
     calls[[i]]$indent <- if (i == 1L) 0L else 2L
     calls[[i]]$suffix <- if (i < n) " |>" else ""
+  }
+  calls
+}
+
+# The calls of the state verbs that set what `args` holds for the first draw (`moment`, `folded`, `focus` and
+# `selected`; see sm_start.R), each `list(fn, args)`, in that order, after the layers that add what they name.
+code_map_start_calls <- function(tables, args) {
+  checkmate::assert_list(args)
+  calls <- list()
+  add <- function(fn, fn_args) calls[[length(calls) + 1L]] <<- list(fn = fn, args = fn_args)
+  if (!is.null(args$moment)) {
+    add("sm_moment", list(args$moment))
+  }
+  folded <- args$folded
+  if (!is.null(folded)) {
+    rows <- widget_folded(c(tables, list(options = list())))
+    target <- list(stages = folded$stages %||% character(), lanes = folded$lanes %||% character())
+    within <- all(rows$stages %in% target$stages) && all(rows$lanes %in% target$lanes)
+    some <- length(target$stages) + length(target$lanes) > 0L
+    # Folding adds to the rows' own folds: unfold everything first when the set leaves one of them out, or is empty.
+    if (!within || !some) {
+      add("sm_unfold", list(stages = TRUE, lanes = TRUE))
+    }
+    if (some) {
+      add(
+        "sm_fold",
+        drop_nulls(list(
+          stages = if (length(target$stages) > 0L) target$stages,
+          lanes = if (length(target$lanes) > 0L) target$lanes
+        ))
+      )
+    }
+  }
+  if (!is.null(args$focus)) {
+    add("sm_focus", args$focus[intersect(c("kinds", "statuses", "values", "column"), names(args$focus))])
+  }
+  selected <- args$selected
+  if (!is.null(selected)) {
+    plain <- setdiff(names(selected), c("kind", "ids", "links", "stage"))
+    kind <- selected$kind
+    one <- function(field) if (length(selected[[field]]) > 0L) selected[[field]]
+    select_args <- if (length(plain) > 0L || !kind %in% c("card", "stage", "link")) {
+      list(selected)
+    } else if (identical(kind, "card")) {
+      drop_nulls(list(selected$ids, stage = one("stage")))
+    } else if (identical(kind, "link")) {
+      drop_nulls(list(link = selected$links, stage = one("stage")))
+    } else {
+      list(stage = selected$stage)
+    }
+    add("sm_select", select_args)
   }
   calls
 }
