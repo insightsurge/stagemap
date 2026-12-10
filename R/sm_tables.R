@@ -101,14 +101,14 @@ map_parts <- function(map, call = rlang::caller_env()) {
 
 # Refuses a `hosted` option that stage_map() and add_moments() would not give with `panels` and `player`: the three
 # panel regions all or none (`panels`), and "moments" when the player is off (`player` FALSE, or NULL with no moments).
-map_check_hosted <- function(hosted, panels, player, has_steps, call) {
+map_check_hosted <- function(hosted, panels, player, has_moments, call) {
   checkmate::assert_character(hosted, any.missing = FALSE)
   checkmate::assert_flag(panels)
   checkmate::assert_flag(player, null.ok = TRUE)
-  checkmate::assert_flag(has_steps)
+  checkmate::assert_flag(has_moments)
   checkmate::assert_environment(call)
   regions <- intersect(stage_map_panel_regions, hosted)
-  moments_off <- isFALSE(player) || (is.null(player) && !has_steps)
+  moments_off <- isFALSE(player) || (is.null(player) && !has_moments)
   good <- all(hosted %in% c(stage_map_panel_regions, "moments")) &&
     length(regions) %in% c(0L, length(stage_map_panel_regions)) &&
     identical("moments" %in% hosted, moments_off)

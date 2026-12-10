@@ -15,7 +15,7 @@ describe("sm_tables()", {
       c("cards", "stages", "lanes", "links", "kinds", "zones", "moments", "changes", "variants")
     )
     expect_identical(tables$cards$owner, c("Ann", "Bo", "Cy", "Di"))
-    expect_identical(tables$zones, data.frame(id = "sign", label = "Needs sign-off", note = "Two people read it."))
+    expect_identical(tables$zones, data.frame(id = "sign", label = "Needs sign-off", text = "Two people read it."))
   })
 
   it("gives the stages and lanes taken from the cards when none were given", {

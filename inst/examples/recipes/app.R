@@ -949,12 +949,12 @@ rc_state_events <- function(old, new) {
 }
 
 # The tip above the map: the map makes stage names buttons only in the grid layout, and only when a stage has a text, a
-# overline or code, or the map has moments.
+# overline or a snippet, or the map has moments.
 rc_map_tip <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
   stages <- parts$tables$stages
   told <- vapply(
-    intersect(c("text", "overline", "code"), names(stages)),
+    intersect(c("text", "overline", "snippet"), names(stages)),
     function(column) any(!is.na(stages[[column]])),
     logical(1)
   )

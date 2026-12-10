@@ -61,5 +61,5 @@ full_map <- function(...) {
       data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", NA)),
       kinds = data.frame(id = "hand", label = "Handed over", line = "dashed")
     ) |>
-    add_zones(data.frame(id = "sign", label = "Needs sign-off", note = "Two people read it."))
+    add_zones(data.frame(id = "sign", label = "Needs sign-off", text = "Two people read it."))
 }

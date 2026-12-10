@@ -141,7 +141,7 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
-#' * `zones`: `id*`, `label*`, `text`, `note`, `tone`.
+#' * `zones`: `id*`, `label*`, `text`, `tone`.
 #'
 #' @inheritParams add_links
 #' @param zones A data frame with one row per zone. See "Columns". `NULL`, or a data frame with no rows (such as
@@ -192,8 +192,8 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
-#' * `moments`: `id*`, `label*`, `overline`, `text`, `stage` (the stage the moment is about), `file`, `code`, `snippet_lines`
-#'   (a file's text and the lines to mark, as for a stage).
+#' * `moments`: `id*`, `label*`, `overline`, `text`, `stage` (the stage the moment is about), `snippet_title`, `snippet`,
+#'   `snippet_lines` (a text such as a file's, and the lines to mark, as for a stage).
 #' * `changes`: `moment*` (a `moments` id), `card*` (a card id from the map's `cards`), `status` (a status id, see the
 #'   "Statuses" section of [stage_map()]), `stage` (a stage id: the card moves there), `hidden` (`TRUE` hides the card,
 #'   `FALSE` shows it again). One row per card per moment. `NA` in `status`, `stage` or `hidden` leaves that

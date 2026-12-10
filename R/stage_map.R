@@ -39,8 +39,9 @@
 #'   `variants` (variant ids separated by commas, such as `"full, docs"`; left out, the card is in every variant; see
 #'   [add_variants()]).
 #' * `stages`: `id*`, `label*`, `overline`, `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown
-#'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `file`, `code` (a file's text, shown in the
-#'   side panel under `file`), `snippet_lines` (the lines of `code` to mark, such as `"3, 5-7"`), `width` (the width in
+#'   on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `snippet_title`, `snippet` (a text such as a
+#'   file's, shown in the side panel under `snippet_title`), `snippet_lines` (the lines of `snippet` to mark, such as
+#'   `"3, 5-7"`), `width` (the width in
 #'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
 #'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`).
 #' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
@@ -55,9 +56,8 @@
 #' stops it being chosen) and `reason` (why the card is in its state; the map shows it on a disabled card); left out,
 #' `hidden` and `disabled` are `r sm_default("cards", "hidden")` and `r sm_default("cards", "disabled")`.
 #'
-#' The `text` columns of `cards`, `stages`, `lanes`, `moments` and `zones`, and the `note` of a zone, are read as
-#' Markdown, so `*word*`, backticks and `[words](https://example.org)` draw as formatting. A zone's `text` and `note`
-#' are one line.
+#' The `text` columns of `cards`, `stages`, `lanes`, `moments` and `zones` are read as Markdown, so `*word*`, backticks
+#' and `[words](https://example.org)` draw as formatting. A zone's `text` is one line.
 #'
 #' Some column names are reserved, each only in certain tables, those of the `add_*()` functions among them:
 #' `r reserved_names_help()$taken`. In any other table such a name is free. A column with a reserved name stays in R and

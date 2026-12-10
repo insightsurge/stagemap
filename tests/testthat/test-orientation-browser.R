@@ -209,7 +209,7 @@ describe("orientation across map functions in a browser", {
       label = c("Moved on", "Cross-sorted"),
       line = c("solid", "dashed")
     )
-    zones <- data.frame(id = "hold", label = "Customs hold", note = "Inspect paperwork before release.")
+    zones <- data.frame(id = "hold", label = "Customs hold", text = "Inspect paperwork before release.")
 
     make_depot <- function(ori) {
       stage_map(cards, stages, lanes, title = "Parcel depot", orientation = ori) |>

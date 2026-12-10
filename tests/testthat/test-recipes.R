@@ -145,7 +145,7 @@ describe("recipes_all()", {
     expect_identical(layers("submission"), "add_zones")
     submission <- all_recipes$submission$parts$tables
     expect_true(all(submission$zones$id %in% submission$cards$zone))
-    expect_true(all(nzchar(submission$zones$note)))
+    expect_true(all(nzchar(submission$zones$text)))
     # The dates layout, one stage a day.
     expect_identical(args("startup")$layout, "dates")
     expect_identical(layers("startup"), character(0))
@@ -356,7 +356,7 @@ describe("the learn-moment-by-moment recipes", {
     expect_true(all(c("links", "kinds") %in% names(gallery$learn_5$parts$tables)))
     expect_true("zones" %in% names(gallery$learn_6$parts$tables))
     expect_true(all(c("moments", "changes") %in% names(gallery$learn_7$parts$tables)))
-    expect_false(is.na(gallery$learn_7$parts$tables$stages$code[[1L]]))
+    expect_false(is.na(gallery$learn_7$parts$tables$stages$snippet[[1L]]))
     expect_identical(gallery$learn_8$parts$args$layout, "levels")
     expect_identical(gallery$learn_9$parts$args$layout, "dates")
     expect_true(all(c("hidden", "disabled", "reason") %in% names(gallery$learn_10$parts$tables$cards)))

@@ -415,7 +415,7 @@ recipe_submission <- function() {
       zones = data.frame(
         id = c("medical", "stats"),
         label = c("Medical review", "Statistical review"),
-        note = c(
+        text = c(
           "A physician reads each of these before it goes on.",
           "A second statistician checks the numbers against the plan."
         ),
@@ -789,7 +789,7 @@ recipe_validation <- function() {
       zones = data.frame(
         id = "indep",
         label = "Independent review",
-        note = "Someone other than the author reads these.",
+        text = "Someone other than the author reads these.",
         tone = "orange"
       ),
       moments = data.frame(
@@ -1183,7 +1183,7 @@ capa|Corrective action|dashdot|arrow|bad
       zones = data.frame(
         id = c("indep", "home"),
         label = c("Independent tests", "From customers' homes"),
-        note = c("A team that did not design the part runs these.", "Nothing here was seen in the lab."),
+        text = c("A team that did not design the part runs these.", "Nothing here was seen in the lab."),
         tone = c("accent", "orange")
       ),
       moments = recipe_table(
@@ -1565,10 +1565,9 @@ recipe_learn_data <- function() {
     zones = data.frame(
       id = c("readers", "release"),
       label = c("Second reader", "Two to release"),
-      text = c("Nothing is reported unchecked.", "Never one person alone with a result."),
-      note = c(
-        "Two people read each result before it is packed.",
-        "The report is checked and sent by two people."
+      text = c(
+        "Nothing is reported unchecked. Two people read each result before it is packed.",
+        "Never one person alone with a result. The report is checked and sent by two people."
       ),
       tone = c("orange", "good"),
       stringsAsFactors = FALSE
@@ -1624,8 +1623,8 @@ recipe_learn_steps <- function() {
   )
   title <- list(title = "A lab sample")
   stages_code <- pick("stages", c("id", "label"))
-  stages_code$file <- c("request-form.txt", NA, NA)
-  stages_code$code <- c("blood count\nglucose\ncholesterol\nthyroid", NA, NA)
+  stages_code$snippet_title <- c("request-form.txt", NA, NA)
+  stages_code$snippet <- c("blood count\nglucose\ncholesterol\nthyroid", NA, NA)
   stages_code$snippet_lines <- c("2-3", NA, NA)
   crowd_cards <- data.frame(
     id = 1:12,
@@ -2399,7 +2398,7 @@ recipe_starter <- function(parts, fn) {
     } else {
       cards$zone <- ifelse(seq_len(n) <= 2L, "group", NA_character_)
       parts$tables$cards <- cards
-      parts$tables$zones <- data.frame(id = "group", label = "A group of cards", note = "Cards in a zone share a note.")
+      parts$tables$zones <- data.frame(id = "group", label = "A group of cards", text = "Cards in a zone share a note.")
     }
   } else if (identical(fn, "add_moments")) {
     stages <- parts$tables$stages

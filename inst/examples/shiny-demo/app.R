@@ -51,7 +51,7 @@ moments <- data.frame(
   stage = c("plan", "build", "check")
 )
 changes <- data.frame(moment = c("s2", "s3"), card = c("frame", "roof"), status = c("done", "active"))
-zones <- data.frame(id = "signoff", label = "Needs sign-off", note = "Two people read it before the keys change hands.")
+zones <- data.frame(id = "signoff", label = "Needs sign-off", text = "Two people read it before the keys change hands.")
 variants <- data.frame(id = c("full", "basic"), label = c("Full finish", "Basic finish"))
 
 # The map for a layout: the grid draws every kind of data; "levels" flows each lane into one card and has variants;

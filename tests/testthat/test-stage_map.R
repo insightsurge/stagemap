@@ -486,12 +486,12 @@ describe("stage_map() names", {
     expect_null(data$nodes)
   })
 
-  it("sends the lines of a stage's and a moment's code as snippet_lines, and drops the old column name", {
-    stages <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", snippet_lines = "2")
+  it("sends the lines of a stage's and a moment's snippet as snippet_lines, and drops the old column name", {
+    stages <- data.frame(id = "s", label = "S", snippet_title = "f.R", snippet = "a\nb", snippet_lines = "2")
     expect_identical(data_of(slim(stages = stages))$stages[[1]]$snippet_lines, "2")
-    moments <- data.frame(id = "p", label = "P", file = "f.R", code = "a\nb", snippet_lines = "1")
+    moments <- data.frame(id = "p", label = "P", snippet_title = "f.R", snippet = "a\nb", snippet_lines = "1")
     expect_identical(data_of(add_moments(slim(), moments))$moments[[1]]$snippet_lines, "1")
-    old <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", highlight = "2")
+    old <- data.frame(id = "s", label = "S", snippet_title = "f.R", snippet = "a\nb", highlight = "2")
     expect_null(data_of(slim(stages = old))$stages[[1]]$highlight)
     expect_null(data_of(add_moments(slim(), cbind(moments[1:4], highlight = "1")))$moments[[1]]$highlight)
   })

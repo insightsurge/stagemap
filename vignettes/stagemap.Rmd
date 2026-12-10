@@ -151,7 +151,7 @@ stage_map(cards_review, stages, title = "Safety review") |>
   add_zones(data.frame(
     id = "qc",
     label = "Safety review",
-    note = "Re-run after updating the severity rule."
+    text = "Re-run after updating the severity rule."
   ))
 ```
 
