@@ -498,6 +498,25 @@ describe("stage_map() names", {
   })
 })
 
+describe("stage_map() and blank text", {
+  cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+
+  it("refuses a blank title, focus_column and element_id, the no-break space included", {
+    for (blank in c("   ", "\u00a0")) {
+      expect_error(stage_map(cards, title = blank), "title")
+      expect_error(stage_map(cards, focus_column = blank), "focus_column")
+      expect_error(stage_map(cards, element_id = blank), "element_id")
+    }
+    expect_error(stage_map(cards, title = c("a", "b")), "title")
+  })
+
+  it("refuses a status label and a class of only a no-break space, and splits classes on it", {
+    expect_error(stage_map(cards, statuses = c(done = "\u00a0")), "blank", class = "stagemap_error_data")
+    expect_error(stage_map(cards, class = "\u00a0"), "class", class = "stagemap_error_arg")
+    expect_identical(stage_map(cards, class = "one\u00a0two")$x$class, c("one", "two"))
+  })
+})
+
 describe("stage_map() defaults", {
   it("has the defaults of the engine's contract for the options with one", {
     options <- sm_spec()$fields$options$fields

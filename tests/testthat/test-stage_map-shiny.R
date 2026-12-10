@@ -238,11 +238,33 @@ describe("sm_select()", {
   })
 
   it("lets go for NULL and for a vector of length zero: the command goes with no data", {
-    for (none in list(NULL, character(), integer(), list())) {
+    for (none in list(NULL, character(), integer())) {
       p <- fake_proxy()
       sm_select(p$proxy, none)
       expect_identical(commands(p$session), list(list(command = "select", data = NULL)))
     }
+  })
+
+  it("refuses an empty value of another type, as it refuses a full one, in every verb that takes ids or words", {
+    p <- fake_proxy()
+    for (wrong in list(list(), data.frame(), logical(0))) {
+      expect_error(sm_select(p$proxy, wrong), "ids")
+      expect_error(sm_highlight(p$proxy, wrong), "ids")
+      expect_error(sm_hide(p$proxy, wrong), "ids")
+      expect_error(sm_focus(p$proxy, kinds = wrong), "kinds")
+      expect_error(sm_focus(p$proxy, values = wrong), "values")
+      expect_error(sm_fold(p$proxy, stages = wrong), "stages")
+    }
+    expect_length(p$session$flush_callbacks, 0L)
+  })
+
+  it("refuses blank text, the no-break space included, in words, reasons and the focus column", {
+    p <- fake_proxy()
+    expect_error(sm_focus(p$proxy, values = "\u00a0"), "values")
+    expect_error(sm_disable(p$proxy, "a", reason = "\u00a0"), "reason")
+    expect_error(sm_focus(p$proxy, values = "Ann", column = "   "), "column")
+    expect_error(sm_focus(p$proxy, values = "Ann", column = "\u00a0"), "column")
+    expect_length(p$session$flush_callbacks, 0L)
   })
 
   it("takes whole numbers as text, and the same id once", {
@@ -402,6 +424,23 @@ describe("sm_highlight() on a widget", {
     map <- sm_highlight(linked, c("a", "b", "c"), links = c("ab", "2"))
     expect_identical(data_highlight(map), list(ids = list("a", "b", "c"), links = list("ab", "2")))
     expect_identical(map_link_ids(sm_widget_data(linked)), c("ab", "2"))
+  })
+
+  it("names a link without an id row:<n> when another link has <n> as its id, as the engine does, both ways", {
+    # Given the second link's own id is "1", the first link's row number
+    map <- stage_map(data.frame(id = c("a", "b", "c"), label = c("A", "B", "C"), stage = "s", lane = "l")) |>
+      add_links(data.frame(from = c("a", "b"), to = c("b", "c"), id = c(NA, "1")))
+    # Then the first link is "row:1" and "1" is the second, so each lights its own pair
+    expect_identical(map_link_ids(sm_widget_data(map)), c("row:1", "1"))
+    expect_identical(data_highlight(sm_highlight(map, c("a", "b"), links = "row:1"))$links, list("row:1"))
+    expect_identical(data_highlight(sm_highlight(map, c("b", "c"), links = "1"))$links, list("1"))
+    expect_error(sm_highlight(map, c("a", "b"), links = "1"), class = "stagemap_error_data")
+    # And a name that is taken twice over gets row: again
+    taken <- add_links(
+      stage_map(data.frame(id = c("a", "b", "c"), label = "X", stage = "s", lane = "l")),
+      data.frame(from = c("a", "b", "a"), to = c("b", "c", "c"), id = c(NA, "1", "row:1"))
+    )
+    expect_identical(map_link_ids(sm_widget_data(taken)), c("row:row:1", "1", "row:1"))
   })
 
   it("refuses a link the map does not have, with stagemap_error_id", {

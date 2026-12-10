@@ -104,3 +104,22 @@ describe("sm_inform()", {
     expect_error(sm_inform("m", class = "x", .envir = "e"), ".envir")
   })
 })
+
+describe("check_text() and assert_text()", {
+  it("takes one string that is not blank, and NULL when asked", {
+    expect_true(check_text("a"))
+    expect_true(check_text(NULL, null_ok = TRUE))
+    expect_match(check_text(" "), "blank", fixed = TRUE)
+    expect_match(check_text(" "), "blank", fixed = TRUE)
+    expect_match(check_text(NULL), "NULL", fixed = TRUE)
+    expect_match(check_text(c("a", "b")), "length", fixed = TRUE)
+  })
+
+  it("names the argument, and the function the user called when given", {
+    expect_error(assert_text(" ", "title"), "title")
+    f <- function(x) assert_text(x, "x", call = rlang::current_env())
+    error <- expect_error(f(" "), "x")
+    expect_identical(error$call[[1]], quote(f))
+    expect_identical(assert_text(NULL, "x", null_ok = TRUE), NULL)
+  })
+})

@@ -7,10 +7,11 @@
 sm_ids <- function(ids, arg = "ids", unique = TRUE) {
   checkmate::assert_string(arg, min.chars = 1L)
   checkmate::assert_flag(unique)
-  if (length(ids) == 0L) {
+  if (is.null(ids)) {
     return(character())
   }
-  # A factor is its labels, as it is in the cards' table.
+  # The type first, so an empty value of another type (`list()`, `logical(0)`) is refused too. A factor is its labels,
+  # as it is in the cards' table.
   assert_id_values(ids, arg)
   text <- as_text(ids)
   if (unique) base::unique(text) else text
@@ -55,11 +56,16 @@ sm_map_kind <- function(map, widget_ok, call) {
 # that is not blank, or a finite number, never `NA`; a number is written as the cards' column writes it.
 sm_words <- function(words, arg = "values") {
   checkmate::assert_string(arg, min.chars = 1L)
-  if (length(words) == 0L) {
+  if (is.null(words)) {
     return(character())
   }
   if (is.factor(words)) {
     words <- as.character(words)
+  }
+  # The type first, so an empty value of another type (`list()`, `logical(0)`) is refused too; checkmate takes a
+  # logical with no values as numbers, so it is refused here.
+  if (is.logical(words)) {
+    checkmate::makeAssertion(words, "Must be text or numbers, not 'logical'", paste(arg, "(text or numbers)"), NULL)
   }
   checkmate::assert(
     checkmate::check_character(words, any.missing = FALSE),
@@ -67,7 +73,9 @@ sm_words <- function(words, arg = "values") {
     .var.name = paste(arg, "(text or numbers)")
   )
   text <- as_text(words)
-  checkmate::assert_character(trimws(text), min.chars = 1L, .var.name = paste(arg, "(not blank)"))
+  if (any(is_blank_text(text))) {
+    checkmate::makeAssertion(text, "Must not hold a blank (empty or only spaces)", paste(arg, "(not blank)"), NULL)
+  }
   unique(text)
 }
 
@@ -433,7 +441,9 @@ sm_disable <- function(map, ids, reason, ...) {
   ids <- sm_ids(ids, unique = FALSE)
   # One reason for all the ids, or one for each (counted before a repeated id is dropped); blank means only spaces.
   checkmate::assert_character(reason, any.missing = FALSE, min.len = 1L, len = if (length(reason) > 1L) length(ids))
-  checkmate::assert_character(trimws(reason), min.chars = 1L, .var.name = "reason (not blank)")
+  if (any(is_blank_text(reason))) {
+    checkmate::makeAssertion(reason, "Must not hold a blank (empty or only spaces)", "reason (not blank)", NULL)
+  }
   once <- !duplicated(ids)
   sm_send_each(map, "disable", ids[once], list(reason = if (length(reason) > 1L) reason[once] else reason), call = call)
 }
@@ -491,7 +501,10 @@ sm_focus <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, col
   call <- rlang::current_env()
   sm_map_kind(map, widget_ok = FALSE, call = call)
   check_dots(...)
-  checkmate::assert_character(column, min.chars = 1L, any.missing = FALSE, max.len = 1L, null.ok = TRUE)
+  # A vector of length zero is the map's own focus_column; one name is checked as text that is not blank.
+  if (length(column) > 0L || !is.character(column)) {
+    assert_text(column, "column", null_ok = TRUE)
+  }
   kinds <- sm_ids(kinds, "kinds")
   statuses <- sm_ids(statuses, "statuses")
   values <- sm_words(values)
@@ -587,8 +600,9 @@ sm_highlight_links <- function(links, ids, call) {
   I(links)
 }
 
-# The ids of the links of a map's R data `data`, as the engine names them: a link's `id`, else its row number. A blank
-# or missing `id` counts as none. `character(0)` for a map without links.
+# The ids of the links of a map's R data `data`, as the engine names them (its linkIdsOf()): a link's own `id`, kept by
+# the first link that has it; else its row number, or `row:<n>` (and `row:row:<n>`, ...) while another link's own id
+# is that name. A blank or missing `id` counts as none. `character(0)` for a map without links.
 map_link_ids <- function(data) {
   checkmate::assert_list(data, names = "named")
   links <- data$links
@@ -596,7 +610,22 @@ map_link_ids <- function(data) {
     return(character())
   }
   own <- if (is.null(links[["id"]])) rep(NA_character_, nrow(links)) else text_or_na(links[["id"]])
-  ifelse(is.na(own), as.character(seq_len(nrow(links))), own)
+  own[duplicated(own) & !is.na(own)] <- NA_character_
+  taken <- own[!is.na(own)]
+  vapply(
+    seq_along(own),
+    function(i) {
+      if (!is.na(own[[i]])) {
+        return(own[[i]])
+      }
+      name <- as.character(i)
+      while (name %in% taken) {
+        name <- paste0("row:", name)
+      }
+      name
+    },
+    character(1)
+  )
 }
 
 # The map `map` (a stage_map() widget) drawn again with `ids` and `links` lit, in place of what an earlier call lit:

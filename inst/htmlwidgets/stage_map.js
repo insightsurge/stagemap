@@ -86,7 +86,16 @@
     items: detail.items,
     from: detail.from,
     label: detail.label,
-    still: detail.still ? { kind: detail.still.kind, id: detail.still.id, ids: detail.still.ids } : null,
+    still: detail.still
+      ? {
+          kind: detail.still.kind,
+          id: detail.still.id,
+          ids: detail.still.ids,
+          items: detail.still.items,
+          links: detail.still.links,
+          stage: detail.still.stage,
+        }
+      : null,
     by: detail.by,
   });
 

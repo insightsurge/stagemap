@@ -298,7 +298,7 @@ stage_map <- function(
   checkmate::assert_data_frame(stages, null.ok = TRUE)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
-  checkmate::assert_string(title, min.chars = 1L, null.ok = TRUE)
+  assert_text(title, "title", null_ok = TRUE)
   checkmate::assert_choice(layout, stage_map_choices$layout)
   checkmate::assert_choice(orientation, stage_map_choices$orientation)
   assert_id_values(into, "into", len = 1L, null_ok = TRUE)
@@ -317,7 +317,7 @@ stage_map <- function(
   )
   checkmate::assert_choice(bundle_links, stage_map_choices$bundle_links)
   checkmate::assert_choice(flow, stage_map_choices$flow)
-  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
+  assert_text(focus_column, "focus_column", null_ok = TRUE)
   checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values)
   checkmate::assert_flag(full_screen)
   assert_outside_click(outside_click)
@@ -521,7 +521,10 @@ normalise_class <- function(class, call = rlang::caller_env()) {
   if (length(class) == 0L) {
     return(NULL)
   }
-  found <- lapply(strsplit(class, "[[:space:]]+"), function(parts) parts[nzchar(parts)])
+  # Split on any space the engine trims, the no-break space included (see is_blank_text()).
+  found <- lapply(strsplit(mark_utf8(class), "(*UCP)[\\s\\p{Z}\ufeff]+", perl = TRUE), function(parts) {
+    parts[nzchar(parts)]
+  })
   blank <- which(lengths(found) == 0L)
   if (length(blank) > 0L) {
     sm_abort(
@@ -635,7 +638,7 @@ stage_map_check_blank_labels <- function(data, call) {
   } else if (is.data.frame(data$statuses) && !is.null(data$statuses[["label"]])) {
     stats::setNames(as_text(data$statuses[["label"]]), as_text(data$statuses$id))
   }
-  blank <- names(labels)[!is.na(labels) & !nzchar(trimws(labels))]
+  blank <- names(labels)[is_blank_text(labels)]
   if (length(blank) > 0L) {
     sm_abort(
       c(

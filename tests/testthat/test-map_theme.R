@@ -113,6 +113,9 @@ describe("map_theme()", {
     expect_error(map_theme(accent = 1), "accent")
     expect_error(map_theme(bg = c("#fff", "#000")), "bg")
     expect_error(map_theme(fg = ""), "fg")
+    # A colour of a role names the role, in the function the user called
+    error <- expect_error(map_theme(roles = list(good = NA_character_)), "roles\\$good")
+    expect_identical(error$call[[1]], quote(map_theme))
     expect_error(map_theme(font = NA_character_), "font")
     expect_error(map_theme(roles = c(good = "#fff")), "roles")
     expect_error(map_theme(roles = list("#fff")), "roles")

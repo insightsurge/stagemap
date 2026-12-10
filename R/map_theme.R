@@ -189,9 +189,10 @@ theme_font <- function(value, what, call) {
 # knows (grDevices::colors()). NULL stays NULL. Anything else, a hex code with alpha among it (the engine needs a solid
 # colour), is a `stagemap_error_theme` naming the argument `what`.
 theme_colour <- function(value, what, call) {
-  checkmate::assert_string(value, null.ok = TRUE)
   checkmate::assert_string(what, min.chars = 1L)
   checkmate::assert_environment(call)
+  # Named as the user wrote it (such as `roles$good`), in the function they called.
+  with_caller_call(checkmate::assert_string(value, null.ok = TRUE, .var.name = what), call)
   if (is.null(value)) {
     return(NULL)
   }

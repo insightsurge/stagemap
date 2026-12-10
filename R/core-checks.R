@@ -113,6 +113,28 @@ assert_outside_click <- function(outside_click) {
   checkmate::assert_choice(outside_click, sm_spec()$fields$options$fields$outside_click$values)
 }
 
+# `TRUE` when `x` is one string that is not blank (see is_blank_text(), so only spaces, the no-break space included,
+# is blank), else why not, in checkmate's wording. `assert_text()` stops with checkmate's error, naming `label`; `call`,
+# when given, is the function the user called; `null_ok` lets `NULL` pass.
+check_text <- function(x, null_ok = FALSE) {
+  checkmate::assert_flag(null_ok)
+  found <- checkmate::check_string(x, null.ok = null_ok)
+  if (!isTRUE(found) || is.null(x)) {
+    return(found)
+  }
+  if (is_blank_text(x)) "Must not be blank (empty or only spaces)" else TRUE
+}
+
+assert_text <- function(x, label, null_ok = FALSE, call = NULL) {
+  checkmate::assert_string(label, min.chars = 1L)
+  checkmate::assert_environment(call, null.ok = TRUE)
+  found <- check_text(x, null_ok)
+  if (is.null(call)) {
+    return(checkmate::makeAssertion(x, found, label, NULL))
+  }
+  with_caller_call(checkmate::makeAssertion(x, found, label, NULL), call)
+}
+
 # Checks the arguments every widget function ends with: the two sizes and the HTML id. A size is CSS text or a number
 # of pixels; `NULL` is left to the widget's own sizing unless `sizes_given` says the sizes must be given (an output).
 assert_widget_args <- function(width, height, element_id, sizes_given = FALSE) {
@@ -127,6 +149,6 @@ assert_widget_args <- function(width, height, element_id, sizes_given = FALSE) {
     checkmate::check_number(height, lower = 0, finite = TRUE),
     .var.name = "height"
   )
-  checkmate::assert_string(element_id, min.chars = 1L, null.ok = TRUE)
+  assert_text(element_id, "element_id", null_ok = TRUE)
   invisible(NULL)
 }
