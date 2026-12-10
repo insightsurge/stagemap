@@ -124,11 +124,11 @@ Set `options(stagemap.theme = map_theme(...))` once to theme every map in a docu
 Ask the same `map` object which requirement has no specification, which program has no test, or what one requirement reaches downstream.
 
 ```r
-sm_missing(map, "requirement", linked_to = "specification")
+sm_unlinked(map, stage = "requirement", linked_to = "specification")
 #>         id                 label       stage      lane
 #> 1 req_site List subjects by site requirement Reporting
 
-sm_missing(map, "program", linked_to = "test")
+sm_unlinked(map, stage = "program", linked_to = "test")
 #>           id   label   stage     lane
 #> 1 prog_adeff adeff.R program Efficacy
 
@@ -153,7 +153,7 @@ A week before a review, a programmer is asked which study requirements have no t
 | --- | --- |
 | Draw | `stage_map()`, `level_map()` (experimental), `date_map()` (experimental), `board_map()` (experimental), `add_links()`, `add_zones()`, `add_moments()`, `add_variants()` (experimental) |
 | Theme | `map_theme()`: a map's colours and font, as `theme =` on any map, or once with `options(stagemap.theme = )` |
-| Ask | `sm_trace()`, `sm_orphans()`, `sm_missing()` |
+| Ask | `sm_trace()`, `sm_unlinked()`, `sm_path()`, `sm_check()`, `sm_compare()`, `summary()` |
 | Read back | `sm_tables()` (the tables a map holds), `sm_code()` (the R code that builds it) |
 | Shiny | `sm_output()`, `sm_render()`, `sm_proxy()`, `sm_select()`, `sm_highlight()`, `sm_show()` (experimental), `sm_hide()` (experimental), `sm_enable()` (experimental), `sm_disable()` (experimental), `sm_focus()` (experimental), `sm_fold()` (experimental), `sm_unfold()` (experimental) |
 | Examples | `stagemap_example()`: list the example apps, or run one by name |

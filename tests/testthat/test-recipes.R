@@ -233,7 +233,7 @@ describe("the story recipes", {
   it("have a card that no link leaves out", {
     for (id in story) {
       map <- recipes$recipe_build(all_recipes[[id]]$parts)
-      expect_identical(nrow(sm_orphans(map)), 0L, info = id)
+      expect_identical(nrow(sm_unlinked(map)), 0L, info = id)
     }
   })
 

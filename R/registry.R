@@ -44,6 +44,7 @@ sm_value_lists <- function() {
       "stage_map(density)" = options$density$values,
       "stage_map(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
+      "sm_check(checks)" = check_names,
       "map_theme(roles)" = theme_role_names(),
       "statuses (built in)" = names(options$statuses$fields),
       "statuses$icon" = sm_icon_names(),

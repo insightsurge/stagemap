@@ -184,7 +184,7 @@ describe("sm_trace()", {
       cards = data.frame(id = character(), label = character(), stage = character(), lane = character())
     )
     expect_identical(nrow(sm_trace(empty_map, NULL)), 0L)
-    expect_identical(nrow(sm_orphans(empty_map)), 0L)
+    expect_identical(nrow(sm_unlinked(empty_map)), 0L)
 
     # NULL and zero-length ids return an empty result with the same columns and types.
     empty_null <- sm_trace(map, NULL)
@@ -346,20 +346,20 @@ describe("sm_trace()", {
     expect_s3_class(err, "stagemap_error")
     expect_identical(call_name(err), "sm_trace")
 
-    err <- expect_error(sm_missing(map, TRUE, "Test"), "stage", class = "simpleError")
-    expect_identical(call_name(err), "sm_missing")
+    err <- expect_error(sm_unlinked(map, stage = TRUE, linked_to = "Test"), "stage", class = "simpleError")
+    expect_identical(call_name(err), "sm_unlinked")
     expect_no_match(conditionMessage(err), "stage (", fixed = TRUE)
-    err <- expect_error(sm_missing(map, "Requirement", TRUE), "linked_to", class = "simpleError")
-    expect_identical(call_name(err), "sm_missing")
-    err <- expect_error(sm_missing(map, "Requirement", "Test", kinds = TRUE), "kinds", class = "simpleError")
-    expect_identical(call_name(err), "sm_missing")
-    err <- expect_error(sm_missing(map, linked_to = "Test"), "stage.*is missing", class = "stagemap_error_arg")
-    expect_identical(call_name(err), "sm_missing")
-    err <- expect_error(sm_missing(map, "Requirement"), "linked_to.*is missing", class = "stagemap_error_arg")
-    expect_identical(call_name(err), "sm_missing")
+    err <- expect_error(sm_unlinked(map, stage = "Requirement", linked_to = TRUE), "linked_to", class = "simpleError")
+    expect_identical(call_name(err), "sm_unlinked")
+    err <- expect_error(
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = TRUE),
+      "kinds",
+      class = "simpleError"
+    )
+    expect_identical(call_name(err), "sm_unlinked")
 
-    err <- expect_error(sm_orphans(), "map", class = "stagemap_error_widget")
-    expect_identical(call_name(err), "sm_orphans")
+    err <- expect_error(sm_unlinked(), "map", class = "stagemap_error_widget")
+    expect_identical(call_name(err), "sm_unlinked")
   })
 
   it("explains when a map has no known link kinds", {
@@ -369,10 +369,10 @@ describe("sm_trace()", {
   })
 })
 
-describe("sm_orphans()", {
+describe("sm_unlinked() with no linked_to", {
   it("returns only cards at neither end of any link in card order", {
     map <- trace_map()
-    orphans <- sm_orphans(map)
+    orphans <- sm_unlinked(map)
     expect_identical(
       orphans,
       data.frame(id = "R3", label = "Isolated", stage = "Requirement", lane = "L2")
@@ -380,7 +380,7 @@ describe("sm_orphans()", {
 
     unlinked <- stage_map(cards = sm_widget_data(map)$cards)
     expect_identical(
-      sm_orphans(unlinked),
+      sm_unlinked(unlinked),
       data.frame(
         id = c("R1", "R2", "T1", "T2", "X1", "R3"),
         label = c("First requirement", "Second requirement", "First test", "Second test", "Result", "Isolated"),
@@ -393,41 +393,53 @@ describe("sm_orphans()", {
       cards = data.frame(id = c(1, 2), label = c("One", "Two"), stage = "S", lane = "L")
     ) |>
       add_links(data.frame(from = 1, to = 1))
-    expect_identical(sm_orphans(self_loop), data.frame(id = "2", label = "Two", stage = "S", lane = "L"))
+    expect_identical(sm_unlinked(self_loop), data.frame(id = "2", label = "Two", stage = "S", lane = "L"))
   })
 
   it("checks the map and rejects extra arguments", {
-    expect_error(sm_orphans(), "map", class = "stagemap_error_widget")
-    expect_error(sm_orphans(NULL), "map", class = "stagemap_error_widget")
-    expect_error(sm_orphans(list()), "map", class = "stagemap_error_widget")
-    expect_error(sm_orphans(trace_map(), extra = TRUE), "extra")
-    expect_error(sm_orphans(trace_map(), TRUE), "unused argument")
+    expect_error(sm_unlinked(), "map", class = "stagemap_error_widget")
+    expect_error(sm_unlinked(NULL), "map", class = "stagemap_error_widget")
+    expect_error(sm_unlinked(list()), "map", class = "stagemap_error_widget")
+    expect_error(sm_unlinked(trace_map(), extra = TRUE), "extra")
+    expect_error(sm_unlinked(trace_map(), TRUE), class = "stagemap_error_dots")
   })
 })
 
-describe("sm_missing()", {
+describe("sm_unlinked() with linked_to", {
   it("counts direct links in either direction and filters by kinds", {
     map <- trace_map()
-    expect_identical(sm_missing(map, "Requirement", "Test")$id, "R3")
-    expect_identical(sm_missing(map, "Test", "Requirement")$id, character())
-    expect_identical(sm_missing(map, "Requirement", "Result")$id, c("R1", "R2", "R3"))
-    expect_identical(sm_missing(map, "Requirement", "Test", kinds = "verifies")$id, "R3")
-    expect_identical(sm_missing(map, "Requirement", "Test", kinds = "produces")$id, c("R1", "R2", "R3"))
+    expect_identical(sm_unlinked(map, stage = "Requirement", linked_to = "Test")$id, "R3")
+    expect_identical(sm_unlinked(map, stage = "Test", linked_to = "Requirement")$id, character())
+    expect_identical(sm_unlinked(map, stage = "Requirement", linked_to = "Result")$id, c("R1", "R2", "R3"))
+    expect_identical(sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = "verifies")$id, "R3")
     expect_identical(
-      sm_missing(map, "Requirement", "Test", kinds = c("verifies", "produces"))$id,
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = "produces")$id,
+      c("R1", "R2", "R3")
+    )
+    expect_identical(
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = c("verifies", "produces"))$id,
       "R3"
     )
-    expect_identical(sm_missing(map, "Requirement", "Test", kinds = character())$id, c("R1", "R2", "R3"))
-    expect_identical(sm_missing(map, "Test", "Requirement", kinds = "verifies")$id, character())
+    expect_identical(
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = character())$id,
+      c("R1", "R2", "R3")
+    )
+    expect_identical(sm_unlinked(map, stage = "Test", linked_to = "Requirement", kinds = "verifies")$id, character())
 
     with_unused <- stage_map(cards = sm_widget_data(map)$cards) |>
       add_links(
         data.frame(from = c("R1", "R2"), to = c("T1", "T2"), kind = c("verifies", NA)),
         kinds = data.frame(id = c("verifies", "unused"), label = c("Verifies", "Unused"))
       )
-    expect_identical(sm_missing(with_unused, "Requirement", "Test", kinds = "unused")$id, c("R1", "R2", "R3"))
-    expect_identical(sm_missing(with_unused, "Requirement", "Test", kinds = "verifies")$id, c("R2", "R3"))
-    expect_identical(sm_missing(with_unused, "Requirement", "Test")$id, "R3")
+    expect_identical(
+      sm_unlinked(with_unused, stage = "Requirement", linked_to = "Test", kinds = "unused")$id,
+      c("R1", "R2", "R3")
+    )
+    expect_identical(
+      sm_unlinked(with_unused, stage = "Requirement", linked_to = "Test", kinds = "verifies")$id,
+      c("R2", "R3")
+    )
+    expect_identical(sm_unlinked(with_unused, stage = "Requirement", linked_to = "Test")$id, "R3")
   })
 
   it("accepts the same stage, numeric stages, empty stages and maps without links", {
@@ -436,10 +448,10 @@ describe("sm_missing()", {
       stages = data.frame(id = c(10, 20), label = c("Ten", "Twenty"))
     ) |>
       add_links(data.frame(from = 2, to = 1))
-    expect_identical(sm_missing(map, 10, 10)$id, "3")
-    expect_identical(sm_missing(map, "10", "10")$id, "3")
-    expect_identical(sm_missing(map, 20, 10)$id, character())
-    expect_identical(sm_missing(map, 10, 20)$id, c("1", "2", "3"))
+    expect_identical(sm_unlinked(map, stage = 10, linked_to = 10)$id, "3")
+    expect_identical(sm_unlinked(map, stage = "10", linked_to = "10")$id, "3")
+    expect_identical(sm_unlinked(map, stage = 20, linked_to = 10)$id, character())
+    expect_identical(sm_unlinked(map, stage = 10, linked_to = 20)$id, c("1", "2", "3"))
 
     # Empty stage from factor levels when `stages` is omitted.
     factor_map <- stage_map(
@@ -450,27 +462,27 @@ describe("sm_missing()", {
         lane = "L"
       )
     )
-    expect_identical(sm_missing(factor_map, "Empty", "Requirement")$id, character())
-    expect_identical(sm_missing(factor_map, "Requirement", "Empty")$id, c("A", "B"))
+    expect_identical(sm_unlinked(factor_map, stage = "Empty", linked_to = "Requirement")$id, character())
+    expect_identical(sm_unlinked(factor_map, stage = "Requirement", linked_to = "Empty")$id, c("A", "B"))
 
     # Empty `kinds` ignores links even when `links` has no `kind` column.
     no_kind <- stage_map(
       cards = data.frame(id = c("A", "B"), label = c("A", "B"), stage = c("S1", "S2"), lane = "L")
     ) |>
       add_links(data.frame(from = "A", to = "B"))
-    expect_identical(sm_missing(no_kind, "S1", "S2", kinds = character())$id, "A")
+    expect_identical(sm_unlinked(no_kind, stage = "S1", linked_to = "S2", kinds = character())$id, "A")
     expect_identical(sm_trace(no_kind, "A", kinds = character())$id, "A")
   })
 
   it("accepts factor stages, counts a self-link as linked and gives zero rows for an empty stage", {
     map <- trace_map()
-    expect_identical(sm_missing(map, factor("Requirement"), factor("Test"))$id, "R3")
+    expect_identical(sm_unlinked(map, stage = factor("Requirement"), linked_to = factor("Test"))$id, "R3")
 
     self <- stage_map(
       cards = data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s1", "s1"), lane = "l")
     ) |>
       add_links(data.frame(from = "a", to = "a"))
-    expect_identical(sm_missing(self, "s1", "s1")$id, "b")
+    expect_identical(sm_unlinked(self, stage = "s1", linked_to = "s1")$id, "b")
 
     empty <- stage_map(
       cards = data.frame(
@@ -480,52 +492,70 @@ describe("sm_missing()", {
         lane = "l"
       )
     )
-    expect_identical(nrow(sm_missing(empty, "none", "s1")), 0L)
-    expect_identical(nrow(sm_missing(empty, "none", "also-none")), 0L)
-    expect_identical(sm_missing(empty, "s1", "none")$id, "a")
+    expect_identical(nrow(sm_unlinked(empty, stage = "none", linked_to = "s1")), 0L)
+    expect_identical(nrow(sm_unlinked(empty, stage = "none", linked_to = "also-none")), 0L)
+    expect_identical(sm_unlinked(empty, stage = "s1", linked_to = "none")$id, "a")
   })
 
   it("rejects invalid maps, stages, kinds and extra arguments", {
     map <- trace_map()
-    expect_error(sm_missing(), "map", class = "stagemap_error_widget")
-    expect_error(sm_missing(stage = "Requirement", linked_to = "Test"), "map", class = "stagemap_error_widget")
-    expect_error(sm_missing(NULL, "Requirement", "Test"), "map", class = "stagemap_error_widget")
-    expect_error(sm_missing(map), "stage.*is missing", class = "stagemap_error")
-    expect_error(sm_missing(map, linked_to = "Test"), "stage.*is missing", class = "stagemap_error")
-    expect_error(sm_missing(map, "Requirement"), "linked_to.*is missing", class = "stagemap_error")
+    expect_error(sm_unlinked(), "map", class = "stagemap_error_widget")
+    expect_error(sm_unlinked(stage = "Requirement", linked_to = "Test"), "map", class = "stagemap_error_widget")
+    expect_error(sm_unlinked(NULL, stage = "Requirement", linked_to = "Test"), "map", class = "stagemap_error_widget")
+    expect_error(sm_unlinked(map, "Requirement"), class = "stagemap_error_dots")
 
-    for (bad in list(NULL, 1.5, NA, NA_character_, "", c("Requirement", "Test"), TRUE)) {
-      expect_error(sm_missing(map, bad, "Test"), "stage")
-      expect_error(sm_missing(map, "Requirement", bad), "linked_to")
+    for (bad in list(1.5, NA, NA_character_, "", c("Requirement", "Test"), TRUE)) {
+      expect_error(sm_unlinked(map, stage = bad, linked_to = "Test"), "stage")
+      expect_error(sm_unlinked(map, stage = "Requirement", linked_to = bad), "linked_to")
     }
-    expect_error(sm_missing(map, "unknown-from", "Test"), "unknown-from", class = "stagemap_error_id")
-    expect_error(sm_missing(map, "Requirement", "unknown-to"), "unknown-to", class = "stagemap_error_id")
+    expect_error(
+      sm_unlinked(map, stage = "unknown-from", linked_to = "Test"),
+      "unknown-from",
+      class = "stagemap_error_id"
+    )
+    expect_error(
+      sm_unlinked(map, stage = "Requirement", linked_to = "unknown-to"),
+      "unknown-to",
+      class = "stagemap_error_id"
+    )
 
     empty_map <- stage_map(
       cards = data.frame(id = character(), label = character(), stage = character(), lane = character())
     )
-    err_empty <- expect_error(sm_missing(empty_map, "Req", "Test"), "Req", class = "stagemap_error_id")
+    err_empty <- expect_error(
+      sm_unlinked(empty_map, stage = "Req", linked_to = "Test"),
+      "Req",
+      class = "stagemap_error_id"
+    )
     expect_match(conditionMessage(err_empty), "The map has no stages.", fixed = TRUE)
 
     for (bad in list(NA, NA_character_, "", 1.5, TRUE, c("verifies", NA_character_))) {
-      expect_error(sm_missing(map, "Requirement", "Test", kinds = bad), "kinds")
+      expect_error(sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = bad), "kinds")
     }
     err_kind <- expect_error(
-      sm_missing(map, "Requirement", "Test", kinds = "unknown-kind"),
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = "unknown-kind"),
       "unknown-kind",
       class = "stagemap_error_id"
     )
     expect_match(conditionMessage(err_kind), "Known link kinds")
     expect_match(conditionMessage(err_kind), "verifies")
     expect_match(conditionMessage(err_kind), "produces")
-    expect_error(sm_missing(map, "Requirement", "Test", extra = TRUE), "extra", class = "stagemap_error_dots")
-    expect_error(sm_missing(map, "Requirement", "Test", "verifies"), "unnamed value", class = "stagemap_error_dots")
+    expect_error(
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", extra = TRUE),
+      "extra",
+      class = "stagemap_error_dots"
+    )
+    expect_error(
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", "verifies"),
+      "unnamed value",
+      class = "stagemap_error_dots"
+    )
   })
 
   it("explains when a map has no known link kinds", {
     map <- stage_map(cards = sm_widget_data(trace_map())$cards)
     err <- expect_error(
-      sm_missing(map, "Requirement", "Test", kinds = "unknown-kind"),
+      sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = "unknown-kind"),
       "unknown-kind",
       class = "stagemap_error_id"
     )
@@ -546,8 +576,8 @@ describe("trace result types", {
       add_links(data.frame(from = "A", to = "B"))
 
     trace_res <- sm_trace(map, "A")
-    orphans_res <- sm_orphans(map)
-    missing_res <- sm_missing(map, "Requirement", "Test")
+    orphans_res <- sm_unlinked(map)
+    missing_res <- sm_unlinked(map, stage = "Requirement", linked_to = "Test")
     for (result in list(trace_res, orphans_res, missing_res)) {
       expect_identical(class(result), "data.frame")
       expect_type(result$id, "character")
@@ -569,10 +599,10 @@ describe("trace result types", {
 
     # Zero-row results retain exact column names and types.
     empty_trace <- sm_trace(map, character(0))
-    empty_missing <- sm_missing(map, "Empty", "Test")
+    empty_missing <- sm_unlinked(map, stage = "Empty", linked_to = "Test")
     connected <- stage_map(cards = cards) |>
       add_links(data.frame(from = c("A", "C"), to = c("B", "B")))
-    empty_orphans <- sm_orphans(connected)
+    empty_orphans <- sm_unlinked(connected)
     for (empty in list(empty_trace, empty_missing, empty_orphans)) {
       expect_identical(class(empty), "data.frame")
       expect_identical(nrow(empty), 0L)
@@ -612,8 +642,8 @@ describe("the id rule of the trace functions", {
     expect_identical(traced$id, c("3000000000", "1000000000000", "7"))
     expect_identical(traced$kind, c(NA, "1000000000000", "1000000000000"))
     expect_identical(sm_trace(map, "3000000000", max_distance = 1)$id, c("3000000000", "1000000000000"))
-    expect_identical(sm_missing(map, 3e9, 1e12)$id, "3000000000")
-    expect_identical(sm_missing(map, 3e9, 1e12, kinds = 1e12)$id, "3000000000")
+    expect_identical(sm_unlinked(map, stage = 3e9, linked_to = 1e12)$id, "3000000000")
+    expect_identical(sm_unlinked(map, stage = 3e9, linked_to = 1e12, kinds = 1e12)$id, "3000000000")
   })
 
   it("refuses an empty or blank id in ids, kinds, stage and linked_to, naming the argument", {
@@ -621,19 +651,19 @@ describe("the id rule of the trace functions", {
     expect_error(sm_trace(map, ""), "ids")
     expect_error(sm_trace(map, c("R1", "  ")), "ids")
     expect_error(sm_trace(map, "R1", kinds = ""), "kinds")
-    expect_error(sm_missing(map, "", "Test"), "stage")
-    expect_error(sm_missing(map, "Requirement", " "), "linked_to")
-    expect_error(sm_missing(map, "Requirement", "Test", kinds = "\t"), "kinds")
+    expect_error(sm_unlinked(map, stage = "", linked_to = "Test"), "stage")
+    expect_error(sm_unlinked(map, stage = "Requirement", linked_to = " "), "linked_to")
+    expect_error(sm_unlinked(map, stage = "Requirement", linked_to = "Test", kinds = "\t"), "kinds")
     expect_error(sm_trace(map, 1.5), "ids")
     expect_error(sm_trace(map, NA_character_), "ids")
-    expect_error(sm_missing(map, c("Requirement", "Test"), "Test"), "stage")
+    expect_error(sm_unlinked(map, stage = c("Requirement", "Test"), linked_to = "Test"), "stage")
   })
 
   it("names the function the user called in these errors", {
     error <- expect_error(sm_trace(trace_map(), ""), "ids")
     expect_identical(error$call[[1]], quote(sm_trace))
-    error <- expect_error(sm_missing(trace_map(), "", "Test"), "stage")
-    expect_identical(error$call[[1]], quote(sm_missing))
+    error <- expect_error(sm_unlinked(trace_map(), stage = "", linked_to = "Test"), "stage")
+    expect_identical(error$call[[1]], quote(sm_unlinked))
   })
 })
 
@@ -669,8 +699,8 @@ describe("sm_trace() on special maps", {
     hidden$hidden <- c(FALSE, TRUE, FALSE)
     map <- stage_map(hidden) |> add_links(data.frame(from = c("a", "b"), to = c("b", "c")))
     expect_identical(sm_trace(map, "a")$id, c("a", "b", "c"))
-    expect_identical(sm_missing(map, "t", "s")$id, character())
-    expect_identical(sm_orphans(map)$id, character())
+    expect_identical(sm_unlinked(map, stage = "t", linked_to = "s")$id, character())
+    expect_identical(sm_unlinked(map)$id, character())
   })
 
   it("counts links that belong to a variant and cards that belong to variants", {
@@ -681,5 +711,146 @@ describe("sm_trace() on special maps", {
       add_links(data.frame(from = c("a", "b"), to = c("b", "c"), variants = c("v1", "v2")))
     expect_identical(sm_trace(map, "a")$id, c("a", "b", "c"))
     expect_identical(sm_trace(map, "c", direction = "upstream")$id, c("c", "b", "a"))
+  })
+})
+
+# A map of a parcel's way, with statuses and two variants: the van round is in "road" only, the drone in "air" only.
+route_map <- function() {
+  stage_map(
+    cards = data.frame(
+      id = c("depot", "hub", "van", "drone", "door", "shelf"),
+      label = c("Depot", "Hub", "Van", "Drone", "Door", "Shelf"),
+      stage = c("in", "sort", "out", "out", "end", "end"),
+      lane = "parcels",
+      status = c("done", "done", "active", "waiting", NA, "done"),
+      variants = c(NA, NA, "road", "air", NA, " ")
+    )
+  ) |>
+    add_links(
+      data.frame(
+        id = c("d-h", "h-v", "h-d", "v-door", "dr-door", "d-v"),
+        from = c("depot", "hub", "hub", "van", "drone", "depot"),
+        to = c("hub", "van", "drone", "door", "door", "van"),
+        kind = c("move", "move", "move", "drop", "drop", NA),
+        variants = c(NA, NA, NA, NA, NA, "road")
+      ),
+      kinds = data.frame(id = c("move", "drop"), label = c("Moves", "Drops off"))
+    ) |>
+    add_variants(data.frame(id = c("road", "air"), label = c("By road", "By air")))
+}
+
+describe("sm_trace(statuses = )", {
+  it("keeps the start cards and the cards of those statuses, with the walk as it is without it", {
+    map <- route_map()
+    all <- sm_trace(map, "depot")
+    some <- sm_trace(map, "depot", statuses = c("active", "waiting"))
+    expect_identical(some$id, c("depot", "van", "drone"))
+    expect_identical(some[-1, ], all[all$id %in% c("van", "drone"), ], ignore_attr = TRUE)
+    expect_identical(sm_trace(map, "depot", statuses = "skipped")$id, "depot")
+    expect_identical(sm_trace(map, "depot", statuses = factor("waiting"))$id, c("depot", "drone"))
+  })
+
+  it("keeps only the start cards on a map without a status column", {
+    expect_identical(sm_trace(trace_map(), "R1", statuses = "done")$id, "R1")
+  })
+
+  it("refuses a status the map does not know, and a status that is not an id", {
+    expect_error(sm_trace(route_map(), "depot", statuses = "lost"), "lost", class = "stagemap_error_id")
+    expect_error(sm_trace(route_map(), "depot", statuses = ""), "statuses")
+    expect_error(sm_trace(route_map(), "depot", statuses = NA), "statuses")
+  })
+})
+
+describe("the variant of the trace functions", {
+  it("counts only the cards and links of the variant, and a blank variants cell as every variant", {
+    map <- route_map()
+    expect_identical(sm_trace(map, "depot", variant = "road")$id, c("depot", "hub", "van", "door"))
+    expect_identical(sm_trace(map, "depot", variant = "air")$id, c("depot", "hub", "drone", "door"))
+    expect_identical(sm_trace(map, "depot", variant = "air", direction = "both")$id, c("depot", "hub", "drone", "door"))
+    expect_identical(sm_unlinked(map, variant = "air")$id, "shelf")
+    expect_identical(sm_unlinked(map)$id, "shelf")
+    # The link depot to van is in the road only, so by road the van is one link from the depot
+    expect_identical(sm_path(map, "depot", "van", variant = "road")$distance, c(0L, 1L))
+  })
+
+  it("refuses a start card outside the variant, an unknown variant, and a variant on a map without variants", {
+    map <- route_map()
+    error <- expect_error(sm_trace(map, "van", variant = "air"), class = "stagemap_error_id")
+    expect_match(conditionMessage(error), "not in the variant", fixed = TRUE)
+    expect_error(sm_path(map, "depot", "van", variant = "air"), "to", class = "stagemap_error_id")
+    expect_error(sm_path(map, "van", "door", variant = "air"), "from", class = "stagemap_error_id")
+    expect_error(sm_unlinked(map, variant = "sea"), "sea", class = "stagemap_error_id")
+    error <- expect_error(sm_unlinked(trace_map(), variant = "road"), class = "stagemap_error_id")
+    expect_match(conditionMessage(error), "no variants", fixed = TRUE)
+    expect_error(sm_unlinked(map, variant = c("road", "air")), "variant")
+    expect_error(sm_unlinked(map, variant = ""), "variant")
+  })
+
+  it("says which rows a variant holds", {
+    rows <- data.frame(variants = c(NA, "", "a", "a, b", "b", " , "))
+    expect_identical(in_variant(rows, "a"), c(TRUE, TRUE, TRUE, TRUE, FALSE, TRUE))
+    expect_identical(in_variant(data.frame(id = 1:2), "a"), c(TRUE, TRUE))
+    expect_error(in_variant("a", "a"), "rows")
+  })
+})
+
+describe("sm_unlinked() with stage alone, and with linked_to alone", {
+  it("lists the cards of the stage with no link, and every card with no link to the stage", {
+    map <- trace_map()
+    expect_identical(sm_unlinked(map, stage = "Requirement")$id, "R3")
+    expect_identical(sm_unlinked(map, stage = "Test")$id, character())
+    # A test card links to requirements and results, not to another test card
+    expect_identical(sm_unlinked(map, linked_to = "Test")$id, c("T1", "T2", "R3"))
+    expect_identical(sm_unlinked(map, linked_to = "Result")$id, c("R1", "R2", "X1", "R3"))
+    expect_error(sm_unlinked(map, stage = "Nowhere"), "Nowhere", class = "stagemap_error_id")
+  })
+})
+
+describe("sm_path()", {
+  it("gives the cards of the fewest links from one card to another, in order", {
+    map <- route_map()
+    path <- sm_path(map, "depot", "door")
+    expect_identical(path$id, c("depot", "van", "door"))
+    expect_identical(path$direction, c("start", "downstream", "downstream"))
+    expect_identical(path$distance, c(0L, 1L, 2L))
+    expect_identical(path$through, c(NA, "depot", "van"))
+    expect_identical(path$kind, c(NA, NA, "drop"))
+    expect_identical(sm_path(map, "depot", "door", kinds = c("move", "drop"))$id, c("depot", "hub", "van", "door"))
+  })
+
+  it("takes the path whose links come first when two are as short", {
+    map <- route_map()
+    expect_identical(sm_path(map, "hub", "door")$id, c("hub", "van", "door"))
+  })
+
+  it("gives one row from a card to itself, and no rows when no path leads there", {
+    map <- route_map()
+    self <- sm_path(map, "hub", "hub")
+    expect_identical(self$id, "hub")
+    expect_identical(self$distance, 0L)
+    none <- sm_path(map, "door", "depot")
+    expect_identical(nrow(none), 0L)
+    expect_identical(names(none), names(sm_trace(map, "depot")))
+    expect_identical(sapply(none, class), sapply(sm_trace(map, "depot"), class))
+  })
+
+  it("takes ids as numbers or factors", {
+    map <- stage_map(data.frame(id = 1:3, label = c("A", "B", "C"), stage = "s", lane = "l")) |>
+      add_links(data.frame(from = c(1, 2), to = c(2, 3)))
+    expect_identical(sm_path(map, 1, factor("3"))$id, c("1", "2", "3"))
+  })
+
+  it("checks its arguments, naming itself", {
+    map <- route_map()
+    error <- expect_error(sm_path(map, "depot"), "to.*is missing", class = "stagemap_error_arg")
+    expect_identical(error$call[[1]], quote(sm_path))
+    expect_error(sm_path(map), "from.*is missing", class = "stagemap_error_arg")
+    expect_error(sm_path(map, "ghost", "door"), "ghost", class = "stagemap_error_id")
+    expect_error(sm_path(map, "depot", "ghost"), "ghost", class = "stagemap_error_id")
+    expect_error(sm_path(map, c("depot", "hub"), "door"), "from")
+    expect_error(sm_path(map, "depot", ""), "to")
+    expect_error(sm_path(map, "depot", "door", kinds = "fly"), "fly", class = "stagemap_error_id")
+    expect_error(sm_path(map, "depot", "door", "move"), class = "stagemap_error_dots")
+    expect_error(sm_path(list(), "a", "b"), class = "stagemap_error_widget")
   })
 })

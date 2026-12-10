@@ -10,7 +10,7 @@ says what the package does, what is planned but not built, and what it leaves to
 | View | How | Examples |
 |---|---|---|
 | Column map and swimlanes | `stage_map()`: stages across and lanes down, or stages down with `orientation = "portrait"`; links may go backwards | Who built each piece of work and who reviewed it; a study's programming flow across teams; a pull request's path |
-| Traceability map | `stage_map()` with a status on each card; `sm_missing()` lists the gaps | Requirements to specifications, programs, tests and results; endpoints to analyses, datasets and outputs |
+| Traceability map | `stage_map()` with a status on each card; `sm_unlinked()` lists the gaps | Requirements to specifications, programs, tests and results; endpoints to analyses, datasets and outputs |
 | Board (experimental) | `board_map()`: one column for each status (a row in portrait) | Where each piece of work stands |
 | Levels (experimental) | `level_map()`: each lane a band flowing into one card | Workstreams that feed one release |
 | Dates (experimental) | `date_map()`: lanes by days, without links | A study's start-up over a few weeks |
@@ -20,8 +20,11 @@ says what the package does, what is planned but not built, and what it leaves to
 | Question | Function |
 |---|---|
 | What is upstream or downstream of a card, and so what a change to it can affect? | `sm_trace()` |
-| Which cards have no link? | `sm_orphans()` |
-| Which cards of a stage have no direct link to another stage? | `sm_missing()` |
+| Which cards have no link? | `sm_unlinked()` |
+| Which cards of a stage have no direct link to another stage? | `sm_unlinked(stage =, linked_to =)` |
+| How does one card lead to another? | `sm_path()` |
+| Where are the gaps: no link, a dead end, a loop, a card done before its input? | `sm_check()` |
+| What changes between two variants? | `sm_compare()` |
 
 Each returns a data frame, so it can go into a report or a test.
 
