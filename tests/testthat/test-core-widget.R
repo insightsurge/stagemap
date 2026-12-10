@@ -133,21 +133,21 @@ describe("sm_checked_widget()", {
   })
 })
 
-describe("sm_lens_fields()", {
+describe("sm_focus_fields()", {
   it("adds the column to the cards and the links, as text or numbers", {
-    fields <- sm_lens_fields(sm_spec()$fields, "owner")
+    fields <- sm_focus_fields(sm_spec()$fields, "owner")
     expect_identical(fields$cards$fields$owner, list(type = "scalar", required = FALSE))
     expect_identical(fields$links$fields$owner, list(type = "scalar", required = FALSE))
   })
 
-  it("leaves the fields alone without a lens, and a field the engine has", {
+  it("leaves the fields alone without a focus_column, and a field the engine has", {
     fields <- sm_spec()$fields
-    expect_identical(sm_lens_fields(fields, NULL), fields)
-    expect_identical(sm_lens_fields(fields, "status")$cards, fields$cards)
+    expect_identical(sm_focus_fields(fields, NULL), fields)
+    expect_identical(sm_focus_fields(fields, "status")$cards, fields$cards)
   })
 
   it("checks its arguments", {
-    expect_error(sm_lens_fields("fields", NULL), "fields")
-    expect_error(sm_lens_fields(sm_spec()$fields, ""), "lens")
+    expect_error(sm_focus_fields("fields", NULL), "fields")
+    expect_error(sm_focus_fields(sm_spec()$fields, ""), "focus_column")
   })
 })

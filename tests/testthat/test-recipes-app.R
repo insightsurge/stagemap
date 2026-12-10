@@ -255,7 +255,7 @@ describe("rc_resolve_key()", {
     expect_false(resolve("1")$removable)
     expect_equal(resolve("2:zones")$call, "2")
     arg <- resolve("4:intro", "overnight")
-    expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_steps", "intro"))
+    expect_equal(c(arg$type, arg$fn, arg$name), c("arg", "add_moments", "intro"))
   })
 
   it("opens the statuses table from the key of a kept argument that is a table", {
@@ -300,7 +300,7 @@ describe("rc_value_from_input()", {
     expect_true(app$rc_value_from_input(row("layout"), "levels")$ok)
     expect_false(app$rc_value_from_input(row("layout"), "diagonal")$ok)
     expect_false(app$rc_value_from_input(row("layout"), "")$ok)
-    expect_true(app$rc_value_from_input(row("target"), "")$ok)
+    expect_true(app$rc_value_from_input(row("into"), "")$ok)
   })
 
   it("takes a flag only as TRUE or FALSE", {
@@ -381,7 +381,7 @@ describe("rc_control()", {
   })
 
   it("offers none for an argument that can be left out, and draws a text it has no value for as blank", {
-    expect_match(html("target", NULL), "(none)", fixed = TRUE)
+    expect_match(html("into", NULL), "(none)", fixed = TRUE)
     expect_match(html("title", NULL), 'value=""', fixed = TRUE)
   })
 
@@ -441,7 +441,17 @@ describe("rc_inspector_ui()", {
   it("lists the kept arguments with their reasons", {
     html <- ui("1:kept")
     expect_match(html, "kept as written", fixed = TRUE)
-    kept <- c("column_names", "statuses", "motion", "dismiss", "player", "panels", "width", "height", "element_id")
+    kept <- c(
+      "column_names",
+      "statuses",
+      "motion",
+      "outside_click",
+      "player",
+      "panels",
+      "width",
+      "height",
+      "element_id"
+    )
     for (name in kept) {
       expect_match(html, sprintf("<code>%s</code>", name), fixed = TRUE)
     }
@@ -452,7 +462,7 @@ describe("rc_inspector_ui()", {
   it("draws the control of an argument of another call", {
     html <- ui("4:intro", "overnight", drawing = 4L)
     expect_match(html, 'id="arg_4_intro"', fixed = TRUE)
-    expect_match(html, "An argument of add_steps().", fixed = TRUE)
+    expect_match(html, "An argument of add_moments().", fixed = TRUE)
   })
 
   it("gives the reason for a kept argument and no control", {
@@ -462,12 +472,12 @@ describe("rc_inspector_ui()", {
   })
 
   it("says an argument is used only by the levels layout whenever the layout is not levels, naming the layout", {
-    grid <- ui("1:target", "submission")
+    grid <- ui("1:into", "submission")
     expect_match(grid, "the layout is grid", fixed = TRUE)
-    dates <- ui("1:target", "startup")
+    dates <- ui("1:into", "startup")
     expect_match(dates, "the layout is dates", fixed = TRUE)
     expect_match(ui("1:variant", "validation", list(layout = "dates")), "the layout is dates", fixed = TRUE)
-    expect_no_match(ui("1:target", "validation"), "Only the levels layout uses this", fixed = TRUE)
+    expect_no_match(ui("1:into", "validation"), "Only the levels layout uses this", fixed = TRUE)
     expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
 
@@ -499,7 +509,7 @@ describe("rc_add_chips()", {
     parts <- parts_of("submission")
     chips <- app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
     expect_equal(utils::tail(chips[["1"]], 1L), "kept")
-    expect_false(any(c("motion", "dismiss", "player", "panels", "statuses") %in% chips[["1"]]))
+    expect_false(any(c("motion", "outside_click", "player", "panels", "statuses") %in% chips[["1"]]))
     expect_false("kept" %in% unlist(chips[names(chips) != "1"]))
   })
 
@@ -513,11 +523,11 @@ describe("rc_add_chips()", {
 describe("chips that can take no value", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
-  it("leaves out target and variant while the layout is not levels, and variant while there are no variants", {
+  it("leaves out into and variant while the layout is not levels, and variant while there are no variants", {
     sample <- parts_of("sample")
-    expect_false(any(c("target", "variant") %in% chips_of(sample)[["1"]]))
+    expect_false(any(c("into", "variant") %in% chips_of(sample)[["1"]]))
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
-    expect_true("target" %in% chips_of(levels)[["1"]])
+    expect_true("into" %in% chips_of(levels)[["1"]])
     expect_false("variant" %in% chips_of(levels)[["1"]])
     with_variants <- app$recipes$recipe_add_call(levels, "add_variants")
     expect_true("variant" %in% chips_of(with_variants)[["1"]])
@@ -527,11 +537,11 @@ describe("chips that can take no value", {
     sample <- parts_of("sample")
     calls <- app$recipes$recipe_calls(sample)
     args_of <- app$rc_args_of(sample)
-    expect_null(app$rc_add_arg(sample, calls, "1:target", args_of))
+    expect_null(app$rc_add_arg(sample, calls, "1:into", args_of))
     expect_null(app$rc_add_arg(sample, calls, "1:variant", args_of))
     levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
     expect_null(app$rc_add_arg(levels, calls, "1:variant", app$rc_args_of(levels)))
-    expect_false(is.null(app$rc_add_arg(levels, calls, "1:target", app$rc_args_of(levels))))
+    expect_false(is.null(app$rc_add_arg(levels, calls, "1:into", app$rc_args_of(levels))))
   })
 })
 
@@ -560,14 +570,14 @@ describe("the orientation of a recipe", {
 describe("the table chips", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
-  it("offer stages and lanes when the recipe leaves them out, kinds with links and changes with steps", {
+  it("offer stages and lanes when the recipe leaves them out, kinds with links and changes with moments", {
     sample <- parts_of("sample")
     expect_equal(app$rc_table_chips(sample, app$recipes$recipe_calls(sample))[["1"]], c("stages", "lanes"))
     expect_true(all(c("stages", "lanes") %in% chips_of(sample)[["1"]]))
     links <- app$recipes$recipe_add_call(sample, "add_links")
     expect_equal(app$rc_table_chips(links, app$recipes$recipe_calls(links))[["2"]], "kinds")
-    steps <- app$recipes$recipe_add_call(sample, "add_steps")
-    expect_equal(app$rc_table_chips(steps, app$recipes$recipe_calls(steps))[["2"]], "changes")
+    moments <- app$recipes$recipe_add_call(sample, "add_moments")
+    expect_equal(app$rc_table_chips(moments, app$recipes$recipe_calls(moments))[["2"]], "changes")
     expect_length(app$rc_table_chips(parts_of("overnight"), app$recipes$recipe_calls(parts_of("overnight"))), 0L)
   })
 
@@ -872,9 +882,9 @@ describe("the server", {
       session$setInputs(recipe = "sample")
       session$setInputs(recipe = "overnight")
       session$setInputs(rc_key = "4:intro")
-      set_arg(session, "intro", "Before the first step", drawing())
-      expect_equal(parts_rv()$args$intro, "Before the first step")
-      expect_match(output[["rc-copy-text"]], "Before the first step", fixed = TRUE)
+      set_arg(session, "intro", "Before the first moment", drawing())
+      expect_equal(parts_rv()$args$intro, "Before the first moment")
+      expect_match(output[["rc-copy-text"]], "Before the first moment", fixed = TRUE)
     })
   })
 
@@ -1094,7 +1104,7 @@ describe("the server", {
       before <- parts_rv()
       session$setInputs(rc_add = "1:kinds")
       session$setInputs(rc_add = "1:changes")
-      session$setInputs(rc_add = "1:target")
+      session$setInputs(rc_add = "1:into")
       session$setInputs(rc_add = "1:variant")
       expect_identical(parts_rv(), before)
       expect_null(sel())
@@ -1167,7 +1177,7 @@ describe("rc_proxy_call() and rc_event()", {
       app$rc_proxy_call("sm_fold", list(stages = "w")),
       "sm_proxy(\"map\") |> sm_fold(stages = \"w\")"
     )
-    expect_identical(app$rc_proxy_call("sm_filter"), "sm_proxy(\"map\") |> sm_filter()")
+    expect_identical(app$rc_proxy_call("sm_focus"), "sm_proxy(\"map\") |> sm_focus()")
     expect_identical(app$rc_event("input$x", "1"), list(input = "input$x", value = "1", drive = NULL))
   })
 
@@ -1222,26 +1232,26 @@ describe("rc_pick_event()", {
 })
 
 describe("rc_followed_state() and rc_state_events()", {
-  none <- list(kinds = list(), statuses = list(), values = list(), by = list())
-  state <- function(filter = none, folded = list(stages = list(), lanes = list()), full = FALSE) {
-    app$rc_followed_state(list(filter = filter, folded = folded, full_screen = full, highlighted = list(ids = "a")))
+  none <- list(kinds = list(), statuses = list(), values = list(), column = list())
+  state <- function(focus = none, folded = list(stages = list(), lanes = list()), full = FALSE) {
+    app$rc_followed_state(list(focus = focus, folded = folded, full_screen = full, highlight = list(ids = "a")))
   }
 
-  it("follows the filter, the folds and full screen, and no lit card", {
-    expect_named(state(), c("filter", "folded", "full_screen"))
+  it("follows the focus, the folds and full screen, and no lit card", {
+    expect_named(state(), c("focus", "folded", "full_screen"))
     expect_identical(app$rc_state_events(state(), state()), list())
     expect_identical(app$rc_followed_state(NULL)$full_screen, FALSE)
   })
 
-  it("writes the call that filters the same, and the one that lets go", {
-    kept <- state(filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()))
+  it("writes the call that focuses the same, and the one that lets go", {
+    kept <- state(focus = list(kinds = list(), statuses = list("done"), values = list(), column = list()))
     entry <- app$rc_state_events(state(), kept)[[1]]
-    expect_identical(entry$input, "input$map_state$filter")
+    expect_identical(entry$input, "input$map_state$focus")
     expect_identical(entry$value, "statuses = \"done\"")
-    expect_match(entry$drive, "sm_filter(statuses = \"done\")", fixed = TRUE)
+    expect_match(entry$drive, "sm_focus(statuses = \"done\")", fixed = TRUE)
     entry <- app$rc_state_events(kept, state())[[1]]
-    expect_identical(entry$value, "nothing filtered")
-    expect_match(entry$drive, "sm_filter()", fixed = TRUE)
+    expect_identical(entry$value, "nothing focused on")
+    expect_match(entry$drive, "sm_focus()", fixed = TRUE)
   })
 
   it("writes fold and unfold for what changed, and full screen with no call", {
@@ -1257,9 +1267,9 @@ describe("rc_followed_state() and rc_state_events()", {
     expect_null(full$drive)
   })
 
-  it("clears the filter and the folds of a followed state, and keeps full screen", {
+  it("clears the focus and the folds of a followed state, and keeps full screen", {
     held <- state(
-      filter = list(kinds = list(), statuses = list("done"), values = list(), by = list()),
+      focus = list(kinds = list(), statuses = list("done"), values = list(), column = list()),
       folded = list(stages = list("w"), lanes = list()),
       full = TRUE
     )
@@ -1316,7 +1326,7 @@ describe("rc_check_sections()", {
     full$tables$cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"), lane = "l")
     full$tables$stages <- data.frame(id = c("s", "t"), label = c("S", "T"))
     full$tables$lanes <- data.frame(id = "l", label = "L")
-    full$tables[c("links", "kinds", "zones", "steps", "changes", "variants")] <- NULL
+    full$tables[c("links", "kinds", "zones", "moments", "changes", "variants")] <- NULL
     full$tables$links <- data.frame(from = "a", to = "b")
     full$args <- list()
     sections <- app$rc_check_sections(full)
@@ -1507,21 +1517,21 @@ describe("the server's results and events", {
     })
   })
 
-  it("takes what the page last sent as seen when another recipe is chosen, with nothing filtered or folded", {
+  it("takes what the page last sent as seen when another recipe is chosen, with nothing focused on or folded", {
     shiny::testServer(server_app, {
       start(session)
       state <- function(statuses) {
         none <- list()
         list(
-          filter = list(kinds = none, statuses = statuses, values = none, by = none),
+          focus = list(kinds = none, statuses = statuses, values = none, column = none),
           folded = list(stages = none, lanes = none),
           full_screen = FALSE
         )
       }
       session$setInputs(map_state = state(list("done")))
       session$setInputs(recipe = "sample")
-      expect_identical(seen_state()$filter$statuses, character())
-      session$setInputs(map_state = state(list("running")))
+      expect_identical(seen_state()$focus$statuses, character())
+      session$setInputs(map_state = state(list("active")))
       expect_length(events(), 1L)
     })
   })
@@ -1529,7 +1539,7 @@ describe("the server's results and events", {
   it("logs picks and changes of the state, newest first and no more than it keeps, and starts again with a recipe", {
     shiny::testServer(server_app, {
       start(session)
-      state <- function(full) list(filter = list(), folded = list(), full_screen = full)
+      state <- function(full) list(focus = list(), folded = list(), full_screen = full)
       session$setInputs(map_state = state(FALSE))
       expect_length(events(), 0L)
       session$setInputs(map_state = state(TRUE))

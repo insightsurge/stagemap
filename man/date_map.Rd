@@ -21,7 +21,7 @@ choose lanes that follow the work's flow (a topic, a product, a team that hands 
 have to cross; show who owns a card with its \code{sub} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
-\code{target} cannot be given: this function sets the layout, and the dates layout has no target.
+\code{into} cannot be given: this function sets the layout, and the dates layout flows into no card.
 \code{orientation = "portrait"} is not drawn on dates yet: it stops with an error of class
 \code{stagemap_error_not_yet_available}. A value with no name,
 a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
@@ -71,7 +71,7 @@ map
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},

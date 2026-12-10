@@ -6,9 +6,9 @@ skip_unless_extended()
 describe("sm_code() on many maps", {
   it("rebuilds every combination of arguments worth having", {
     cases <- list(
-      list(title = "T", layout = "levels", target = "a"),
+      list(title = "T", layout = "levels", into = "a"),
       list(layout = "dates"),
-      list(motion = "off", legend = FALSE, bundle_links = "trunk", dismiss = "any"),
+      list(motion = "off", legend = FALSE, bundle_links = "trunk", outside_click = "keep"),
       list(cell_columns = "auto"),
       list(cell_columns = 6L),
       list(player = TRUE, panels = FALSE),
@@ -28,7 +28,7 @@ describe("sm_code() on many maps", {
       label = sprintf("Card number %d", seq_len(n)),
       stage = sprintf("s%d", (seq_len(n) - 1L) %% 8L),
       lane = sprintf("l%d", (seq_len(n) - 1L) %/% 8L),
-      status = rep(c("done", "running", "waiting"), length.out = n)
+      status = rep(c("done", "active", "waiting"), length.out = n)
     )
     links <- data.frame(from = cards$id[-n], to = cards$id[-1])
     map <- stage_map(cards) |> add_links(links)

@@ -60,7 +60,7 @@ describe("sm_send()", {
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select", data = list(kind = "card", id = "a"))
-    sm_send(proxy, "history")
+    sm_send(proxy, "moments")
     # Then nothing has left, and one flush callback is waiting
     expect_length(session$sent, 0L)
     expect_length(session$flush_callbacks, 1L)
@@ -69,7 +69,7 @@ describe("sm_send()", {
     session$flush()
     # Then both leave in order, as one custom message each
     expect_identical(vapply(session$sent, function(m) m$type, ""), c("stagemap:command", "stagemap:command"))
-    expect_identical(vapply(session$sent, function(m) m$message$command, ""), c("select", "history"))
+    expect_identical(vapply(session$sent, function(m) m$message$command, ""), c("select", "moments"))
     expect_identical(unclass(session$sent[[1]]$message$data), "{\"kind\":\"card\",\"id\":\"a\"}")
     expect_identical(session$sent[[1]]$message$id, "mod-map")
   })
@@ -99,16 +99,16 @@ describe("sm_send()", {
   it("starts a new batch after a flush", {
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
-    sm_send(proxy, "history")
+    sm_send(proxy, "moments")
     session$flush()
-    sm_send(proxy, "history")
+    sm_send(proxy, "moments")
     session$flush()
     expect_length(session$sent, 2L)
   })
 
   it("returns the proxy invisibly, so calls pipe", {
     proxy <- new_sm_proxy("map", session = fake_session())
-    expect_invisible(result <- sm_send(proxy, "history"))
+    expect_invisible(result <- sm_send(proxy, "moments"))
     expect_identical(result, proxy)
   })
 
@@ -174,7 +174,7 @@ describe("sm_send()", {
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
     sm_send(proxy, "select")
-    expect_warning(sm_send(proxy, "history"), class = "stagemap_warning_command")
+    expect_warning(sm_send(proxy, "moments"), class = "stagemap_warning_command")
     session$flush()
     expect_identical(vapply(session$sent, function(m) m$message$command, ""), "select")
   })
@@ -314,6 +314,9 @@ describe("sm_state()", {
   })
 })
 
+# The fields of a registry input that are not inside another.
+top_fields <- function(fields) grep("$", names(fields), fixed = TRUE, value = TRUE, invert = TRUE)
+
 # `x` with the fields in `...` replaced (a NULL stays as a NULL field, and a list is not merged).
 replaced <- function(x, ...) {
   changes <- list(...)
@@ -327,11 +330,15 @@ describe("the stagemap.state input type", {
   # What the engine answers to `state`, as Shiny hands it over (arrays are lists).
   answered <- function(...) {
     state <- list(
-      selected = "b",
-      selected_ids = list("a", "b"),
+      kind = "card",
+      id = "b",
+      ids = list("a", "b"),
+      items = list(),
+      links = list(),
       stage = NULL,
-      step = -1L,
-      highlighted = list(ids = list(), links = list()),
+      moment = NULL,
+      variant = NULL,
+      highlight = list(ids = list(), links = list(), items = list()),
       hidden = list(),
       disabled = list("c"),
       host_changes = list(list(id = "c", hidden = NULL, disabled = TRUE, reason = "no"))
@@ -339,96 +346,103 @@ describe("the stagemap.state input type", {
     replaced(state, ...)
   }
 
-  it("gives the eleven fields in order, with the engine's lead card as lead and without its host changes", {
+  it("gives the fields in order, without the host changes", {
     out <- sm_state_value(answered(), NULL, "view_state")
     expect_identical(
       names(out),
       c(
-        "selected",
-        "lead",
+        "kind",
+        "id",
+        "ids",
+        "items",
+        "links",
         "stage",
-        "step",
-        "highlighted",
+        "moment",
+        "variant",
+        "highlight",
         "hidden",
         "disabled",
-        "filter",
+        "focus",
         "folded",
         "full_screen",
         "paused"
       )
     )
-    expect_identical(out$selected, c("a", "b"))
-    expect_identical(out$lead, "b")
+    expect_identical(names(out), top_fields(shiny_inputs$state))
+    expect_identical(out$ids, c("a", "b"))
+    expect_identical(c(out$kind, out$id), c("card", "b"))
+    expect_identical(out[c("kind", "id", "ids", "items", "links", "stage")], sm_pick_value(answered(), NULL, "p")[1:6])
     expect_identical(out$disabled, "c")
-    expect_identical(names(out$highlighted), c("ids", "links"))
+    expect_identical(names(out$highlight), c("ids", "links", "items"))
   })
 
-  it("gives no ids as character(0), the stage as a vector of length 0 or 1, and no link as no rows", {
-    out <- sm_state_value(answered(selected_ids = list()), NULL, "view_state")
-    expect_identical(out$selected, character())
+  it("gives no ids as character(0), and a stage, moment or variant that is not there as NULL", {
+    out <- sm_state_value(answered(kind = NULL, id = NULL, ids = list()), NULL, "view_state")
+    expect_identical(out$ids, character())
+    expect_null(out$kind)
+    expect_null(out$id)
     expect_identical(out$hidden, character())
-    expect_identical(out$stage, character())
-    expect_identical(out$highlighted$ids, character())
-    expect_identical(out$highlighted$links, data.frame(from = character(), to = character(), kind = character()))
-    expect_identical(sm_state_value(answered(stage = "s"), NULL, "view_state")$stage, "s")
-    expect_identical(sm_state_value(answered(selected = NULL), NULL, "view_state")$lead, character())
+    expect_null(out$stage)
+    expect_null(out$moment)
+    expect_null(out$variant)
+    expect_identical(out$highlight, list(ids = character(), links = character(), items = character()))
+    out <- sm_state_value(answered(stage = "s", moment = "m2", variant = "v1"), NULL, "view_state")
+    expect_identical(c(out$stage, out$moment, out$variant), c("s", "m2", "v1"))
   })
 
-  it("gives the filter with the column as `by`, the folds and full screen", {
+  it("gives the links and items behind a pick, and the lit link and item ids", {
     out <- sm_state_value(
       answered(
-        filter = list(kinds = list(), statuses = list("done"), field = "owner", values = list("Ann")),
+        links = list("1"),
+        items = list("p1", "p2"),
+        highlight = list(ids = list("a", "b"), links = list("ab"), items = list("p1"))
+      ),
+      NULL,
+      "view_state"
+    )
+    expect_identical(out$links, "1")
+    expect_identical(out$items, c("p1", "p2"))
+    expect_identical(out$highlight, list(ids = c("a", "b"), links = "ab", items = "p1"))
+  })
+
+  it("gives the focus with its column, the folds and full screen", {
+    out <- sm_state_value(
+      answered(
+        focus = list(kinds = list(), statuses = list("done"), column = "owner", values = list("Ann")),
         folded = list(stages = list("w"), lanes = list()),
         full_screen = TRUE
       ),
       NULL,
       "view_state"
     )
-    expect_identical(out$filter, list(kinds = character(), statuses = "done", values = "Ann", by = "owner"))
+    expect_identical(out$focus, list(kinds = character(), statuses = "done", values = "Ann", column = "owner"))
     expect_identical(out$folded, list(stages = "w", lanes = character()))
     expect_true(out$full_screen)
   })
 
-  it("gives nothing filtered or folded as character(0), and full screen as FALSE", {
-    out <- sm_state_value(answered(filter = list(field = NULL)), NULL, "view_state")
+  it("gives nothing focused on or folded as character(0), and full screen as FALSE", {
+    out <- sm_state_value(answered(focus = list(column = NULL)), NULL, "view_state")
     expect_identical(
-      out$filter,
-      list(kinds = character(), statuses = character(), values = character(), by = character())
+      out$focus,
+      list(kinds = character(), statuses = character(), values = character(), column = NULL)
     )
     expect_identical(out$folded, list(stages = character(), lanes = character()))
     expect_false(out$full_screen)
   })
 
-  it("gives back to sm_filter() what it holds", {
-    filter <- list(kinds = list("hand"), statuses = list(), field = "owner", values = list("Ann"))
-    for (held in list(filter, list(kinds = list(), statuses = list(), field = NULL, values = list()))) {
-      state <- sm_state_value(answered(filter = held), NULL, "view_state")$filter
+  it("gives back to sm_focus() what it holds", {
+    focus <- list(kinds = list("hand"), statuses = list(), column = "owner", values = list("Ann"))
+    for (held in list(focus, list(kinds = list(), statuses = list(), column = NULL, values = list()))) {
+      state <- sm_state_value(answered(focus = held), NULL, "view_state")$focus
       session <- fake_session()
-      do.call(sm_filter, c(list(new_sm_proxy("map", session = session)), state))
+      do.call(sm_focus, c(list(new_sm_proxy("map", session = session)), state))
       session$flush()
       sent <- as_list(session$sent[[1]]$message$data)
       expect_identical(
         sent,
-        if (length(held$values) > 0L) list(kinds = list("hand"), field = "owner", values = list("Ann"))
+        if (length(held$values) > 0L) list(kinds = list("hand"), column = "owner", values = list("Ann"))
       )
     }
-  })
-
-  it("counts the step from 1, with 0 at the start or without a player", {
-    expect_identical(sm_state_value(answered(step = -1L), NULL, "view_state")$step, 0L)
-    expect_identical(sm_state_value(answered(step = 0L), NULL, "view_state")$step, 1L)
-    expect_identical(sm_state_value(answered(step = 2), NULL, "view_state")$step, 3L)
-    expect_identical(sm_state_value(answered(step = NULL), NULL, "view_state")$step, 0L)
-  })
-
-  it("gives the highlighted links as a data frame, with NA for a link that has no kind", {
-    links <- list(list(from = "a", to = "b", kind = NULL), list(from = "b", to = "c", kind = "hand"))
-    out <- sm_state_value(answered(highlighted = list(ids = list("a", "b", "c"), links = links)), NULL, "view_state")
-    expect_identical(out$highlighted$ids, c("a", "b", "c"))
-    expect_identical(
-      out$highlighted$links,
-      data.frame(from = c("a", "b"), to = c("b", "c"), kind = c(NA, "hand"))
-    )
   })
 
   it("passes an answer that is not a list through as it is", {
@@ -437,22 +451,22 @@ describe("the stagemap.state input type", {
   })
 
   it("gives back to sm_highlight() what it holds, so the state can be put back as it is", {
-    links <- list(list(from = "a", to = "b", kind = "hand"), list(from = "b", to = "c", kind = NULL))
-    held <- sm_state_value(answered(highlighted = list(ids = list("a", "b", "c"), links = links)), NULL, "view_state")
+    held <- sm_state_value(
+      answered(highlight = list(ids = list("a", "b", "c"), links = list("ab", "2"), items = list())),
+      NULL,
+      "view_state"
+    )
     session <- fake_session()
     proxy <- new_sm_proxy("map", session = session)
-    sm_highlight(proxy, held$highlighted$ids, links = held$highlighted$links)
+    sm_highlight(proxy, held$highlight$ids, links = held$highlight$links)
     session$flush()
     expect_identical(
       as_list(session$sent[[1]]$message$data),
-      list(
-        ids = list("a", "b", "c"),
-        links = list(list(from = "a", to = "b", kind = "hand"), list(from = "b", to = "c", kind = NULL))
-      )
+      list(ids = list("a", "b", "c"), links = list("ab", "2"))
     )
     # A state with nothing lit lets go
     none <- sm_state_value(answered(), NULL, "view_state")
-    sm_highlight(proxy, none$highlighted$ids, links = none$highlighted$links)
+    sm_highlight(proxy, none$highlight$ids, links = none$highlight$links)
     session$flush()
     expect_identical(unclass(session$sent[[2]]$message$data), "null")
   })
@@ -475,7 +489,7 @@ describe("the stagemap.state input type's paused", {
   it("is TRUE only while the engine says the dots of flow are paused", {
     paused <- function(flow) sm_state_value(list(flow = flow), NULL, "view_state")$paused
     expect_true(paused("paused"))
-    expect_false(paused("running"))
+    expect_false(paused("active"))
     expect_false(paused("off"))
     expect_false(paused(NULL))
   })
@@ -488,6 +502,8 @@ describe("the stagemap.pick input type", {
       kind = "card",
       id = "a",
       ids = list("b", "a"),
+      items = list("p1"),
+      links = list(),
       from = "b",
       label = "Card A",
       still = list(kind = "stage", id = "s", ids = list("s"), details = list(title = "S")),
@@ -504,14 +520,36 @@ describe("the stagemap.pick input type", {
     replaced(pick, ...)
   }
 
-  it("passes the eight fields, in order, and none of the engine's other fields", {
+  it("passes the ten fields, in order, with the engine's from and still as previous and kept, and no other", {
     out <- sm_pick_value(picked(), NULL, "map_pick")
     expect_identical(names(out), pick_fields)
-    expect_identical(pick_fields, c("kind", "id", "ids", "stage", "from", "label", "still", "by"))
-    expect_identical(c(out$kind, out$id, out$from, out$label, out$by), c("card", "a", "b", "Card A", "reader"))
+    expect_identical(
+      pick_fields,
+      c("kind", "id", "ids", "items", "links", "stage", "previous", "label", "kept", "by", "cleared")
+    )
+    expect_identical(c(out$kind, out$id, out$previous, out$label, out$by), c("card", "a", "b", "Card A", "reader"))
     expect_identical(out$ids, c("b", "a"))
-    expect_identical(out$stage, character())
-    expect_identical(out$still, list(kind = "stage", id = NULL, ids = character(), stage = "s"))
+    expect_null(out$stage)
+    expect_false(out$cleared)
+    expect_identical(out$links, character())
+    expect_identical(out$items, "p1")
+    expect_identical(
+      out$kept,
+      list(kind = "stage", id = NULL, ids = character(), items = character(), links = character(), stage = "s")
+    )
+  })
+
+  it("passes a link pick's links and items, with its two cards in ids and no id", {
+    out <- sm_pick_value(
+      list(kind = "link", id = NULL, ids = list("a", "b"), links = list("ab"), items = list(), from = "a"),
+      NULL,
+      "p"
+    )
+    expect_identical(out$kind, "link")
+    expect_null(out$id)
+    expect_identical(out$ids, c("a", "b"))
+    expect_identical(out$links, "ab")
+    expect_identical(out$items, character())
   })
 
   it("gives NULL, not NA, for a field with nothing to say, and character(0) for no ids", {
@@ -523,14 +561,14 @@ describe("the stagemap.pick input type", {
     expect_identical(names(out), pick_fields)
     expect_null(out$id)
     expect_null(out$label)
-    expect_null(out$still)
+    expect_null(out$kept)
     expect_identical(out$ids, character())
-    expect_identical(out$from, "a")
+    expect_identical(out$previous, "a")
     expect_false(anyNA(unlist(out)))
   })
 
-  it("keeps the names of the NULL fields, so a pick always has eight", {
-    expect_length(sm_pick_value(list(), NULL, "p"), 8L)
+  it("keeps the names of the NULL fields, so a pick always has eleven", {
+    expect_length(sm_pick_value(list(), NULL, "p"), 11L)
   })
 
   it("gives a stage pick its stage in stage, and no ids: ids holds card ids only", {
@@ -545,16 +583,16 @@ describe("the stagemap.pick input type", {
   })
 
   it("gives what stays picked like the pick itself: card ids in ids, a stage in stage", {
-    still <- function(...) sm_pick_value(picked(still = list(...)), NULL, "p")$still
+    still <- function(...) sm_pick_value(picked(still = list(...)), NULL, "p")$kept
     expect_identical(
       still(kind = "card", id = "b", ids = list("a", "b")),
-      list(kind = "card", id = "b", ids = c("a", "b"), stage = character())
+      list(kind = "card", id = "b", ids = c("a", "b"), items = character(), links = character(), stage = NULL)
     )
     # For a stage that stays the engine puts its id in ids too: whatever is there, it is not a card id
     for (ids in list(list(), list("s"))) {
       expect_identical(
         still(kind = "stage", id = "s", ids = ids),
-        list(kind = "stage", id = NULL, ids = character(), stage = "s")
+        list(kind = "stage", id = NULL, ids = character(), items = character(), links = character(), stage = "s")
       )
     }
   })
@@ -568,23 +606,45 @@ describe("the stagemap.pick input type", {
   it("reads a field the page left out as empty, not as a field whose name starts the same", {
     out <- sm_pick_value(list(kind = "all", ids = list("a")), NULL, "p")
     expect_null(out$id)
-    still <- sm_pick_value(list(still = list(kind = "card", ids = list("a"))), NULL, "p")$still
-    expect_null(still$id)
-    expect_identical(sm_state_value(list(selected_ids = list("a", "b")), NULL, "view_state")$lead, character())
+    kept <- sm_pick_value(list(still = list(kind = "card", ids = list("a"))), NULL, "p")$kept
+    expect_null(kept$id)
+    expect_identical(sm_state_value(list(ids = list("a", "b")), NULL, "view_state")$id, NULL)
   })
 
   it("keeps one id as a vector of one", {
     expect_identical(sm_pick_value(picked(ids = "a"), NULL, "p")$ids, "a")
   })
 
-  it("gives a still with no ids as character(0)", {
-    out <- sm_pick_value(picked(still = list(kind = "card", id = "x")), NULL, "p")
-    expect_identical(out$still, list(kind = "card", id = "x", ids = character(), stage = character()))
+  it("says a pick is cleared only when nothing is left picked or kept", {
+    expect_true(sm_pick_value(list(kind = "all", ids = list(), by = "reader"), NULL, "p")$cleared)
+    expect_true(sm_pick_value(list(kind = "link", ids = list(), links = list()), NULL, "p")$cleared)
+    expect_false(sm_pick_value(list(kind = "stage", stage = "s"), NULL, "p")$cleared)
+    expect_false(sm_pick_value(list(kind = "item", ids = list("a"), items = list("p1")), NULL, "p")$cleared)
+    kept <- sm_pick_value(list(kind = "card", ids = list(), still = list(kind = "stage", id = "s")), NULL, "p")
+    expect_false(kept$cleared)
   })
 
-  it("reads only fields the engine's contract lists for a select", {
+  it("keeps the links and items of what stays picked, as a full pick record", {
+    still <- list(kind = "link", id = NULL, ids = list("a", "b"), links = list("L1"), items = list("p1"))
+    kept <- sm_pick_value(list(kind = "stage", stage = NULL, still = still), NULL, "p")$kept
+    expect_identical(kept, list(kind = "link", id = NULL, ids = c("a", "b"), items = "p1", links = "L1", stage = NULL))
+  })
+
+  it("gives a kept pick with no ids as character(0)", {
+    out <- sm_pick_value(picked(still = list(kind = "card", id = "x")), NULL, "p")
+    expect_identical(
+      out$kept,
+      list(kind = "card", id = "x", ids = character(), items = character(), links = character(), stage = NULL)
+    )
+  })
+
+  it("reads only fields the engine's contract lists for a select, under R's names for from and still", {
     listed <- names(sm_spec()$event_data[["stagemap:select"]])
-    expect_true(all(pick_fields %in% listed))
+    engine_names <- c(previous = "from", kept = "still")
+    # `cleared` is R's own, worked out from the rest.
+    read <- setdiff(pick_fields, "cleared")
+    read <- ifelse(read %in% names(engine_names), engine_names[read], read)
+    expect_true(all(read %in% listed))
   })
 })
 
@@ -606,12 +666,12 @@ describe("the input handlers", {
         session$setInputs(
           map_pick = sm_pick_value(list(kind = "card", id = "a", ids = list("a"), by = "reader"), NULL, ""),
           map_selected = sm_ids_value(list("a"), NULL, ""),
-          map_state = sm_state_value(list(selected_ids = list("a")), NULL, "")
+          map_state = sm_state_value(list(ids = list("a")), NULL, "")
         )
         seen <- session$userData$seen()
         expect_identical(seen[[1]]$ids, "a")
         expect_identical(seen[[2]], "a")
-        expect_identical(seen[[3]]$selected, "a")
+        expect_identical(seen[[3]]$ids, "a")
       }
     )
   })

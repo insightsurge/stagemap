@@ -2,7 +2,18 @@
 # that build it again. Callers: sm_tables() and sm_code().
 
 # The tables a map can hold, in the order they are given back.
-map_table_names <- c("cards", "stages", "lanes", "statuses", "links", "kinds", "zones", "steps", "changes", "variants")
+map_table_names <- c(
+  "cards",
+  "stages",
+  "lanes",
+  "statuses",
+  "links",
+  "kinds",
+  "zones",
+  "moments",
+  "changes",
+  "variants"
+)
 
 #' The tables a stage map was built from
 #'
@@ -11,7 +22,7 @@ map_table_names <- c("cards", "stages", "lanes", "statuses", "links", "kinds", "
 #' change a table and build the map again.
 #'
 #' The list holds only the tables the map has, in the order `cards`, `stages`, `lanes`, `statuses`, `links`, `kinds`,
-#' `zones`, `steps`, `changes` and `variants`. `stages` and `lanes` are always there: when [stage_map()] was not given
+#' `zones`, `moments`, `changes` and `variants`. `stages` and `lanes` are always there: when [stage_map()] was not given
 #' them, they are the tables it took from the cards. `statuses` is there only when it was given as a data frame; given
 #' as a named character vector, it is an argument, not a table. [sm_code()] gives the code that builds the map
 #' again.
@@ -35,7 +46,7 @@ sm_tables <- function(map) {
 
 # The parts of the map `map` (a stage_map() widget): `tables`, the data frames it holds (see sm_tables()), and
 # `args`, every argument of stage_map() but `cards`, `stages`, `lanes` and `...`, with the value that builds this map,
-# plus `intro` (of add_steps()) and `highlight` (`list(ids, links)` of sm_highlight(), or NULL). An entry may be
+# plus `intro` (of add_moments()) and `highlight` (`list(ids, links)` of sm_highlight(), or NULL). An entry may be
 # NULL. `call` is the function the user called, for the errors: a `map` that is not a widget, and a `hosted` option no
 # argument can give.
 map_parts <- function(map, call = rlang::caller_env()) {
@@ -54,7 +65,7 @@ map_parts <- function(map, call = rlang::caller_env()) {
   player <- map$stagemap$keep$player
   hosted <- as.character(options[["hosted"]])
   panels <- !all(stage_map_panel_regions %in% hosted)
-  map_check_hosted(hosted, panels, player, !is.null(tables$steps), call)
+  map_check_hosted(hosted, panels, player, !is.null(tables$moments), call)
   highlight <- options[["highlight"]]
   cell_columns <- options[["cell_columns"]]
   # An argument of stage_map() is the option of its name, but for these, which the widget keeps elsewhere or in another
@@ -81,26 +92,29 @@ map_parts <- function(map, call = rlang::caller_env()) {
     list(
       intro = options[["intro"]],
       highlight = if (!is.null(highlight)) {
-        list(ids = as.character(unclass(highlight$ids)), links = highlight$links)
+        list(
+          ids = as.character(unclass(highlight$ids)),
+          links = if (!is.null(highlight$links)) as.character(unclass(highlight$links))
+        )
       }
     )
   )
   list(tables = tables, args = args)
 }
 
-# Refuses a `hosted` option that stage_map() and add_steps() would not give with `panels` and `player`: the three
-# panel regions all or none (`panels`), and "steps" when the player is off (`player` FALSE, or NULL with no steps).
-map_check_hosted <- function(hosted, panels, player, has_steps, call) {
+# Refuses a `hosted` option that stage_map() and add_moments() would not give with `panels` and `player`: the three
+# panel regions all or none (`panels`), and "moments" when the player is off (`player` FALSE, or NULL with no moments).
+map_check_hosted <- function(hosted, panels, player, has_moments, call) {
   checkmate::assert_character(hosted, any.missing = FALSE)
   checkmate::assert_flag(panels)
   checkmate::assert_flag(player, null.ok = TRUE)
-  checkmate::assert_flag(has_steps)
+  checkmate::assert_flag(has_moments)
   checkmate::assert_environment(call)
   regions <- intersect(stage_map_panel_regions, hosted)
-  steps_off <- isFALSE(player) || (is.null(player) && !has_steps)
-  good <- all(hosted %in% c(stage_map_panel_regions, "steps")) &&
+  moments_off <- isFALSE(player) || (is.null(player) && !has_moments)
+  good <- all(hosted %in% c(stage_map_panel_regions, "moments")) &&
     length(regions) %in% c(0L, length(stage_map_panel_regions)) &&
-    identical("steps" %in% hosted, steps_off)
+    identical("moments" %in% hosted, moments_off)
   if (!good) {
     sm_abort(
       c(

@@ -56,7 +56,7 @@ map
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},

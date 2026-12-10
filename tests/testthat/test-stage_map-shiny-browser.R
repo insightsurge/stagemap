@@ -68,40 +68,45 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     expect_identical(
       names(d$state),
       c(
-        "selected",
-        "lead",
+        "kind",
+        "id",
+        "ids",
+        "items",
+        "links",
         "stage",
-        "step",
-        "highlighted",
+        "moment",
+        "variant",
+        "highlight",
         "hidden",
         "disabled",
-        "filter",
+        "focus",
         "folded",
         "full_screen",
         "paused"
       )
     )
-    expect_identical(d$state$lead, list())
     expect_identical(d$state$paused, list(FALSE))
-    expect_identical(d$state$step, list(0L))
-    expect_identical(d$state$stage, list())
-    expect_identical(d$state$highlighted$links, list())
+    expect_null(d$state$moment)
+    expect_null(d$state$stage)
+    expect_identical(d$state$highlight$links, list())
   })
 
-  it("puts the selected cards in input$map_selected and the reader's pick in input$map_pick, eight fields", {
+  it("puts the selected cards in input$map_selected and the reader's pick in input$map_pick, eleven fields", {
     app <- open_app("stage-map-verbs")
     click_card(app, "b")
     wait_for_server(app, "d.picks === 1")
     d <- seen_by_server(app)
     expect_identical(ids(d$selected), "b")
-    expect_identical(names(d$pick), c("kind", "id", "ids", "stage", "from", "label", "still", "by"))
-    expect_identical(d$pick$stage, list())
-    expect_identical(ids(d$state$lead), "b")
-    expect_identical(ids(d$pick[c("kind", "id", "from", "by")]), c(kind = "card", id = "b", by = "reader"))
+    expect_identical(
+      names(d$pick),
+      c("kind", "id", "ids", "items", "links", "stage", "previous", "label", "kept", "by", "cleared")
+    )
+    expect_null(d$pick$stage)
+    expect_identical(ids(d$pick[c("kind", "id", "previous", "by")]), c(kind = "card", id = "b", by = "reader"))
     expect_identical(ids(d$pick$ids), "b")
     expect_identical(ids(d$pick$label), "Review")
-    expect_null(d$pick$still)
-    expect_identical(ids(d$state$selected), "b")
+    expect_null(d$pick$kept)
+    expect_identical(ids(d$state$ids), "b")
   })
 
   it("sends the new selection in the same message as the pick, so an observer of the pick reads it", {
@@ -114,7 +119,7 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     wait_for_server(app, "d.picks === 2")
     d <- seen_by_server(app)
     expect_identical(ids(d$seen), "c")
-    expect_identical(ids(d$pick$from), "b")
+    expect_identical(ids(d$pick$previous), "b")
     click_card(app, "c")
     wait_for_server(app, "d.picks === 3")
     d <- seen_by_server(app)
@@ -183,22 +188,26 @@ describe("the map in a Shiny app: what the reader does reaches the server", {
     d <- seen_by_server(app)
     expect_identical(ids(d$pick$kind), "card")
     expect_identical(d$pick$ids, list())
-    expect_identical(d$pick$stage, list())
-    expect_identical(ids(d$pick$still$kind), "stage")
-    expect_null(d$pick$still$id)
-    expect_identical(ids(d$pick$still$stage), "check")
-    expect_identical(d$pick$still$ids, list())
+    expect_null(d$pick$stage)
+    expect_identical(ids(d$pick$kept$kind), "stage")
+    expect_null(d$pick$kept$id)
+    expect_identical(ids(d$pick$kept$stage), "check")
+    expect_identical(d$pick$kept$ids, list())
   })
 
-  it("lets go of the selected cards when the reader picks a stage, and says so in input$map_selected", {
+  it("reports a chosen stage beside the card pick it keeps, in the state's pick record", {
     app <- open_app("stage-map-verbs")
     click_card(app, "a")
     wait_for_server(app, "d.selected.length === 1")
     app$run_js(
       "document.querySelector('#map [data-stage=\"check\"]').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))"
     )
-    wait_for_server(app, "d.selected.length === 0 && d.state.stage.length === 1")
-    expect_identical(ids(seen_by_server(app)$state$stage), "check")
+    # A chosen stage is its own field of the pick record, beside the cards picked
+    wait_for_server(app, "d.state.stage && d.state.stage[0] === 'check'")
+    d <- seen_by_server(app)
+    expect_identical(ids(d$state$stage), "check")
+    expect_identical(ids(d$state$ids), "a")
+    expect_identical(ids(d$selected), "a")
   })
 
   it("reports the card under the pointer in input$map_hovered, and none once it leaves", {
@@ -276,7 +285,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     press(app, "select_c")
     wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'c'")
     d <- seen_by_server(app)
-    expect_identical(ids(d$state$selected), "c")
+    expect_identical(ids(d$state$ids), "c")
     # The pick is still the reader's click on a, and no pick came for the verb
     expect_identical(d$picks, 1L)
     expect_identical(ids(d$pick$id), "a")
@@ -305,12 +314,12 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 
-  it("fades a disabled card in a stage the steps have not reached", {
-    # Given a map with two steps, and card c disabled by the server
+  it("fades a disabled card in a stage the moments have not reached", {
+    # Given a map with two moments, and card c disabled by the server
     app <- open_app("stage-map-verbs")
     press(app, "disable_c")
     wait_for_server(app, "d.state.disabled.length === 1")
-    # When the reader goes to the first step, whose stage comes before the stages of cards c and d
+    # When the reader goes to the first moment, whose stage comes before the stages of cards c and d
     click_now(app, "#map .v-sm-steps button")
     wait_page(app, "document.querySelectorAll('#map [data-card].v-sm-later').length === 3")
     page_settle(app)
@@ -325,51 +334,51 @@ describe("the map in a Shiny app: verbs change the page and the state", {
   it("highlights from the server, and puts back from the state what the state holds", {
     app <- open_app("stage-map-verbs")
     press(app, "light")
-    wait_for_server(app, "d.state.highlighted.ids.length === 3")
+    wait_for_server(app, "d.state.highlight.ids.length === 3")
     d <- seen_by_server(app)
-    expect_identical(ids(d$state$highlighted$ids), c("a", "b", "c"))
-    expect_identical(d$state$highlighted$links, list(list(from = "a", to = "b", kind = "hand")))
+    expect_identical(ids(d$state$highlight$ids), c("a", "b", "c"))
+    expect_identical(d$state$highlight$links, list("ab"))
     dimmed <- "[...document.querySelectorAll('#map .v-sm-node.v-sm-dim')].map((n) => n.dataset.card).join()"
     expect_identical(app$get_js(dimmed), "d")
     # Let go, then give back what the state held earlier (the state is read in the server when the button is pressed)
     press(app, "light_none")
-    wait_for_server(app, "d.state.highlighted.ids.length === 0")
+    wait_for_server(app, "d.state.highlight.ids.length === 0")
     expect_identical(app$get_js(dimmed), "")
     press(app, "light")
-    wait_for_server(app, "d.state.highlighted.ids.length === 3")
+    wait_for_server(app, "d.state.highlight.ids.length === 3")
     press(app, "restore")
-    # The same state again: ids and the one link, with its kind
+    # The same state again: ids and the one link
     d <- seen_by_server(app)
-    expect_identical(ids(d$state$highlighted$ids), c("a", "b", "c"))
-    expect_identical(d$state$highlighted$links, list(list(from = "a", to = "b", kind = "hand")))
+    expect_identical(ids(d$state$highlight$ids), c("a", "b", "c"))
+    expect_identical(d$state$highlight$links, list("ab"))
     expect_identical(app$get_js(dimmed), "d")
   })
 
-  it("puts back a highlight whose link has no kind, as the state reports it (a missing kind is null)", {
+  it("puts back a highlight of two cards and the link between them, as the state reports it", {
     app <- open_app("stage-map-verbs")
-    press(app, "light_no_kind")
-    wait_for_server(app, "d.state.highlighted.ids.length === 2")
-    first <- seen_by_server(app)$state$highlighted
-    expect_identical(first$links, list(list(from = "a", to = "b")))
+    press(app, "light_two")
+    wait_for_server(app, "d.state.highlight.ids.length === 2")
+    first <- seen_by_server(app)$state$highlight
+    expect_identical(first$links, list("ab"))
     press(app, "light_none")
-    wait_for_server(app, "d.state.highlighted.ids.length === 0")
-    press(app, "light_no_kind")
-    wait_for_server(app, "d.state.highlighted.ids.length === 2")
+    wait_for_server(app, "d.state.highlight.ids.length === 0")
+    press(app, "light_two")
+    wait_for_server(app, "d.state.highlight.ids.length === 2")
     press(app, "restore")
-    expect_identical(seen_by_server(app)$state$highlighted, first)
+    expect_identical(seen_by_server(app)$state$highlight, first)
     expect_identical(app$get_js("document.querySelectorAll('#map .v-sm-node.v-sm-dim').length"), 2L)
   })
 
-  it("counts the step from 1, with 0 at the start", {
+  it("gives the id of the moment the player shows, and none at the start", {
     app <- open_app("stage-map-verbs")
     # The server's first report can land a moment after the cards draw
-    wait_for_server(app, "d.state && d.state.step !== undefined")
-    expect_identical(seen_by_server(app)$state$step, list(0L))
+    wait_for_server(app, "d.state && d.state.moment !== undefined")
+    expect_null(seen_by_server(app)$state$moment)
     app$run_js("document.querySelector('#map [data-k=\"step-1\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 2")
+    wait_for_server(app, "d.state.moment[0] === 'two'")
     app$run_js("document.querySelector('#map [data-k=\"step-0\"]').click()")
-    wait_for_server(app, "d.state.step[0] === 1")
-    expect_identical(seen_by_server(app)$state$step, list(1L))
+    wait_for_server(app, "d.state.moment[0] === 'one'")
+    expect_identical(seen_by_server(app)$state$moment, list("one"))
   })
 
   it("ignores a late answer from the server that a newer click has overtaken", {
@@ -414,7 +423,7 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     wait_for_server(app, "d.selected.length === 0 && d.picks === 2")
     d <- seen_by_server(app)
     expect_identical(ids(d$pick$by), "data")
-    expect_identical(ids(d$pick$from), "b")
+    expect_identical(ids(d$pick$previous), "b")
     expect_identical(app$get_js("document.querySelectorAll('#map > div').length"), 1L)
     click_card(app, "c")
     wait_for_server(app, "d.selected[0] === 'c'")
@@ -433,25 +442,25 @@ describe("the map in a Shiny app: verbs change the page and the state", {
     press(app, "disable_c")
     press(app, "light")
     click_card(app, "a")
-    wait_for_server(app, "d.state.hidden.length === 1 && d.state.disabled.length === 1 && d.state.selected[0] === 'a'")
+    wait_for_server(app, "d.state.hidden.length === 1 && d.state.disabled.length === 1 && d.state.ids[0] === 'a'")
     # When a new map comes without card b
     click_now(app, "#redraw")
-    wait_for_server(app, "d.state.hidden.length === 0 && d.state.highlighted.ids.length === 2")
+    wait_for_server(app, "d.state.hidden.length === 0 && d.state.highlight.ids.length === 2")
     d <- seen_by_server(app)
     # Then the disabled card, the lit cards that are still there and the selection stay; the hidden card is gone with
     # the lit link that had it at an end
     expect_identical(ids(d$state$disabled), "c")
-    expect_identical(ids(d$state$highlighted$ids), c("a", "c"))
-    expect_identical(d$state$highlighted$links, list())
-    expect_identical(ids(d$state$selected), "a")
+    expect_identical(ids(d$state$highlight$ids), c("a", "c"))
+    expect_identical(d$state$highlight$links, list())
+    expect_identical(ids(d$state$ids), "a")
     # And when card b comes back, it is not hidden any more, and it is lit again with its link
     click_now(app, "#redraw")
-    wait_for_server(app, "d.state.highlighted.ids.length === 3")
+    wait_for_server(app, "d.state.highlight.ids.length === 3")
     d <- seen_by_server(app)
     expect_identical(ids(d$state$hidden), NULL)
     expect_identical(ids(d$state$disabled), "c")
-    expect_identical(ids(d$state$highlighted$ids), c("a", "b", "c"))
-    expect_identical(d$state$highlighted$links, list(list(from = "a", to = "b", kind = "hand")))
+    expect_identical(ids(d$state$highlight$ids), c("a", "b", "c"))
+    expect_identical(d$state$highlight$links, list("ab"))
   })
 
   it("takes the output's size by position, and writes no warning to the console", {
@@ -710,7 +719,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     wait_for_server(app, "d.state.paused[0] === false")
   })
 
-  it("lists the lens column's values, fades the rest on a pick and tells the server", {
+  it("lists the focus_column column's values, fades the rest on a pick and tells the server", {
     app <- open_engine_app()
     # Given a button for each value of the column
     values <- app$get_js(
@@ -720,9 +729,9 @@ describe("the engine's options in a Shiny app: what the reader sees", {
     # When the reader picks one
     click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Bo]")
     # Then the others fade, and the state says what is filtered
-    wait_for_server(app, "d.state.filter.values[0] === 'Bo'")
+    wait_for_server(app, "d.state.focus.values[0] === 'Bo'")
     expect_identical(faded(app), c("a", "b"))
-    expect_identical(ids(seen_by_server(app)$state$filter$by), "owner")
+    expect_identical(ids(seen_by_server(app)$state$focus$column), "owner")
   })
 
   it("draws shorter cards with density = \"compact\"", {
@@ -737,16 +746,16 @@ describe("the engine's options in a Shiny app: what the reader sees", {
   it("tells the server what the reader filters in the legend, and when they let go", {
     app <- open_engine_app()
     click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
-    wait_for_server(app, "d.state.filter.statuses[0] === 'done'")
+    wait_for_server(app, "d.state.focus.statuses[0] === 'done'")
     click_in_map(app, ".v-sm-legbtn[data-group=kinds][data-id=send]")
-    wait_for_server(app, "d.state.filter.kinds[0] === 'send'")
+    wait_for_server(app, "d.state.focus.kinds[0] === 'send'")
     click_in_map(app, ".v-sm-showall")
-    wait_for_server(app, "d.state.filter.kinds.length === 0 && d.state.filter.statuses.length === 0")
+    wait_for_server(app, "d.state.focus.kinds.length === 0 && d.state.focus.statuses.length === 0")
     expect_identical(faded(app), NULL)
     expect_identical(seen_by_server(app)$picks, 0L)
   })
 
-  it("puts the map over the window from its Full screen button, and Escape closes it, with the state in step", {
+  it("puts the map over the window from its Full screen button, and Escape closes it, with the state in moment", {
     app <- open_engine_app()
     click_in_map(app, "[data-k=full-screen]")
     wait_for_server(app, "d.state.full_screen[0] === true")
@@ -758,31 +767,31 @@ describe("the engine's options in a Shiny app: what the reader sees", {
   })
 })
 
-describe("sm_filter() in a Shiny app", {
+describe("sm_focus() in a Shiny app", {
   it("fades what the filter does not keep, replaces the reader's choice, and lets go with no argument", {
     app <- open_engine_app()
-    # Given a value the reader picked in the lens list
+    # Given a value the reader picked in the focus_column list
     click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Bo]")
-    wait_for_server(app, "d.state.filter.values[0] === 'Bo'")
+    wait_for_server(app, "d.state.focus.values[0] === 'Bo'")
     # When the server filters by another value
     press(app, "by_owner")
-    wait_for_server(app, "d.state.filter.values[0] === 'Ann'")
+    wait_for_server(app, "d.state.focus.values[0] === 'Ann'")
     expect_identical(faded(app), c("c", "d"))
     # And by status, which replaces the whole filter
     press(app, "by_status")
-    wait_for_server(app, "d.state.filter.statuses[0] === 'done'")
+    wait_for_server(app, "d.state.focus.statuses[0] === 'done'")
     expect_identical(faded(app), c("b", "c", "d"))
-    expect_identical(seen_by_server(app)$state$filter$values, list())
+    expect_identical(seen_by_server(app)$state$focus$values, list())
     # By kind, and by a column the engine reads
     press(app, "by_kind")
-    wait_for_server(app, "d.state.filter.kinds[0] === 'send'")
+    wait_for_server(app, "d.state.focus.kinds[0] === 'send'")
     expect_identical(faded(app), c("a", "b"))
     press(app, "by_stage")
-    wait_for_server(app, "d.state.filter.by[0] === 'stage'")
+    wait_for_server(app, "d.state.focus.column[0] === 'stage'")
     expect_identical(faded(app), c("a", "d"))
     # Then no argument lets go of everything
     press(app, "all")
-    wait_for_server(app, "d.state.filter.values.length === 0")
+    wait_for_server(app, "d.state.focus.values.length === 0")
     expect_identical(faded(app), NULL)
   })
 
@@ -802,23 +811,23 @@ describe("sm_filter() in a Shiny app", {
     expect_identical(pills(app), folded)
     expect_identical(faded(app), dimmed)
     d <- seen_by_server(app)
-    expect_identical(ids(d$state$filter$values), "Ann")
+    expect_identical(ids(d$state$focus$values), "Ann")
     expect_identical(ids(d$state$folded$stages), "write")
     expect_identical(ids(d$state$folded$lanes), "code")
   })
 
   for (button in c("no_lens", "other_lens")) {
-    it(paste("lets go of the lens's values, and keeps the statuses, when the map is drawn with", button), {
+    it(paste("lets go of the focus_column's values, and keeps the statuses, when the map is drawn with", button), {
       app <- open_engine_app()
-      # Given a status the reader filters by, and a value of the lens
+      # Given a status the reader filters by, and a value of the focus_column
       click_in_map(app, ".v-sm-legbtn[data-group=statuses][data-id=done]")
       click_in_map(app, ".v-sm-legbtn[data-group=values][data-id=Ann]")
-      wait_for_server(app, "d.state.filter.values[0] === 'Ann' && d.state.filter.statuses[0] === 'done'")
-      # When the map is drawn again without that lens
+      wait_for_server(app, "d.state.focus.values[0] === 'Ann' && d.state.focus.statuses[0] === 'done'")
+      # When the map is drawn again without that focus_column
       click_now(app, paste0("#", button))
       # Then only the status filters
-      wait_for_server(app, "d.state.filter.values.length === 0")
-      expect_identical(ids(seen_by_server(app)$state$filter$statuses), "done")
+      wait_for_server(app, "d.state.focus.values.length === 0")
+      expect_identical(ids(seen_by_server(app)$state$focus$statuses), "done")
       page_settle(app)
       expect_identical(faded(app), c("b", "c", "d"))
     })
@@ -826,7 +835,7 @@ describe("sm_filter() in a Shiny app", {
 })
 
 describe("sm_fold() and sm_unfold() in a Shiny app", {
-  it("fold a stage and a lane to counts and draw the cards again, with the state in step", {
+  it("fold a stage and a lane to counts and draw the cards again, with the state in moment", {
     app <- open_engine_app()
     press(app, "fold")
     wait_for_server(app, "d.state.folded.stages[0] === 'write' && d.state.folded.lanes[0] === 'code'")
@@ -871,7 +880,7 @@ describe("sm_fold() and sm_unfold() in a Shiny app", {
   })
 })
 
-describe("a picked card that a fold or a step takes from view, in a Shiny app", {
+describe("a picked card that a fold or a moment takes from view, in a Shiny app", {
   # The app of a kept pick, with a listener on the page that writes every stagemap:select event the engine sends: R
   # never sees one by a command ("host"), so only the page can tell that none was sent.
   open_pick_app <- function(env = parent.frame()) {
@@ -899,8 +908,7 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     expect_identical(d$pick, before$pick)
     expect_identical(sent_events(app), before$events)
     expect_identical(ids(d$selected), "2")
-    expect_identical(ids(d$state$selected), "2")
-    expect_identical(ids(d$state$lead), "2")
+    expect_identical(ids(d$state$ids), "2")
     expect_identical(d$selected_runs, before$selected_runs)
   }
   pill_names <- function(app) {
@@ -919,7 +927,8 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
   )
   step_to <- function(app, i) {
     app$run_js(sprintf("document.querySelector('#map [data-k=\"step-%d\"]').click()", i))
-    wait_for_server(app, sprintf("d.state.step[0] === %d", i + 1L))
+    # The moments of the app, in order: the player's step i shows the (i + 1)th
+    wait_for_server(app, sprintf("d.state.moment[0] === '%s'", c("start", "gone", "moved")[[i + 1L]]))
     page_settle(app)
   }
 
@@ -985,9 +994,9 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     expect_identical(app$get_js(stage_of_card), "bench")
   })
 
-  it("selects a card a step hides, but not one the data hides, and opens the fold of a card on view only", {
+  it("selects a card a moment hides, but not one the data hides, and opens the fold of a card on view only", {
     app <- open_pick_app()
-    # A card the data hides cannot be selected until a step shows it
+    # A card the data hides cannot be selected until a moment shows it
     press(app, "select_6")
     page_settle(app)
     expect_identical(seen_by_server(app)$selected, list())
@@ -995,17 +1004,17 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     step_to(app, 2)
     press(app, "select_6")
     wait_for_server(app, "d.selected[0] === '6'")
-    # Where the step is left, the data hides the card again and the pick is let go of, by "data"
+    # Where the moment is left, the data hides the card again and the pick is let go of, by "data"
     step_to(app, 0)
     wait_for_server(app, "d.picks === 1 && d.selected.length === 0")
     expect_identical(ids(seen_by_server(app)$pick[c("kind", "by")]), c(kind = "card", by = "data"))
-    # A card a step hides is selected, and stays hidden
+    # A card a moment hides is selected, and stays hidden
     step_to(app, 1)
     press(app, "select_2")
     wait_for_server(app, "d.selected[0] === '2'")
     expect_identical(app$get_js(pressed), NULL)
     expect_identical(seen_by_server(app)$picks, 1L)
-    # With its stage folded, giving it back from the state does not open the fold while the step hides it
+    # With its stage folded, giving it back from the state does not open the fold while the moment hides it
     press(app, "fold_bench")
     wait_for_server(app, "d.state.folded.stages[0] === 'bench'")
     press(app, "select_state")
@@ -1033,7 +1042,7 @@ describe("a picked card that a fold or a step takes from view, in a Shiny app", 
     )
     wait_for_server(app, "d.picks === 2 && d.selected.length === 0")
     d <- seen_by_server(app)
-    expect_identical(ids(d$pick[c("kind", "from", "by")]), c(kind = "card", from = "2", by = "reader"))
+    expect_identical(ids(d$pick[c("kind", "previous", "by")]), c(kind = "card", previous = "2", by = "reader"))
     expect_identical(d$pick$ids, list())
     expect_identical(sent_events(app), c(before$events, "card//2/reader"))
   })
@@ -1103,5 +1112,28 @@ describe("stage_map(class = ) in Shiny", {
     wait_page(app, "document.getElementById('map').getAttribute('data-stagemap-stamp') === '4'")
     expect_true(all(c("stage_map", "html-widget", "html-widget-output") %in% classes()))
     expect_false("draft-map" %in% classes())
+  })
+})
+
+describe("the default outside_click, \"drop\", beside the app's own buttons", {
+  it("applies the sm_select() a button's observer sends, though the click on the button let go of the pick", {
+    app <- open_app("stage-map-drop")
+    click_card(app, "a")
+    wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'a'")
+    # The click on the button is a click outside the map: the map lets go of "a", then the observer selects "b"
+    click_now(app, "#select_b")
+    wait_for_server(app, "d.sent === 1")
+    wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'b'")
+    expect_identical(seen_by_server(app)$selected, list("b"))
+  })
+
+  it("lets the button's observer read the pick it was pressed for", {
+    app <- open_app("stage-map-drop")
+    click_card(app, "a")
+    wait_for_server(app, "d.selected.length === 1 && d.selected[0] === 'a'")
+    click_now(app, "#select_seen")
+    wait_for_server(app, "d.sent === 1")
+    expect_identical(seen_by_server(app)$read, list("a"))
+    expect_identical(seen_by_server(app)$selected, list("a"))
   })
 })

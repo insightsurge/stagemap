@@ -31,7 +31,7 @@ column. The map shows the zone notes beside the picture unless \code{\link[=stag
 
 Required columns are marked with an asterisk.
 \itemize{
-\item \code{zones}: \verb{id*}, \verb{label*}, \code{text}, \code{note}, \code{tone}.
+\item \code{zones}: \verb{id*}, \verb{label*}, \code{text}, \code{tone}.
 }
 }
 
@@ -50,7 +50,7 @@ map
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},

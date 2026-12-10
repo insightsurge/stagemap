@@ -3,17 +3,17 @@ theme_cards <- data.frame(
   label = c("A", "B", "C"),
   stage = c("s", "s", "t"),
   lane = "l",
-  status = c("done", "running", "done")
+  status = c("done", "active", "done")
 )
 
-three_seeds <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
+three_seeds <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
 
 describe("map_theme()", {
   it("keeps the colours as lower-case six-digit hex codes, from hex codes and from R's colour names", {
-    theme <- map_theme(accent = "#B03A2E", bg = "#fFf", text = "firebrick")
+    theme <- map_theme(accent = "#B03A2E", bg = "#fFf", fg = "firebrick")
     expect_s3_class(theme, "stagemap_theme")
     # firebrick is rgb(178, 34, 34) in R's colour table.
-    expect_identical(unclass(theme), list(accent = "#b03a2e", bg = "#ffffff", text = "#b22222"))
+    expect_identical(unclass(theme), list(accent = "#b03a2e", bg = "#ffffff", fg = "#b22222"))
   })
 
   it("keeps only what it was given, and is empty with nothing", {
@@ -30,7 +30,7 @@ describe("map_theme()", {
   it("refuses a colour that is not one solid colour, naming the argument", {
     expect_error(map_theme(accent = "#12345678"), "accent", class = "stagemap_error_theme")
     expect_error(map_theme(bg = "rgb(1, 2, 3)"), "bg", class = "stagemap_error_theme")
-    expect_error(map_theme(text = "not-a-colour"), "text", class = "stagemap_error_theme")
+    expect_error(map_theme(fg = "not-a-colour"), "fg", class = "stagemap_error_theme")
     expect_error(map_theme(roles = list(good = "#12")), "roles\\$good", class = "stagemap_error_theme")
     expect_error(
       map_theme(roles = list(good = c(light = "#fff", dark = "nope"))),
@@ -80,7 +80,7 @@ describe("map_theme()", {
   })
 
   it("knows the map's own roles from the engine's contract", {
-    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "target")
+    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "into")
     expect_true(all(own %in% theme_role_names()))
     expect_false("motion-flow-speed" %in% theme_role_names())
   })
@@ -112,7 +112,10 @@ describe("map_theme()", {
   it("checks the type of every argument and takes them by name only", {
     expect_error(map_theme(accent = 1), "accent")
     expect_error(map_theme(bg = c("#fff", "#000")), "bg")
-    expect_error(map_theme(text = ""), "text")
+    expect_error(map_theme(fg = ""), "fg")
+    # A colour of a role names the role, in the function the user called
+    error <- expect_error(map_theme(roles = list(good = NA_character_)), "roles\\$good")
+    expect_identical(error$call[[1]], quote(map_theme))
     expect_error(map_theme(font = NA_character_), "font")
     expect_error(map_theme(roles = c(good = "#fff")), "roles")
     expect_error(map_theme(roles = list("#fff")), "roles")
@@ -133,7 +136,7 @@ describe("map_theme()", {
   })
 })
 
-describe("map_theme() preset and display_font", {
+describe("map_theme() preset and heading_font", {
   it("takes preset first, and stops for any name: there are no presets yet", {
     expect_identical(names(formals(map_theme))[1:2], c("preset", "..."))
     expect_identical(map_theme(NULL), map_theme())
@@ -153,9 +156,9 @@ describe("map_theme() preset and display_font", {
     expect_no_match(conditionMessage(error), "accent")
   })
 
-  it("refuses a font or display_font of nothing but spaces", {
+  it("refuses a font or heading_font of nothing but spaces", {
     expect_error(map_theme(font = "  "), "font", class = "stagemap_error_theme")
-    expect_error(map_theme(display_font = " \t"), "display_font", class = "stagemap_error_theme")
+    expect_error(map_theme(heading_font = " \t"), "heading_font", class = "stagemap_error_theme")
   })
 
   it("checks the arguments of theme_font()", {
@@ -164,29 +167,29 @@ describe("map_theme() preset and display_font", {
     expect_error(theme_font("Inter", "font", "call"), "call")
   })
 
-  it("sends display_font as the engine's display and title fonts, and font as the rest", {
+  it("sends heading_font as the engine's display and title fonts, and font as the rest", {
     expect_identical(
-      theme_look(map_theme(font = "Inter", display_font = " Georgia "))$fonts,
+      theme_look(map_theme(font = "Inter", heading_font = " Georgia "))$fonts,
       list(body = "Inter", display = "Georgia", title = "Georgia")
     )
     expect_identical(
-      theme_look(map_theme(display_font = "Georgia"))$fonts,
+      theme_look(map_theme(heading_font = "Georgia"))$fonts,
       list(display = "Georgia", title = "Georgia")
     )
   })
 
-  it("prints display_font, and the code writes it", {
-    theme <- map_theme(display_font = "Georgia")
-    expect_identical(format(theme), c("<stagemap_theme>", "  display_font: Georgia"))
+  it("prints heading_font, and the code writes it", {
+    theme <- map_theme(heading_font = "Georgia")
+    expect_identical(format(theme), c("<stagemap_theme>", "  heading_font: Georgia"))
     map <- stage_map(theme_cards, theme = theme)
-    expect_match(paste(sm_code(map), collapse = "\n"), "map_theme(display_font = \"Georgia\")", fixed = TRUE)
+    expect_match(paste(sm_code(map), collapse = "\n"), "map_theme(heading_font = \"Georgia\")", fixed = TRUE)
     expect_code_rebuilds(map)
   })
 
-  it("refuses a display_font that is not one family's name", {
-    expect_error(map_theme(display_font = "'Inter'"), "display_font", class = "stagemap_error_theme")
-    expect_error(map_theme(display_font = NA_character_), "display_font")
-    expect_error(map_theme(display_font = c("A", "B")), "display_font")
+  it("refuses a heading_font that is not one family's name", {
+    expect_error(map_theme(heading_font = "'Inter'"), "heading_font", class = "stagemap_error_theme")
+    expect_error(map_theme(heading_font = NA_character_), "heading_font")
+    expect_error(map_theme(heading_font = c("A", "B")), "heading_font")
   })
 })
 
@@ -195,7 +198,7 @@ describe("theme_look()", {
     theme <- map_theme(
       accent = "#8a3b6b",
       bg = "#fbf6ee",
-      text = "#2e2335",
+      fg = "#2e2335",
       font = "Inter",
       roles = list(line = "#cccccc", good = c(light = "#1a7f37", dark = "#57d07a"))
     )
@@ -226,7 +229,7 @@ describe("stage_map(theme = )", {
   it("reaches every kind of map, through the wrappers' dots", {
     want <- theme_look(three_seeds())
     expect_identical(board_map(theme_cards, theme = three_seeds())$x$look, want)
-    expect_identical(level_map(theme_cards, target = "c", theme = three_seeds())$x$look, want)
+    expect_identical(level_map(theme_cards, into = "c", theme = three_seeds())$x$look, want)
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     expect_identical(date_map(theme_cards, days, theme = three_seeds())$x$look, want)
   })
@@ -302,7 +305,7 @@ describe("the rule that every kind of map is themeable", {
     args <- list(
       stage_map = list(theme_cards),
       board_map = list(theme_cards),
-      level_map = list(theme_cards, target = "c"),
+      level_map = list(theme_cards, into = "c"),
       date_map = list(
         theme_cards,
         data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))

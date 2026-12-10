@@ -21,7 +21,7 @@ cases <- list(
       label = c("Draft", "Review", "Publish", "Archive", "Plan", "Build", "Ship", "Watch"),
       stage = c("s1", "s2", "s2", "s3", "s1", "s2", "s3", "s2"),
       lane = c("docs", "docs", "docs", "docs", "code", "code", "code", "ops"),
-      status = c("done", "running", "waiting", "waiting", "done", "failed", "waiting", "done")
+      status = c("done", "active", "waiting", "waiting", "done", "failed", "waiting", "done")
     )
     folded <- stages[c("id", "label")]
     folded$folded <- c(FALSE, FALSE, TRUE)
@@ -35,7 +35,7 @@ cases <- list(
       id = c("a", "b", "c", "d", "e"),
       label = c("Draft", "Review", "Publish", "Release", "Announce"),
       lane = c("docs", "code", "docs", "code", "docs"),
-      status = c("done", "running", "waiting", "waiting", "failed")
+      status = c("done", "active", "waiting", "waiting", "failed")
     )
     board_map(cards, lanes = lanes[1:2, ], element_id = "map") |>
       add_links(data.frame(from = c("a", "b"), to = c("b", "c")))
@@ -46,9 +46,9 @@ cases <- list(
       label = c("Parser", "Checks", "Layout", "Engine", "Release"),
       stage = c("s1", "s1", "s2", "s2", "s3"),
       lane = c("docs", "code", "docs", "code", "code"),
-      status = c("done", "running", "waiting", "waiting", "waiting")
+      status = c("done", "active", "waiting", "waiting", "waiting")
     )
-    level_map(cards, stages[c("id", "label")], lanes[1:2, ], target = "e", element_id = "map") |>
+    level_map(cards, stages[c("id", "label")], lanes[1:2, ], into = "e", element_id = "map") |>
       add_links(data.frame(from = c("a", "b", "c", "d"), to = c("c", "d", "e", "e")))
   },
   "dates" = function() {
@@ -57,7 +57,7 @@ cases <- list(
       label = c("Draft", "Review", "Publish", "Release", "Notes"),
       stage = c("s1", "s1", "s2", "s3", "s1"),
       lane = c("docs", "code", "docs", "code", "docs"),
-      status = c("done", "running", "waiting", "waiting", "done")
+      status = c("done", "active", "waiting", "waiting", "done")
     )
     date_map(cards, stages, lanes[1:2, ], element_id = "map") |>
       add_links(data.frame(from = c("a", "b"), to = c("c", "d")))

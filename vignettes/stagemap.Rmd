@@ -18,7 +18,7 @@ Attach the package with `library(stagemap)`.
 
 ## A first map
 
-Each part of the map is a data frame: the cards, the links, the kinds of link, the stages, the steps and the changes each step makes. Pass `cards` and `stages` to `stage_map()`, pipe into `add_links()` and `add_steps()`, and print `map` to draw the live widget.
+Each part of the map is a data frame: the cards, the links, the kinds of link, the stages, the moments and the changes each moment makes. Pass `cards` and `stages` to `stage_map()`, pipe into `add_links()` and `add_moments()`, and print `map` to draw the live widget.
 
 ```{r first-map}
 cards <- data.frame(
@@ -75,7 +75,7 @@ stages <- data.frame(
   id = c("requirement", "specification", "program", "test", "result"),
   label = c("Requirement", "Specification", "Program", "Test", "Result")
 )
-steps <- data.frame(
+moments <- data.frame(
   id = c("agreed", "specified", "built", "tested", "run"),
   label = c("Requirements agreed", "Specifications written", "Programs built", "Tests written", "Tests run"),
   stage = stages$id,
@@ -88,16 +88,16 @@ steps <- data.frame(
   )
 )
 changes <- data.frame(
-  step = c(rep("specified", 3), rep("built", 3), rep("tested", 3), rep("run", 3)),
+  moment = c(rep("specified", 3), rep("built", 3), rep("tested", 3), rep("run", 3)),
   card = c(
     "spec_dur", "spec_ae", "spec_eff", "prog_adsl", "prog_adae", "prog_adeff",
     "test_dur", "test_ae", "test_tbl", "run_dur", "run_ae", "run_tbl"
   ),
-  status = c(rep("done", 9), "done", "failed", "running")
+  status = c(rep("done", 9), "done", "failed", "active")
 )
 map <- stage_map(cards, stages, title = "Analysis traceability") |>
   add_links(links, kinds = kinds) |>
-  add_steps(steps, changes = changes, intro = "Follow one analysis from requirement to result.")
+  add_moments(moments, changes = changes, intro = "Follow one analysis from requirement to result.")
 map
 ```
 
@@ -105,7 +105,7 @@ map
 
 Columns show stages from left to right, and rows group cards into lanes (`orientation = "portrait"` runs the stages from top to bottom instead). Arrows follow the `links` table, and the legend above the grid matches each line style to its kind label. Hover over a card, or tap it, to read its stage, lane and status in the panel below the map. A click picks the card; a second click lets go. In Shiny the pick reaches the server (see "Stage maps in Shiny" below).
 
-The player at the top right plays the steps: Play, Back, Next and Reset, and a list of the steps below. Each step changes the statuses of some cards, so the map shows the analysis as it moved from requirement to result.
+The player at the top right plays the moments: Play, Back, Next and Reset, and a list of the moments below. Each moment changes the statuses of some cards, so the map shows the analysis as it moved from requirement to result.
 
 ## Why stagemap exists
 
@@ -136,11 +136,11 @@ sm_highlight(map, ae_trace$id)
 
 `add_links()` accepts a `kinds` data frame with `id`, `label`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"`, or `"double"`), `end` (`"arrow"`, `"ring"`, `"cross"`, or `"none"`), `tone`, and `quiet`. Leaving `kinds = NULL` draws every link as a plain arrow.
 
-Cards take one of five built-in `status` values: `"done"`, `"running"`, `"waiting"`, `"failed"`, and `"skipped"`. Pass `statuses` to `stage_map()` as a named character vector such as `c(done = "Pass", failed = "Not passed")` to relabel built-in statuses, or as a data frame with `id`, `label`, `tone`, and `icon` to restyle them or add your own.
+Cards take one of five built-in `status` values: `"done"`, `"active"`, `"waiting"`, `"failed"`, and `"skipped"`. Pass `statuses` to `stage_map()` as a named character vector such as `c(done = "Pass", failed = "Not passed")` to relabel built-in statuses, or as a data frame with `id`, `label`, `tone`, and `icon` to restyle them or add your own.
 
-## Zones and steps
+## Zones and moments
 
-`add_zones()` draws a labelled outline around cards that share a `zone` column value. `add_steps()`, used in the first map, takes `steps` (one row per step, with an optional caption in `text`) and `changes`, which lists the cards whose status, stage or visibility change at a step. A card given a new `stage` glides there.
+`add_zones()` draws a labelled outline around cards that share a `zone` column value. `add_moments()`, used in the first map, takes `moments` (one row per moment, with an optional caption in `text`) and `changes`, which lists the cards whose status, stage or visibility change at a moment. A card given a new `stage` glides there.
 
 ```{r zones}
 cards_review <- cards
@@ -151,34 +151,34 @@ stage_map(cards_review, stages, title = "Safety review") |>
   add_zones(data.frame(
     id = "qc",
     label = "Safety review",
-    note = "Re-run after updating the severity rule."
+    text = "Re-run after updating the severity rule."
   ))
 ```
 
 ## Boards, dates and levels
 
-Three experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status (a row in portrait). `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `target`.
+Three experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status (a row in portrait). `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `into`.
 
 ```{r board}
 board_map(
   cards,
   title = "Where the analysis stands",
-  columns = c("waiting", "running", "done")
+  columns = c("waiting", "active", "done")
 )
 ```
 
 ## Room, flow and picking by a column
 
-Four arguments of `stage_map()` change how a map is read. They are experimental. `lens` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = "on"` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
+Four arguments of `stage_map()` change how a map is read. They are experimental. `focus_column` names a column of `cards`: the map lists its values after the legend, and picking one keeps the cards that hold it clear. `flow = "on"` runs dots along the links to show work going on, and stays still for a reader who asks for reduced motion. `density` sets how much room the grid takes (`"compact"`, `"comfortable"` or `"fit"`), and `full_screen = TRUE` adds a button that puts the map over the whole window.
 
-```{r lens}
+```{r focus_column}
 cards_owned <- cards
 cards_owned$owner <- ifelse(cards_owned$lane == "Safety", "Safety team", "Study team")
 
 stage_map(
   cards_owned,
   stages,
-  lens = "owner",
+  focus_column = "owner",
   flow = "on",
   density = "compact",
   full_screen = TRUE
@@ -188,13 +188,13 @@ stage_map(
 
 ## Your own colours and font
 
-A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `text` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `display_font` another one for the title and stage headers.
+A map follows the colours and font of the page it is drawn on, in light and dark. `map_theme()` gives it its own instead, and every map function takes it as `theme =`. Three colours are enough: `accent` for the chosen card, buttons and the first kind of link, `bg` for the background and `fg` for the words. From them the map works out the rest (panels, lines, muted words, status colours, the colours of link kinds) for light and dark, and moves a colour it works out until it reads on what it sits on. `font` names a font the page already loads, and `heading_font` another one for the title and stage headers.
 
 ```{r theme}
 stage_map(
   cards,
   stages,
-  theme = map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335")
+  theme = map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335")
 ) |>
   add_links(links, kinds = kinds)
 ```
@@ -251,7 +251,7 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-The server can also filter a drawn map with `sm_filter()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is filtered and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a step hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
+The server can also focus a drawn map on some of its marks with `sm_focus()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is focused on and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a moment hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
 
 Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
 

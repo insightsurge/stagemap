@@ -285,7 +285,7 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     expect_same_after(draw_slot)
   })
 
-  it("across 30 renderUI() redraws with map_theme(), flow, lens and steps: no leaks", {
+  it("across 30 renderUI() redraws with map_theme(), flow, focus_column and moments: no leaks", {
     app <- open_practices()
     tell(app, "toggle_rich")
     draw_slot(app)
@@ -299,7 +299,7 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     expect_identical(page_errors(app), character())
   })
 
-  it("across 30 in-place sm_render() redraws with map_theme(), flow, lens and steps: no leaks", {
+  it("across 30 in-place sm_render() redraws with map_theme(), flow, focus_column and moments: no leaks", {
     app <- open_practices()
     app$run_js("location.search = '?fixed=1'")
     map_drawn(app, "fixed")
@@ -379,7 +379,7 @@ describe("modules added while the app runs", {
     click_now(app, "#run-time-2-inner-light")
     wait_page(
       app,
-      "JSON.parse(document.getElementById('run-time-2-inner-dump').textContent).state.highlighted.ids.length === 2"
+      "JSON.parse(document.getElementById('run-time-2-inner-dump').textContent).state.highlight.ids.length === 2"
     )
     pick_card(app, "run-time-2-map", "b")
     page_settle(app)
@@ -422,7 +422,7 @@ describe("modules added while the app runs", {
     click_now(app, "#static-b-inner-filter_ann")
     wait_page(
       app,
-      "JSON.parse(document.getElementById('static-b-inner-dump').textContent).state.filter.values[0] === 'Ann'"
+      "JSON.parse(document.getElementById('static-b-inner-dump').textContent).state.focus.values[0] === 'Ann'"
     )
     pick_card(app, "static-a-inner-map", "b")
     wait_page(app, "JSON.parse(document.getElementById('static-a-inner-dump').textContent).pick?.id?.[0] === 'b'")
@@ -494,7 +494,7 @@ describe("a map in a container that is hidden", {
     map_drawn(app, "cond")
     wait_selected(app, "cond", "b")
     expect_identical(marked(app, "cond"), "b")
-    expect_identical(unlist(practice_seen(app)$cond$state$selected), "b")
+    expect_identical(unlist(practice_seen(app)$cond$state$ids), "b")
     expect_identical(
       app$get_js(
         "(() => { const r = document.querySelector('#cond > div'); const p = r.appendChild(document.createElement('span')); p.style.color = 'var(--stagemap-accent)'; const c = getComputedStyle(p).color; p.remove(); return c; })()"

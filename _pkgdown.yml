@@ -60,7 +60,7 @@ reference:
       - board_map
       - add_links
       - add_zones
-      - add_steps
+      - add_moments
       - add_variants
       - map_theme
       - sm_tables
@@ -74,7 +74,7 @@ reference:
     contents:
       - sm_output
       - sm_select
-      - sm_filter
+      - sm_focus
       - sm_fold
   - title: Example apps
     contents:

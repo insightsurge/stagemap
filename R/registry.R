@@ -42,7 +42,7 @@ sm_value_lists <- function() {
     stats::setNames(drawn, sprintf("stage_map(%s)", names(drawn))),
     list(
       "stage_map(density)" = options$density$values,
-      "stage_map(dismiss)" = options$dismiss$values,
+      "stage_map(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "map_theme(roles)" = theme_role_names(),
       "statuses (built in)" = names(options$statuses$fields),
@@ -61,7 +61,7 @@ sm_value_lists <- function() {
 # --- Arguments ---------------------------------------------------------------------------------------------------
 
 # The arguments that take the map or a table of its data.
-table_arguments <- c("map", "cards", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
+table_arguments <- c("map", "cards", "stages", "lanes", "links", "kinds", "zones", "moments", "changes", "variants")
 
 # For each argument of the functions that make, extend or theme a map, but for the tables and `...`: whether another
 # value changes the drawing.
@@ -71,7 +71,7 @@ argument_draws <- list(
     title = TRUE,
     layout = TRUE,
     orientation = TRUE,
-    target = TRUE,
+    into = TRUE,
     variant = TRUE,
     statuses = TRUE,
     motion = TRUE,
@@ -79,10 +79,10 @@ argument_draws <- list(
     cell_columns = TRUE,
     bundle_links = TRUE,
     flow = TRUE,
-    lens = TRUE,
+    focus_column = TRUE,
     density = TRUE,
     full_screen = TRUE,
-    dismiss = FALSE,
+    outside_click = FALSE,
     player = TRUE,
     panels = TRUE,
     theme = TRUE,
@@ -91,14 +91,14 @@ argument_draws <- list(
     height = TRUE,
     element_id = FALSE
   ),
-  level_map = c(column_names = FALSE, target = TRUE),
+  level_map = c(column_names = FALSE, into = TRUE),
   date_map = c(column_names = FALSE),
   board_map = c(column_names = FALSE, columns = TRUE),
   add_links = c(column_names = FALSE),
   add_zones = c(column_names = FALSE),
-  add_steps = c(intro = TRUE, column_names = FALSE),
+  add_moments = c(intro = TRUE, column_names = FALSE),
   add_variants = c(column_names = FALSE),
-  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, text = TRUE, font = TRUE, display_font = TRUE, roles = TRUE)
+  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, fg = TRUE, font = TRUE, heading_font = TRUE, roles = TRUE)
 )
 
 # The arguments of `argument_draws` as a data frame with a row each: `fn`, `argument`, `draws`, and `may_grow`, which
@@ -126,15 +126,13 @@ reserved_names <- list(
   parent = list(tables = c("stages", "lanes"), feature = "nested stages and lanes"),
   gate = list(tables = c("stages", "lanes"), feature = "gates and queues"),
   severity = list(tables = "statuses", feature = "the worst status shown for a group of cards"),
-  id = list(tables = "links", feature = "links that can be told apart and picked"),
-  text = list(tables = "links", feature = "the details of a link"),
-  item = list(tables = "visits", feature = "items that travel between cards"),
+  item = list(tables = "stays", feature = "items that travel between cards"),
   group = list(tables = "links", feature = "branch groups of links"),
   need = list(tables = "groups", feature = "how many branches of a group are needed"),
-  card = list(tables = "visits", feature = "items that travel between cards"),
-  start = list(tables = "visits", feature = "items that travel between cards"),
-  end = list(tables = "visits", feature = "items that travel between cards"),
-  state = list(tables = "visits", feature = "items that travel between cards")
+  card = list(tables = "stays", feature = "items that travel between cards"),
+  start = list(tables = "stays", feature = "items that travel between cards"),
+  end = list(tables = "stays", feature = "items that travel between cards"),
+  state = list(tables = "stays", feature = "items that travel between cards")
 )
 
 # The names reserved in the table `table`, in the order of `reserved_names`.
@@ -191,31 +189,32 @@ reserved_names_help <- function() {
   list(taken = listed(map_table_names), later = listed(later_tables()))
 }
 
-# The tables whose column `lens` names is sent: the cards always, and the links unless the name is reserved in them.
-lens_tables <- function(lens) {
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
-  if (is.null(lens)) {
+# The tables whose column `focus_column` names is sent: the cards always, and the links unless the name is reserved in
+# them.
+focus_tables <- function(focus_column) {
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
+  if (is.null(focus_column)) {
     return(character())
   }
-  c("cards", if (!lens %in% reserved_in("links")) "links")
+  c("cards", if (!focus_column %in% reserved_in("links")) "links")
 }
 
 # Says, once for each table and name, that a column of a table has a reserved name and is not sent, and what the name is
 # set aside for. `tables` is a named list of the tables one call was given (an item that is not a data frame is passed
-# over). A column that `lens` names and sends (see lens_tables()) gets no message.
-inform_reserved_columns <- function(tables, lens = NULL) {
+# over). A column that `focus_column` names and sends (see focus_tables()) gets no message.
+inform_reserved_columns <- function(tables, focus_column = NULL) {
   checkmate::assert_list(tables, names = "unique")
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   for (table in names(tables)) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
-    sent <- if (table %in% lens_tables(lens)) lens
-    # Only a column of the cards can be named in `lens`.
+    sent <- if (table %in% focus_tables(focus_column)) focus_column
+    # Only a column of the cards can be named in `focus_column`.
     hint <- switch(
       table,
-      cards = "Name it in {.arg lens} to send it, or give it another name.",
-      links = "Give it another name; a {.arg lens} is a column of the cards.",
+      cards = "Name it in {.arg focus_column} to send it, or give it another name.",
+      links = "Give it another name; a {.arg focus_column} is a column of the cards.",
       "It stays in the table in R."
     )
     for (column in setdiff(intersect(names(tables[[table]]), reserved_in(table)), sent)) {
@@ -255,9 +254,7 @@ text_field <- list(type = "text", empty = NULL)
 ids_field <- list(type = "ids", empty = character())
 list_field <- list(type = "list", empty = NULL)
 record_field <- list(type = "record", empty = NULL)
-count_field <- list(type = "count", empty = 0L)
 flag_field <- list(type = "flag", empty = FALSE)
-links_field <- list(type = "data frame", empty = data.frame(from = character(), to = character(), kind = character()))
 
 # The fields of each input a map gives a Shiny server, by the suffix of `input$<id>_<suffix>`, in order. A field inside
 # another is written `outer$inner`; `value` is an input that is one value.
@@ -268,31 +265,41 @@ shiny_inputs <- list(
     kind = text_field,
     id = text_field,
     ids = ids_field,
-    stage = ids_field,
-    from = text_field,
+    items = ids_field,
+    links = ids_field,
+    stage = text_field,
+    previous = text_field,
     label = text_field,
-    still = list_field,
-    "still$kind" = text_field,
-    "still$id" = text_field,
-    "still$ids" = ids_field,
-    "still$stage" = ids_field,
-    by = text_field
+    kept = list_field,
+    "kept$kind" = text_field,
+    "kept$id" = text_field,
+    "kept$ids" = ids_field,
+    "kept$items" = ids_field,
+    "kept$links" = ids_field,
+    "kept$stage" = text_field,
+    by = text_field,
+    cleared = flag_field
   ),
   state = list(
-    selected = ids_field,
-    lead = ids_field,
-    stage = ids_field,
-    step = count_field,
-    highlighted = record_field,
-    "highlighted$ids" = ids_field,
-    "highlighted$links" = links_field,
+    kind = text_field,
+    id = text_field,
+    ids = ids_field,
+    items = ids_field,
+    links = ids_field,
+    stage = text_field,
+    moment = text_field,
+    variant = text_field,
+    highlight = record_field,
+    "highlight$ids" = ids_field,
+    "highlight$links" = ids_field,
+    "highlight$items" = ids_field,
     hidden = ids_field,
     disabled = ids_field,
-    filter = record_field,
-    "filter$kinds" = ids_field,
-    "filter$statuses" = ids_field,
-    "filter$values" = ids_field,
-    "filter$by" = ids_field,
+    focus = record_field,
+    "focus$kinds" = ids_field,
+    "focus$statuses" = ids_field,
+    "focus$values" = ids_field,
+    "focus$column" = text_field,
     folded = record_field,
     "folded$stages" = ids_field,
     "folded$lanes" = ids_field,
@@ -307,9 +314,12 @@ pick_fields <- grep("$", names(shiny_inputs$pick), fixed = TRUE, value = TRUE, i
 
 # The fields of a pick, beside `kind`, that each kind of pick can fill; every other field is empty.
 shiny_pick_kinds <- list(
-  card = c("id", "ids", "from", "label", "still", "by"),
-  stage = c("stage", "from", "label", "still", "by"),
-  all = c("from", "by")
+  card = c("id", "ids", "items", "previous", "label", "kept", "by"),
+  stage = c("stage", "previous", "label", "kept", "by"),
+  all = c("previous", "by", "cleared"),
+  link = c("ids", "links", "items", "previous", "label", "kept", "by"),
+  bundle = c("ids", "links", "items", "label", "kept", "by"),
+  item = c("ids", "items", "previous", "label", "kept", "by")
 )
 
 # --- Style hooks -------------------------------------------------------------------------------------------------

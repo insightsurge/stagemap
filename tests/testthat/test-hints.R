@@ -24,7 +24,7 @@ describe("near_name()", {
       expect_identical(near_name(name, "status"), name != "statuses", info = name)
     }
     expect_true(near_name("labels", "label"))
-    expect_true(near_name("code lines", "code_lines"))
+    expect_true(near_name("snippet lines", "snippet_lines"))
     expect_true(near_name("variant", "variants"))
     expect_true(near_name("ID", "id"))
   })
@@ -100,7 +100,7 @@ describe("near_name() on ordinary column names", {
       disabled = c("disabed", "disable", "diasbled"),
       variants = c("varants", "varaints", "variant"),
       colour_from = c("color_from", "colourfrom"),
-      code_lines = c("code_lins", "Code Lines")
+      snippet_lines = c("snippet_lins", "Snippet Lines")
     )
     for (target in names(typos)) {
       for (name in typos[[target]]) {
@@ -233,28 +233,28 @@ describe("a column that is not sent", {
 
   it("is named whatever it is called in changes, which only changes cards", {
     map <- two()
-    steps <- data.frame(id = "p", label = "P")
-    changes <- data.frame(step = "p", card = "a", sub = "Bo", note = "n")
-    out <- unsent(add_steps(map, steps, changes = changes))
+    moments <- data.frame(id = "p", label = "P")
+    changes <- data.frame(moment = "p", card = "a", sub = "Bo", note = "n")
+    out <- unsent(add_moments(map, moments, changes = changes))
     expect_length(out$messages, 1L)
     expect_match(out$messages, "These columns of changes are not sent to the map: sub and note.", fixed = TRUE)
-    expect_match(out$messages, "A step changes a card through the columns step, card, status", fixed = TRUE)
-    expect_identical(names(data_of(out$value)$changes[[1]]), c("step", "card"))
+    expect_match(out$messages, "A moment changes a card through the columns moment, card, status", fixed = TRUE)
+    expect_identical(names(data_of(out$value)$changes[[1]]), c("moment", "card"))
   })
 
-  it("passes over the column lens asked for where it is sent, and nowhere else", {
+  it("passes over the column focus_column asked for where it is sent, and nowhere else", {
     expect_length(unsent(two(Status = "x"))$messages, 1L)
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", Status = "x")
-    expect_length(unsent(stage_map(cards, lens = "Status"))$messages, 0L)
-    map <- stage_map(cards, lens = "Status")
+    expect_length(unsent(stage_map(cards, focus_column = "Status"))$messages, 0L)
+    map <- stage_map(cards, focus_column = "Status")
     expect_length(unsent(add_links(map, data.frame(from = "a", to = "a", Status = "y")))$messages, 0L)
-    # changes and zones are not sent the lens column, so it is mentioned there as any other
-    steps <- data.frame(id = "p", label = "P")
-    out <- unsent(add_steps(map, steps, changes = data.frame(step = "p", card = "a", Status = "y")))
+    # changes and zones are not sent the focus_column column, so it is mentioned there as any other
+    moments <- data.frame(id = "p", label = "P")
+    out <- unsent(add_moments(map, moments, changes = data.frame(moment = "p", card = "a", Status = "y")))
     expect_match(out$messages, "This column of changes is not sent to the map: Status.", fixed = TRUE)
     toned <- stage_map(
       data.frame(id = "a", label = "A", stage = "s", lane = "l", Tone = "x", zone = "z"),
-      lens = "Tone"
+      focus_column = "Tone"
     )
     out <- unsent(add_zones(toned, data.frame(id = "z", label = "Z", Tone = "y")))
     expect_match(out$messages, "of zones is not sent", fixed = TRUE)
@@ -263,9 +263,9 @@ describe("a column that is not sent", {
   it("leaves a reserved name to its own message, whatever table it is in", {
     # Given a registry that reserves a name of changes, where every unread column is otherwise mentioned
     local_mocked_bindings(reserved_in = function(table) if (identical(table, "changes")) "note" else character())
-    changes <- data.frame(step = "p", card = "a", note = "n", extra = "e")
+    changes <- data.frame(moment = "p", card = "a", note = "n", extra = "e")
     out <- suppressMessages(
-      unsent(add_steps(two(), data.frame(id = "p", label = "P"), changes = changes)),
+      unsent(add_moments(two(), data.frame(id = "p", label = "P"), changes = changes)),
       classes = "stagemap_message_reserved_column"
     )
     expect_match(out$messages, "This column of changes is not sent to the map: extra.", fixed = TRUE)
@@ -277,6 +277,51 @@ describe("a column that is not sent", {
 
   it("checks its arguments", {
     expect_error(inform_unsent_columns("cards"), "tables")
-    expect_error(inform_unsent_columns(list(), lens = 1), "lens")
+    expect_error(inform_unsent_columns(list(), focus_column = 1), "focus_column")
+  })
+})
+
+describe("a column the map reads under a new name", {
+  said <- function(expr) {
+    seen <- character()
+    withCallingHandlers(expr, stagemap_message_unsent_column = function(cnd) {
+      seen <<- c(seen, cli::ansi_strip(conditionMessage(cnd)))
+      rlang::cnd_muffle(cnd)
+    })
+    paste(seen, collapse = "\n")
+  }
+  cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
+
+  it("names the new column for each old one, in every table that had it", {
+    stages <- data.frame(id = "s", label = "S", kicker = "K", file = "f", code = "x", code_lines = "1")
+    message <- said(stage_map(cards, stages = stages))
+    for (pair in list(
+      c("kicker", "overline"),
+      c("file", "snippet_title"),
+      c("code", "snippet"),
+      c("code_lines", "snippet_lines")
+    )) {
+      expect_match(message, sprintf("The map reads %s as %s now", pair[[1]], pair[[2]]), fixed = TRUE)
+    }
+    map <- suppressMessages(stage_map(cards))
+    expect_match(
+      said(add_zones(map, data.frame(id = "z", label = "Z", note = "n"))),
+      "reads note as text",
+      fixed = TRUE
+    )
+    expect_match(
+      said(add_links(map, data.frame(from = "a", to = "b", step = "m"))),
+      "reads step as moment",
+      fixed = TRUE
+    )
+    moments <- data.frame(id = "m", label = "M", kicker = "K")
+    changes <- data.frame(step = "m", card = "a")
+    expect_error(said(add_moments(map, moments, changes = changes)))
+    expect_match(said(add_moments(map, moments)), "reads kicker as overline", fixed = TRUE)
+  })
+
+  it("says nothing of an old name when the table has the new column too", {
+    stages <- data.frame(id = "s", label = "S", overline = "O", kicker = "K")
+    expect_identical(said(stage_map(cards, stages = stages)), "")
   })
 })

@@ -2,7 +2,7 @@
 #'
 #' Walks links breadth first from one or more start cards. Rows are ordered by `distance`, then the order of `cards` in
 #' the map. When several links reach a card at the same distance, the first in `links` order wins. Every card and link
-#' in the map counts: hidden cards, variants and the changes of [add_steps()] are ignored.
+#' in the map counts: hidden cards, variants and the changes of [add_moments()] are ignored.
 #'
 #' With `direction = "both"`, the downstream and upstream walks run apart from the start cards and are joined, so a
 #' trace never follows one link downstream and the next upstream. A card reached by both walks (in a loop, or between
@@ -109,7 +109,7 @@ sm_trace <- function(
     to_idx <- integer()
     link_kinds <- character()
   } else {
-    raw_kinds <- if ("kind" %in% names(links)) link_kind_text(links$kind) else rep(NA_character_, nrow(links))
+    raw_kinds <- if ("kind" %in% names(links)) text_or_na(links$kind) else rep(NA_character_, nrow(links))
     if (!is.null(kinds)) {
       keep_link <- raw_kinds %in% kinds
       links <- links[keep_link, , drop = FALSE]
@@ -177,7 +177,7 @@ sm_trace <- function(
 #'
 #' Lists cards that appear at neither end of any link, in the order of `cards` in the map. When the map has no links,
 #' every card is returned. Every card and link in the map counts: hidden cards, variants and the changes of
-#' [add_steps()] are ignored.
+#' [add_moments()] are ignored.
 #'
 #' @inheritParams sm_trace
 #' @returns A plain data frame with row names `1` to `n` and character columns `id`, `label`, `stage` and `lane`. With
@@ -214,7 +214,7 @@ sm_orphans <- function(map) {
 #'
 #' Lists cards in `stage` with no direct link, in either direction, to any card in `linked_to`. Rows stay in the order
 #' of `cards` in the map. When `linked_to` equals `stage`, a card linked to itself counts as linked. Every card and link
-#' in the map counts: hidden cards, variants and the changes of [add_steps()] are ignored.
+#' in the map counts: hidden cards, variants and the changes of [add_moments()] are ignored.
 #'
 #' @inheritParams sm_trace
 #' @param stage Stage id to inspect, as text (a factor counts as text) or a whole number (never `NA`, never blank). A
@@ -336,12 +336,13 @@ with_caller_call <- function(expr, call) {
   )
 }
 
-# The kinds of the links as text, a blank one as NA: the map reads a blank kind as no kind. Callers: sm_trace().
-link_kind_text <- function(kind) {
-  checkmate::assert_atomic_vector(kind)
-  kind <- as_text(kind)
-  kind[is_blank_text(kind)] <- NA_character_
-  kind
+# Ids as text, a blank one as NA: the map reads a blank id in an optional column as none. Callers: sm_trace() and
+# map_link_ids().
+text_or_na <- function(x) {
+  checkmate::assert_atomic_vector(x)
+  x <- as_text(x)
+  x[is_blank_text(x)] <- NA_character_
+  x
 }
 
 # Link kinds the map knows: every id in `kinds` and every non-NA `kind` in `links`.

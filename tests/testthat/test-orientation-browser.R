@@ -76,7 +76,7 @@ orientation_click <- function(app, selector) {
   )
 }
 
-# Runs one orientation of a map inside a real Shiny app: captures structure, scripted clicks and arrow-key steps.
+# Runs one orientation of a map inside a real Shiny app: captures structure, scripted clicks and arrow-key moments.
 run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
   dir <- orientation_app_dir(widget, env = env)
   app <- app_driver(dir, env = env, width = 1200, height = 900)
@@ -95,14 +95,13 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
   )
 
   # Run the scripted click sequence (card, card, stage, card while stage stays, card unpick, stage unpick).
-  clicks <- lapply(script, function(step) {
-    res <- orientation_click(app, step$selector)
+  clicks <- lapply(script, function(moment) {
+    res <- orientation_click(app, moment$selector)
     list(
-      step = step$name,
+      moment = moment$name,
       pick = res$seen$pick,
       selected = res$seen$selected,
-      state_selected = res$seen$state$selected,
-      state_lead = res$seen$state$lead,
+      state_selected = res$seen$state$ids,
       state_stage = res$seen$state$stage,
       say = res$say,
       detail = res$detail
@@ -128,10 +127,16 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
     )
   }
 
+  # The pickable marks of lines (a trunk's or a fold's badge) the drawing has, each a Tab stop.
+  line_marks <- app$get_js(
+    "[...document.querySelectorAll('#map .v-sm-linkpick')].filter((n) => n.tabIndex >= 0 && n.getClientRects().length > 0).length"
+  )
+
   logs <- app$get_logs()
   errors <- logs$message[logs$level %in% c("error", "warning") & logs$location == "chromote"]
   list(
     structure = structure,
+    line_marks = line_marks,
     lanes_boxes = lanes_boxes,
     clicks = clicks,
     arrow_trace = arrow_trace,
@@ -156,7 +161,13 @@ expect_same_across_orientations <- function(landscape, portrait, expect_say = TR
   expect_identical(portrait$structure$links, landscape$structure$links)
   expect_identical(fold_facts(portrait), fold_facts(landscape))
   expect_identical(group_facts(portrait), group_facts(landscape))
-  expect_identical(portrait$structure$focus, landscape$structure$focus)
+  # Every pickable mark is a Tab stop, and the two orientations draw different trunks: the other stops match, and each
+  # orientation has one stop for each line mark it draws.
+  line_stop <- function(x) startsWith(as.character(unlist(x$structure$focus)), "g \"Pick ")
+  expect_identical(portrait$structure$focus[!line_stop(portrait)], landscape$structure$focus[!line_stop(landscape)])
+  for (x in list(landscape, portrait)) {
+    expect_identical(sum(line_stop(x)), as.integer(x$line_marks))
+  }
   expect_identical(portrait$structure$label, landscape$structure$label)
   expect_identical(portrait$structure$summary, landscape$structure$summary)
   expect_identical(portrait$clicks, landscape$clicks)
@@ -190,7 +201,7 @@ describe("orientation across map functions in a browser", {
       label = c("Scan label", "Sort local", "Load van", "Weigh crate", "Sort trunk", "Seal lorry"),
       stage = c("intake", "sort", "dispatch", "intake", "sort", "dispatch"),
       lane = c("local", "local", "local", "trunk", "trunk", "trunk"),
-      status = c("done", "running", "waiting", "done", "waiting", "waiting"),
+      status = c("done", "active", "waiting", "done", "waiting", "waiting"),
       zone = c(NA, "hold", "hold", NA, NA, NA)
     )
     stages <- data.frame(
@@ -209,7 +220,7 @@ describe("orientation across map functions in a browser", {
       label = c("Moved on", "Cross-sorted"),
       line = c("solid", "dashed")
     )
-    zones <- data.frame(id = "hold", label = "Customs hold", note = "Inspect paperwork before release.")
+    zones <- data.frame(id = "hold", label = "Customs hold", text = "Inspect paperwork before release.")
 
     make_depot <- function(ori) {
       stage_map(cards, stages, lanes, title = "Parcel depot", orientation = ori) |>
@@ -249,7 +260,7 @@ describe("orientation across map functions in a browser", {
       label = c("Receive folio", "Check spine", "Collate pages", "Sew binding", "Press cover", "Shelve volume"),
       stage = c("intake", "intake", "intake", "bind", "bind", "shelve"),
       lane = c("repair", "repair", "archive", "repair", "archive", "archive"),
-      status = c("done", "done", "running", "waiting", "waiting", "waiting")
+      status = c("done", "done", "active", "waiting", "waiting", "waiting")
     )
     stages <- data.frame(
       id = c("intake", "bind", "shelve"),
@@ -298,7 +309,7 @@ describe("orientation across map functions in a browser", {
       id = c("k1", "k2", "k3", "k4", "k5", "k6"),
       label = c("Croissant dough", "Brioche proof", "Sourdough bake", "Tart shells", "Eclair glaze", "Rye loaf"),
       lane = c("pastry", "pastry", "pastry", "hearth", "hearth", "hearth"),
-      status = c("waiting", "running", "done", "waiting", "running", "done")
+      status = c("waiting", "active", "done", "waiting", "active", "done")
     )
     lanes <- data.frame(id = c("pastry", "hearth"), label = c("Pastry bench", "Deck ovens"))
     links <- data.frame(from = c("k1", "k2", "k4", "k5"), to = c("k2", "k3", "k5", "k6"))
@@ -307,8 +318,8 @@ describe("orientation across map functions in a browser", {
       board_map(
         cards,
         lanes = lanes,
-        columns = c("waiting", "running", "done"),
-        statuses = c(waiting = "Queued", running = "In oven", done = "Cooled"),
+        columns = c("waiting", "active", "done"),
+        statuses = c(waiting = "Queued", active = "In oven", done = "Cooled"),
         title = "Morning bake",
         orientation = ori
       ) |>
@@ -352,9 +363,9 @@ describe("orientation across map functions in a browser", {
     )
 
     for (call in list(
-      function() level_map(cards, target = "b", orientation = "portrait"),
+      function() level_map(cards, into = "b", orientation = "portrait"),
       function() date_map(cards, days, orientation = "portrait"),
-      function() stage_map(cards, layout = "levels", target = "b", orientation = "portrait"),
+      function() stage_map(cards, layout = "levels", into = "b", orientation = "portrait"),
       function() stage_map(cards, days, layout = "dates", orientation = "portrait")
     )) {
       err <- expect_error(call(), class = "stagemap_error_not_yet_available")

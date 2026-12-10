@@ -11,7 +11,7 @@ board_map(cards, ..., column_names = NULL, lanes = NULL, columns = NULL)
 \code{status}; \code{stage} is not needed, and a \code{stage} column is replaced by the status. It has no default.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{statuses}, \code{orientation}, \code{theme} or
-\code{class}. \code{stages}, \code{layout} and \code{target} cannot be given: this function makes the stages and draws a grid. A value
+\code{class}. \code{stages}, \code{layout} and \code{into} cannot be given: this function makes the stages and draws a grid. A value
 with no name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class
 \code{stagemap_error_dots}.}
 
@@ -36,9 +36,9 @@ that name them.
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{board_map()} draws a board: the stages of the map are the statuses, so each
 card sits in the column of its \code{status}, or in its row with \code{orientation = "portrait"}. It returns the widget
 \code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function and every Shiny verb works on it. The stages are made once, from
-the cards as given: a status that changes later, at a step of \code{\link[=add_steps]{add_steps()}}, does not move the card unless the step
-gives its \code{stage} too (the status id). \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages
-written out.
+the cards as given: a status that changes later, at a moment of \code{\link[=add_moments]{add_moments()}}, does not move the card unless the
+moment gives its \code{stage} too (the status id). \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the
+stages written out.
 }
 \details{
 Each column (a row in portrait) is headed by the word of its status: the one \code{statuses} gives (see "Statuses" in
@@ -49,11 +49,11 @@ cards <- data.frame(
   id = c("draft", "review", "publish"),
   label = c("Draft", "Review", "Publish"),
   lane = "docs",
-  status = c("done", "running", "waiting")
+  status = c("done", "active", "waiting")
 )
 map <- board_map(
   cards,
-  columns = c("waiting", "running", "done", "failed"),
+  columns = c("waiting", "active", "done", "failed"),
   class = "board-view"
 ) |>
   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
@@ -65,7 +65,7 @@ map
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=date_map]{date_map()}},

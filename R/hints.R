@@ -95,7 +95,7 @@ column_candidate <- function(table, target, columns) {
   found <- near %||% first(plain == paste0(target, "id"))
   if (is.null(found) && target == "id") {
     row <- if (table == "statuses") "status" else sub("s$", "", table)
-    rows <- c("card", "stage", "lane", "zone", "status", "step", "variant", "kind", "parent")
+    rows <- c("card", "stage", "lane", "zone", "status", "moment", "variant", "kind", "parent")
     others <- paste0(setdiff(rows, row), "id")
     ending <- grepl("[^a-z]id$|[a-z]_id$|[a-z]Id$|[a-z]ID$", columns) & !plain %in% others
     found <- first(plain == paste0(row, "id")) %||% (if (sum(ending) == 1L) columns[ending])
@@ -149,27 +149,42 @@ column_rename_hint <- function(data, fields) {
   }
 }
 
+# The columns the map once read under another name, by table: each old name, named by itself, gives the new one. An
+# old column is named in the unsent-column message with its new name (see inform_unsent_columns()).
+renamed_columns <- list(
+  stages = c(kicker = "overline", file = "snippet_title", code = "snippet", code_lines = "snippet_lines"),
+  moments = c(kicker = "overline", file = "snippet_title", code = "snippet", code_lines = "snippet_lines"),
+  links = c(step = "moment"),
+  changes = c(step = "moment"),
+  zones = c(note = "text")
+)
+
 # Says which columns of the tables one call was given are not sent although they look meant to be, once for each table:
-# a column whose name is nearly one of the table's columns that the table lacks, and every column of `changes` that the
+# a column whose name is nearly one of the table's columns that the table lacks, or is its old name (renamed_columns),
+# and every column of `changes` that the
 # map does not read, since that table only changes cards. Any other column the map has no field for is kept in R without
-# a word. A column `lens` names is passed over in the tables it is sent from (see lens_tables()), and a reserved name
-# has its own message (see inform_reserved_columns()). `tables` is a named list; an item that is not a data frame is
-# passed over.
-inform_unsent_columns <- function(tables, lens = NULL) {
+# a word. A column `focus_column` names is passed over in the tables it is sent from (see focus_tables()), and a
+# reserved name has its own message (see inform_reserved_columns()). `tables` is a named list; an item that is not a
+# data frame is passed over.
+inform_unsent_columns <- function(tables, focus_column = NULL) {
   checkmate::assert_list(tables, names = "unique")
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   for (table in intersect(names(tables), map_table_names)) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
     columns <- names(tables[[table]])
     known <- used_columns(table)
-    sent <- if (table %in% lens_tables(lens)) lens
+    sent <- if (table %in% focus_tables(focus_column)) focus_column
     free <- setdiff(columns, c(known, reserved_in(table), sent))
     missing <- setdiff(known, columns)
     meant <- vapply(
       free,
       function(column) {
+        old <- unname(renamed_columns[[table]][column])
+        if (length(old) == 1L && !is.na(old) && old %in% missing) {
+          return(old)
+        }
         near <- Filter(function(target) near_name(column, target), missing)
         if (length(near) > 0L) near[[1L]] else NA_character_
       },
@@ -183,9 +198,21 @@ inform_unsent_columns <- function(tables, lens = NULL) {
     hints <- vapply(
       near,
       function(column) {
-        cli::format_inline(
-          "Did you mean {.field {meant[[column]]}}? Rename {.field {column}}, or give ",
-          "{.code {column_names_code(stats::setNames(list(stats::setNames(column, meant[[column]])), table))}}."
+        code <- column_names_code(stats::setNames(list(stats::setNames(column, meant[[column]])), table))
+        give <- cli::format_inline("{.code {x}}", .envir = list2env(list(x = code), parent = baseenv()))
+        if (identical(unname(renamed_columns[[table]][column]), meant[[column]])) {
+          return(paste0(
+            cli::format_inline(
+              "The map reads {.field {column}} as {.field {meant[[column]]}} now. Rename it, or give "
+            ),
+            give,
+            "."
+          ))
+        }
+        paste0(
+          cli::format_inline("Did you mean {.field {meant[[column]]}}? Rename {.field {column}}, or give "),
+          give,
+          "."
         )
       },
       character(1)
@@ -196,7 +223,7 @@ inform_unsent_columns <- function(tables, lens = NULL) {
           "{cli::qty(length(said))}{?This column/These columns} of {table}",
           "{cli::qty(length(said))}{?is/are} not sent to the map: {.field {said}}."
         ),
-        if (table == "changes") c("i" = "A step changes a card through the columns {.field {known}}."),
+        if (table == "changes") c("i" = "A moment changes a card through the columns {.field {known}}."),
         stats::setNames(cli_escape(unname(hints)), rep("i", length(hints)))
       ),
       class = "stagemap_message_unsent_column"

@@ -8,7 +8,7 @@
     ]
   },
   "label": "",
-  "summary": "A stage map drawn as a table of 2 lanes (Docs, Code) by 3 stages (Plan (2 Mar), Make (3 Mar), Ship (5 Mar)), with 5 cards as chips. 2 done, 1 running, 2 waiting.",
+  "summary": "A stage map drawn as a table of 2 lanes (Docs, Code) by 3 stages (Plan (2 Mar), Make (3 Mar), Ship (5 Mar)), with 5 cards as chips. 2 done, 1 active, 2 waiting.",
   "cards": [
     {
       "id": "a",
@@ -51,7 +51,7 @@
         73,
         20
       ],
-      "name": "Review. Plan, Code, running. To Release",
+      "name": "Review. Plan, Code, active. To Release",
       "cell": "s1 / 02 Code / 1"
     },
     {
@@ -116,7 +116,7 @@
   ],
   "focus": [
     "button \"done\"",
-    "button \"running\"",
+    "button \"active\"",
     "button \"waiting\"",
     "card a"
   ]

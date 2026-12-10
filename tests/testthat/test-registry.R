@@ -4,9 +4,9 @@ reserved <- list(
   stages = c("parent", "gate"),
   lanes = c("parent", "gate"),
   statuses = "severity",
-  links = c("value", "id", "text", "group"),
+  links = c("value", "group"),
   groups = "need",
-  visits = c("item", "card", "start", "end", "state")
+  stays = c("item", "card", "start", "end", "state")
 )
 
 # The messages of reserved columns that `expr` gives, and its value.
@@ -27,7 +27,7 @@ describe("the reserved column names", {
       expect_setequal(reserved_in(table), reserved[[table]])
     }
     expect_true(all(vapply(reserved_names, function(name) nzchar(name$feature), NA)))
-    expect_setequal(later_tables(), c("groups", "visits"))
+    expect_setequal(later_tables(), c("groups", "stays"))
     expect_identical(reserved_in("zones"), character())
   })
 
@@ -37,10 +37,10 @@ describe("the reserved column names", {
       help$taken,
       paste0(
         "`cards` (`actor`, `planned_stage`, `value`), `stages` (`parent`, `gate`), `lanes` (`parent`, `gate`), ",
-        "`statuses` (`severity`), `links` (`value`, `id`, `text`, `group`)"
+        "`statuses` (`severity`), `links` (`value`, `group`)"
       )
     )
-    expect_identical(help$later, "`visits` (`item`, `card`, `start`, `end`, `state`), `groups` (`need`)")
+    expect_identical(help$later, "`stays` (`item`, `card`, `start`, `end`, `state`), `groups` (`need`)")
   })
 
   it("says so once for each table and name, and keeps the column in R without sending it", {
@@ -74,12 +74,12 @@ describe("the reserved column names", {
     expect_length(reserved_messages(add_zones(out$value, zones))$messages, 0L)
   })
 
-  it("says that a developer's links$id is not sent, and keeps it in R", {
+  it("sends a developer's links$id and links$text, which name and describe a link, without a message", {
     map <- slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l"))
-    out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", id = "AWB-1042", order = 2L)))
-    expect_length(out$messages, 1L)
-    expect_match(out$messages, "links$id", fixed = TRUE)
-    expect_identical(names(data_of(out$value)$links[[1]]), c("from", "to"))
+    links <- data.frame(from = "a", to = "b", id = "AWB-1042", text = "Sent by air.", order = 2L)
+    out <- reserved_messages(add_links(map, links))
+    expect_length(out$messages, 0L)
+    expect_identical(names(data_of(out$value)$links[[1]]), c("from", "to", "id", "text"))
     expect_identical(sm_tables(out$value)$links$id, "AWB-1042")
   })
 
@@ -100,16 +100,16 @@ describe("the reserved column names", {
     expect_identical(reserved_names$need$feature, "how many branches of a group are needed")
   })
 
-  it("gives a hint that works: lens for the cards, another name for the links, neither elsewhere", {
+  it("gives a hint that works: focus_column for the cards, another name for the links, neither elsewhere", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
-    expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `lens` to send it", fixed = TRUE)
+    expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `focus_column` to send it", fixed = TRUE)
     map <- suppressMessages(stage_map(cards))
     links <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", group = "x")))$messages
     expect_match(links, "Give it another name", fixed = TRUE)
-    expect_match(links, "`lens` is a column of the cards", fixed = TRUE)
+    expect_match(links, "`focus_column` is a column of the cards", fixed = TRUE)
     expect_no_match(links, "Name it in", fixed = TRUE)
     lanes <- data.frame(id = "l", label = "L", parent = "p")
-    expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "lens")
+    expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "focus_column")
   })
 
   it("is a message of the package's class", {
@@ -124,15 +124,15 @@ describe("the reserved column names", {
     )
     links <- reserved_messages(add_links(
       map,
-      data.frame(from = "a", to = "b", text = "n", group = "g")
+      data.frame(from = "a", to = "b", value = "n", group = "g")
     ))
     expect_length(links$messages, 2L)
-    expect_match(links$messages[[1]], "links$text", fixed = TRUE)
+    expect_match(links$messages[[1]], "links$value", fixed = TRUE)
     expect_match(links$messages[[2]], "links$group", fixed = TRUE)
     expect_identical(names(data_of(links$value)$links[[1]]), c("from", "to"))
-    steps <- reserved_messages(add_steps(links$value, data.frame(id = "p", label = "P", value = "v")))
-    expect_length(steps$messages, 0L)
-    expect_length(reserved_messages(sm_highlight(steps$value, "a"))$messages, 0L)
+    moments <- reserved_messages(add_moments(links$value, data.frame(id = "p", label = "P", value = "v")))
+    expect_length(moments$messages, 0L)
+    expect_length(reserved_messages(sm_highlight(moments$value, "a"))$messages, 0L)
   })
 
   it("keeps a reserved column out even when a later copy of the engine lists it", {
@@ -143,19 +143,19 @@ describe("the reserved column names", {
     expect_null(data_of(out$value)$cards[[1]]$actor)
   })
 
-  it("sends the cards column that lens names, even one reserved in the cards, without a message", {
+  it("sends the cards column that focus_column names, even one reserved in the cards, without a message", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", value = c(3, 5))
-    out <- reserved_messages(stage_map(cards, lens = "value"))
+    out <- reserved_messages(stage_map(cards, focus_column = "value"))
     expect_length(out$messages, 0L)
     expect_identical(data_of(out$value)$cards[[1]]$value, "3")
   })
 
-  it("holds back a links column of the lens name where the name is reserved in the links, and says so", {
-    # value is reserved in both tables, id in the links only
-    for (name in c("value", "id")) {
+  it("holds back a links column of the focus_column name where the name is reserved in the links, and says so", {
+    # value is reserved in both tables, group in the links only
+    for (name in c("value", "group")) {
       cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
-      cards[[name]] <- if (name == "id") c("a", "b") else c("x", "y")
-      map <- reserved_messages(stage_map(cards, lens = name))
+      cards[[name]] <- c("x", "y")
+      map <- reserved_messages(stage_map(cards, focus_column = name))
       expect_length(map$messages, 0L)
       links <- data.frame(from = "a", to = "b")
       links[[name]] <- "z"
@@ -172,15 +172,15 @@ describe("the reserved column names", {
 
   it("asks nothing of the type of a links column it holds back", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", value = c(3, 5))
-    map <- stage_map(cards, lens = "value")
+    map <- stage_map(cards, focus_column = "value")
     out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", value = TRUE)))
     expect_length(out$messages, 1L)
     expect_identical(names(data_of(out$value)$links[[1]]), c("from", "to"))
   })
 
-  it("sends the lens column of the links where the name is free in them", {
+  it("sends the focus_column column of the links where the name is free in them", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
-    map <- stage_map(cards, lens = "actor")
+    map <- stage_map(cards, focus_column = "actor")
     out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", actor = "y")))
     expect_length(out$messages, 0L)
     expect_identical(data_of(out$value)$links[[1]]$actor, "y")
@@ -196,7 +196,7 @@ describe("the reserved column names", {
     expect_error(unreserved_names(1, "cards"), "names")
     expect_error(unreserved_names("a", ""), "table")
     expect_error(inform_reserved_columns("cards"), "tables")
-    expect_error(inform_reserved_columns(list(), lens = 1), "lens")
+    expect_error(inform_reserved_columns(list(), focus_column = 1), "focus_column")
     expect_error(sm_unreserved_fields("cards"), "fields")
   })
 })
@@ -247,7 +247,7 @@ describe("the registry's value lists", {
     expect_identical(values[["stage_map(flow)"]], c("off", "on"))
     expect_identical(values[["sm_trace(direction)"]], eval(formals(sm_trace)$direction))
     expect_identical(values[["stage_map(density)"]], sm_spec()$fields$options$fields$density$values)
-    expect_identical(values[["input$<id>_pick$kind"]], c("card", "stage", "all"))
+    expect_identical(values[["input$<id>_pick$kind"]], c("card", "stage", "all", "link", "bundle", "item"))
     expect_identical(values[["input$<id>_pick$by"]], c("reader", "data"))
   })
 
@@ -289,7 +289,7 @@ describe("the registry's columns", {
       expect_true(all(states[[table]] == "reserved"))
     }
     expect_identical(states$links[["item"]], "in use")
-    expect_identical(states$visits[["item"]], "reserved")
+    expect_identical(states$stays[["item"]], "reserved")
     expect_identical(states$cards[["text"]], "in use")
     expect_identical(states$kinds[["end"]], "in use")
     expect_identical(states$kinds[["effect"]], "in use")
@@ -299,7 +299,7 @@ describe("the registry's columns", {
 
   it("takes a name out of the table that reserves it, and of no other", {
     expect_identical(unreserved_names(c("id", "gate"), "stages"), "id")
-    expect_identical(unreserved_names(c("id", "gate"), "links"), "gate")
+    expect_identical(unreserved_names(c("id", "group"), "links"), "id")
     expect_identical(unreserved_names(c("id", "gate"), "cards"), c("id", "gate"))
     expect_error(used_columns("items"), "table")
   })
@@ -333,20 +333,23 @@ describe("the registry's Shiny inputs", {
     for (input in c("selected", "hovered")) {
       expect_identical(sm_ids_value(list(), NULL, ""), shiny_inputs[[input]]$value$empty)
     }
-    still <- sm_pick_value(list(still = list()), NULL, "")$still
-    expect_identical(names(still), inside(names(shiny_inputs$pick), "still"))
-    for (field in names(still)) {
-      expect_identical(still[[field]], shiny_inputs$pick[[paste0("still$", field)]]$empty, info = field)
+    # The engine's `still` is `kept` in R.
+    kept <- sm_pick_value(list(still = list()), NULL, "")$kept
+    expect_identical(names(kept), inside(names(shiny_inputs$pick), "kept"))
+    for (field in names(kept)) {
+      expect_identical(kept[[field]], shiny_inputs$pick[[paste0("kept$", field)]]$empty, info = field)
     }
   })
 
   it("fills, for each kind of pick, the fields the registry says and no other", {
-    # The engine's events as the page sends them: a card picked while a stage stays, a stage picked, and all let go
+    # The engine's events as the page sends them: a card picked while a stage stays, a stage picked, all let go, a
+    # link, a bundle and an item picked
     events <- list(
       card = list(
         kind = "card",
         id = "b",
         ids = list("a", "b"),
+        items = list("p1"),
         from = "a",
         label = "B",
         by = "reader",
@@ -361,7 +364,35 @@ describe("the registry's Shiny inputs", {
         by = "reader",
         still = list(kind = "card", id = "a", ids = list("a"))
       ),
-      all = list(kind = "all", ids = list(), from = "a", by = "reader")
+      all = list(kind = "all", ids = list(), from = "a", by = "reader"),
+      link = list(
+        kind = "link",
+        ids = list("a", "b"),
+        links = list("1"),
+        items = list("p1"),
+        from = "a",
+        label = "A to B",
+        by = "reader",
+        still = list(kind = "stage", id = "s", ids = list("s"))
+      ),
+      bundle = list(
+        kind = "bundle",
+        ids = list("a", "b", "c"),
+        links = list("1", "2"),
+        items = list("p1"),
+        label = "2 links",
+        by = "reader",
+        still = list(kind = "stage", id = "s", ids = list("s"))
+      ),
+      item = list(
+        kind = "item",
+        ids = list("a", "b"),
+        items = list("p1"),
+        from = "p2",
+        label = "Parcel",
+        by = "reader",
+        still = list(kind = "stage", id = "s", ids = list("s"))
+      )
     )
     expect_setequal(names(shiny_pick_kinds), names(events))
     for (kind in names(events)) {

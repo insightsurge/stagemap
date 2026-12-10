@@ -8,7 +8,7 @@
     ]
   },
   "label": "Stage map",
-  "summary": "A stage map of 5 cards in 4 stages (done, running, waiting, failed) and 2 lanes (Docs, Code), with 2 links. 1 done, 1 running, 2 waiting, 1 failed.",
+  "summary": "A stage map of 5 cards in 4 stages (done, active, waiting, failed) and 2 lanes (Docs, Code), with 2 links. 1 done, 1 active, 2 waiting, 1 failed.",
   "cards": [
     {
       "id": "a",
@@ -28,7 +28,7 @@
         237,
         79
       ],
-      "name": "Review. running, Code, running. From Draft. To Publish"
+      "name": "Review. active, Code, active. From Draft. To Publish"
     },
     {
       "id": "c",
@@ -74,8 +74,8 @@
       ]
     },
     {
-      "id": "running",
-      "text": "running",
+      "id": "active",
+      "text": "active",
       "name": "",
       "box": [
         38,
@@ -135,9 +135,9 @@
       "name": "Fold stage done"
     },
     {
-      "id": "stage:running",
+      "id": "stage:active",
       "open": true,
-      "name": "Fold stage running"
+      "name": "Fold stage active"
     },
     {
       "id": "stage:waiting",
@@ -155,14 +155,14 @@
   ],
   "focus": [
     "button \"done\"",
-    "button \"running\"",
+    "button \"active\"",
     "button \"waiting\"",
     "button \"failed\"",
     "card a",
     "fold button lane:docs",
     "fold button lane:code",
     "fold button stage:done",
-    "fold button stage:running",
+    "fold button stage:active",
     "fold button stage:waiting",
     "fold button stage:failed"
   ]

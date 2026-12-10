@@ -411,7 +411,7 @@ describe("the Events tab", {
     tap(app, "#rc-sidebar-fold")
     expect_identical(focused(app), "rc-sidebar-open")
     tap(app, "#map .v-sm-legbtn[data-group=statuses][data-id=done]")
-    app$wait_for_js("document.querySelector('#rc-events').textContent.includes('sm_filter')")
+    app$wait_for_js("document.querySelector('#rc-events').textContent.includes('sm_focus')")
     expect_false(shown_now(app, "#rc-sidebar-body"))
     tap(app, "#rc-sidebar-open")
     expect_true(shown_now(app, "#rc-events .rc-log"))

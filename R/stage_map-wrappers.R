@@ -43,8 +43,8 @@ check_map_dots <- function(dots, why, call) {
 #' Draw cards flowing in levels into one card
 #'
 #' `r lifecycle::badge("experimental")` `level_map()` is [stage_map()] with the levels layout: each lane is a band that
-#' flows into the card `target`. It takes the same tables and returns the same widget, so every `add_*()` function and
-#' every Shiny verb works on it. [sm_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
+#' flows into the card `into` names. It takes the same tables and returns the same widget, so every `add_*()` function
+#' and every Shiny verb works on it. [sm_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
 #' builds the same map.
 #'
 #' @inheritParams stage_map
@@ -52,9 +52,9 @@ check_map_dots <- function(dots, why, call) {
 #'   `layout` is set by this function. `orientation = "portrait"` is not drawn on levels yet: it stops with an error
 #'   of class `stagemap_error_not_yet_available`. A value with no name, a name [stage_map()] does not take, a name given
 #'   twice and `layout` are errors of class `stagemap_error_dots`.
-#' @param target The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
+#' @param into The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 #'   has no default and must be named.
-#' @returns The widget [stage_map()] returns. A call without `target` is an error of class `stagemap_error_data`.
+#' @returns The widget [stage_map()] returns. A call without `into` is an error of class `stagemap_error_data`.
 #' @family stage map
 #' @examples
 #' cards <- data.frame(
@@ -63,31 +63,31 @@ check_map_dots <- function(dots, why, call) {
 #'   stage = c("build", "check", "ship"),
 #'   lane = c("code", "code", "code")
 #' )
-#' map <- level_map(cards, target = "release", class = "release-map") |>
+#' map <- level_map(cards, into = "release", class = "release-map") |>
 #'   add_links(data.frame(from = c("unit", "system"), to = "release"))
 #' class(map)
 #' sm_code(map)
 #' @examplesIf interactive()
 #' map
 #' @export
-level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NULL, target) {
+level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NULL, into) {
   call <- rlang::current_env()
   checkmate::assert_data_frame(cards)
   checkmate::assert_data_frame(stages, null.ok = TRUE)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_map_dots(list(...), c(layout = "this function draws the levels layout"), call)
-  if (missing(target) || is.null(target)) {
+  if (missing(into) || is.null(into)) {
     sm_abort(
-      c("{.arg target} is needed.", "i" = "Name the card the levels flow into, such as {.code target = \"release\"}."),
+      c("{.arg into} is needed.", "i" = "Name the card the levels flow into, such as {.code into = \"release\"}."),
       class = "stagemap_error_data",
       call = call
     )
   }
-  assert_id_values(target, "target", len = 1L)
+  assert_id_values(into, "into", len = 1L)
   # An error of stage_map() names level_map(), which the user called.
   with_caller_call(
-    stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "levels", target = target),
+    stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "levels", into = into),
     call
   )
 }
@@ -105,7 +105,7 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
 #'   needs a real day, each day once, with the rows in date order. A day with no row is not drawn: the table has the
 #'   days given, not every day between them. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `theme` or `class`. `layout` and
-#'   `target` cannot be given: this function sets the layout, and the dates layout has no target.
+#'   `into` cannot be given: this function sets the layout, and the dates layout flows into no card.
 #'   `orientation = "portrait"` is not drawn on dates yet: it stops with an error of class
 #'   `stagemap_error_not_yet_available`. A value with no name,
 #'   a name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
@@ -147,7 +147,7 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
   }
   checkmate::assert_data_frame(stages)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
-  why <- c(layout = "this function draws the dates layout", target = "the dates layout has no target")
+  why <- c(layout = "this function draws the dates layout", into = "the dates layout flows into no card")
   check_map_dots(list(...), why, call)
   # The day of each stage is read under the map's name for it; stage_map() renames the tables itself.
   named <- apply_column_names(list(stages = stages), column_names[intersect("stages", names(column_names))], call)
@@ -242,9 +242,9 @@ date_map_day_problems <- function(date) {
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
 #' card sits in the column of its `status`, or in its row with `orientation = "portrait"`. It returns the widget
 #' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The stages are made once, from
-#' the cards as given: a status that changes later, at a step of [add_steps()], does not move the card unless the step
-#' gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the stages
-#' written out.
+#' the cards as given: a status that changes later, at a moment of [add_moments()], does not move the card unless the
+#' moment gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the
+#' stages written out.
 #'
 #' Each column (a row in portrait) is headed by the word of its status: the one `statuses` gives (see "Statuses" in
 #' [stage_map()]), or else the engine's own word, which for a status of your own is its id.
@@ -252,7 +252,7 @@ date_map_day_problems <- function(date) {
 #' @param cards A data frame with one row per card, with the columns of "Columns" in [stage_map()]. Every card needs a
 #'   `status`; `stage` is not needed, and a `stage` column is replaced by the status. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `statuses`, `orientation`, `theme` or
-#'   `class`. `stages`, `layout` and `target` cannot be given: this function makes the stages and draws a grid. A value
+#'   `class`. `stages`, `layout` and `into` cannot be given: this function makes the stages and draws a grid. A value
 #'   with no name, a name [stage_map()] does not take and a name given twice are errors too, all of class
 #'   `stagemap_error_dots`.
 #' @param column_names Your own column names, as in [stage_map()], for the tables `"cards"`, `"lanes"` and `"statuses"`;
@@ -273,11 +273,11 @@ date_map_day_problems <- function(date) {
 #'   id = c("draft", "review", "publish"),
 #'   label = c("Draft", "Review", "Publish"),
 #'   lane = "docs",
-#'   status = c("done", "running", "waiting")
+#'   status = c("done", "active", "waiting")
 #' )
 #' map <- board_map(
 #'   cards,
-#'   columns = c("waiting", "running", "done", "failed"),
+#'   columns = c("waiting", "active", "done", "failed"),
 #'   class = "board-view"
 #' ) |>
 #'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
@@ -295,7 +295,7 @@ board_map <- function(cards, ..., column_names = NULL, lanes = NULL, columns = N
   why <- c(
     stages = "the columns of a board are its statuses, which `columns` sets",
     layout = "a board is a grid",
-    target = "a board has no target"
+    into = "a board flows into no card"
   )
   check_map_dots(dots, why, call)
   own <- list(cards = cards, lanes = lanes, statuses = if (is.data.frame(dots[["statuses"]])) dots[["statuses"]])

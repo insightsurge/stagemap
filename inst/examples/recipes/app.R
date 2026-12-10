@@ -84,10 +84,10 @@
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
-#                    the recipe writes them: column_names, statuses, motion, dismiss, player, panels, width, height,
-#                    element_id on stage_map()); the Inspector lists them with their reasons; aria-pressed="true" while
-#                    its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()", or "Show the arguments
-#                    of <fn>() kept as written"
+#                    the recipe writes them: column_names, statuses, motion, outside_click, player, panels, width,
+#                    height, element_id on stage_map()); the Inspector lists them with their reasons;
+#                    aria-pressed="true" while its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()",
+#                    or "Show the arguments of <fn>() kept as written"
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
 #                    at the end of the line that holds each removable call's name; the page shows it while the line is
 #                    pointed at or has focus (always, where there is no hover), and it stays in the tab order
@@ -147,15 +147,15 @@ rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
   orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
-  target = "Chooses the card the levels layout flows towards.",
+  into = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend above the cards.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
   bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
   flow = "Starts or stops the dots that run along the links.",
-  lens = "Lists a column's values after the legend, to pick cards by.",
+  focus_column = "Lists a column's values after the legend, to pick cards by.",
   density = "Makes the cards smaller or larger, to fit more or leave more room.",
   full_screen = "Shows or removes the Full screen button.",
-  intro = "Sets the caption shown before the first step."
+  intro = "Sets the caption shown before the first moment."
 )
 
 # An R value as the recipe writes it as text (`"grid"`, `1`, `TRUE`, `NULL`), as a value; NULL when it does not parse.
@@ -241,7 +241,7 @@ rc_chip_ok <- function(row, fn, layout) {
 }
 
 # The optional tables that each present call can have added, for the `+ <table>` chips: a list named by the call's key.
-# `stages` and `lanes` belong to stage_map(); `kinds` needs links and `changes` needs steps.
+# `stages` and `lanes` belong to stage_map(); `kinds` needs links and `changes` needs moments.
 rc_table_chips <- function(parts, calls) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
@@ -896,21 +896,21 @@ rc_pick_event <- function(pick, cards) {
   rc_event("input$map_pick", value, drive)
 }
 
-# The parts of the map's state the Events tab follows: the filter, the folds and full screen. The lit and picked cards
+# The parts of the map's state the Events tab follows: the focus, the folds and full screen. The lit and picked cards
 # are left out: the app lights cards itself, and a pick has its own input.
 rc_followed_state <- function(state) {
   checkmate::assert_list(state, null.ok = TRUE)
   list(
-    filter = lapply(as.list(state$filter), function(x) as.character(unlist(x))),
+    focus = lapply(as.list(state$focus), function(x) as.character(unlist(x))),
     folded = lapply(as.list(state$folded), function(x) as.character(unlist(x))),
     full_screen = isTRUE(state$full_screen)
   )
 }
 
-# A followed state with nothing filtered and nothing folded; full screen stays.
+# A followed state with nothing focused on and nothing folded; full screen stays.
 rc_cleared_state <- function(state) {
   checkmate::assert_list(state)
-  state$filter <- lapply(state$filter, function(x) character())
+  state$focus <- lapply(state$focus, function(x) character())
   state$folded <- lapply(state$folded, function(x) character())
   state
 }
@@ -920,10 +920,10 @@ rc_state_events <- function(old, new) {
   checkmate::assert_list(old)
   checkmate::assert_list(new)
   out <- list()
-  if (!identical(old$filter, new$filter)) {
-    set <- Filter(length, new$filter)
-    value <- if (length(set) == 0L) "nothing filtered" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
-    out <- c(out, list(rc_event("input$map_state$filter", value, rc_proxy_call("sm_filter", set))))
+  if (!identical(old$focus, new$focus)) {
+    set <- Filter(length, new$focus)
+    value <- if (length(set) == 0L) "nothing focused on" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
+    out <- c(out, list(rc_event("input$map_state$focus", value, rc_proxy_call("sm_focus", set))))
   }
   if (!identical(old$folded, new$folded)) {
     set <- Filter(length, new$folded)
@@ -949,18 +949,18 @@ rc_state_events <- function(old, new) {
 }
 
 # The tip above the map: the map makes stage names buttons only in the grid layout, and only when a stage has a text, a
-# kicker or code, or the map has steps.
+# overline or a snippet, or the map has moments.
 rc_map_tip <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
   stages <- parts$tables$stages
   told <- vapply(
-    intersect(c("text", "kicker", "code"), names(stages)),
+    intersect(c("text", "overline", "snippet"), names(stages)),
     function(column) any(!is.na(stages[[column]])),
     logical(1)
   )
-  steps <- parts$tables$steps
+  moments <- parts$tables$moments
   buttons <- identical(parts$args$layout %||% "grid", "grid") &&
-    (any(told) || (is.data.frame(steps) && nrow(steps) > 0L))
+    (any(told) || (is.data.frame(moments) && nrow(moments) > 0L))
   if (buttons) "Click a card or a stage name." else "Click a card."
 }
 
@@ -970,7 +970,7 @@ rc_events_html <- function(events) {
   if (length(events) == 0L) {
     return(tags$p(
       class = "rc-empty",
-      "Click a card or a stage name, filter or fold: what the app receives shows here."
+      "Click a card or a stage name, focus or fold: what the app receives shows here."
     ))
   }
   tags$ol(
@@ -1518,14 +1518,14 @@ server <- function(input, output, session) {
       open("cards")
       start_afresh()
       events(list())
-      # The map keeps the reader's filter and folds when it is drawn again. They are let go on the map being left, at
+      # The map keeps the reader's focus and folds when it is drawn again. They are let go on the map being left, at
       # once, and that is taken as seen: the page says nothing of a state that stays as it was, so the next change must
       # be compared with it.
       before <- seen_state()
       if (!is.null(before)) {
         leaving <- stagemap::sm_proxy("map", defer_until_flush = FALSE)
         do.call(stagemap::sm_unfold, c(list(leaving), before$folded))
-        stagemap::sm_filter(leaving)
+        stagemap::sm_focus(leaving)
         seen_state(rc_cleared_state(before))
       }
     },
@@ -1540,7 +1540,8 @@ server <- function(input, output, session) {
   })
 
   output$map <- stagemap::sm_render({
-    parts <- parts_rv()
+    # The app's own panels sit beside the map (see recipe_in_app()); the code panel writes the recipe as it is.
+    parts <- recipes$recipe_in_app(parts_rv())
     tryCatch(
       recipes$recipe_build(parts),
       error = function(error) validate(need(FALSE, cli::ansi_strip(conditionMessage(error))))

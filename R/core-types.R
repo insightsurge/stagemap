@@ -23,7 +23,7 @@ as_text <- function(x) {
 # TRUE for each value of `x` (text, a factor or anything as.character() takes) that is blank: empty, or only white
 # space as JavaScript's trim() reads it (Unicode spaces, the no-break space and the byte order mark included), so R
 # calls blank what the engine does. NA is not blank. Callers: id_bad(), blank_cells(), column_ids() and
-# link_kind_text().
+# text_or_na().
 blank_pattern <- paste0("(*UCP)^[\\s\\p{Z}", "\ufeff", "]*$")
 
 is_blank_text <- function(x) {
@@ -168,6 +168,13 @@ type_rules <- list(
     bad = function(x, spec) !is.finite(x),
     want = function(spec) "a finite number",
     to = function(x) as.numeric(x)
+  ),
+  # A count the engine draws with, such as a most number of rows: a whole number, never text.
+  integer = list(
+    ok = function(x, spec) is.numeric(x),
+    bad = function(x, spec) !is.finite(x) | x != round(x),
+    want = function(spec) "a whole number",
+    to = function(x) as.integer(x)
   ),
   boolean = list(
     ok = function(x, spec) is.logical(x),

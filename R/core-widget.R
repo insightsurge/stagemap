@@ -30,18 +30,19 @@ assert_sm_data <- function(data, fields, call) {
   )
 }
 
-# The fields of a map's data when its `lens` option names a column: the engine reads that column on every card and link
-# row, though its own lists need not name it, so it is added to both, as text or numbers, and sent; to the links only
-# where the name is not reserved in them (see lens_tables()). A column the engine has a field for keeps that field.
-sm_lens_fields <- function(fields, lens) {
+# The fields of a map's data when its `focus_column` option names a column: the engine reads that column on every card
+# and link row, though its own lists need not name it, so it is added to both, as text or numbers, and sent; to the
+# links only where the name is not reserved in them (see focus_tables()). A column the engine has a field for keeps that
+# field.
+sm_focus_fields <- function(fields, focus_column) {
   checkmate::assert_list(fields, names = "named")
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
-  if (is.null(lens)) {
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
+  if (is.null(focus_column)) {
     return(fields)
   }
-  for (table in lens_tables(lens)) {
-    if (is.null(fields[[table]]$fields[[lens]])) {
-      fields[[table]]$fields[[lens]] <- list(type = "scalar", required = FALSE)
+  for (table in focus_tables(focus_column)) {
+    if (is.null(fields[[table]]$fields[[focus_column]])) {
+      fields[[table]]$fields[[focus_column]] <- list(type = "scalar", required = FALSE)
     }
   }
   fields
@@ -66,7 +67,7 @@ sm_widget <- function(
   checkmate::assert_environment(call)
   spec <- sm_spec()
   options <- as.list(data$options)
-  fields <- sm_required_for(sm_lens_fields(sm_unreserved_fields(spec$fields), options[["lens"]]), options)
+  fields <- sm_required_for(sm_focus_fields(sm_unreserved_fields(spec$fields), options[["focus_column"]]), options)
   assert_sm_data(data, fields, call)
   x <- list(
     v = 1L,

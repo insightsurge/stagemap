@@ -1,5 +1,5 @@
 # The app for the browser tests of a kept pick: a map with numeric ids, a card with no status, a card the data hides and
-# steps that hide, move and restyle cards. It has a button for the verbs that fold it, hide it and select in it, and a
+# moments that hide, move and restyle cards. It has a button for the verbs that fold it, hide it and select in it, and a
 # text output that writes what the server saw as JSON (a vector is always an array, and NULL is null).
 library(shiny)
 library(stagemap)
@@ -11,16 +11,16 @@ build_map <- function(folded = FALSE) {
     label = c("Radio", "Lamp", "Kettle", "Clock", "Fan", "Spare"),
     stage = c("in", "bench", "bench", "out", "in", "out"),
     lane = c("desk", "desk", "floor", "desk", "floor", "floor"),
-    status = c("done", "running", "waiting", "done", NA, "done"),
+    status = c("done", "active", "waiting", "done", NA, "done"),
     hidden = c(rep(FALSE, 5), TRUE)
   )
   stages <- data.frame(id = c("in", "bench", "out"), label = c("In", "Bench", "Out"), folded = c(folded, FALSE, FALSE))
-  stage_map(cards, stages, data.frame(id = c("desk", "floor"), label = c("Desk", "Floor"))) |>
+  stage_map(cards, stages, data.frame(id = c("desk", "floor"), label = c("Desk", "Floor")), outside_click = "keep") |>
     add_links(data.frame(from = c(1, 2, 3), to = c(2, 4, 4))) |>
-    add_steps(
+    add_moments(
       data.frame(id = c("start", "gone", "moved"), label = c("Start", "Gone", "Moved")),
       changes = data.frame(
-        step = c("gone", "moved", "moved", "moved"),
+        moment = c("gone", "moved", "moved", "moved"),
         card = c(2, 2, 3, 6),
         status = c(NA, "failed", NA, NA),
         stage = c(NA, "out", "out", NA),
@@ -66,7 +66,7 @@ server <- function(input, output, session) {
   verb("disable_2", function() sm_disable(proxy, 2, "Out of use"))
   verb("select_6", function() sm_select(proxy, 6))
   verb("unfold_all", function() sm_unfold(proxy, stages = TRUE))
-  verb("select_state", function() sm_select(proxy, input$map_state$selected))
+  verb("select_state", function() sm_select(proxy, input$map_state$ids))
   verb("hide_1", function() sm_hide(proxy, 1))
   verb("hide_2", function() sm_hide(proxy, 2))
   observeEvent(input$fold_by_data, folded(TRUE))

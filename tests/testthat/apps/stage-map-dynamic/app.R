@@ -10,14 +10,20 @@ cards <- data.frame(
   stage = c("s1", "s1", "s2"),
   lane = "l"
 )
-map <- stage_map(cards, data.frame(id = c("s1", "s2"), label = c("One", "Two")), data.frame(id = "l", label = "L"))
+map <- stage_map(
+  cards,
+  data.frame(id = c("s1", "s2"), label = c("One", "Two")),
+  data.frame(id = "l", label = "L"),
+  outside_click = "keep"
+)
 
 # A map with 150 cards, to send it more commands than the page keeps for a map that is not drawn yet.
 many_ids <- sprintf("c%03d", 1:150)
 many_map <- stage_map(
   data.frame(id = many_ids, label = many_ids, stage = "s1", lane = "l"),
   data.frame(id = "s1", label = "One"),
-  data.frame(id = "l", label = "L")
+  data.frame(id = "l", label = "L"),
+  outside_click = "keep"
 )
 
 json <- function(...) as.character(jsonlite::toJSON(list(...), null = "null"))
@@ -90,7 +96,7 @@ server <- function(input, output, session) {
       extra = input$extra_selected,
       modal = input$modal_map_selected,
       many_hidden = if (!is.null(input$many_map_state)) jsonlite::unbox(length(input$many_map_state$hidden)),
-      eager_state = input$eager_map_state$selected,
+      eager_state = input$eager_map_state$ids,
       eager_selected = input$eager_map_selected,
       draws = jsonlite::unbox(draws())
     )

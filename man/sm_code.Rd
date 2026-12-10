@@ -25,7 +25,7 @@ written first, as a variable named after its argument; the others are written in
 except where a single string or number is longer, as it is never cut. Only arguments that differ from their defaults
 are written, and \code{stages} and \code{lanes} are left out when they are what \code{\link[=stage_map]{stage_map()}} takes from the cards. A column
 that holds only \code{NA} is not written: the map reads it as left out, so it is the one column \code{\link[=sm_tables]{sm_tables()}} of
-the rebuilt map lacks (the \code{lens} column is written even then). Text, numbers, \code{TRUE} and \code{FALSE}, factors and dates
+the rebuilt map lacks (the \code{focus_column} is written even then). Text, numbers, \code{TRUE} and \code{FALSE}, factors and dates
 are written as you would type them; a column of another class is written as its values inside \code{structure()}, with its
 attributes.
 
@@ -55,7 +55,7 @@ unlink(path)
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},

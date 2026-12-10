@@ -11,7 +11,12 @@ build_map <- function(without_b = FALSE) {
     stage = c("write", "check", "check", "ship"),
     lane = c("docs", "docs", "code", "code")
   )
-  links <- data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", NA))
+  links <- data.frame(
+    id = c("ab", "bc", "cd"),
+    from = c("a", "b", "c"),
+    to = c("b", "c", "d"),
+    kind = c("hand", "hand", NA)
+  )
   if (without_b) {
     cards <- cards[cards$id != "b", ]
     links <- links[links$from != "b" & links$to != "b", ]
@@ -23,10 +28,11 @@ stage_map_of <- function(cards, links) {
   stage_map(
     cards,
     data.frame(id = c("write", "check", "ship"), label = c("Write", "Check", "Ship"), text = "Where it happens."),
-    data.frame(id = c("docs", "code"), label = c("Docs", "Code"))
+    data.frame(id = c("docs", "code"), label = c("Docs", "Code")),
+    outside_click = "keep"
   ) |>
     add_links(links, kinds = data.frame(id = "hand", label = "Handed over")) |>
-    add_steps(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check")))
+    add_moments(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check")))
 }
 
 ui <- fluidPage(
@@ -38,7 +44,7 @@ ui <- fluidPage(
   actionButton("disable_c", "Disable c"),
   actionButton("enable_c", "Enable c"),
   actionButton("light", "Light a and b"),
-  actionButton("light_no_kind", "Light a and b with a link of no kind"),
+  actionButton("light_two", "Light a and b with a link of no kind"),
   actionButton("light_none", "Light none"),
   actionButton("restore", "Restore the lit cards from the state"),
   actionButton("redraw", "Draw the map again"),
@@ -73,14 +79,14 @@ server <- function(input, output, session) {
   verb("disable_c", function() sm_disable(proxy, "c", "Not ready"))
   verb("enable_c", function() sm_enable(proxy, "c"))
   verb("light", function() {
-    sm_highlight(proxy, c("a", "b", "c"), links = data.frame(from = "a", to = "b", kind = "hand"))
+    sm_highlight(proxy, c("a", "b", "c"), links = "ab")
   })
-  verb("light_no_kind", function() {
-    sm_highlight(proxy, c("a", "b"), links = data.frame(from = "a", to = "b"))
+  verb("light_two", function() {
+    sm_highlight(proxy, c("a", "b"), links = "ab")
   })
   verb("light_none", function() sm_highlight(proxy, NULL))
   verb("restore", function() {
-    lit <- input$map_state$highlighted
+    lit <- input$map_state$highlight
     sm_highlight(proxy, lit$ids, links = lit$links)
   })
   observeEvent(input$redraw, redraws(redraws() + 1L))

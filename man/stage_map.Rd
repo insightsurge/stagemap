@@ -13,7 +13,7 @@ stage_map(
   title = NULL,
   layout = "grid",
   orientation = "landscape",
-  target = NULL,
+  into = NULL,
   variant = NULL,
   statuses = NULL,
   motion = "on",
@@ -21,10 +21,10 @@ stage_map(
   cell_columns = 1,
   bundle_links = "none",
   flow = "off",
-  lens = NULL,
+  focus_column = NULL,
   density = "auto",
   full_screen = FALSE,
-  dismiss = "no_outside",
+  outside_click = "drop",
   player = NULL,
   panels = TRUE,
   theme = getOption("stagemap.theme"),
@@ -65,10 +65,10 @@ renames a column likely meant. \code{NULL}, the default, renames nothing.}
 map" for screen readers.}
 
 \item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see
-\code{orientation}); \code{"levels"} draws each lane as a band flowing into \code{target}; \code{"dates"} draws a table of lanes by
+\code{orientation}); \code{"levels"} draws each lane as a band flowing into \code{into}; \code{"dates"} draws a table of lanes by
 stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each
 needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait).
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{target} and \code{variant} that go with
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} and \code{variant} that go with
 them, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
 error of class \code{stagemap_error_not_yet_available}.}
 
@@ -80,7 +80,7 @@ keeps the stacked drawing, stage by stage. A portrait map reads no stage \code{w
 in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
 scrolls to differ in portrait (see "Scrolling and moving"). The list of values may grow.}
 
-\item{target}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
+\item{into}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. It must be a card of the map. \code{NULL} for none.}
 
 \item{variant}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the variant to start on, from \code{\link[=add_variants]{add_variants()}}, as
@@ -89,13 +89,13 @@ engine choose.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},
-\code{label}, \code{tone} and \code{icon}, one row per status. A data frame row with a built-in id restyles that status, and any
-other id adds a status. \code{NULL}, a named character vector of length zero or a data frame with no rows uses the
-engine's default words; a status you leave out keeps its default. A label that is blank is an error. A missing
-label (\code{NA}, or no \code{label} column) leaves the built-in word, or shows the id for a status of your own.}
+\code{label}, \code{tone}, \code{appearance} and \code{icon}, one row per status. A data frame row with a built-in id restyles that
+status, and any other id adds a status. \code{NULL}, a named character vector of length zero or a data frame with no
+rows uses the engine's default words; a status you leave out keeps its default. A label that is blank is an error.
+A missing label (\code{NA}, or no \code{label} column) leaves the built-in word, or shows the id for a status of your own.}
 
-\item{motion}{\code{"on"}, the default, allows travelling dots between steps and the card gliding to its new stage;
-\code{"off"} moves between steps without them. \code{"once"}, motion on the first draw only, is not available yet: it stops
+\item{motion}{\code{"on"}, the default, allows travelling dots between moments and the card gliding to its new stage;
+\code{"off"} moves between moments without them. \code{"once"}, motion on the first draw only, is not available yet: it stops
 with an error of class \code{stagemap_error_not_yet_available}. The reader's own reduced-motion setting is always
 respected.}
 
@@ -117,21 +117,21 @@ line with a count, is not available yet: it stops with an error of class \code{s
 
 \item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
 the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
-with more than 40 links, only the links of the card the reader points at or picks, and of the step being played,
+with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 have a dot. There are no dots in the \code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with
-\code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a step
-changes) and \code{"picked"} (dots only on the links of the picked card) are not available yet: they stop with an error
-of class \code{stagemap_error_not_yet_available}.}
+\code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a
+moment changes) and \code{"picked"} (dots only on the links of the picked card) are not available yet: they stop with an
+error of class \code{stagemap_error_not_yet_available}.}
 
-\item{lens}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
+\item{focus_column}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
 \code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its
 own row of \code{\link[=add_links]{add_links()}} holds the value or, when it has none, when both its cards do. Where the name is reserved
 in \code{links}, such as \code{"value"} (see "Columns"), the links' column is not sent, so every link follows its cards. The
 column holds text or numbers. A name that is not a column of \code{cards}, a column of another type (in \code{cards}, or in
 links where it is sent), and a name the engine uses for its own drawing
-(\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lines}, \code{next}, \code{pill}, \code{right}, \code{row}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename such a column) are errors of class
-\code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny, \code{\link[=sm_filter]{sm_filter()}} picks values from the
+(\code{aboveY}, \code{aIn}, \code{aOut}, \code{at}, \code{belowY}, \code{col}, \code{d}, \code{from}, \code{h}, \code{i}, \code{lid}, \code{lines}, \code{listed}, \code{loose}, \code{next}, \code{pill}, \code{plan}, \code{right}, \code{row}, \code{say}, \code{slotN}, \code{to}, \code{w}, \code{x}, \code{xIn}, \code{xOut}, \code{y}, \code{yIn}, \code{yOut}; rename such a column) are errors of class
+\code{stagemap_error_data}. \code{NULL}, the default, offers no such list. In Shiny, \code{\link[=sm_focus]{sm_focus()}} picks values from the
 server.}
 
 \item{density}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How much room the grid takes, one of the values the engine
@@ -145,16 +145,16 @@ A box under 500 pixels wide changes only the cards' height and the gaps, and the
 \item{full_screen}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} shows a "Full screen" button that puts the map over
 the whole window; the button or Escape closes it. \code{FALSE}, the default, shows none.}
 
-\item{dismiss}{What a click outside the map does to the reader's pick (a chosen card or stage).
-\code{"no_outside"} keeps the pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a
-bookmark button can save it. \code{"any"} lets go of the pick on any click outside the map, as the engine does when
-given nothing. With either value the reader still lets go of a pick with Escape, a second click on it, or a click
-on empty space in the map. Folding and unfolding keep a picked card, and so does the step player in the grid
+\item{outside_click}{What a click outside the map does to the reader's pick (a chosen card or stage).
+\code{"drop"}, the default, lets go of the pick on any click outside the map, as the engine does. \code{"keep"} keeps the
+pick, so a click on a Shiny button, a filter or a tab beside the map leaves it alone and a bookmark button can save
+it. With either value the reader still lets go of a pick with Escape, a second click on it, or
+a click on empty space in the map. Folding and unfolding keep a picked card, and so does the player in the grid
 layout; the player lets go of a chosen stage. One of the values the engine lists.}
 
-\item{player}{The step player: its buttons, caption and step list. \code{NULL} shows it once the map has steps from
-\code{\link[=add_steps]{add_steps()}} and hides it before. \code{TRUE} always shows it (without steps, the engine plays one step per stage), and
-\code{FALSE} never does.}
+\item{player}{The player: its buttons, caption and moment list. \code{NULL} shows it once the map has moments from
+\code{\link[=add_moments]{add_moments()}} and hides it before. \code{TRUE} always shows it (without moments, the engine plays one moment per
+stage), and \code{FALSE} never does.}
 
 \item{panels}{\code{TRUE}, the default, shows what the map holds below and beside the picture: the details of the card
 under the pointer or chosen, the side panel of the chosen stage and the notes of the zones. \code{FALSE} hides all
@@ -187,84 +187,90 @@ class \code{stagemap_error_data}: a problem in the data lists up to ten problems
 A stage map shows pieces of work (cards) placed in stages and lanes, with a status on each card. The stages are
 columns and the lanes rows; \code{orientation = "portrait"} draws the stages as rows and the lanes as columns.
 \code{stage_map()} draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side
-panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no step player unless
-it has steps. Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, steps to play through
-with \code{\link[=add_steps]{add_steps()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light chosen cards from the first
-draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
+panel for the chosen stage and the notes of the zones. It shows no title unless given one, and no player unless
+it has moments. Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play
+through with \code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light chosen cards from
+the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 frames: a card's \code{stage} and \code{lane} name a stage id and a lane id. R checks each join, and an id given twice in a
 table, when both tables are there, in whichever order they come, and stops with an error of class
-\code{stagemap_error_data} that names the ids. A card's \code{zone} or \code{variants}, a link's \code{step} and a map's \code{variant} name
+\code{stagemap_error_data} that names the ids. A card's \code{zone} or \code{variants}, a link's \code{moment} and a map's \code{variant} name
 tables that a later call may add: until it does they are not checked in R, and a table that is never added leaves
 the engine to show the problem inside the widget.
 
 Column names are the engine's field names; \code{column_names} lets a table keep its own. A column the engine has no field
-for is not sent to it (but for the one \code{lens} names, see "Columns"): it stays in the data the widget keeps in R, so a
-table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of column that
-is not sent do get a message, of class \code{stagemap_message_unsent_column}, once for each table of a call: a column
-whose name is nearly one of the table's columns the table lacks (another case, a \verb{_}, \code{-}, \code{.} or space, a plural
-"s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a name of
-seven or more with the same first letter, any one letter missing or extra), such as \code{Status} for \code{status}; and any
-column of the \code{changes} of \code{\link[=add_steps]{add_steps()}}, since that table only changes cards. A name with no field inside an option,
-such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names it. An \code{NA} in an
-optional column counts as left out, and so does a blank cell (\code{""} or only spaces) in every optional column but free
-text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so \code{7} and \code{"7"} are
-the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank id in a required
-column is an error of class \code{stagemap_error_data} that names it.
+for is not sent to it (but for the one \code{focus_column} names, see "Columns"): it stays in the data the widget keeps in
+R, so a table that carries more columns than the map needs can be passed as it is, without a word. Two kinds of
+column that is not sent do get a message, of class \code{stagemap_message_unsent_column}, once for each table of a call: a
+column whose name is nearly one of the table's columns the table lacks (another case, a \verb{_}, \code{-}, \code{.} or space, a
+plural "s", or, in a name of five letters or more, two letters swapped or one of a pair doubled or dropped, or, in a
+name of seven or more with the same first letter, any one letter missing or extra), such as \code{Status} for \code{status};
+and any column of the \code{changes} of \code{\link[=add_moments]{add_moments()}}, since that table only changes cards. A name with no field inside
+an option, such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names it. An
+\code{NA} in an optional column counts as left out, and so does a blank cell (\code{""} or only spaces) in every optional
+column but free text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so
+\code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank
+id in a required column is an error of class \code{stagemap_error_data} that names it.
 }
 \section{Columns}{
 
 Required columns are marked with an asterisk.
 \itemize{
 \item \code{cards}: \verb{id*}, \verb{label*}, \verb{stage*}, \verb{lane*}, \code{sub} (a second line, such as a person), \code{status} (the id of a
-status: one of the five built-in ones, \code{"done"}, \code{"running"}, \code{"waiting"}, \code{"failed"} and \code{"skipped"}, or an id
+status: one of the five built-in ones, \code{"done"}, \code{"active"}, \code{"waiting"}, \code{"failed"} and \code{"skipped"}, or an id
 you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's details), \code{zone} (a zone id, see \code{\link[=add_zones]{add_zones()}}),
 \code{milestone} (\code{TRUE} to draw the card as a milestone; left out, it is \code{FALSE}),
 \code{variants} (variant ids separated by commas, such as \code{"full, docs"}; left out, the card is in every variant; see
-\code{\link[=add_variants]{add_variants()}}).
-\item \code{stages}: \verb{id*}, \verb{label*}, \code{kicker}, \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown
-on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{file}, \code{code} (a file's text, shown in the
-side panel under \code{file}), \code{code_lines} (the lines of \code{code} to mark, such as \code{"3, 5-7"}), \code{width} (the width in
+\code{\link[=add_variants]{add_variants()}}), \code{appearance} (how the card is drawn, over its status's \code{appearance}: words from \code{"plain"},
+\code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
+\code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{list_items} (relay maps
+only, which \code{stage_map()} does not draw yet: whether the card lists its items, \code{TRUE}, \code{FALSE} or \code{"aligned"}).
+\item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{subtitle} (a second line under the stage's name in its head; not drawn in
+the levels layout, which has no stage heads), \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a
+word shown on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{snippet_title}, \code{snippet} (a text
+such as a file's, shown in the side panel under \code{snippet_title}), \code{snippet_lines} (the lines of \code{snippet} to mark,
+such as \code{"3, 5-7"}), \code{width} (the width in
 pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts
-the stage folded to counts of its cards; left out, it is \code{FALSE}).
+the stage folded to counts of its cards; left out, it is \code{FALSE}), \code{shade} (\code{TRUE}
+draws a soft background down the stage's column; left out, it is \code{FALSE}).
 \item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
 chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
 \code{FALSE}).
 }
 
-The column that the \code{lens} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when they have it and the
-name is not reserved in \code{links} (see below), from the links of \code{\link[=add_links]{add_links()}}. It holds text or numbers; \code{NA} is no
-value.
+The column that the \code{focus_column} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when they have it
+and the name is not reserved in \code{links} (see below), from the links of \code{\link[=add_links]{add_links()}}. It holds text or numbers; \code{NA}
+is no value.
 
 A \code{cards} row can also have \code{hidden} (\code{TRUE} leaves the card out of the picture), \code{disabled} (\code{TRUE} dims it and
 stops it being chosen) and \code{reason} (why the card is in its state; the map shows it on a disabled card); left out,
 \code{hidden} and \code{disabled} are \code{FALSE} and \code{FALSE}.
 
-The \code{text} columns of \code{cards}, \code{stages}, \code{lanes}, \code{steps} and \code{zones}, and the \code{note} of a zone, are read as
-Markdown, so \verb{*word*}, backticks and \verb{[words](https://example.org)} draw as formatting. A zone's \code{text} and \code{note}
-are one line.
+The \code{text} columns of \code{cards}, \code{stages}, \code{lanes}, \code{moments} and \code{zones} are read as Markdown, so \verb{*word*}, backticks
+and \verb{[words](https://example.org)} draw as formatting. A zone's \code{text} is one line.
 
 Some column names are reserved, each only in certain tables, those of the \verb{add_*()} functions among them:
-\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{id}, \code{text}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
+\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
 is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
-\code{stagemap_message_reserved_column} that says what the name is set aside for. \code{lens} sends the column it names from
-\code{cards} whatever its name; a links column of that name is sent only when the name is not reserved in \code{links}. Names
-are also reserved for tables that no function takes yet: \code{visits} (\code{item}, \code{card}, \code{start}, \code{end}, \code{state}), \code{groups} (\code{need}).
+\code{stagemap_message_reserved_column} that says what the name is set aside for. \code{focus_column} sends the column it names
+from \code{cards} whatever its name; a links column of that name is sent only when the name is not reserved in \code{links}.
+Names are also reserved for tables that no function takes yet: \code{stays} (\code{item}, \code{card}, \code{start}, \code{end}, \code{state}), \code{groups} (\code{need}).
 
-A \code{tone} is one of \code{"teal"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
+A \code{tone} is one of \code{"accent"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
 \code{"gold"} or \code{"grey"}.
 }
 
 \section{Statuses}{
 
-A card's \code{status} is the id of a status. Five are built in: \code{"done"}, \code{"running"}, \code{"waiting"}, \code{"failed"} and
+A card's \code{status} is the id of a status. Five are built in: \code{"done"}, \code{"active"}, \code{"waiting"}, \code{"failed"} and
 \code{"skipped"}. The \code{statuses} argument takes two forms:
 \itemize{
 \item A named character vector, such as \code{c(done = "Pass", failed = "Not passed")}, gives your word for a built-in status
 (the short form). The names are built-in ids; any other name is dropped with a warning.
-\item A data frame has one row per status, with the columns \verb{id*}, \code{label}, \code{tone} and \code{icon} (the name of an icon:
+\item A data frame has one row per status, with the columns \verb{id*}, \code{label}, \code{tone}, \code{appearance} (how its cards are
+drawn, in the words of a card's \code{appearance}) and \code{icon} (the name of an icon:
 one of the engine's own, \code{bell}, \code{calendar}, \code{chart-column}, \code{check}, \code{chevron-down}, \code{chevron-left}, \code{chevron-right}, \code{clock}, \code{file-text}, \code{flag}, \code{flask-conical}, \code{git-pull-request}, \code{hourglass}, \code{house}, \code{info}, \code{layout-grid}, \code{list-checks}, \code{lock}, \code{map}, \code{octagon-alert}, \code{panel-left}, \code{panel-right}, \code{settings}, \code{table}, \code{triangle-alert}, \code{users}, \code{x}, or one the page adds with
 the engine's \code{stagemap.addIcon()}. R cannot see those, so any other name is a warning of class
 \code{stagemap_warning_unknown_icon} that suggests the nearest of the engine's; a value that cannot be a name at all,
@@ -273,7 +279,7 @@ built-in id restyles that status (its label, colour and icon), and does not add 
 adds a status of your own, such as \code{"blocked"}; given no \code{tone}, it is \code{"muted"}.
 }
 
-\code{cards$status} (and the \code{status} of \code{\link[=add_steps]{add_steps()}}'s \code{changes}) may then use any id from \code{statuses}; any other id is
+\code{cards$status} (and the \code{status} of \code{\link[=add_moments]{add_moments()}}'s \code{changes}) may then use any id from \code{statuses}; any other id is
 an error of class \code{stagemap_error_data} that names it, lists the ids allowed and says to add it to \code{statuses}. An id
 given twice in a \code{statuses} data frame is an error too. A \code{tone} is checked against the tones listed under
 "Columns", and the error names the value and lists the ones allowed. Give \code{statuses} in one form per call.
@@ -283,7 +289,7 @@ given twice in a \code{statuses} data frame is an error too. A \code{tone} is ch
 
 A folded stage or lane draws pills that count its cards by status. A pill too narrow for every status drops the less
 severe ones first, so the worst stays: a tone of \code{"bad"} is the most severe, then \code{"warn"} or \code{"orange"}, then
-\code{"teal"}, \code{"blue"}, \code{"violet"}, \code{"pink"} or \code{"gold"}, then \code{"muted"} or \code{"grey"} (and cards with no status), then
+\code{"accent"}, \code{"blue"}, \code{"violet"}, \code{"pink"} or \code{"gold"}, then \code{"muted"} or \code{"grey"} (and cards with no status), then
 \code{"good"}. A "+n" counts the cards left out. Links with both ends inside a fold are not drawn: the pill's name for
 screen readers and its details say "N links inside", and the pill shows those words too where it has room.
 
@@ -296,25 +302,25 @@ The view that stacks stage by stage in a narrow box shows no counts.
 
 Folding keeps what is picked. The pill that holds a picked card is ringed, says "1 picked inside" (shorter, or the
 ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card is
-out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a step of
-\code{\link[=add_steps]{add_steps()}} that hides, moves or restyles a picked card keeps the pick too, but moving the player lets go of a
+out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment of
+\code{\link[=add_moments]{add_moments()}} that hides, moves or restyles a picked card keeps the pick too, but moving the player lets go of a
 chosen stage. Whatever lets go of the pick of a card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one that
-a fold or a step has taken from view.
+a fold or a moment has taken from view.
 }
 
 \section{Scrolling and moving}{
 
 Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
-stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a step that
-names one, scrolls the map sideways to it.
+stage (a box under 500 pixels wide), only the stage headings stay in view. Choosing a stage, or reaching a moment
+that names one, scrolls the map sideways to it.
 
 With \code{orientation = "portrait"}, in a box of 500 pixels or more, neither the stage names down the left nor the lane
 names across the top stay in view when a box scrolls down. The lane names move sideways with their columns; the stage
-names move sideways with the picture, out of view. Choosing a stage, or reaching a step that names one, does not
+names move sideways with the picture, out of view. Choosing a stage, or reaching a moment that names one, does not
 scroll the map to it.
 
-When a step of \code{\link[=add_steps]{add_steps()}} moves a card to another stage, the card glides there, and a card that appears fades
+When a moment of \code{\link[=add_moments]{add_moments()}} moves a card to another stage, the card glides there, and a card that appears fades
 in. The glide follows the reader's reduced-motion setting. \code{motion = "off"} turns it off.
 }
 
@@ -325,7 +331,7 @@ map <- stage_map(
     label = c("Draft", "Review"),
     stage = c("write", "check"),
     lane = c("docs", "docs"),
-    status = c("done", "running")
+    status = c("done", "active")
   ),
   stages = data.frame(id = c("write", "check"), label = c("Write", "Check")),
   lanes = data.frame(id = "docs", label = "Docs"),
@@ -342,7 +348,7 @@ map
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},

@@ -25,14 +25,18 @@ sm_disable(map, ids, reason, ...)
 \item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}. \code{sm_highlight()} also takes a \code{\link[=stage_map]{stage_map()}} widget.}
 
 \item{ids}{The ids of the cards, as text that is not blank or whole numbers, with none missing; \code{NULL} or a vector of
-length zero for none. It has no default.}
+length zero for none. It has no default. \code{sm_select()} also takes a pick record, as \verb{input$<id>_pick} and
+\verb{input$<id>_state} give it (see \code{\link[=sm_output]{sm_output()}}): a named list of \code{kind}, \code{id}, \code{ids}, \code{items}, \code{links} and \code{stage},
+its other fields passed over. It picks again what the record names: an item, a link or a stage as itself, a bundle
+as its cards, and a record of kind \code{"all"} lets go. A named list without a known \code{kind} is an error that names
+\code{ids}: give \code{NULL} to let go.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
-\item{links}{A data frame with the columns \code{from} and \code{to} (card ids) and, if wanted, \code{kind}, or \code{NULL}. It lights
-exactly those links instead of every link between two lit cards; a link with no \code{kind} lights every link of that
-pair. Both ends must be in \code{ids}, so \code{links} with no \code{ids} is an error; a data frame with no rows counts as
-\code{NULL}. The \code{links} of \verb{input$<id>_state$highlighted} can be given back as they are.}
+\item{links}{The ids of links, given like \code{ids}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number there. It
+lights exactly those links instead of every link between two lit cards. Both ends of each must be in \code{ids}, so
+\code{links} with no \code{ids} is an error; \code{NULL}, the default, or a vector of length zero lights every link between two
+lit cards. The \code{links} of \verb{input$<id>_state$highlight} can be given back as they are.}
 
 \item{reason}{Why the card is disabled, shown to the reader: one string for all the ids, or one for each id. It has
 no default and cannot be blank.}
@@ -45,7 +49,7 @@ join \code{ids} an error of class \code{stagemap_error_data}, and a \code{map} o
 }
 \description{
 Verbs that select, light, show, hide and disable cards on a map already on the page, through a proxy from
-\code{\link[=sm_proxy]{sm_proxy()}}; \code{\link[=sm_filter]{sm_filter()}}, \code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}} filter and fold it. Each
+\code{\link[=sm_proxy]{sm_proxy()}}; \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}} focus and fold it. Each
 takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what
 \verb{input$<id>_selected} and \verb{input$<id>_state} report (see \code{\link[=sm_output]{sm_output()}}); a verb never changes
 \verb{input$<id>_pick}, which is the reader's.
@@ -53,9 +57,9 @@ takes the proxy first and returns it invisibly, so calls pipe. They change what 
 \details{
 \itemize{
 \item \code{sm_select()} selects the cards in \code{ids}, the last as the lead, and lets go of what was selected before. It opens
-the stage and lane of a card inside a fold first; in the grid layout, a card that a step hides is selected and
-stays hidden until a step shows it, and its fold stays shut. A card that the data hides (\code{hidden} in \code{cards}) is
-taken only while a step shows it, and is let go of when the step is left.
+the stage and lane of a card inside a fold first; in the grid layout, a card that a moment hides is selected and
+stays hidden until a moment shows it, and its fold stays shut. A card that the data hides (\code{hidden} in \code{cards}) is
+taken only while a moment shows it, and is let go of when the moment is left.
 \item \code{sm_highlight()} keeps the cards in \code{ids} and the links between them clear and fades the rest.
 \item \code{sm_show()} and \code{sm_hide()} show a card again and hide it.
 \item \code{sm_enable()} and \code{sm_disable()} take a card out of use and put it back. A disabled card is greyed
@@ -124,7 +128,7 @@ shinyApp(ui, server)
 }
 \seealso{
 Other shiny:
-\code{\link[=sm_filter]{sm_filter()}},
+\code{\link[=sm_focus]{sm_focus()}},
 \code{\link[=sm_fold]{sm_fold()}},
 \code{\link[=sm_output]{sm_output()}}
 }

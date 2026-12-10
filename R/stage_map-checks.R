@@ -2,7 +2,7 @@
 # another table which is not there. They refuse only what the engine refuses when it draws the map (each case was tried
 # in a browser first), and say so in R, with the ids and the fix, instead of in the widget. Callers: stage_map() and
 # the layer functions, with the map's R data (the converter has already accepted it, so the columns that are required
-# exist). A join to a table the map does not hold yet (zones, steps or variants that a later call may add) is left
+# exist). A join to a table the map does not hold yet (zones, moments or variants that a later call may add) is left
 # alone until that table arrives, and is the engine's to report if it never does.
 
 # The tables of the map: the name of each, and the singular of a row (for a message) and the function that gives it.
@@ -10,14 +10,15 @@ stage_map_table_words <- list(
   cards = list(row = "card", given = "`cards` of `stage_map()`"),
   stages = list(row = "stage", given = "`stages` of `stage_map()`"),
   lanes = list(row = "lane", given = "`lanes` of `stage_map()`"),
+  links = list(row = "link", given = "`links` of `add_links()`"),
   kinds = list(row = "kind", given = "`kinds` of `add_links()`"),
   zones = list(row = "zone", given = "`zones` of `add_zones()`"),
-  steps = list(row = "step", given = "`steps` of `add_steps()`"),
+  moments = list(row = "moment", given = "`moments` of `add_moments()`"),
   variants = list(row = "variant", given = "`variants` of `add_variants()`")
 )
 
 # The joins: a column of one table that holds ids of another table. `split` is for a column of ids separated by commas.
-# `changes` is checked by stage_map_check_changes(), with the steps it needs.
+# `changes` is checked by stage_map_check_changes(), with the moments it needs.
 stage_map_joins <- list(
   list(table = "cards", column = "stage", to = "stages"),
   list(table = "cards", column = "lane", to = "lanes"),
@@ -26,22 +27,24 @@ stage_map_joins <- list(
   list(table = "links", column = "from", to = "cards"),
   list(table = "links", column = "to", to = "cards"),
   list(table = "links", column = "kind", to = "kinds"),
-  list(table = "links", column = "step", to = "steps"),
+  list(table = "links", column = "moment", to = "moments"),
   list(table = "links", column = "variants", to = "variants", split = TRUE),
-  list(table = "steps", column = "stage", to = "stages")
+  list(table = "moments", column = "stage", to = "stages")
 )
 
 # The ids a column holds, as text, with NA and blanks left out. The cells of a `split` column (ids separated by commas)
 # are cut at commas and trimmed, and empty pieces are dropped ("v1," holds one id). A blank cell is left out, as the
-# engine reads it: the converter has already refused one in a column that is required.
-column_ids <- function(column, split) {
+# engine reads it: the converter has already refused one in a column that is required. `unique = FALSE` keeps each id
+# as often as the column holds it.
+column_ids <- function(column, split, unique = TRUE) {
   checkmate::assert_flag(split)
+  checkmate::assert_flag(unique)
   ids <- as_text(column)
   if (split) {
     ids <- trimws(unlist(strsplit(ids[!is.na(ids)], ",", fixed = TRUE)))
   }
   ids <- ids[!is.na(ids) & !is_blank_text(ids)]
-  unique(ids)
+  if (unique) base::unique(ids) else ids
 }
 
 # One error line pair (the fault, the fix) as a cli message part, with the values escaped.
@@ -61,8 +64,9 @@ format_field <- function(x) {
 stage_map_duplicate_problems <- function(data) {
   checkmate::assert_list(data, names = "named")
   lines <- lapply(names(stage_map_table_words), function(name) {
-    ids <- if (is.data.frame(data[[name]])) as_text(data[[name]]$id)
-    twice <- unique(ids[!is.na(ids) & duplicated(ids)])
+    # A blank id names nothing (a link's id is optional), so it is never given twice.
+    ids <- if (is.data.frame(data[[name]])) column_ids(data[[name]]$id, split = FALSE, unique = FALSE)
+    twice <- unique(ids[duplicated(ids)])
     if (length(twice) == 0L) {
       return(NULL)
     }
@@ -71,7 +75,11 @@ stage_map_duplicate_problems <- function(data) {
         format_field(paste0(name, "$id")),
         cli::format_inline(" has ids given more than once: {.val {twice}}.")
       ),
-      paste0("Give each ", stage_map_table_words[[name]]$row, " one row.")
+      if (identical(name, "links")) {
+        "Give each link its own id: highlights and picks name a link by it."
+      } else {
+        paste0("Give each ", stage_map_table_words[[name]]$row, " one row.")
+      }
     )
   })
   unlist(lines)
@@ -119,7 +127,7 @@ stage_map_join_problems <- function(data) {
   c(unlist(lines), stage_map_option_problems(data))
 }
 
-# The problems with the options that name a row: `target` must be a card, and `variant` a variant (when the map has
+# The problems with the options that name a row: `into` must be a card, and `variant` a variant (when the map has
 # variants; if a later call adds them, the check runs then). NULL when there are none.
 stage_map_option_problems <- function(data) {
   checkmate::assert_list(data, names = "named")
@@ -133,7 +141,7 @@ stage_map_option_problems <- function(data) {
       paste0("Use an id from ", format_field(paste0(to, "$id")), ".")
     )
   }
-  c(one("target", "cards"), one("variant", "variants"))
+  c(one("into", "cards"), one("variant", "variants"))
 }
 
 # Refuses a map whose tables give an id twice or whose ids do not join, in one error of class `stagemap_error_data`

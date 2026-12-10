@@ -9,9 +9,9 @@ map_theme(
   ...,
   accent = NULL,
   bg = NULL,
-  text = NULL,
+  fg = NULL,
   font = NULL,
-  display_font = NULL,
+  heading_font = NULL,
   roles = NULL
 )
 }
@@ -27,12 +27,12 @@ keeps the page's.}
 
 \item{bg}{The background colour, written like \code{accent}. \code{NULL} keeps the page's.}
 
-\item{text}{The colour of the words, written like \code{accent}. \code{NULL} keeps the page's.}
+\item{fg}{The colour of the words and lines, written like \code{accent}. \code{NULL} keeps the page's.}
 
 \item{font}{The name of one font family for the map's words, such as \code{"Inter"}, without quotes. \code{NULL} keeps the
 page's font.}
 
-\item{display_font}{The name of one font family for the map's title and stage headers, written like \code{font}. \code{NULL},
+\item{heading_font}{The name of one font family for the map's title and stage headers, written like \code{font}. \code{NULL},
 the default, uses \code{font}.}
 
 \item{roles}{Single colours, as a named list: each name is a colour role (\code{good} or \code{card_line}; \verb{_} and \code{-} both
@@ -49,10 +49,10 @@ that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{
 it is drawn on.
 }
 \details{
-Three colours are enough: from \code{accent}, \code{bg} and \code{text} the engine works out every other colour of the map (its
+Three colours are enough: from \code{accent}, \code{bg} and \code{fg} the engine works out every other colour of the map (its
 panels, lines, muted text, status colours and the colours of link kinds), for light and dark, and moves a derived
 colour until it reads on the surfaces it sits on. Give one, two or all three; a colour left out keeps the page's.
-\code{bg} and \code{text} belong to the mode their lightness suits (a light \code{bg} to light mode), and the other mode takes their
+\code{bg} and \code{fg} belong to the mode their lightness suits (a light \code{bg} to light mode), and the other mode takes their
 hue at its own lightness.
 
 \code{roles} sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
@@ -60,12 +60,13 @@ When the map is drawn, a status, link or text colour given here that does not re
 behind it (3:1 for a mark, 4.5:1 for words) gives one warning in the browser's console, with the role, the mode, the
 ratio and the colours, and the colour is kept. The names, with \verb{_} or \code{-} between words (\code{card_line} or \code{card-line}):
 \itemize{
-\item Statuses: \code{good} (done), \code{warn}, \code{bad} (failed), and the soft fill behind each, \code{good_soft}, \code{warn_soft},
-\code{bad_soft}.
+\item Statuses: \code{good} (done), \code{warn}, \code{bad} (failed), \code{info} (a blue the status \code{"active"} takes), and the soft fill
+behind the first three, \code{good_soft}, \code{warn_soft}, \code{bad_soft}.
 \item Links: \code{cat_1} to \code{cat_8}, the colours of the link kinds in order (the first follows \code{accent}); \code{seq_lo},
 \code{seq_hi}, \code{div_lo}, \code{div_mid} and \code{div_hi} for scales.
 \item Cards, the map's own: \code{card_fill} (the fill of cards and targets), \code{card_line} (a card's edge), \code{band} (a lane's
-band), \code{selected}, \code{hover}, \code{disabled} and \code{target} (the card the levels flow into). A \code{card_fill} must keep the
+band), \code{selected}, \code{hover}, \code{disabled}, \code{active} (the status \code{"active"}), \code{fg} (the map's words and lines) and
+\code{into} (the card the levels flow into). A \code{card_fill} must keep the
 words readable, at 4.5:1 or more with both \code{ink} and \code{muted}; the map does not check this.
 \item Text: \code{ink} (words), \code{muted} (quieter words), \code{accent_ink} (words in the accent colour), \code{on_accent} (words on an
 accent fill).
@@ -94,7 +95,7 @@ cards <- data.frame(
   label = c("Draft", "Review"),
   stage = c("write", "check"),
   lane = "docs",
-  status = c("done", "running")
+  status = c("done", "active")
 )
 map <- stage_map(cards, theme = theme)
 
@@ -103,7 +104,7 @@ board_map(
   cards,
   theme = map_theme(
     bg = "#101418",
-    text = "#e8eef2",
+    fg = "#e8eef2",
     accent = "#4cc9f0",
     roles = list(good = c(light = "#1a7f37", dark = "#57d07a"))
   )
@@ -122,7 +123,7 @@ map
 
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},

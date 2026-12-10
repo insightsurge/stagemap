@@ -7,7 +7,7 @@ gallery_depot_tables <- function() {
     label = c("Scan label", "Weigh parcel", "Customs check", "Sort bay", "Load van", "Sign route"),
     stage = c("intake", "intake", "sort", "sort", "dispatch", "dispatch"),
     lane = c("local", "local", "local", "trunk", "local", "trunk"),
-    status = c("done", "running", "waiting", "failed", "skipped", "done")
+    status = c("done", "active", "waiting", "failed", "skipped", "done")
   )
   stages <- data.frame(
     id = c("intake", "sort", "dispatch"),
@@ -41,7 +41,7 @@ gallery_role_palette <- function(roles) {
     "bad-soft",
     "stage-map-card-fill",
     "stage-map-band",
-    "stage-map-target"
+    "stage-map-into"
   )
   stats::setNames(
     lapply(roles, function(role) {
@@ -63,14 +63,21 @@ gallery_css_rgb <- function(hex) {
   sprintf("rgb(%d, %d, %d)", rgb[1L, 1L], rgb[2L, 1L], rgb[3L, 1L])
 }
 
+# The word the kit's class names use for a map's tone or status: the map says "accent" and "active", which the engine
+# hands to the kit as its own "teal" and "running" (in classes such as sm-t-teal and sm-s-running).
+kit_word <- function(x) {
+  x <- as.character(x)
+  ifelse(x == "accent", "teal", ifelse(x == "active", "running", x))
+}
+
 # Expected sorted "from -> to" link descriptions from a built widget's JSON payload.
-gallery_widget_links <- function(widget, target = NULL) {
+gallery_widget_links <- function(widget, into = NULL) {
   checkmate::assert_class(widget, "stagemap_widget")
-  checkmate::assert_string(target, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(into, min.chars = 1L, null.ok = TRUE)
   raw <- jsonlite::fromJSON(unclass(widget$x$data), simplifyVector = FALSE)
   links <- raw$links %||% list()
-  if (!is.null(target)) {
-    links <- Filter(function(l) identical(l$to, target), links)
+  if (!is.null(into)) {
+    links <- Filter(function(l) identical(l$to, into), links)
   }
   if (length(links) == 0L) {
     return(character())
@@ -154,7 +161,7 @@ gallery_cases <- function() {
           depot$stages,
           depot$lanes,
           layout = "levels",
-          target = "p6",
+          into = "p6",
           element_id = "map"
         ) |>
           stagemap::add_links(depot$links, kinds = depot$kinds),
@@ -210,7 +217,7 @@ gallery_cases <- function() {
             sprintf("no expectation for layout = '%s'", v)
           }
         },
-        expected_links = if (identical(v, "levels")) gallery_widget_links(w, target = "p6") else NULL
+        expected_links = if (identical(v, "levels")) gallery_widget_links(w, into = "p6") else NULL
       )
     })
   }
@@ -239,8 +246,8 @@ gallery_cases <- function() {
     })
   }
 
-  steps <- data.frame(id = c("s1", "s2"), label = c("Start", "Finish"), stage = c("write", "ship"))
-  changes <- data.frame(step = "s2", card = "b", stage = "ship", status = "done")
+  moments <- data.frame(id = c("s1", "s2"), label = c("Start", "Finish"), stage = c("write", "ship"))
+  changes <- data.frame(moment = "s2", card = "b", stage = "ship", status = "done")
   for (val in value_lists[["stage_map(motion)"]]$values) {
     local({
       v <- val
@@ -249,10 +256,11 @@ gallery_cases <- function() {
         "stage_map",
         "motion",
         v,
-        widget = full_map(motion = v, flow = "on", element_id = "map") |> stagemap::add_steps(steps, changes = changes),
+        widget = full_map(motion = v, flow = "on", element_id = "map") |>
+          stagemap::add_moments(moments, changes = changes),
         check = function(s, m) {
           if (!isTRUE(m$steps_shown)) {
-            return("expected step player shown")
+            return("expected player shown")
           }
           if (identical(v, "on")) {
             if (!isTRUE(m$pause_shown) || m$flow_dots == 0L) {
@@ -275,7 +283,7 @@ gallery_cases <- function() {
     label = c("Hub", "Route A", "Route B", "Route C", "Route D"),
     stage = c("in", "out", "out", "out", "out"),
     lane = c("l1", "l1", "l2", "l1", "l2"),
-    status = c("done", "running", "waiting", "done", "waiting")
+    status = c("done", "active", "waiting", "done", "waiting")
   )
   bundle_links <- data.frame(from = rep("hub", 4L), to = c("b1", "b2", "b3", "b4"), kind = rep("send", 4L))
   for (val in value_lists[["stage_map(bundle_links)"]]$values) {
@@ -373,7 +381,7 @@ gallery_cases <- function() {
     title = "Release notes",
     check = function(s, m) if (!identical(m$title_text, "Release notes")) "expected title text 'Release notes'"
   )
-  add_full("stage_map-target-null", "stage_map", "target", "NULL", target = NULL, check = function(s, m) {
+  add_full("stage_map-into-null", "stage_map", "into", "NULL", into = NULL, check = function(s, m) {
     if (!is.null(m$target_card)) sprintf("expected no target box, got '%s'", m$target_card)
   })
   for (tgt in c("p6", "p4")) {
@@ -387,14 +395,14 @@ gallery_cases <- function() {
         depot$stages,
         depot$lanes,
         layout = "levels",
-        target = t,
+        into = t,
         element_id = "map"
       ) |>
         stagemap::add_links(depot$links, kinds = depot$kinds)
       add(
-        paste0("stage_map-target-", t),
+        paste0("stage_map-into-", t),
         "stage_map",
-        "target",
+        "into",
         t,
         w_stage,
         depot$cards$id,
@@ -402,20 +410,20 @@ gallery_cases <- function() {
         TRUE,
         TRUE,
         check_target,
-        expected_links = gallery_widget_links(w_stage, target = t)
+        expected_links = gallery_widget_links(w_stage, into = t)
       )
       w_level <- stagemap::level_map(
         depot$cards,
         depot$stages,
         depot$lanes,
-        target = t,
+        into = t,
         element_id = "map"
       ) |>
         stagemap::add_links(depot$links, kinds = depot$kinds)
       add(
-        paste0("level_map-target-", t),
+        paste0("level_map-into-", t),
         "level_map",
-        "target",
+        "into",
         t,
         w_level,
         depot$cards$id,
@@ -423,7 +431,7 @@ gallery_cases <- function() {
         TRUE,
         TRUE,
         check_target,
-        expected_links = gallery_widget_links(w_level, target = t)
+        expected_links = gallery_widget_links(w_level, into = t)
       )
     })
   }
@@ -469,7 +477,7 @@ gallery_cases <- function() {
     "stage_map",
     "statuses",
     "named character",
-    statuses = c(done = "Cleared", running = "Active"),
+    statuses = c(done = "Cleared", active = "Active"),
     check = function(s, m) if (!grepl("Cleared", m$legend_text, fixed = TRUE)) "expected 'Cleared' in legend"
   )
   st_cards <- data.frame(
@@ -551,7 +559,7 @@ gallery_cases <- function() {
     label = paste("Bay", 1:6),
     stage = "bay",
     lane = "floor",
-    status = c("done", "done", "running", "waiting", "failed", "skipped")
+    status = c("done", "done", "active", "waiting", "failed", "skipped")
   )
   cell_stage <- data.frame(id = "bay", label = "Sorting bay", width = 110)
   for (val in c(list(1L, 2L, 3L, 4L, 5L, 6L), list("auto"))) {
@@ -585,18 +593,32 @@ gallery_cases <- function() {
     })
   }
 
-  add_full("stage_map-lens-null", "stage_map", "lens", "NULL", lens = NULL, check = function(s, m) {
-    if (m$lens_count > 0L) "expected no lens picker"
-  })
-  add_full("stage_map-lens-owner", "stage_map", "lens", "owner", lens = "owner", check = function(s, m) {
-    if (m$lens_count == 0L) "expected lens picker"
-  })
+  add_full(
+    "stage_map-focus_column-null",
+    "stage_map",
+    "focus_column",
+    "NULL",
+    focus_column = NULL,
+    check = function(s, m) {
+      if (m$lens_count > 0L) "expected no focus_column picker"
+    }
+  )
+  add_full(
+    "stage_map-focus_column-owner",
+    "stage_map",
+    "focus_column",
+    "owner",
+    focus_column = "owner",
+    check = function(s, m) {
+      if (m$lens_count == 0L) "expected focus_column picker"
+    }
+  )
   add_full(
     "stage_map-player-null",
     "stage_map",
     "player",
     "NULL",
-    widget = full_map(player = NULL, element_id = "map") |> stagemap::add_steps(steps, changes = changes),
+    widget = full_map(player = NULL, element_id = "map") |> stagemap::add_moments(moments, changes = changes),
     check = function(s, m) if (!isTRUE(m$steps_shown)) "expected player shown"
   )
   add_full(
@@ -604,7 +626,7 @@ gallery_cases <- function() {
     "stage_map",
     "player",
     "FALSE",
-    widget = full_map(player = FALSE, element_id = "map") |> stagemap::add_steps(steps, changes = changes),
+    widget = full_map(player = FALSE, element_id = "map") |> stagemap::add_moments(moments, changes = changes),
     check = function(s, m) if (isTRUE(m$steps_shown)) "expected player hidden"
   )
   add_full(
@@ -631,7 +653,7 @@ gallery_cases <- function() {
     "stage_map",
     "theme",
     "map_theme",
-    theme = stagemap::map_theme(accent = "#1b6b5a", bg = "#f5f7f6", text = "#162421"),
+    theme = stagemap::map_theme(accent = "#1b6b5a", bg = "#f5f7f6", fg = "#162421"),
     check = function(s, m) {
       if (!isTRUE(m$has_look_css)) {
         return("expected look CSS")
@@ -646,12 +668,12 @@ gallery_cases <- function() {
     }
   )
 
-  # board_map(columns) and add_steps(intro)
+  # board_map(columns) and add_moments(intro)
   bakery_cards <- data.frame(
     id = c("b1", "b2", "b3"),
     label = c("Croissant", "Sourdough", "Brioche"),
     lane = c("pastry", "hearth", "pastry"),
-    status = c("done", "running", "waiting")
+    status = c("done", "active", "waiting")
   )
   add(
     "board_map-columns-null",
@@ -660,7 +682,7 @@ gallery_cases <- function() {
     "NULL",
     stagemap::board_map(bakery_cards, element_id = "map"),
     bakery_cards$id,
-    c("done", "running", "waiting"),
+    c("done", "active", "waiting"),
     FALSE
   )
   add(
@@ -668,30 +690,30 @@ gallery_cases <- function() {
     "board_map",
     "columns",
     "waiting, running, done, failed",
-    stagemap::board_map(bakery_cards, columns = c("waiting", "running", "done", "failed"), element_id = "map"),
+    stagemap::board_map(bakery_cards, columns = c("waiting", "active", "done", "failed"), element_id = "map"),
     bakery_cards$id,
-    c("waiting", "running", "done", "failed"),
+    c("waiting", "active", "done", "failed"),
     FALSE,
     TRUE,
     function(s, m) {
       got <- vapply(s$stages, function(st) st$id, "")
-      if (!identical(got, c("waiting", "running", "done", "failed"))) "expected exact board column order"
+      if (!identical(got, c("waiting", "active", "done", "failed"))) "expected exact board column order"
     }
   )
   add_full(
-    "add_steps-intro-null",
-    "add_steps",
+    "add_moments-intro-null",
+    "add_moments",
     "intro",
     "NULL",
-    widget = full_map(element_id = "map") |> stagemap::add_steps(steps, changes = changes, intro = NULL)
+    widget = full_map(element_id = "map") |> stagemap::add_moments(moments, changes = changes, intro = NULL)
   )
   add_full(
-    "add_steps-intro-set",
-    "add_steps",
+    "add_moments-intro-set",
+    "add_moments",
     "intro",
     "Follow each stage.",
     widget = full_map(element_id = "map") |>
-      stagemap::add_steps(steps, changes = changes, intro = "Follow each stage."),
+      stagemap::add_moments(moments, changes = changes, intro = "Follow each stage."),
     check = function(s, m) if (!grepl("Follow each stage.", m$caption_text, fixed = TRUE)) "expected intro caption"
   )
 
@@ -728,13 +750,13 @@ gallery_cases <- function() {
       override = TRUE
     ),
     list(arg = "bg", role = "page", val = "#fbf6ee", theme = stagemap::map_theme(bg = "#fbf6ee"), override = TRUE),
-    list(arg = "text", role = "ink", val = "#2e2335", theme = stagemap::map_theme(text = "#2e2335"), override = TRUE),
+    list(arg = "fg", role = "ink", val = "#2e2335", theme = stagemap::map_theme(fg = "#2e2335"), override = TRUE),
     list(arg = "font", role = NULL, val = "Georgia", theme = stagemap::map_theme(font = "Georgia"), override = FALSE),
     list(
-      arg = "display_font",
+      arg = "heading_font",
       role = NULL,
       val = "Courier New",
-      theme = stagemap::map_theme(font = "Georgia", display_font = "Courier New"),
+      theme = stagemap::map_theme(font = "Georgia", heading_font = "Courier New"),
       override = FALSE
     )
   )) {
@@ -755,7 +777,7 @@ gallery_cases <- function() {
             sprintf("expected default %s, got %s", sp$role, sp$val)
           } else if (identical(sp$arg, "font") && grepl("Georgia", m$card_font, fixed = TRUE)) {
             "expected default card font without Georgia"
-          } else if (identical(sp$arg, "display_font") && grepl("Courier New", m$title_font, fixed = TRUE)) {
+          } else if (identical(sp$arg, "heading_font") && grepl("Courier New", m$title_font, fixed = TRUE)) {
             "expected default title font without Courier New"
           }
         }
@@ -773,7 +795,7 @@ gallery_cases <- function() {
             if (!grepl("Georgia", m$card_font, fixed = TRUE)) {
               sprintf("expected card font Georgia, got '%s'", m$card_font)
             }
-          } else if (identical(sp$arg, "display_font")) {
+          } else if (identical(sp$arg, "heading_font")) {
             if (!grepl("Courier New", m$title_font, fixed = TRUE)) {
               sprintf("expected title font Courier New, got '%s'", m$title_font)
             }
@@ -830,12 +852,12 @@ gallery_cases <- function() {
   )
 
   # Column and status value lists from sm_value_lists()
-  known_tones <- c("teal", "good", "warn", "bad", "muted", "orange", "blue", "violet", "pink", "gold", "grey")
-  known_built_in <- c("done", "running", "waiting", "failed", "skipped")
+  known_tones <- c("accent", "good", "warn", "bad", "muted", "orange", "blue", "violet", "pink", "gold", "grey")
+  known_built_in <- c("done", "active", "waiting", "failed", "skipped")
   known_lines <- c("solid", "dashed", "dotted", "dashdot", "double")
   known_ends <- c("arrow", "ring", "cross", "none")
   known_colour_from <- c("from", "to")
-  known_effects <- c("move", "back", "ask", "stay", "end", "reopen")
+  known_effects <- c("move", "back", "note", "stay", "end", "reopen")
   known_icons <- c(
     "bell",
     "calendar",
@@ -928,7 +950,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(bi_vals),
               function(i) {
-                paste0("sm-s-", bi_vals[[i]]) %in% unlist(m$cards_meta[[bi_ids[[i]]]]$chip_classes)
+                paste0("sm-s-", kit_word(bi_vals[[i]])) %in% unlist(m$cards_meta[[bi_ids[[i]]]]$chip_classes)
               },
               logical(1)
             )
@@ -942,7 +964,7 @@ gallery_cases <- function() {
   ic_vals <- value_lists[["statuses$icon"]]$values
   ic_ids <- paste0("ic_", seq_along(ic_vals))
   ic_pos <- grid_pos(length(ic_vals), 3L)
-  ic_statuses <- data.frame(id = paste0("st_", seq_along(ic_vals)), label = ic_vals, tone = "teal", icon = ic_vals)
+  ic_statuses <- data.frame(id = paste0("st_", seq_along(ic_vals)), label = ic_vals, tone = "accent", icon = ic_vals)
   ic_cards <- data.frame(
     id = ic_ids,
     label = ic_vals,
@@ -1014,7 +1036,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(ct_vals),
               function(i) {
-                paste0("sm-t-", ct_vals[[i]]) %in% unlist(m$cards_meta[[ct_ids[[i]]]]$classes)
+                paste0("sm-t-", kit_word(ct_vals[[i]])) %in% unlist(m$cards_meta[[ct_ids[[i]]]]$classes)
               },
               logical(1)
             )
@@ -1048,7 +1070,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(st_vals),
               function(i) {
-                paste0("sm-t-", st_vals[[i]]) %in% unlist(m$stages_meta[[st_ids[[i]]]]$badge_classes)
+                paste0("sm-t-", kit_word(st_vals[[i]])) %in% unlist(m$stages_meta[[st_ids[[i]]]]$badge_classes)
               },
               logical(1)
             )
@@ -1082,7 +1104,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(ln_vals),
               function(i) {
-                paste0("sm-t-", ln_vals[[i]]) %in% unlist(m$cards_meta[[ln_cards$id[[i]]]]$classes)
+                paste0("sm-t-", kit_word(ln_vals[[i]])) %in% unlist(m$cards_meta[[ln_cards$id[[i]]]]$classes)
               },
               logical(1)
             )
@@ -1123,7 +1145,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(stt_vals),
               function(i) {
-                paste0("sm-t-", stt_vals[[i]]) %in% unlist(m$cards_meta[[stt_cards$id[[i]]]]$chip_classes)
+                paste0("sm-t-", kit_word(stt_vals[[i]])) %in% unlist(m$cards_meta[[stt_cards$id[[i]]]]$chip_classes)
               },
               logical(1)
             )
@@ -1225,7 +1247,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(kt_vals),
               function(i) {
-                paste0("sm-t-", kt_vals[[i]]) %in% unlist(by_edge[[kt_fx$edges[[i]]]]$group_classes)
+                paste0("sm-t-", kit_word(kt_vals[[i]])) %in% unlist(by_edge[[kt_fx$edges[[i]]]]$group_classes)
               },
               logical(1)
             )
@@ -1272,7 +1294,7 @@ gallery_cases <- function() {
               function(i) {
                 edge <- sprintf("cfa_%d -> cfb_%d", i, i)
                 want_tone <- if (identical(cf_vals[[i]], "from")) cf_from_tones[[i]] else cf_to_tones[[i]]
-                paste0("sm-t-", want_tone) %in% unlist(by_edge[[edge]]$group_classes)
+                paste0("sm-t-", kit_word(want_tone)) %in% unlist(by_edge[[edge]]$group_classes)
               },
               logical(1)
             )
@@ -1282,15 +1304,15 @@ gallery_cases <- function() {
     }
   )
 
-  # kinds$effect says what a link does for an item that travels along it, which only the engine's visits read: every
-  # effect draws the same link.
+  # kinds$effect says what a link does for an item that travels along it; the engine may draw an effect its own way,
+  # so this checks that every effect is taken and its link drawn.
   ef_vals <- value_lists[["kinds$effect"]]$values
   ef_fx <- pair_links_map("ef", ef_vals, data.frame(id = paste0("e_", ef_vals), label = ef_vals, effect = ef_vals))
   add(
     "col-kinds_effect",
     "stage_map",
     "kinds$effect",
-    paste(length(ef_vals), "effects, drawn alike"),
+    paste(length(ef_vals), "effects, each drawn"),
     ef_fx$widget,
     ef_fx$cards$id,
     c("s1", "s2"),
@@ -1305,8 +1327,6 @@ gallery_cases <- function() {
           looks <- lapply(ef_fx$edges, function(edge) by_edge[[edge]][c("group_classes", "line_classes", "rail_count")])
           if (any(vapply(looks, function(look) is.null(look$line_classes), logical(1)))) {
             "kinds$effect: a link was not found"
-          } else if (length(unique(looks)) != 1L) {
-            "kinds$effect changed how a link is drawn"
           }
         }
     }
@@ -1340,7 +1360,7 @@ gallery_cases <- function() {
       check_known(zn_vals, known_tones, "zones$tone") %||%
         {
           got <- unlist(m$zone_tones)
-          bad <- setdiff(paste0("sm-t-", zn_vals), got)
+          bad <- setdiff(paste0("sm-t-", kit_word(zn_vals)), got)
           if (length(bad) > 0L) sprintf("zone tone class missing: %s", paste(bad, collapse = ", "))
         }
     }
@@ -1359,7 +1379,14 @@ gallery_missing <- function(cases) {
   covered_pairs <- unique(vapply(cases, function(c) sprintf("%s(%s)", c$fn, c$argument), ""))
   want_pairs <- sprintf("%s(%s)", draw_args$fn, draw_args$argument)
   missing_args <- setdiff(want_pairs, covered_pairs)
-  non_gallery_lists <- c("stage_map(dismiss)", "sm_trace(direction)", "input$<id>_pick$kind", "input$<id>_pick$by")
+  # cards$list_items is drawn by the relay layout only, which stage_map() does not draw yet.
+  non_gallery_lists <- c(
+    "cards$list_items",
+    "stage_map(outside_click)",
+    "sm_trace(direction)",
+    "input$<id>_pick$kind",
+    "input$<id>_pick$by"
+  )
   check_keys <- union(
     intersect(want_pairs, names(value_lists)),
     setdiff(names(value_lists), non_gallery_lists)
@@ -1389,7 +1416,7 @@ gallery_metrics_js <- "(() => {
   const drawing = map.querySelector('.v-sm-picture > svg, .v-sm-picture > table');
   const rect = map.getBoundingClientRect();
   const title = map.querySelector('.v-sm-title');
-  const steps = map.querySelector('.v-sm-steps');
+  const moments = map.querySelector('.v-sm-steps');
   const caption = map.querySelector('.v-sm-caption');
   const detail = map.querySelector('.sm-detail');
   const panel = map.querySelector('.v-sm-panel');
@@ -1469,7 +1496,7 @@ gallery_metrics_js <- "(() => {
     title_text: title ? title.textContent.trim() : '',
     legend_items: map.querySelectorAll('.v-sm-legend .v-sm-legbtn').length,
     legend_text: map.querySelector('.v-sm-legend')?.textContent.trim() || '',
-    steps_shown: visible(steps),
+    steps_shown: visible(moments),
     caption_text: caption ? caption.textContent.trim() : '',
     panels_shown: visible(detail) || visible(panel),
     trunk_count: map.querySelectorAll('.v-sm-trunk path.v-sm-link').length,

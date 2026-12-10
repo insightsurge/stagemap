@@ -21,7 +21,7 @@ describe("the surface of the package", {
   it("holds each export with its arguments in order, and tells no default from NULL", {
     functions <- surface_build()$functions
     expect_setequal(names(functions), getNamespaceExports("stagemap"))
-    target <- Filter(function(arg) arg$name == "target", functions$level_map)[[1]]
+    target <- Filter(function(arg) arg$name == "into", functions$level_map)[[1]]
     expect_null(target$default)
     expect_identical(functions$board_map[[length(functions$board_map)]], list(name = "columns", default = "NULL"))
   })

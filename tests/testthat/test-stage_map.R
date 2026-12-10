@@ -19,35 +19,35 @@ describe("stage_map() arguments", {
   })
 
   it("refuses target and variant that are not one id: text, or a whole number", {
-    expect_error(slim(target = ""), "target")
+    expect_error(slim(into = ""), "into")
     expect_error(slim(variant = ""), "variant")
-    expect_error(slim(target = 1.5), "target")
+    expect_error(slim(into = 1.5), "into")
     expect_error(slim(variant = NA), "variant")
     expect_error(slim(variant = c("a", "b")), "variant")
-    expect_error(slim(target = TRUE), "target")
+    expect_error(slim(into = TRUE), "into")
   })
 
   it("refuses target and variant that are blank text, and takes whole numbers of any size", {
-    expect_error(slim(target = "   "), "target")
+    expect_error(slim(into = "   "), "into")
     expect_error(slim(variant = "\t"), "variant")
-    expect_error(slim(target = 1.5e-3), "target")
-    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), target = 3e9, variant = 1e12)
-    expect_identical(data_of(big)$options$target, "3000000000")
+    expect_error(slim(into = 1.5e-3), "into")
+    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), into = 3e9, variant = 1e12)
+    expect_identical(data_of(big)$options$into, "3000000000")
     expect_identical(data_of(big)$options$variant, "1000000000000")
   })
 
   it("takes target and variant given as whole numbers, and sends them as text like any id", {
-    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), target = 7, variant = 100000L)
+    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), into = 7, variant = 100000L)
     options <- data_of(map)$options
-    expect_identical(options$target, "7")
+    expect_identical(options$into, "7")
     expect_identical(options$variant, "100000")
-    expect_identical(data_of(slim(target = "a", variant = "v"))$options$variant, "v")
+    expect_identical(data_of(slim(into = "a", variant = "v"))$options$variant, "v")
   })
 
   it("does not take the layers' data, and says which arguments it takes", {
     error <- expect_error(slim(links = data.frame(from = "a", to = "a")), class = "stagemap_error_dots")
     expect_match(conditionMessage(error), "links", fixed = TRUE)
-    expect_match(conditionMessage(error), "dismiss", fixed = TRUE)
+    expect_match(conditionMessage(error), "outside_click", fixed = TRUE)
   })
 
   it("takes the layouts grid, levels and dates, each one the engine's contract lists", {
@@ -120,16 +120,16 @@ describe("stage_map() arguments", {
       # Then the label is left for the engine to fill (the id for a status of your own)
       expect_null(data_of(widget)$statuses[[1]][["label"]])
     }
-    restyled <- slim(statuses = data.frame(id = "done", label = NA_character_, tone = "teal"))
+    restyled <- slim(statuses = data.frame(id = "done", label = NA_character_, tone = "accent"))
     expect_null(data_of(restyled)$statuses[[1]][["label"]])
-    expect_identical(data_of(restyled)$statuses[[1]][["tone"]], "teal")
+    expect_identical(data_of(restyled)$statuses[[1]][["tone"]], "accent")
   })
 
   it("refuses a status row with no id column, or a tone the engine does not know, naming the fix", {
     error <- expect_error(slim(statuses = data.frame(label = "Blocked")), class = "stagemap_error_data")
     expect_match(error$problems[1], "`statuses` needs a column `id`.", fixed = TRUE)
     error <- expect_error(slim(statuses = data.frame(id = "blocked", tone = "purple")), class = "stagemap_error_data")
-    expect_match(error$problems[1], "`statuses$tone[1]` must be one of \"teal\"", fixed = TRUE)
+    expect_match(error$problems[1], "`statuses$tone[1]` must be one of \"accent\"", fixed = TRUE)
     expect_match(error$problems[1], "not \"purple\"", fixed = TRUE)
     expect_match(error$problems[1], "\"grey\"", fixed = TRUE)
   })
@@ -267,7 +267,7 @@ describe("stage_map() and the columns the engine has no field for", {
 
 describe("stage_map() mapping", {
   it("puts the options under options as the engine wants them, with the defaults sent too and the unset left out", {
-    widget <- slim(layout = "levels", target = "a", motion = "off", legend = TRUE, variant = "v", title = "T")
+    widget <- slim(layout = "levels", into = "a", motion = "off", legend = TRUE, variant = "v", title = "T")
     expect_identical(
       data_of(widget)$options,
       list(
@@ -275,7 +275,7 @@ describe("stage_map() mapping", {
         orientation = "landscape",
         title = "T",
         motion = "off",
-        target = "a",
+        into = "a",
         variant = "v",
         legend = TRUE,
         cell_columns = "1",
@@ -283,39 +283,40 @@ describe("stage_map() mapping", {
         flow = "off",
         density = "auto",
         full_screen = FALSE,
-        dismiss = "no_outside",
-        hosted = list("steps")
+        outside_click = "drop",
+        hosted = list("moments")
       )
     )
   })
 
-  it("carries dismiss = \"no_outside\" when the map is built with no options", {
-    expect_identical(data_of(slim())$options$dismiss, "no_outside")
-    expect_identical(eval(formals(stage_map)$dismiss), "no_outside")
+  it("carries outside_click = \"drop\", the engine's own default, when the map is built with no options", {
+    expect_identical(data_of(slim())$options$outside_click, "drop")
+    expect_identical(eval(formals(stage_map)$outside_click), "drop")
+    expect_identical(eval(formals(stage_map)$outside_click), sm_spec()$fields$options$fields$outside_click$default)
   })
 
-  it("sends each dismiss the engine lists as given, and refuses any other", {
-    for (value in sm_spec()$fields$options$fields$dismiss$values) {
-      expect_identical(data_of(slim(dismiss = value))$options$dismiss, value)
+  it("sends each outside_click the engine lists as given, and refuses any other", {
+    for (value in sm_spec()$fields$options$fields$outside_click$values) {
+      expect_identical(data_of(slim(outside_click = value))$options$outside_click, value)
     }
-    expect_error(slim(dismiss = "never"), "dismiss")
-    expect_error(slim(dismiss = c("any", "no_outside")), "dismiss")
-    expect_error(slim(dismiss = NULL), "dismiss")
+    expect_error(slim(outside_click = "never"), "outside_click")
+    expect_error(slim(outside_click = c("drop", "keep")), "outside_click")
+    expect_error(slim(outside_click = NULL), "outside_click")
   })
 
   it("shows the details, the stage panel and the zone notes by default: it hands no panel over", {
-    expect_identical(hosted_of(slim(title = "T")), "steps")
+    expect_identical(hosted_of(slim(title = "T")), "moments")
     expect_false(any(stage_map_panel_regions %in% hosted_of(slim())))
   })
 
   it("hides them all with panels = FALSE, by handing those regions over", {
-    expect_setequal(hosted_of(slim(panels = FALSE)), c("details", "stage", "zones", "steps"))
+    expect_setequal(hosted_of(slim(panels = FALSE)), c("details", "stage", "zones", "moments"))
     expect_setequal(hosted_of(slim(panels = FALSE, player = TRUE)), c("details", "stage", "zones"))
   })
 
   it("names only regions the engine's contract lists for hosted", {
     listed <- sm_spec()$fields$options$fields$hosted$values
-    expect_true(all(c(stage_map_panel_regions, "steps") %in% listed))
+    expect_true(all(c(stage_map_panel_regions, "moments") %in% listed))
   })
 
   it("keeps the legend unless it is turned off", {
@@ -329,18 +330,18 @@ describe("stage_map() mapping", {
     expect_false("title" %in% unlist(options$hosted))
   })
 
-  it("shows the step player only with steps or player = TRUE, and never with player = FALSE", {
-    steps <- data.frame(id = "x", label = "X")
-    expect_true("steps" %in% hosted_of(slim()))
-    expect_false("steps" %in% hosted_of(slim(player = TRUE)))
-    expect_true("steps" %in% hosted_of(slim(player = FALSE)))
-    expect_false("steps" %in% hosted_of(add_steps(slim(), steps)))
-    expect_false("steps" %in% hosted_of(add_steps(slim(player = TRUE), steps)))
-    expect_true("steps" %in% hosted_of(add_steps(slim(player = FALSE), steps)))
+  it("shows the player only with moments or player = TRUE, and never with player = FALSE", {
+    moments <- data.frame(id = "x", label = "X")
+    expect_true("moments" %in% hosted_of(slim()))
+    expect_false("moments" %in% hosted_of(slim(player = TRUE)))
+    expect_true("moments" %in% hosted_of(slim(player = FALSE)))
+    expect_false("moments" %in% hosted_of(add_moments(slim(), moments)))
+    expect_false("moments" %in% hosted_of(add_moments(slim(player = TRUE), moments)))
+    expect_true("moments" %in% hosted_of(add_moments(slim(player = FALSE), moments)))
   })
 
-  it("keeps the hidden panels hidden when steps bring the player", {
-    widget <- add_steps(slim(panels = FALSE), data.frame(id = "x", label = "X"))
+  it("keeps the hidden panels hidden when moments bring the player", {
+    widget <- add_moments(slim(panels = FALSE), data.frame(id = "x", label = "X"))
     expect_setequal(hosted_of(widget), c("details", "stage", "zones"))
   })
 
@@ -376,7 +377,7 @@ describe("stage_map() mapping", {
     message <- conditionMessage(error)
     expect_match(message, "cards$status", fixed = TRUE)
     expect_match(message, "\"zzz\"", fixed = TRUE)
-    expect_match(message, "\"done\", \"running\", \"waiting\", \"failed\", and \"skipped\"", fixed = TRUE)
+    expect_match(message, "\"done\", \"active\", \"waiting\", \"failed\", and \"skipped\"", fixed = TRUE)
     expect_match(message, "add it to `statuses`", fixed = TRUE)
     # The ids of a statuses data frame are allowed, and so are the five built-in ones
     expect_no_error(slim(cards = cards, statuses = data.frame(id = "zzz", label = "Z")))
@@ -486,14 +487,33 @@ describe("stage_map() names", {
     expect_null(data$nodes)
   })
 
-  it("sends the lines of a stage's and a step's code as code_lines, and drops the old column name", {
-    stages <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", code_lines = "2")
-    expect_identical(data_of(slim(stages = stages))$stages[[1]]$code_lines, "2")
-    steps <- data.frame(id = "p", label = "P", file = "f.R", code = "a\nb", code_lines = "1")
-    expect_identical(data_of(add_steps(slim(), steps))$steps[[1]]$code_lines, "1")
-    old <- data.frame(id = "s", label = "S", file = "f.R", code = "a\nb", highlight = "2")
+  it("sends the lines of a stage's and a moment's snippet as snippet_lines, and drops the old column name", {
+    stages <- data.frame(id = "s", label = "S", snippet_title = "f.R", snippet = "a\nb", snippet_lines = "2")
+    expect_identical(data_of(slim(stages = stages))$stages[[1]]$snippet_lines, "2")
+    moments <- data.frame(id = "p", label = "P", snippet_title = "f.R", snippet = "a\nb", snippet_lines = "1")
+    expect_identical(data_of(add_moments(slim(), moments))$moments[[1]]$snippet_lines, "1")
+    old <- data.frame(id = "s", label = "S", snippet_title = "f.R", snippet = "a\nb", highlight = "2")
     expect_null(data_of(slim(stages = old))$stages[[1]]$highlight)
-    expect_null(data_of(add_steps(slim(), cbind(steps[1:4], highlight = "1")))$steps[[1]]$highlight)
+    expect_null(data_of(add_moments(slim(), cbind(moments[1:4], highlight = "1")))$moments[[1]]$highlight)
+  })
+})
+
+describe("stage_map() and blank text", {
+  cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+
+  it("refuses a blank title, focus_column and element_id, the no-break space included", {
+    for (blank in c("   ", "\u00a0")) {
+      expect_error(stage_map(cards, title = blank), "title")
+      expect_error(stage_map(cards, focus_column = blank), "focus_column")
+      expect_error(stage_map(cards, element_id = blank), "element_id")
+    }
+    expect_error(stage_map(cards, title = c("a", "b")), "title")
+  })
+
+  it("refuses a status label and a class of only a no-break space, and splits classes on it", {
+    expect_error(stage_map(cards, statuses = c(done = "\u00a0")), "blank", class = "stagemap_error_data")
+    expect_error(stage_map(cards, class = "\u00a0"), "class", class = "stagemap_error_arg")
+    expect_identical(stage_map(cards, class = "one\u00a0two")$x$class, c("one", "two"))
   })
 })
 
@@ -609,11 +629,11 @@ describe("stage_map() with stages and lanes left out", {
   it("lets a later layer check its ids against the stages it made", {
     map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l"), stages = NULL, lanes = NULL)
     expect_error(
-      add_steps(map, data.frame(id = "p", label = "P"), changes = data.frame(step = "p", card = "a", stage = "zz")),
+      add_moments(map, data.frame(id = "p", label = "P"), changes = data.frame(moment = "p", card = "a", stage = "zz")),
       "zz"
     )
     expect_no_error(
-      add_steps(map, data.frame(id = "p", label = "P"), changes = data.frame(step = "p", card = "a", stage = "s"))
+      add_moments(map, data.frame(id = "p", label = "P"), changes = data.frame(moment = "p", card = "a", stage = "s"))
     )
   })
 
@@ -666,9 +686,9 @@ describe("stage_map() with a table that warns about a column it lacks", {
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
     class(cards) <- c("stagemap_test_tbl", "data.frame")
     expect_no_warning(slim(cards = cards))
-    changes <- data.frame(step = "p", card = "a")
+    changes <- data.frame(moment = "p", card = "a")
     class(changes) <- c("stagemap_test_tbl", "data.frame")
-    expect_no_warning(add_steps(slim(), data.frame(id = "p", label = "P"), changes = changes))
+    expect_no_warning(add_moments(slim(), data.frame(id = "p", label = "P"), changes = changes))
   })
 })
 
@@ -679,7 +699,7 @@ describe("stage_map() flow, density and full_screen", {
     expect_identical(options$motion, "on")
     expect_false(options$full_screen)
     expect_identical(options$density, "auto")
-    expect_null(options$lens)
+    expect_null(options$focus_column)
     options <- data_of(slim(flow = "on", density = "compact", full_screen = TRUE))$options
     expect_identical(options$flow, "on")
     expect_true(options$full_screen)
@@ -707,7 +727,7 @@ describe("stage_map() flow, density and full_screen", {
   })
 })
 
-describe("stage_map() lens", {
+describe("stage_map() focus_column", {
   cards <- data.frame(
     id = c("a", "b"),
     label = c("A", "B"),
@@ -719,80 +739,92 @@ describe("stage_map() lens", {
   )
 
   it("sends the column it names with the cards, as text, and no other extra column", {
-    data <- data_of(stage_map(cards, lens = "owner"))
-    expect_identical(data$options$lens, "owner")
+    data <- data_of(stage_map(cards, focus_column = "owner"))
+    expect_identical(data$options$focus_column, "owner")
     expect_identical(data$cards[[1]]$owner, "Ann")
     expect_null(data$cards[[2]]$owner)
     expect_identical(names(data$cards[[1]]), c("id", "label", "stage", "lane", "owner"))
-    expect_identical(data_of(stage_map(cards, lens = "cost"))$cards[[1]]$cost, "100000")
+    expect_identical(data_of(stage_map(cards, focus_column = "cost"))$cards[[1]]$cost, "100000")
   })
 
   it("sends the same column of the links when add_links() gets it, in either kind of column", {
     links <- data.frame(from = "a", to = "b", owner = "Bo", other = "z")
-    map <- stage_map(cards, lens = "owner") |> add_links(links)
+    map <- stage_map(cards, focus_column = "owner") |> add_links(links)
     expect_identical(names(data_of(map)$links[[1]]), c("from", "to", "owner"))
     expect_identical(data_of(map)$links[[1]]$owner, "Bo")
-    plain <- stage_map(cards, lens = "owner") |> add_links(links[c("from", "to")])
+    plain <- stage_map(cards, focus_column = "owner") |> add_links(links[c("from", "to")])
     expect_identical(names(data_of(plain)$links[[1]]), c("from", "to"))
   })
 
   it("keeps the engine's own field for a column the engine reads", {
-    data <- data_of(stage_map(cards, lens = "lane"))
-    expect_identical(data$options$lens, "lane")
+    data <- data_of(stage_map(cards, focus_column = "lane"))
+    expect_identical(data$options$focus_column, "lane")
     expect_identical(names(data$cards[[1]]), c("id", "label", "stage", "lane"))
   })
 
   it("refuses a name that is not a column of the cards, naming the columns", {
-    error <- expect_error(stage_map(cards, lens = "team"), class = "stagemap_error_data")
+    error <- expect_error(stage_map(cards, focus_column = "team"), class = "stagemap_error_data")
     expect_match(conditionMessage(error), "team", fixed = TRUE)
     expect_match(conditionMessage(error), "owner", fixed = TRUE)
   })
 
   it("refuses a column that holds neither text nor numbers, in the cards or the links", {
-    expect_error(stage_map(transform(cards, owner = TRUE), lens = "owner"), "owner", class = "stagemap_error_data")
     expect_error(
-      stage_map(cards, lens = "owner") |> add_links(data.frame(from = "a", to = "b", owner = TRUE)),
+      stage_map(transform(cards, owner = TRUE), focus_column = "owner"),
+      "owner",
+      class = "stagemap_error_data"
+    )
+    expect_error(
+      stage_map(cards, focus_column = "owner") |> add_links(data.frame(from = "a", to = "b", owner = TRUE)),
       "owner",
       class = "stagemap_error_data"
     )
   })
 
   it("refuses a name the engine uses for its own drawing, and says to rename the column", {
-    for (name in stage_map_lens_reserved) {
+    for (name in stage_map_focus_reserved) {
       taken <- cards
       taken[[name]] <- "yes"
-      error <- expect_error(stage_map(taken, lens = name), "Rename", class = "stagemap_error_data", info = name)
+      error <- expect_error(stage_map(taken, focus_column = name), "Rename", class = "stagemap_error_data", info = name)
     }
     expect_identical(error$call[[1]], quote(stage_map))
   })
 
-  it("takes only text, factors or numbers, also under the name of an engine field, and names lens", {
-    expect_error(stage_map(transform(cards, hidden = FALSE), lens = "hidden"), "lens", class = "stagemap_error_data")
-    expect_error(stage_map(transform(cards, owner = TRUE), lens = "owner"), "lens", class = "stagemap_error_data")
-    dated <- transform(cards, when = as.Date("2026-03-02"))
-    expect_error(stage_map(dated, lens = "when"), "lens", class = "stagemap_error_data")
+  it("takes only text, factors or numbers, also under the name of an engine field, and names focus_column", {
     expect_error(
-      stage_map(cards, lens = "owner") |> add_links(data.frame(from = "a", to = "b", owner = TRUE)),
-      "lens",
+      stage_map(transform(cards, hidden = FALSE), focus_column = "hidden"),
+      "focus_column",
       class = "stagemap_error_data"
     )
-    expect_no_error(stage_map(transform(cards, owner = NA), lens = "owner"))
+    expect_error(
+      stage_map(transform(cards, owner = TRUE), focus_column = "owner"),
+      "focus_column",
+      class = "stagemap_error_data"
+    )
+    dated <- transform(cards, when = as.Date("2026-03-02"))
+    expect_error(stage_map(dated, focus_column = "when"), "focus_column", class = "stagemap_error_data")
+    expect_error(
+      stage_map(cards, focus_column = "owner") |> add_links(data.frame(from = "a", to = "b", owner = TRUE)),
+      "focus_column",
+      class = "stagemap_error_data"
+    )
+    expect_no_error(stage_map(transform(cards, owner = NA), focus_column = "owner"))
   })
 
   it("checks the arguments of its checks", {
-    expect_error(stage_map_check_lens("cards", "owner", environment()), "cards")
-    expect_error(stage_map_check_lens(cards, 1, environment()), "lens")
-    expect_error(stage_map_check_lens(cards, "owner", "call"), "call")
-    expect_error(stage_map_check_lens_column("a", "", "cards", environment()), "lens")
-    expect_error(stage_map_check_lens_column("a", "owner", "stages", environment()), "table")
-    expect_error(stage_map_check_lens_column("a", "owner", "cards", "call"), "call")
+    expect_error(stage_map_check_focus_column("cards", "owner", environment()), "cards")
+    expect_error(stage_map_check_focus_column(cards, 1, environment()), "focus_column")
+    expect_error(stage_map_check_focus_column(cards, "owner", "call"), "call")
+    expect_error(stage_map_check_focus_type("a", "", "cards", environment()), "focus_column")
+    expect_error(stage_map_check_focus_type("a", "owner", "stages", environment()), "table")
+    expect_error(stage_map_check_focus_type("a", "owner", "cards", "call"), "call")
   })
 
   it("refuses a value that is not one name", {
-    expect_error(stage_map(cards, lens = ""), "lens")
-    expect_error(stage_map(cards, lens = NA_character_), "lens")
-    expect_error(stage_map(cards, lens = c("owner", "cost")), "lens")
-    expect_error(stage_map(cards, lens = 1), "lens")
+    expect_error(stage_map(cards, focus_column = ""), "focus_column")
+    expect_error(stage_map(cards, focus_column = NA_character_), "focus_column")
+    expect_error(stage_map(cards, focus_column = c("owner", "cost")), "focus_column")
+    expect_error(stage_map(cards, focus_column = 1), "focus_column")
   })
 })
 
@@ -836,11 +868,11 @@ describe("stage_map(class = )", {
       label = c("A", "B", "C"),
       stage = c("s", "s", "t"),
       lane = "l",
-      status = c("done", "running", "done")
+      status = c("done", "active", "done")
     )
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     expect_identical(board_map(cards, class = "release-map")$x$class, "release-map")
-    expect_identical(level_map(cards, target = "c", class = "release-map")$x$class, "release-map")
+    expect_identical(level_map(cards, into = "c", class = "release-map")$x$class, "release-map")
     expect_identical(date_map(cards, days, class = "release-map")$x$class, "release-map")
   })
 
@@ -880,13 +912,13 @@ describe("the rule that every kind of map takes class", {
       label = c("A", "B", "C"),
       stage = c("s", "s", "t"),
       lane = "l",
-      status = c("done", "running", "done")
+      status = c("done", "active", "done")
     )
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     args <- list(
       stage_map = list(cards),
       board_map = list(cards),
-      level_map = list(cards, target = "c"),
+      level_map = list(cards, into = "c"),
       date_map = list(cards, days)
     )
     for (fn in makers) {
@@ -911,13 +943,13 @@ describe("stage_map() column_names", {
     expect_code_rebuilds(map)
   })
 
-  it("renames the stages, lanes and statuses too, and a lens names the map's name or a column left as it is", {
+  it("renames the stages, lanes and statuses too, and a focus_column names the map's name or a column left as it is", {
     map <- stage_map(
       data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "held", owner = "Ann"),
       data.frame(key = "s", label = "S"),
       data.frame(key = "l", label = "L"),
       statuses = data.frame(code = "held", label = "Held"),
-      lens = "owner",
+      focus_column = "owner",
       column_names = list(stages = c(id = "key"), lanes = c(id = "key"), statuses = c(id = "code"))
     )
     expect_identical(sm_tables(map)$stages$id, "s")
