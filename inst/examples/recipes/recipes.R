@@ -976,7 +976,7 @@ t5|so_study|done
 "
       )
     ),
-    args = list(title = "Clinical trial analysis", intro = "From the mismatch to sign-off")
+    args = list(title = "Clinical trial analysis", intro = "From mismatch to sign-off")
   )
 }
 

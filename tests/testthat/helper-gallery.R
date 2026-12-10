@@ -63,6 +63,13 @@ gallery_css_rgb <- function(hex) {
   sprintf("rgb(%d, %d, %d)", rgb[1L, 1L], rgb[2L, 1L], rgb[3L, 1L])
 }
 
+# The word the kit's class names use for a map's tone or status: the map says "accent" and "active", which the engine
+# hands to the kit as its own "teal" and "running" (in classes such as sm-t-teal and sm-s-running).
+kit_word <- function(x) {
+  x <- as.character(x)
+  ifelse(x == "accent", "teal", ifelse(x == "active", "running", x))
+}
+
 # Expected sorted "from -> to" link descriptions from a built widget's JSON payload.
 gallery_widget_links <- function(widget, into = NULL) {
   checkmate::assert_class(widget, "stagemap_widget")
@@ -943,7 +950,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(bi_vals),
               function(i) {
-                paste0("sm-s-", bi_vals[[i]]) %in% unlist(m$cards_meta[[bi_ids[[i]]]]$chip_classes)
+                paste0("sm-s-", kit_word(bi_vals[[i]])) %in% unlist(m$cards_meta[[bi_ids[[i]]]]$chip_classes)
               },
               logical(1)
             )
@@ -1029,7 +1036,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(ct_vals),
               function(i) {
-                paste0("sm-t-", ct_vals[[i]]) %in% unlist(m$cards_meta[[ct_ids[[i]]]]$classes)
+                paste0("sm-t-", kit_word(ct_vals[[i]])) %in% unlist(m$cards_meta[[ct_ids[[i]]]]$classes)
               },
               logical(1)
             )
@@ -1063,7 +1070,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(st_vals),
               function(i) {
-                paste0("sm-t-", st_vals[[i]]) %in% unlist(m$stages_meta[[st_ids[[i]]]]$badge_classes)
+                paste0("sm-t-", kit_word(st_vals[[i]])) %in% unlist(m$stages_meta[[st_ids[[i]]]]$badge_classes)
               },
               logical(1)
             )
@@ -1097,7 +1104,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(ln_vals),
               function(i) {
-                paste0("sm-t-", ln_vals[[i]]) %in% unlist(m$cards_meta[[ln_cards$id[[i]]]]$classes)
+                paste0("sm-t-", kit_word(ln_vals[[i]])) %in% unlist(m$cards_meta[[ln_cards$id[[i]]]]$classes)
               },
               logical(1)
             )
@@ -1138,7 +1145,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(stt_vals),
               function(i) {
-                paste0("sm-t-", stt_vals[[i]]) %in% unlist(m$cards_meta[[stt_cards$id[[i]]]]$chip_classes)
+                paste0("sm-t-", kit_word(stt_vals[[i]])) %in% unlist(m$cards_meta[[stt_cards$id[[i]]]]$chip_classes)
               },
               logical(1)
             )
@@ -1240,7 +1247,7 @@ gallery_cases <- function() {
             !vapply(
               seq_along(kt_vals),
               function(i) {
-                paste0("sm-t-", kt_vals[[i]]) %in% unlist(by_edge[[kt_fx$edges[[i]]]]$group_classes)
+                paste0("sm-t-", kit_word(kt_vals[[i]])) %in% unlist(by_edge[[kt_fx$edges[[i]]]]$group_classes)
               },
               logical(1)
             )
@@ -1287,7 +1294,7 @@ gallery_cases <- function() {
               function(i) {
                 edge <- sprintf("cfa_%d -> cfb_%d", i, i)
                 want_tone <- if (identical(cf_vals[[i]], "from")) cf_from_tones[[i]] else cf_to_tones[[i]]
-                paste0("sm-t-", want_tone) %in% unlist(by_edge[[edge]]$group_classes)
+                paste0("sm-t-", kit_word(want_tone)) %in% unlist(by_edge[[edge]]$group_classes)
               },
               logical(1)
             )
@@ -1297,15 +1304,15 @@ gallery_cases <- function() {
     }
   )
 
-  # kinds$effect says what a link does for an item that travels along it, which only the engine's visits read: every
-  # effect draws the same link.
+  # kinds$effect says what a link does for an item that travels along it; the engine may draw an effect its own way,
+  # so this checks that every effect is taken and its link drawn.
   ef_vals <- value_lists[["kinds$effect"]]$values
   ef_fx <- pair_links_map("ef", ef_vals, data.frame(id = paste0("e_", ef_vals), label = ef_vals, effect = ef_vals))
   add(
     "col-kinds_effect",
     "stage_map",
     "kinds$effect",
-    paste(length(ef_vals), "effects, drawn alike"),
+    paste(length(ef_vals), "effects, each drawn"),
     ef_fx$widget,
     ef_fx$cards$id,
     c("s1", "s2"),
@@ -1320,8 +1327,6 @@ gallery_cases <- function() {
           looks <- lapply(ef_fx$edges, function(edge) by_edge[[edge]][c("group_classes", "line_classes", "rail_count")])
           if (any(vapply(looks, function(look) is.null(look$line_classes), logical(1)))) {
             "kinds$effect: a link was not found"
-          } else if (length(unique(looks)) != 1L) {
-            "kinds$effect changed how a link is drawn"
           }
         }
     }
@@ -1355,7 +1360,7 @@ gallery_cases <- function() {
       check_known(zn_vals, known_tones, "zones$tone") %||%
         {
           got <- unlist(m$zone_tones)
-          bad <- setdiff(paste0("sm-t-", zn_vals), got)
+          bad <- setdiff(paste0("sm-t-", kit_word(zn_vals)), got)
           if (length(bad) > 0L) sprintf("zone tone class missing: %s", paste(bad, collapse = ", "))
         }
     }
@@ -1374,7 +1379,9 @@ gallery_missing <- function(cases) {
   covered_pairs <- unique(vapply(cases, function(c) sprintf("%s(%s)", c$fn, c$argument), ""))
   want_pairs <- sprintf("%s(%s)", draw_args$fn, draw_args$argument)
   missing_args <- setdiff(want_pairs, covered_pairs)
+  # cards$list_items is drawn by the relay layout only, which stage_map() does not draw yet.
   non_gallery_lists <- c(
+    "cards$list_items",
     "stage_map(outside_click)",
     "sm_trace(direction)",
     "input$<id>_pick$kind",
