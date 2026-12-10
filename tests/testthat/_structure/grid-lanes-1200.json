@@ -8,7 +8,7 @@
     ]
   },
   "label": "Stage map",
-  "summary": "A stage map of 4 cards in 3 stages (Write, Check, Ship) and 2 lanes (Docs, Code), with 3 links. 1 done, 1 running, 2 waiting.",
+  "summary": "A stage map of 4 cards in 3 stages (Write, Check, Ship) and 2 lanes (Docs, Code), with 3 links. 1 done, 1 active, 2 waiting.",
   "cards": [
     {
       "id": "a",
@@ -28,7 +28,7 @@
         190,
         64
       ],
-      "name": "Review. Check, Docs, running. In the zone \"Needs sign-off\".. From Draft (Handed over). To Publish (Handed over)"
+      "name": "Review. Check, Docs, active. In the zone \"Needs sign-off\".. From Draft (Handed over). To Publish (Handed over)"
     },
     {
       "id": "c",
@@ -128,7 +128,7 @@
   "focus": [
     "button \"Handed over\"",
     "button \"done\"",
-    "button \"running\"",
+    "button \"active\"",
     "button \"waiting\"",
     "fold button lane:docs",
     "fold button lane:code",

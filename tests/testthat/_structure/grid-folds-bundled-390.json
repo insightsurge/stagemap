@@ -8,7 +8,7 @@
     ]
   },
   "label": "Stage map",
-  "summary": "A stage map of 8 cards in 3 stages (Plan, Make, Ship) and 3 lanes (Docs, Code, Operations), with 6 links. 3 done, 1 running, 3 waiting, 1 failed. Folded: stage Ship, lane Operations; each shows as pills with its counts, and a button unfolds it.",
+  "summary": "A stage map of 8 cards in 3 stages (Plan, Make, Ship) and 3 lanes (Docs, Code, Operations), with 6 links. 3 done, 1 active, 3 waiting, 1 failed. Folded: stage Ship, lane Operations; each shows as pills with its counts, and a button unfolds it.",
   "cards": [
     {
       "id": "a",
@@ -38,7 +38,7 @@
         237,
         79
       ],
-      "name": "Review. Make, Docs, running. From Draft. To 2 cards in Ship"
+      "name": "Review. Make, Docs, active. From Draft. To 2 cards in Ship"
     },
     {
       "id": "c",
@@ -175,7 +175,7 @@
   ],
   "focus": [
     "button \"done\"",
-    "button \"running\"",
+    "button \"active\"",
     "button \"waiting\"",
     "button \"failed\"",
     "card a",

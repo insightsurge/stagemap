@@ -8,7 +8,7 @@
     ]
   },
   "label": "Stage map",
-  "summary": "A stage map drawn as 2 levels (Docs, Code) holding 4 cards, flowing into Release; 2 reach it: Layout, Engine. 1 done, 1 running, 3 waiting.",
+  "summary": "A stage map drawn as 2 levels (Docs, Code) holding 4 cards, flowing into Release; 2 reach it: Layout, Engine. 1 done, 1 active, 3 waiting.",
   "cards": [
     {
       "id": "a",
@@ -38,7 +38,7 @@
         172,
         50
       ],
-      "name": "Checks. Plan, Code, running. To Engine"
+      "name": "Checks. Plan, Code, active. To Engine"
     },
     {
       "id": "d",
@@ -80,7 +80,7 @@
   ],
   "focus": [
     "button \"done\"",
-    "button \"running\"",
+    "button \"active\"",
     "button \"waiting\"",
     "card a"
   ]
