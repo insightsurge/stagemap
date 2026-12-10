@@ -1670,15 +1670,40 @@
 .v-sm .v-sm-ap-dashed > :is(.v-sm-card, .v-sm-target) {
   stroke-dasharray: 4 3;
 }
-.v-sm .v-sm-ap-strikethrough :is(.v-sm-name, .v-sm-bname, .v-sm-chiptext) {
+.v-sm .v-sm-ap-strikethrough :is(.v-sm-name, .v-sm-lvname, .v-sm-bname, .v-sm-chiptext) {
   text-decoration: line-through;
 }
 .v-sm .v-sm-chip.v-sm-ap-dashed {
   border-style: dashed;
 }
-.v-sm .v-sm-chip.v-sm-ap-tint,
-.v-sm .v-sm-chip.v-sm-ap-fill {
-  background: color-mix(in srgb, var(--k) 14%, var(--stagemap-panel));
+
+.v-sm .v-sm-toneword {
+  min-width: 0;
+  font-size: var(--stagemap-text-caption);
+  overflow-wrap: anywhere;
+}
+
+.v-sm :is(.v-sm-chip, .v-sm-bcard):is(.v-sm-ap-tint, .v-sm-ap-fill) {
+  position: relative;
+  isolation: isolate;
+}
+.v-sm .v-sm-chip:is(.v-sm-ap-tint, .v-sm-ap-fill) {
+  background: var(--stagemap-panel);
+}
+.v-sm .v-sm-hwash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--k) 14%, transparent);
+  pointer-events: none;
+}
+.v-sm .v-sm-bcard:is(.v-sm-ap-tint, .v-sm-ap-fill, .v-sm-ap-dashed) {
+  padding: calc(var(--stagemap-space-1) / 2) var(--stagemap-space-2);
+  border-radius: var(--v-sm-chip-radius, var(--stagemap-radius-m));
+}
+.v-sm .v-sm-bcard.v-sm-ap-dashed {
+  border: 1px dashed var(--stagemap-muted);
 }
 @media (forced-colors: active) {
   .v-sm .v-sm-toneswatch {

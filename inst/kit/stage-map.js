@@ -6776,7 +6776,7 @@
       const LINES = ['solid', 'dashed', 'dotted', 'dashdot', 'double'];
       const ENDS = ['arrow', 'ring', 'cross', 'none'];
       const COLOUR_FROM = ['from', 'to'];
-      const EFFECTS = ['move', 'back', 'ask', 'stay', 'end', 'reopen'];
+      const EFFECTS = ['move', 'back', 'note', 'stay', 'end', 'reopen'];
       const STEP_PANEL = ['snippet_title', 'snippet', 'snippet_lines'];
       const LISTS = {
         stages: { min: 1, required: ['id', 'label'], optional: ['overline', 'subtitle', 'text', 'date', 'flag', 'tone', 'shade', 'width', 'folded', ...STEP_PANEL] },
@@ -6787,7 +6787,7 @@
           optional: ['sub', 'status', 'tone', 'text', 'zone', 'milestone', 'variants', 'hidden', 'disabled', 'reason', 'list_items', 'appearance'],
         },
         links: { min: 0, required: ['from', 'to'], optional: ['id', 'kind', 'label', 'text', 'moment', 'variants', 'item'], keep: ['label'] },
-        stays: { min: 0, required: ['item', 'card'], optional: ['moment', 'until_moment', 'start', 'end', 'state', 'status', 'tone'] },
+        stays: { min: 0, required: ['item', 'card'], optional: ['moment', 'until_moment', 'start', 'end', 'note', 'status', 'tone'] },
         kinds: { min: 0, required: ['id', 'label'], optional: ['line', 'end', 'tone', 'quiet', 'strong', 'colour_from', 'effect'] },
         statuses: { min: 0, required: ['id'], optional: ['label', 'tone', 'icon', 'appearance'] },
         zones: { min: 0, required: ['id', 'label'], optional: ['text', 'tone'] },
@@ -6798,7 +6798,7 @@
       };
       const isBlank = (v) => typeof v === 'string' && v.trim() === '';
       const blankIsNone = (spec, key) => spec.optional.includes(key) && !spec.keep?.includes(key);
-      const OPTIONS = ['layout', 'title', 'subtitle', 'intro', 'alt', 'motion', 'motion_speed', 'motion_type', 'into', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'outside_click', 'highlight', 'focus_column', 'full_screen', 'flow', 'density', 'orientation', 'card_items', 'card_items_max', 'selected', 'focus', 'moment', 'folded', 'item_bands', 'tone_labels'];
+      const OPTIONS = ['layout', 'title', 'subtitle', 'intro', 'alt', 'motion', 'motion_speed', 'motion_type', 'into', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'outside_click', 'highlight', 'focus_column', 'full_screen', 'flow', 'density', 'orientation', 'card_items', 'card_items_max', 'selected', 'stage', 'focus', 'moment', 'folded', 'item_bands', 'tone_labels'];
       const OUTSIDE_CLICK = ['drop', 'keep'];
       const REGIONS = ['title', 'details', 'stage', 'moments', 'zones'];
       const STATUSES = stagemap.statuses.map((s) => (s === 'running' ? 'active' : s));
@@ -6854,7 +6854,7 @@
       const ORIENTATION = ['landscape', 'portrait'];
       const STAGE_W_MIN = 100;
       const LANE_H_MIN = 60;
-      const SWITCHES = { bundle_links: ['none', 'trunk'], card_items: ['off', 'on'], item_bands: ['off', 'on'], flow: ['off', 'on'], motion: ['off', 'on'] };
+      const SWITCHES = { bundle_links: ['none', 'trunk'], flow: ['off', 'on'], motion: ['off', 'on'] };
       const isOn = (o, key) => o[key] === SWITCHES[key][1];
       const isOff = (o, key) => o[key] === SWITCHES[key][0];
       const densityWord = (v) => (v === undefined || v === null || isBlank(v) ? 'auto' : typeof v === 'string' ? v.trim() : v);
@@ -6872,7 +6872,7 @@
       };
       const TEXT = [(v) => typeof v === 'string', 'text'];
       const ID = [(v) => typeof v === 'string' && v.trim() !== '', 'text that is not empty, or a number'];
-      const STAY_RULE = { item: ID, card: ID, moment: [() => true, 'any value'], until_moment: [() => true, 'any value'], start: [() => true, 'any value'], end: [() => true, 'any value'], state: [() => true, 'any value'] };
+      const STAY_RULE = { item: ID, card: ID, moment: [() => true, 'any value'], until_moment: [() => true, 'any value'], start: [() => true, 'any value'], end: [() => true, 'any value'], note: [() => true, 'any value'] };
       const STAY_IDS = ['item', 'card', 'moment', 'until_moment'];
       const momentRows = (d) => {
         const own = util.rows(d.moments).filter(util.isObject);
@@ -6917,7 +6917,7 @@
         const none = { ids: [], links: [], items: [] };
         const no = (problem) => ({ ...none, problem: `"highlight" ${problem}` });
         if (value === undefined || value === null) return none;
-        if (!util.isObject(value)) return no(`must be an object with "ids" and, if wanted, "links", or "items", not ${show(value)}`);
+        if (!util.isObject(value)) return no(`must be an object with "ids", "links" or "items", not ${show(value)}`);
         for (const key of Object.keys(value)) {
           if (!TRACE.includes(key)) return no(`takes ${oneOf(TRACE)}, not ${show(key)}${hint(key, TRACE)}`);
         }
@@ -6931,10 +6931,15 @@
         if (gone !== undefined) return no(`"ids" names ${show(gone)}, which is not an id in "cards"${hint(gone, cards)}`);
         const lost = read.items.find((x) => !items.includes(x));
         if (lost !== undefined) return no(`"items" names ${show(lost)}, which is not an item of this map${hint(lost, items)}`);
-        if (!read.ids.length && !read.items.length) return none;
+        if (!read.ids.length && !read.items.length && !read.links.length) return none;
+        const alone = !read.ids.length;
         for (const id of read.links) {
           const link = links.find((l) => l.id === id);
           if (!link) return no(`"links" names ${show(id)}, which is not a link of this map${hint(id, links.map((l) => l.id))}`);
+          if (alone) {
+            read.ids.push(link.from, link.to);
+            continue;
+          }
           const away = [link.from, link.to].find((x) => !read.ids.includes(x));
           if (away !== undefined) return no(`"links" names ${show(id)}, whose card ${show(away)} is not one of its "ids"`);
         }
@@ -7087,13 +7092,13 @@
         stayWarnTableStep: { one: '"stays": {n} row names an unknown "moment" or "until_moment" (skipped)', other: '"stays": {n} rows name an unknown "moment" or "until_moment" (skipped)' },
         staysHead: 'Stays:\n{lines}',
         stayCard: '{card}',
-        stayCardState: '{card} ({state})',
+        stayCardNote: '{card} ({note})',
         stayFrom: '{card}, from {start}',
-        stayFromState: '{card}, from {start} ({state})',
+        stayFromNote: '{card}, from {start} ({note})',
         stayUntil: '{card}, until {end}',
-        stayUntilState: '{card}, until {end} ({state})',
+        stayUntilNote: '{card}, until {end} ({note})',
         staySpan: '{card}, {start} to {end}',
-        staySpanState: '{card}, {start} to {end} ({state})',
+        staySpanNote: '{card}, {start} to {end} ({note})',
         hereNow: 'Here now: {items}',
         stayWarnTableOrder: { one: '"stays": {n} row has an "until_moment" before its "moment" (skipped)', other: '"stays": {n} rows have an "until_moment" before their "moment" (skipped)' },
       });
@@ -7211,6 +7216,7 @@
             const copy = { ...row };
             for (const key of ['id', 'status', ...Object.keys(JOINS[name] || {}), ...Object.keys(MANY[name] || {}), ...(name === 'stays' ? STAY_IDS : [])]) text(copy, key);
             for (const key of LISTS[name].optional) if (isBlank(copy[key]) && blankIsNone(LISTS[name], key)) delete copy[key];
+            if (MANY[name]?.variants && typeof copy.variants === 'string' && !several(copy.variants).length) delete copy.variants;
             if (linkIds) copy[LINKNO] = linkIds[i];
             return copy;
           });
@@ -7224,6 +7230,7 @@
           text(out.options, 'into');
           text(out.options, 'variant');
           text(out.options, 'moment');
+          text(out.options, 'stage');
         }
         return out;
       }
@@ -7342,9 +7349,9 @@
           );
 
         const showable = (v) => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) || v instanceof Date;
-        const unshown = rows.stays.flatMap(([row, n]) => ['state', 'start', 'end'].filter((key) => given(row, key) && !showable(row[key])).map((key) => `row ${n} ("${key}")`));
+        const unshown = rows.stays.flatMap(([row, n]) => ['note', 'start', 'end'].filter((key) => given(row, key) && !showable(row[key])).map((key) => `row ${n} ("${key}")`));
         if (unshown.length)
-          note('stays|shown', `"stays": "state", "start" and "end" must be text, a number or a date, so these show nothing: ${unshown.slice(0, 3).join(', ')}${unshown.length > 3 ? sayWord('stayWarnMore', { n: unshown.length - 3 }) : ''}.`);
+          note('stays|shown', `"stays": "note", "start" and "end" must be text, a number or a date, so these show nothing: ${unshown.slice(0, 3).join(', ')}${unshown.length > 3 ? sayWord('stayWarnMore', { n: unshown.length - 3 }) : ''}.`);
 
         if (given(d.options ?? {}, 'tone_labels')) {
           const labels = d.options.tone_labels;
@@ -7362,7 +7369,29 @@
           if (lost.length) note(`start|${key}`, `"options": "${key}" names ${lost.slice(0, 3).map(show).join(', ')}${lost.length > 3 ? sayWord('stayWarnMore', { n: lost.length - 3 }) : ''}, ${what}; the rest is used.`);
         };
         const idsOf = (list) => new Set(util.rows(list).filter(isObject).map((r) => String(idText(r.id))));
-        if (given(start, 'selected')) strangers('selected', start.selected, idsOf(d.nodes), 'no id in "cards"');
+        if (given(start, 'selected')) {
+          const asked = start.selected;
+          if (!isObject(asked)) strangers('selected', asked, idsOf(d.nodes), 'no id in "cards"');
+          else {
+            const odd = Object.keys(asked).find((k) => !RECORD.includes(k));
+            if (odd !== undefined) p.push(`"options": "selected" takes ${oneOf(RECORD)}, not ${show(odd)}${hint(odd, RECORD)}`);
+            else if (given(asked, 'kind') && !PICK_KINDS.includes(asked.kind)) p.push(`"options": "selected": "kind" must be one of ${oneOf(PICK_KINDS)}, not ${show(asked.kind)}`);
+            else {
+              const { list, items, links, kind, mixed, stage } = selectArgs(asked);
+              const rows = listOf(d.links).filter(isObject);
+              if (mixed) p.push(`"options": "selected": its ids do not match its kind, or name more than one kind`);
+              else if (kind === 'bundle') note('start|selected', '"options": "selected": a bundle cannot be picked: it is how bundle_links and the folds draw several links.');
+              else if (kind === 'card') strangers('selected', list, idsOf(d.nodes), 'no id in "cards"');
+              else if (kind === 'item') strangers('selected', items, new Set(itemRowsOf(d, rows).map((r) => r.id)), 'no item of this map');
+              else if (kind === 'link') strangers('selected', links, new Set(rows.map((l, k) => String(l[LINKNO] ?? k + 1))), 'no link of this map');
+              strangers('stage', kind === 'stage' ? list : stage, idsOf(d.stages), 'no id in "stages"');
+            }
+          }
+        }
+        if (given(start, 'stage')) {
+          if (!ID[0](idText(start.stage))) p.push(`"options": "stage" must be a stage's id (text or a number), not ${show(start.stage)}`);
+          else strangers('stage', start.stage, idsOf(d.stages), 'no id in "stages"');
+        }
         if (given(start, 'moment')) strangers('moment', start.moment, new Set(momentRows(d).map((r) => String(idText(r.id)))), 'no id of a moment');
         for (const [key, keys] of [['focus', FILTER], ['folded', ['stages', 'lanes']]]) {
           if (!given(start, key)) continue;
@@ -7379,6 +7408,13 @@
         if (isObject(start.focus)) {
           strangers('focus', start.focus.kinds, idsOf(d.kinds), 'no id in "kinds"');
           strangers('focus', start.focus.statuses, new Set(allowedStatuses), 'no status of this map');
+          const { column, values } = start.focus;
+          if (column !== undefined && column !== null && typeof column !== 'string') p.push(`"options": "focus": "column" must be the name of a column (text), not ${show(column)}`);
+          const words = listOf(values).filter((x) => x !== null && x !== undefined);
+          const odd = words.find((x) => !['string', 'number', 'boolean'].includes(typeof x));
+          if (odd !== undefined) p.push(`"options": "focus": "values" must be words (text or numbers), not ${show(odd)}`);
+          else if (words.some((x) => String(x).trim() !== '') && !text(column) && !lens)
+            p.push('"options": "focus": "values" need a "column" to look in: name one, or give the "focus_column" option');
         }
 
         const absent = new Map();
@@ -7448,7 +7484,7 @@
         }
         if (given(o, 'layout') && !LAYOUTS.includes(o.layout))
           p.push(`"options": "layout" must be one of ${oneOf(LAYOUTS)}, not ${show(o.layout)}`);
-        for (const key of ['legend', 'summary', 'full_screen']) {
+        for (const key of ['legend', 'summary', 'full_screen', 'card_items', 'item_bands']) {
           if (given(o, key) && typeof o[key] !== 'boolean')
             p.push(`"options": "${key}" must be true or false, not ${show(o[key])}`);
         }
@@ -7458,7 +7494,7 @@
         }
         if (given(o, 'card_items_max') && !(Number.isInteger(o.card_items_max) && o.card_items_max >= 1))
           p.push(`"options": "card_items_max" must be a whole number of 1 or more, not ${show(o.card_items_max)}`);
-        if (o.layout !== 'relay' && (isOn(o, 'card_items') || util.rows(d.nodes).some((n) => n?.list_items === true || n?.list_items === 'aligned')))
+        if (o.layout !== 'relay' && (o.card_items === true || util.rows(d.nodes).some((n) => n?.list_items === true || n?.list_items === 'aligned')))
           note('card_items|layout', 'Cards list their items in the relay layout only: "card_items" and a card\'s "list_items" draw nothing here.');
         for (const [key, rule] of Object.entries(util.motionRules)) {
           const problem = given(o, key) ? rule(o[key]) : '';
@@ -7522,7 +7558,7 @@
       const GLYPH = {
         done: 'M-3.6,0.2L-1.2,2.8L3.6,-2.6',
         active: 'M-3.2,0a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M0,0V-3.2A3.2,3.2 0 0,1 3.2,0Z',
-        waiting: 'M-3.2,0a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0',
+        waiting: 'M-3.2,0a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M-0.6,0a0.6,0.6 0 1,0 1.2,0a0.6,0.6 0 1,0 -1.2,0',
         failed: 'M-3,-3L3,3M3,-3L-3,3',
         skipped: 'M-3.4,0H3.4',
       };
@@ -8045,7 +8081,7 @@
             return;
           }
           if (!tableBy.has(itemId)) tableBy.set(itemId, []);
-          tableBy.get(itemId).push({ card, step: step.value ?? -1, until: until.value, start: shown(r.start), end: shown(r.end), state: shown(r.state), status: shown(r.status), tone: shown(r.tone), keep: keptCards.has(card) });
+          tableBy.get(itemId).push({ card, step: step.value ?? -1, until: until.value, start: shown(r.start), end: shown(r.end), note: shown(r.note), status: shown(r.status), tone: shown(r.tone), keep: keptCards.has(card) });
         });
         const stays = [];
         const notes = [];
@@ -8070,7 +8106,7 @@
                 link_out: null,
                 start: r.start,
                 end: r.end,
-                state: r.state,
+                note: r.note,
                 status: r.status,
                 tone: r.tone,
               });
@@ -8116,7 +8152,7 @@
               link_out: null,
               start: null,
               end: null,
-              state: null,
+              note: null,
               status: null,
               tone: null,
             };
@@ -8134,7 +8170,7 @@
           openStay(list[0].from, -1, null);
           for (const link of list) {
             const { from: F, to: T, step: s, linkId, effect } = link;
-            if (effect === 'ask' || effect === 'stay') {
+            if (effect === 'note' || effect === 'stay') {
               const target = openByCard.get(F) ?? openByCard.get(T) ?? null;
               notes.push({ item: itemId, seq: target ? target.seq : null, link: linkId, effect });
               continue;
@@ -8158,7 +8194,7 @@
                 link_out: linkId,
                 start: null,
                 end: null,
-                state: null,
+                note: null,
                 status: null,
                 tone: null,
               });
@@ -8196,7 +8232,7 @@
           link_out: s.link_out,
           start: s.start,
           end: s.end,
-          state: s.state,
+          note: s.note,
           status: s.status,
           tone: s.tone,
         }));
@@ -10794,7 +10830,7 @@
       const listing = (m, n) => {
         if (!m.relay || n.pill || !n.items.length) return null;
         if (n.list_items === 'aligned') return 'aligned';
-        return n.list_items === true || (n.list_items !== false && isOn(m.o, 'card_items')) ? 'list' : null;
+        return n.list_items === true || (n.list_items !== false && m.o.card_items === true) ? 'list' : null;
       };
       const headH = (n, P) => n.lines.length * P.pad.line + 12;
       const footH = (n) => (n.status || n.sub ? ROW_FOOT + Math.max(0, (n.say?.length ?? 1) - 1) * CHIP_LINE : 0);
@@ -11225,12 +11261,26 @@
         if (footH(n)) line(n.h - footH(n) - 4);
       }
 
-      function drawTint(c, m, n) {
+      const toneWord = (m, n) => {
+        const words = m.o.tone_labels ?? {};
+        const tone = cardTone(n);
+        return tone && Object.hasOwn(words, tone) ? words[tone] : null;
+      };
+      function drawTint(c, m, n, box = n, rx = rxOf(m, 'card', n.h)) {
         const words = appearanceOf(m, n);
         const wash = (look) =>
-          c.append('rect').attr('class', `v-sm-wash ${look}`).attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'card', n.h));
+          c.append('rect').attr('class', `v-sm-wash ${look}`).attr('x', box.x).attr('y', box.y).attr('width', box.w).attr('height', box.h).attr('rx', rx);
         if (words.includes('fill')) wash('v-sm-washfill');
         if (words.includes('tint') && n.status) wash(statusLook(m.statusLookup.get(n.status)));
+      }
+      function washHtml(el, m, n) {
+        const words = appearanceOf(m, n);
+        const looks = [words.includes('fill') && toneClass(cardTone(n) || 'accent'), words.includes('tint') && n.status && statusLook(m.statusLookup.get(n.status))];
+        for (const look of looks.filter(Boolean)) {
+          const wash = el.appendChild(document.createElement('span'));
+          wash.className = `v-sm-hwash ${look}`;
+          wash.setAttribute('aria-hidden', 'true');
+        }
       }
 
       const STACK_BELOW = 500;
@@ -11264,6 +11314,8 @@
             chip.dataset.part = 'chip';
             li.append(chip);
           }
+          if (toneWord(m, n)) li.append(tag('span', 'v-sm-toneword', toneWord(m, n)));
+          washHtml(li, m, n);
           return li;
         };
         const blocks = relayBlocks(m);
@@ -11468,6 +11520,12 @@
         const keep = (row) => !row.variants || several(row.variants).includes(id);
         m.nodes = m.nodes.filter((n) => (m.levels && n === m.target) || keep(n));
         m.links = m.links.filter((l) => keep(l) && m.nodes.includes(l.from) && m.nodes.includes(l.to));
+        for (const n of m.nodes) n.items = [];
+        for (const l of m.links) {
+          if (l.item === null || !m.itemById.has(l.item)) continue;
+          for (const n of [l.from, l.to]) if (!n.items.includes(l.item)) n.items.push(l.item);
+        }
+        for (const n of m.nodes) n.items.sort((a, b) => m.itemById.get(a).i - m.itemById.get(b).i);
       }
 
       function layoutLevels(m, width, P = profileOf(m)) {
@@ -11567,6 +11625,7 @@
           const c = d3.select(this);
           if (n === t) return;
           c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'levelCard', n.h));
+          drawTint(c, m, n, n, rxOf(m, 'levelCard', n.h));
           const room = Math.floor((n.w - (n.status ? 40 : 20)) / 7.6);
           c.append('text').attr('class', 'v-sm-lvname').attr('x', n.x + 10).attr('y', n.y + 20).text(fit(n.label, room, 1)[0]);
           if (n.sub) c.append('text').attr('class', 'v-sm-who').attr('x', n.x + 10).attr('y', n.y + 38).text(fit(n.sub, Math.floor((n.w - 20) / P.letters.flatSmall), 1)[0]);
@@ -11580,6 +11639,7 @@
         if (t) {
           const g = cards.filter((n) => n === t);
           g.append('rect').attr('class', 'v-sm-target').attr('x', box.x).attr('y', box.y).attr('width', box.w).attr('height', box.h).attr('rx', rxOf(m, 'target', box.h));
+          drawTint(g, m, t, box, rxOf(m, 'target', box.h));
           g.append('text').attr('class', 'v-sm-name').attr('x', box.x + 16).attr('y', box.y + 24).text(fit(t.label, Math.floor((box.w - 32) / 7.4), 1)[0]);
           lv.arrivals.forEach((n, k) => {
             const at = d3.min(into.filter((l) => l.from === n), (l) => l.at) ?? null;
@@ -11698,6 +11758,8 @@
               const words = st?.isDot ? chip.append('span').attr('class', 'v-sm-chipbody') : chip;
               words.append('span').attr('class', 'v-sm-chiptext').text(n.label);
               if (st?.isDot) words.append('span').attr('class', 'v-sm-chipword').text(st.label);
+              if (toneWord(m, n)) chip.append('span').attr('class', 'v-sm-toneword').text(toneWord(m, n));
+              washHtml(chip.node(), m, n);
               chips.push(chip.node());
             }
           }
@@ -11723,7 +11785,7 @@
         if (entry?.flag) q('.v-sm-ptitle').append(' ', toneChip(entry.flag, { tone: entry.tone || FLAG_TONE }));
         stagemap.markdown(
           q('.v-sm-ptext'),
-          entry ? (entry.text ?? null) : `Choose a stage in the picture${m.player ? ', or a moment below it,' : ''} to see what happens there.`,
+          entry ? (entry.text ?? null) : `Choose a stage in the picture${m.player && !m.hosted.has('moments') ? ', or a moment below it,' : ''} to see what happens there.`,
           { field: entry ? (entry.textField ?? 'stages.text') : null, id: entry?.id ?? null },
         );
         const file = q('.v-sm-file');
@@ -11735,7 +11797,7 @@
         const marked = lineSet(entry.snippet_lines, lines.length);
         q('.v-sm-fname').textContent = entry.snippet_title || 'Snippet';
         q('.v-sm-fnote').textContent = marked.size
-          ? `Changed lines: ${String(entry.snippet_lines).replace(/\s*-\s*/g, ' to ')}.`
+          ? `Marked lines: ${String(entry.snippet_lines).replace(/\s*-\s*/g, ' to ')}.`
           : '';
         q('.v-sm-code').setAttribute('aria-label', entry.snippet_title || 'Snippet');
         q('.v-sm-code code').replaceChildren(
@@ -11950,9 +12012,24 @@
         return said.length ? ` Changed: ${said.join('; ')}.` : '';
       }
 
+      function holdMoment(ctx, id, by, via = null) {
+        const from = ctx.state.moment ?? null;
+        if (id === from) return;
+        ctx.state.moment = id;
+        ctx.emit('stagemap:moment', { moment: id, from, by, via });
+      }
+
       const PLAYER_WORDS = Object.freeze({ back: 'Back', next: 'Next', reset: 'Back to the start', count: { one: '{n} moment', other: '{n} moments' }, place: 'Moment {at} of {n}' });
       function steps(ctx, m, cards, stages) {
         const dots = ctx.select('.v-sm-dots');
+        const pressed = (e) => {
+          ctx.state.momentVia = e.detail === 0 ? 'key' : 'click';
+        };
+        for (const part of ['.v-sm-tools', '.v-sm-steps']) {
+          const el = ctx.select(part);
+          el.addEventListener('click', pressed, true);
+          ctx.cleanup(() => el.removeEventListener('click', pressed, true));
+        }
         return ui.player(ctx, {
           controls: ctx.select('.v-sm-tools'),
           caption: ctx.select('.v-sm-caption'),
@@ -11963,6 +12040,10 @@
           field: 'moments.text',
           motion: !isOff(m.o, 'motion'),
           onStep(i, wanted) {
+            if (!wanted.again) {
+              holdMoment(ctx, m.steps[i]?.id ?? null, 'reader', ctx.state.momentVia ?? null);
+              ctx.state.momentVia = null;
+            }
             const asked = wanted.again ? ctx.state.stepAsked : undefined;
             if (wanted.again) ctx.state.stepAsked = undefined;
             const { animate, again } = asked ?? wanted;
@@ -12468,19 +12549,22 @@
         });
         ctx.handle('moment', (value) => {
           const rows = momentRows(m.source);
-          if (rows.length < 2 || m.hosted.has('moments')) {
-            console.warn('stagemap stage-map: "moment" has no player to set: the map has fewer than two moments, or the host takes "moments".');
+          if (rows.length < 2) {
+            console.warn('stagemap stage-map: "moment" has nothing to set: the map has fewer than two moments.');
             return false;
           }
           const asked = value?.id;
-          const start = value === undefined || value === null || (util.isObject(value) && (asked === undefined || asked === null));
-          const i = start ? -1 : rows.findIndex((r) => String(idText(r.id)) === String(idText(asked)));
+          const odd = util.isObject(value) && Object.keys(value).some((key) => key !== 'id');
+          const start = !odd && (value === undefined || value === null || (util.isObject(value) && (asked === undefined || asked === null)));
+          const i = start || odd ? -1 : rows.findIndex((r) => String(idText(r.id)) === String(idText(asked)));
           if (i < 0 && !start) {
             console.warn(`stagemap stage-map: "moment" takes { id } of a moment of this map, not ${show(value)}.`);
             return false;
           }
-          if ((ctx.state.player?.i ?? -1) !== i || ctx.state.player?.playing) {
-            ctx.state.player = { i, playing: false };
+          const id = i < 0 ? null : String(idText(rows[i].id));
+          if (id !== (ctx.state.moment ?? null) || ctx.state.player?.playing) {
+            ctx.state.player = Object.assign(ctx.state.player ?? {}, { i, playing: false });
+            holdMoment(ctx, id, 'host', 'command');
             ctx.redraw();
           }
           return true;
@@ -12498,7 +12582,7 @@
         });
         ctx.handle('fold', (value) => foldCommand(ctx, 'fold', true, value));
         ctx.handle('unfold', (value) => foldCommand(ctx, 'unfold', false, value));
-        ctx.handle('history', () => ({
+        ctx.handle('moments', () => ({
           visual: 'list',
           data: { rows: m.steps.map((s) => ({ id: s.id, label: s.label, ...(s.text ? { text: s.text } : {}) })) },
           options: { select: 'none' },
@@ -13095,17 +13179,37 @@
         };
       }
 
+      const RECORD = ['kind', 'id', 'ids', 'items', 'links', 'stage'];
+      const PICK_KINDS = ['card', 'item', 'link', 'bundle', 'stage', 'all'];
       function selectArgs(value) {
         const s = Array.isArray(value) ? { ids: value } : util.isObject(value) ? value : { id: value };
-        const list = util.ids(s);
+        let list = util.ids(s);
         const texts = (key) => util.ids({ ids: s[key] }).map(String).filter((x) => x.trim() !== '');
         const [items, links] = [texts('items'), texts('links')];
-        const kind = s.kind ?? (list.length ? 'card' : items.length ? 'item' : links.length ? 'link' : 'all');
+        const stage = s.stage === undefined || s.stage === null || isBlank(s.stage) ? null : String(idText(s.stage));
+        const kind = s.kind ?? (list.length ? 'card' : items.length ? 'item' : links.length ? 'link' : stage === null ? 'all' : 'stage');
+        const mine = kind === 'item' ? items : kind === 'link' ? links : null;
+        if (mine && !mine.length && listOf(s.ids).length === 0 && list.length === 1) {
+          mine.push(list[0]);
+          list = [];
+        }
+        const lead = s.id === undefined || s.id === null ? null : String(s.id);
+        const clash = (kind === 'stage' && stage !== null && (listOf(s.ids).length > 0 || (lead !== null && lead !== stage))) || (kind === 'stage' && items.length + links.length > 0) || (kind === 'all' && stage !== null);
+        if (kind === 'stage' && stage !== null) list = [stage];
+        if (kind === 'card' && lead !== null && list.includes(lead)) list.push(...list.splice(list.indexOf(lead), 1));
         const named = [list.length, items.length, links.length].filter(Boolean).length;
         const own = { card: list, stage: list, item: items, link: links }[kind];
-        const mixed = s.kind === undefined || s.kind === null ? named > 1 : kind === 'all' ? named > 0 : own ? own.length === 0 && named > 0 : false;
-        return { s, list, items, links, kind, mixed };
+        const mixed = clash || (s.kind === undefined || s.kind === null ? named > 1 : kind === 'all' ? named > 0 : own ? own.length === 0 && named > 0 : false);
+        return { s, list, items, links, kind, mixed, stage: kind === 'stage' || kind === 'all' ? null : stage };
       }
+      const pickRecord = (picked, stage) => ({
+        kind: picked?.kind ?? (stage === null ? null : 'stage'),
+        id: picked?.id ?? null,
+        ids: [...(picked?.ids ?? [])],
+        items: [...(picked?.items ?? [])],
+        links: [...(picked?.links ?? [])],
+        stage,
+      });
       const noBundle = () => console.warn('stagemap stage-map: a bundle cannot be picked by select: it is how bundle_links and the folds draw several links; pick one link.');
 
       function dropBlankMotion(ctx) {
@@ -13137,7 +13241,11 @@
         return sheets.some((s) => s?.textContent.includes(`${name}:`));
       }
       function optionNews(ctx, options, name) {
-        if (!options || !Object.hasOwn(options, name)) return null;
+        if (!options) return null;
+        if (!Object.hasOwn(options, name)) {
+          ctx.state.seen?.delete(name);
+          return null;
+        }
         ctx.state.seen ??= new Map();
         const now = JSON.stringify(options[name] ?? null);
         const was = ctx.state.seen.get(name);
@@ -13165,27 +13273,37 @@
         const { folds } = ctx.state;
         folds.layout(!['levels', 'dates', 'relay'].includes(source.options?.layout));
         folds.sync(source);
-        const news = Object.fromEntries(['hosted', 'highlight', 'variant', 'focus', 'moment', 'selected', 'folded'].map((name) => [name, optionNews(ctx, source.options, name)]));
-        for (const name of ['hosted', 'highlight', 'variant']) if (news[name] === 'changed') delete ctx.state[name];
+        const news = Object.fromEntries(['hosted', 'highlight', 'variant', 'focus', 'moment', 'selected', 'stage', 'folded'].map((name) => [name, optionNews(ctx, source.options, name)]));
+        for (const name of ['hosted', 'highlight', 'variant'])
+          if (news[name] === 'changed' || (news[name] === 'first' && source.options[name] !== null)) delete ctx.state[name];
         if (news.folded) {
           for (const [kind, list] of [['stage', 'stages'], ['lane', 'lanes']]) {
-            const want = listOf(source.options.folded?.[list]).map((x) => String(idText(x)));
+            const given = source.options.folded?.[list];
+            if (given === undefined || given === null) continue;
+            const want = listOf(given).map((x) => String(idText(x)));
             for (const id of folds.ids(kind)) folds.set(kind, id, want.includes(id), { by: 'data', via: null, reason: 'host' });
           }
         }
-        if (news.moment) {
-          const asked = source.options.moment;
-          const i = asked === null ? -1 : momentRows(source).findIndex((r) => String(idText(r.id)) === String(asked));
-          if (i >= 0 || asked === null) ctx.state.player = { i, playing: false };
+        const moments = momentRows(source).map((r) => String(idText(r.id)));
+        const known = moments.length;
+        ctx.state.player ??= { i: -1, playing: false };
+        const asked = news.moment ? source.options.moment : undefined;
+        if (asked === null || (known > 1 && moments.includes(String(asked)))) {
+          ctx.state.player.playing = false;
+          holdMoment(ctx, asked === null ? null : String(asked), 'data');
+        } else if ((ctx.state.moment ?? null) !== null && (known < 2 || !moments.includes(ctx.state.moment))) {
+          ctx.state.player.playing = false;
+          holdMoment(ctx, null, 'data');
         }
+        ctx.state.player.i = known > 1 && ctx.state.moment ? moments.indexOf(ctx.state.moment) : -1;
         ctx.state.pickNow ??= {};
         const { pickNow } = ctx.state;
         ctx.state.cardPick ??= ui.selection({ multiple: true, choosable: (key) => pickNow.can(key), on: (change) => pickNow.report(change) });
         ctx.state.stagePick ??= ui.selection({ choosable: (id) => pickNow.stages.has(id), on: (change) => pickNow.reportStage(change) });
         const { cardPick, stagePick } = ctx.state;
         const hosted = new Set(ctx.state.hosted ?? regions(source.options?.hosted));
-        const known = momentRows(source).length;
-        const at = known > 1 && !hosted.has('moments') ? Math.min(ctx.state.player?.i ?? -1, known - 1) : -1;
+        if (hosted.has('moments')) ctx.state.player.playing = false;
+        const at = ctx.state.player.i;
         const folded = fold(source, at);
         ctx.state.foldSig = folded.sig;
         const host = ui.hostItems(ctx, () => folded.nodes);
@@ -13210,6 +13328,39 @@
           m.keep = keepers(m, m.filter);
         };
         const variantOf = (target) => [ctx.state.variant, target.o.variant, target.variants[0]?.id].find((id) => target.variants.some((v) => v.id === id)) || null;
+        const startSelected = () => {
+          const how = { by: 'data', via: null };
+          let stage = news.stage ? source.options.stage : undefined;
+          if (news.selected) {
+            const asked = source.options.selected;
+            const { list, items, links, kind, stage: beside } = selectArgs(util.isObject(asked) ? asked : listOf(asked).filter((x) => x !== null).map(idText));
+            const wanted = kind === 'card' ? list.map(cardKey) : kind === 'item' ? items.slice(-1).map(itemKey) : kind === 'link' ? links.slice(-1).map(linkKey) : [];
+            cardPick.set(wanted.filter((key) => pickNow.ok.has(key)), how);
+            if (stage === undefined) stage = kind === 'stage' ? (list[0] ?? null) : kind === 'all' && util.isObject(asked) ? null : (beside ?? undefined);
+          }
+          if (stage === null) stagePick.clear(how);
+          else if (stage !== undefined && pickNow.stages.has(String(stage))) stagePick.set(String(stage), how);
+        };
+        const startFocus = (m) => {
+          if (!news.focus) return;
+          const asked = source.options.focus ?? {};
+          const among = (list, ids) => listOf(list).filter((x) => ids.includes(String(idText(x))));
+          const read = readFilter({ ...asked, kinds: among(asked.kinds, [...m.kinds.keys()]), statuses: among(asked.statuses, m.statuses.map((st) => st.id)) }, m);
+          if (!read.problem) setFilter(ctx, m, read, 'data');
+        };
+        const tellVariant = (m, switched) => {
+          if (ctx.state.variantShown !== undefined && ctx.state.variantShown !== m.variant)
+            ctx.emit('stagemap:variant', { variant: m.variant, from: ctx.state.variantShown, by: switched?.by ?? 'data', via: switched?.via ?? null });
+          ctx.state.variantShown = m.variant;
+        };
+        const recheckPicks = (hostMade) => {
+          const switched = ctx.state.variantBy;
+          delete ctx.state.variantBy;
+          const why = switched ? { by: 'data', via: 'variant' } : { by: hostMade ? 'host' : 'data', via: hostMade ? 'command' : null };
+          cardPick.recheck(why);
+          stagePick.recheck(why);
+          return switched;
+        };
         const end = (l, other) =>
           `${other(l).label}${l.kind.id ? ` (${l.kind.label}${l.label ? `: ${l.label}` : ''})` : l.label ? ` (${l.label})` : ''}${l.of?.length > 1 ? `, ${l.of.length} links` : ''}`;
         const ends = (m, list, other) =>
@@ -13224,7 +13375,7 @@
             : list.map((l) => end(l, other)).join('; ');
         const blockFacts = (b, visits = '') => {
           const steps = b.steps.map((s) => (s.link && linkWords(s.link) ? `(${linkWords(s.link)}) ` : '') + s.card.label);
-          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length })].filter(Boolean).join(', '), text: [b.text, visits].filter(Boolean).join('\n\n') || b.text, kpis: [['Steps', steps.join(' → ')]] };
+          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length })].filter(Boolean).join(', '), text: [b.text, visits].filter(Boolean).join('\n\n') || b.text, kpis: [['Route', steps.join(' → ')]] };
         };
         const factsOf = (n, m) => {
           if (n.block) return blockFacts(n);
@@ -13250,7 +13401,7 @@
           const isBuiltInNoOverride = Boolean(st && !st.toneOverride && STATUSES.includes(st.id));
           return {
             title: n.label,
-            meta: [n.stage.flag ? `${n.stage.label} (${n.stage.flag})` : n.stage.label, n.lane.label, n.status && m.word(n.status), n.sub, n.milestone && 'milestone']
+            meta: [n.stage.flag ? `${n.stage.label} (${n.stage.flag})` : n.stage.label, n.lane.label, n.status && m.word(n.status), toneWord(m, n), n.sub, n.milestone && 'milestone']
               .filter(Boolean)
               .join(', '),
             text: [n.zone && `In the zone "${stagemap.markdown.escape(n.zone.label)}".`, n.text].filter(Boolean).join('\n\n'),
@@ -13261,7 +13412,6 @@
             ],
             status: isBuiltInNoOverride ? kitStatus(n.status) : undefined,
             tone: isBuiltInNoOverride ? undefined : kitTone(st?.tone || cardTone(n)),
-            icon: isBuiltInNoOverride ? undefined : st?.iconName,
           };
         };
         const heldOf = (keys) => keys.filter((k) => !pickNow.drawn.has(k)).sort().join();
@@ -13343,9 +13493,9 @@
             staysOfItem.get(v.item).push(v);
           }
           const stayPhrase = (v, label) => {
-            const [card, start, end, state] = [label, v.start, v.end, v.state].map((x) => (x === null ? '' : stagemap.markdown.escape(x)));
+            const [card, start, end, note] = [label, v.start, v.end, v.note].map((x) => (x === null ? '' : stagemap.markdown.escape(x)));
             const when = v.start !== null && v.end !== null ? 'staySpan' : v.start !== null ? 'stayFrom' : v.end !== null ? 'stayUntil' : 'stayCard';
-            return sayWord(v.state !== null ? `${when}State` : when, { card, start, end, state });
+            return sayWord(v.note !== null ? `${when}Note` : when, { card, start, end, note });
           };
           const stayList = (id) =>
             [...(staysOfItem.get(id) ?? [])]
@@ -13369,7 +13519,7 @@
             const begun = timed.filter((v) => v.card === card && v.item === item && (at < 0 || v.step <= at)).sort((a, b) => a.seq - b.seq);
             const last = (key) => begun.findLast((v) => v[key] !== null)?.[key] ?? null;
             return {
-              note: begun.map((v) => v.state).filter((x) => x !== null).join(' · '),
+              note: begun.map((v) => v.note).filter((x) => x !== null).join(' · '),
               status: last('status') ?? given.itemById.get(item)?.status ?? null,
               tone: last('tone'),
             };
@@ -13507,8 +13657,12 @@
           const via = ctx.state.hostBy ? 'command' : null;
           said.hold();
           const picks = readPicks(said);
-          cardPick.recheck({ by, via });
-          stagePick.recheck({ by, via });
+          startSelected();
+          const switched = recheckPicks(Boolean(ctx.state.hostBy));
+          const bare = model(seen, source);
+          bare.source = source;
+          bare.variant = variantOf(bare);
+          tellVariant(bare, switched);
           said.sync('card', picks.pickOf(cardPick.values), by, via);
           said.sync('stage', picks.stageOf(stagePick.value), 'data');
           said.flush();
@@ -13525,33 +13679,39 @@
           });
           ctx.handle('state', () => {
             const picked = picks.pickOf(cardPick.values);
-            return { selected: picked?.ids ?? [], items: picked?.items ?? [], links: picked?.links ?? [], stage: stagePick.value, moment: (known > 1 && !hosted.has('moments') ? bare.steps[ctx.state.player?.i ?? -1]?.id : null) ?? null, variant: bare.variant ?? null, full_screen: fs.open(), flow: 'off', highlighted: highlighted(bare), focus: filtered(bare), folded: folds.listed(), ...host.state() };
+            return { ...pickRecord(picked, stagePick.value), moment: ctx.state.moment ?? null, variant: bare.variant ?? null, full_screen: fs.open(), flow: 'off', highlight: highlighted(bare), focus: filtered(bare), folded: folds.listed(), ...host.state() };
           });
           ctx.handle('select', (value) => {
-            const { s, list, items, links, kind, mixed } = selectArgs(value);
-            if (mixed) {
-              console.warn(`stagemap stage-map: nothing to select at ${show(value)}: its ids do not match its kind, or name more than one kind.`);
+            const { list, items, links, kind, mixed, stage } = selectArgs(value);
+            const how = { by: 'host', via: 'command' };
+            const no = (why = '') => {
+              console.warn(`stagemap stage-map: nothing to select at ${show(value)}${why}.`);
               return false;
-            }
-            if (!list.length && !items.length && !links.length) {
-              if (kind === 'bundle') {
-                noBundle();
-                return false;
-              }
-              letGo({ by: 'host', via: 'command' });
-              return true;
-            }
-            const keys = list.map(cardKey);
-            if (kind === 'card' && list.length && keys.every((k) => pickNow.ok.has(k))) return cardPick.set(keys, { by: 'host', via: 'command' }) !== false;
-            if (kind === 'item' && items.length === 1 && pickNow.ok.has(itemKey(items[0]))) return cardPick.set([itemKey(items[0])], { by: 'host', via: 'command' }) !== false;
-            if (kind === 'link' && links.length === 1 && pickNow.ok.has(linkKey(links[0]))) return cardPick.set([linkKey(links[0])], { by: 'host', via: 'command' }) !== false;
+            };
+            if (mixed) return no(': its ids do not match its kind, or name more than one kind');
+            if (stage !== null && !pickNow.stages.has(stage)) return no();
             if (kind === 'bundle') {
               noBundle();
               return false;
             }
-            if (s.kind === 'stage' && list.length === 1 && pickNow.stages.has(list[0])) return stagePick.set(list[0], { by: 'host', via: 'command' }) !== false;
-            console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
-            return false;
+            if (kind === 'all' && !list.length) {
+              letGo(how);
+              return true;
+            }
+            if (kind === 'stage') {
+              if (!list.length) stagePick.clear(how);
+              else if (list.length === 1 && pickNow.stages.has(list[0])) stagePick.set(list[0], how);
+              else return no();
+              return true;
+            }
+            const keys = kind === 'card' ? list.map(cardKey) : kind === 'item' ? items.map(itemKey) : kind === 'link' ? links.map(linkKey) : null;
+            if (!keys || (kind !== 'card' && keys.length > 1) || !keys.every((key) => pickNow.ok.has(key))) return no();
+            said.hold();
+            if (keys.length) cardPick.set(keys, how);
+            else cardPick.clear(how);
+            if (stage !== null) stagePick.set(stage, how);
+            said.flush();
+            return true;
           });
           fs.listen((e) => {
             if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
@@ -13561,14 +13721,13 @@
             e.preventDefault();
             e.stopPropagation();
           });
-          const bare = model(seen, source);
-          bare.source = source;
-          bare.variant = variantOf(bare);
           bare.hosted = hosted;
           bare.profile = profileOf(bare);
           tracing(bare);
           filtering(bare);
           hostCommands(ctx, bare, () => {}, bare.profile);
+          filtering(bare);
+          startFocus(bare);
           const none = Object.assign(document.createElement('p'), { className: 'sm-sub', textContent: 'No card to show.' });
           const keep = known > 1 && !hosted.has('moments');
           for (const part of ['picture', 'lanes', 'variants', 'zones', 'tiles', 'legend', 'filter', ...(keep ? [] : ['steps', 'caption']), 'notes']) ctx.select(`.v-sm-${part}`)?.replaceChildren();
@@ -13614,17 +13773,10 @@
         said.hold();
         const hostMade = Boolean(ctx.state.hostBy);
         const picks = readPicks(said);
-        if (news.selected) {
-          const keys = listOf(source.options.selected).filter((x) => x !== null).map((x) => cardKey(idText(x))).filter((key) => pickNow.ok.has(key));
-          cardPick.set(keys, { by: 'data', via: null });
-        }
-        const switched = ctx.state.variantBy;
-        delete ctx.state.variantBy;
-        const why = switched ? { by: 'data', via: 'variant' } : { by: hostMade ? 'host' : 'data', via: hostMade ? 'command' : null };
-        cardPick.recheck(why);
-        stagePick.recheck(why);
+        startSelected();
+        const switched = recheckPicks(hostMade);
         m.hosted = hosted;
-        m.player = m.steps.length > 1 && !m.hosted.has('moments');
+        m.player = m.steps.length > 1;
         q('.v-sm-title').parentElement.hidden = m.hosted.has('title') || !(text(m.o.title) || text(m.o.subtitle));
         q('.v-sm-title').hidden = !text(m.o.title);
         q('.sm-detail').hidden = m.hosted.has('details');
@@ -13633,15 +13785,7 @@
         q('.v-sm-title').textContent = text(m.o.title);
         stagemap.markdown(q('.v-sm-sub'), text(m.o.subtitle) || null, { inline: true, field: 'options.subtitle' });
         m.variant = variantOf(m);
-        if (news.focus) {
-          const asked = source.options.focus ?? {};
-          const known = (list, ids) => listOf(list).filter((x) => ids.includes(String(idText(x))));
-          const read = readFilter({ ...asked, kinds: known(asked.kinds, [...m.kinds.keys()]), statuses: known(asked.statuses, m.statuses.map((st) => st.id)) }, m);
-          if (!read.problem) ctx.state.filter = read;
-        }
-        if (ctx.state.variantShown !== undefined && ctx.state.variantShown !== m.variant)
-          ctx.emit('stagemap:variant', { variant: m.variant, from: ctx.state.variantShown, by: switched?.by ?? 'data', via: switched?.via ?? null });
-        ctx.state.variantShown = m.variant;
+        tellVariant(m, switched);
         m.allCards = cardCount(m);
         inVariant(m, m.variant);
         if (m.levels) {
@@ -13667,7 +13811,7 @@
         filterBar(ctx, m);
         syncFilter(ctx, m, false);
         if (refocus) ctx.root.querySelector(`[data-fk="${CSS.escape(refocus)}"]`)?.focus({ preventScroll: true });
-        const notes = check(normalise(ctx.data), [m.filter.column].filter(Boolean)).notes;
+        const notes = check(normalise(ctx.data), [m.filter.column, source.options?.focus?.column].filter(Boolean)).notes;
         ctx.select('.v-sm-notes').replaceChildren(...notes.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
         if (!ctx.state.warned) ctx.state.warned = new Set();
         for (const text of notes.filter((x) => !ctx.state.warned.has(x))) {
@@ -14044,7 +14188,7 @@
           ctx,
           cards,
           (n) => (n.pill ? factsOf(n, m) : { ...factsOf(n, m), id: n.id }),
-          asList ? 'Tap an item for its steps, or use Tab and the arrow keys.' : `Hover or tap a card for its stage, ${m.relay ? 'items' : 'lane'} and status, or use Tab and the arrow keys.`,
+          asList ? 'Tap an item for its route, or use Tab and the arrow keys.' : `Hover or tap a card for its stage, ${m.relay ? 'items' : 'lane'} and status, or use Tab and the arrow keys.`,
           {
             onShow: (n) => {
               shown = n;
@@ -14198,11 +14342,19 @@
         said.flush();
         pickNow.drawing = false;
         const pick = (value) => {
-          const { s, list, items, links, kind, mixed } = selectArgs(value);
+          const { list, items, links, kind, mixed, stage } = selectArgs(value);
           if (mixed) {
             console.warn(`stagemap stage-map: nothing to select at ${show(value)}: its ids do not match its kind, or name more than one kind.`);
             return false;
           }
+          if (stage !== null && !m.stages.some((x) => x.id === stage)) {
+            console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
+            return false;
+          }
+          const withStage = () => {
+            if (stage !== null) stages?.choose(stage, 'host', 'command');
+            return true;
+          };
           const refused = kind === 'card' && list.some((id) => !pickNow.ok.has(cardKey(id)));
           if (refused) {
             console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
@@ -14216,14 +14368,12 @@
               return ctx.state.pick(value);
             }
           }
-          const lead = s.id ?? null;
-          if (lead !== null && list.includes(String(lead))) list.push(...list.splice(list.indexOf(String(lead)), 1));
           const id = list.length === 1 ? list[0] : null;
           const want = kind === 'card' ? list.map(cardKey) : list;
           if (kind === 'all' && !list.length) letGoAll('host', 'command');
-          else if (kind === 'card' && (want.length || !list.length) && details.pin(want)) return true;
-          else if (kind === 'item' && items.length <= 1 && details.pin(items.map(itemKey))) return true;
-          else if (kind === 'link' && links.length <= 1 && details.pin(links.map(linkKey))) return true;
+          else if (kind === 'card' && (want.length || !list.length) && details.pin(want)) return withStage();
+          else if (kind === 'item' && items.length <= 1 && details.pin(items.map(itemKey))) return withStage();
+          else if (kind === 'link' && links.length <= 1 && details.pin(links.map(linkKey))) return withStage();
           else if (kind === 'bundle') {
             noBundle();
             return false;
@@ -14246,10 +14396,10 @@
         ctx.handle('enable', (value) => host.enable(value));
         ctx.handle('state', () => {
           const picked = picks.pickOf(cardPick.values);
-          const step = m.player ? (ctx.state.player?.i ?? -1) : -1;
-          return { selected: picked?.ids ?? [], items: picked?.items ?? [], links: picked?.links ?? [], stage: stagePick.value, moment: m.steps[step]?.id ?? null, variant: m.variant ?? null, full_screen: fs.open(), flow: flowState(ctx, m), highlighted: highlighted(m), focus: filtered(m), folded: folds.listed(), ...host.state() };
+          return { ...pickRecord(picked, stagePick.value), moment: ctx.state.moment ?? null, variant: m.variant ?? null, full_screen: fs.open(), flow: flowState(ctx, m), highlight: highlighted(m), focus: filtered(m), folded: folds.listed(), ...host.state() };
         });
         hostCommands(ctx, m, refresh, P);
+        startFocus(m);
       }
 
       const visual = {
@@ -14257,7 +14407,7 @@
         draw,
         roles: ['into', 'fg', 'card-line', 'card-fill', 'band', 'selected', 'hover', 'active', 'disabled'],
         skeleton: { class: 'viz sm v-sm', html: SKELETON },
-        commands: ['select', 'highlight', 'focus', 'moment', 'variant', 'hosted', 'size', 'history', 'stays', 'show', 'hide', 'disable', 'enable', 'state', 'fold', 'unfold'],
+        commands: ['select', 'highlight', 'focus', 'moment', 'variant', 'hosted', 'size', 'moments', 'stays', 'show', 'hide', 'disable', 'enable', 'state', 'fold', 'unfold'],
       };
       visual._placeLabels = placeLabels;
       visual._stays = staysOf;
