@@ -68,8 +68,11 @@ reference:
   - title: Ask a map
     contents:
       - sm_trace
-      - sm_orphans
-      - sm_missing
+      - sm_unlinked
+      - sm_path
+      - sm_check
+      - sm_compare
+      - summary.stagemap_widget
   - title: Stage maps in Shiny
     contents:
       - sm_output

@@ -17,7 +17,7 @@ of class \code{stagemap_error_widget}.
 \description{
 Writes the R code that builds a \code{\link[=stage_map]{stage_map()}} widget again: the tables as \code{data.frame()} calls, then the pipeline of
 \code{\link[=stage_map]{stage_map()}} and the \verb{add_*()} functions. Run the code and you get a map that sends the same data to the engine,
-and that \code{\link[=sm_trace]{sm_trace()}}, \code{\link[=sm_orphans]{sm_orphans()}} and \code{\link[=sm_missing]{sm_missing()}} answer in the same way.
+and that \code{\link[=sm_trace]{sm_trace()}} and \code{\link[=sm_unlinked]{sm_unlinked()}} answer in the same way.
 }
 \details{
 The code starts with \code{library(stagemap)}. A table that would not let the call that takes it fit on one line is

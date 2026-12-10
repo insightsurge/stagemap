@@ -1043,15 +1043,15 @@ rc_check_sections <- function(parts) {
       }
       orphans <- rc_section(
         "Cards with no link",
-        "sm_orphans(map)",
-        rc_result_cards(tables$cards, stagemap::sm_orphans(map)$id)
+        "sm_unlinked(map)",
+        rc_result_cards(tables$cards, stagemap::sm_unlinked(map)$id)
       )
       missing <- lapply(seq_len(max(length(stages) - 1L, 0L)), function(i) {
-        found <- stagemap::sm_missing(map, stages[[i]], linked_to = stages[[i + 1L]])
+        found <- stagemap::sm_unlinked(map, stage = stages[[i]], linked_to = stages[[i + 1L]])
         rc_section(
           sprintf("%s: cards with no link to %s", labels[[i]], labels[[i + 1L]]),
           sprintf(
-            "sm_missing(map, %s, linked_to = %s)",
+            "sm_unlinked(map, stage = %s, linked_to = %s)",
             recipes$recipe_text(stages[[i]]),
             recipes$recipe_text(stages[[i + 1L]])
           ),

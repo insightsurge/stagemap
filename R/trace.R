@@ -320,7 +320,8 @@ sm_path <- function(map, from, to, ..., kinds = NULL, variant = NULL) {
     path <- c(found$through[[path[[1]]]], path)
   }
   out <- trace_cards_df(cards, path)
-  out$direction <- ifelse(path == start, "start", "downstream")
+  out$direction <- rep("downstream", length(path))
+  out$direction[path == start] <- "start"
   out$distance <- found$distance[path]
   out$through <- card_ids[found$through[path]]
   out$kind <- found$kind[path]
@@ -413,18 +414,19 @@ in_variant <- function(rows, variant) {
 
 # The map's R data `data` with only the cards and links of the variant `variant`: a link stays when it belongs to the
 # variant and both its cards do. NULL keeps everything. A variant the map does not have, or any variant on a map
-# without variants, stops with `stagemap_error_id`. Callers: the trace and check functions.
-trace_in_variant <- function(data, variant, call) {
+# without variants, stops with `stagemap_error_id`; `arg` names the argument. Callers: the trace and check functions.
+trace_in_variant <- function(data, variant, call, arg = "variant") {
   checkmate::assert_list(data, names = "named")
   checkmate::assert_environment(call)
+  checkmate::assert_string(arg, min.chars = 1L)
   variant <- factor_text(variant)
-  assert_id_values(variant, "variant", len = 1L, null_ok = TRUE, call = call)
+  assert_id_values(variant, arg, len = 1L, null_ok = TRUE, call = call)
   if (is.null(variant)) {
     return(data)
   }
   variant <- as_text(variant)
   known <- if (is.data.frame(data$variants)) as_text(data$variants$id) else character()
-  check_known_ids(variant, known, "variant", "variant", "The map has no variants: see add_variants().", call)
+  check_known_ids(variant, known, "variant", arg, "The map has no variants: see add_variants().", call)
   data$cards <- data$cards[in_variant(data$cards, variant), , drop = FALSE]
   if (is.data.frame(data$links) && nrow(data$links) > 0L) {
     ids <- as_text(data$cards$id)

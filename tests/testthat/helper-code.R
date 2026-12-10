@@ -37,7 +37,7 @@ tables_written <- function(map) {
 }
 
 # Expects the code of `map` to build a map with the same tables (sm_tables(), with classes and attributes), the
-# same data for the engine, the same size and id, and the same answers from sm_orphans() and sm_trace() (from the
+# same data for the engine, the same size and id, and the same answers from sm_unlinked() and sm_trace() (from the
 # first card, both ways). `exact = TRUE` compares the JSON text and the tables with identical(); `exact = FALSE`
 # compares the JSON without nulls and with sorted names, and the tables without their columns of only NA, for a map
 # with such a column (sent as null, and left out of the code) or one built with its layers in another order than the
@@ -57,7 +57,7 @@ expect_code_rebuilds <- function(map, exact = TRUE) {
   testthat::expect_identical(rebuilt$width, map$width)
   testthat::expect_identical(rebuilt$height, map$height)
   testthat::expect_identical(rebuilt$elementId, map$elementId)
-  testthat::expect_identical(sm_orphans(rebuilt), sm_orphans(map))
+  testthat::expect_identical(sm_unlinked(rebuilt), sm_unlinked(map))
   first <- as_text(sm_widget_data(map)$cards$id[[1]])
   testthat::expect_identical(sm_trace(rebuilt, first, direction = "both"), sm_trace(map, first, direction = "both"))
   invisible(code)
