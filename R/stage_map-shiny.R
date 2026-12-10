@@ -178,12 +178,14 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'   when there is none. A stage under the pointer is not reported.
 #' * `input$map_pick`: the reader's last pick: the pick record, then `previous` (the id that was picked before),
 #'   `label`, `kept`, `by` (`"reader"`, or `"data"` when new data changed the pick) and `cleared` (`TRUE` when the pick
-#'   leaves nothing picked, card, link, item or stage). `kept` is `NULL`, or, when the reader lets go of one kind while
-#'   another stays picked (a card stays picked when the stage is let go), the pick record of what stays. The pick
-#'   changes when the reader picks or lets go, and when new data changes it, never for a verb. Folding or unfolding a
-#'   stage or lane changes no pick, and neither does the player in the grid layout for a picked card (see
-#'   [add_moments()]); it lets go of a chosen stage, as a pick of kind `"stage"` with no stage. Fields may be added
-#'   later and none will be removed.
+#'   leaves nothing picked, card, link, item or stage). A let-go keeps the `kind` it let go of (letting go of a card is
+#'   a pick of kind `"card"` with no cards), so `cleared` is the test for "nothing is picked now", as in
+#'   `observeEvent(input$map_pick, if (isTRUE(input$map_pick$cleared)) shown(NULL))`. `kept` is `NULL`, or, when the
+#'   reader lets go of one kind while another stays picked (a card stays picked when the stage is let go), the pick
+#'   record of what stays. The pick changes when the reader picks or lets go, and when new data changes it, never for a
+#'   verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
+#'   picked card (see [add_moments()]); it lets go of a chosen stage, as a pick of kind `"stage"` with no stage. Fields
+#'   may be added later and none will be removed.
 #' * `input$map_state`: what the map holds now: the pick record, then `moment` (the id of the moment the player shows;
 #'   `NULL` at the start or without a player), `variant` (the id of the variant shown), `highlight` (a list of `ids`,
 #'   `links` and `items`, the lit cards, link ids and item ids), `hidden` and `disabled` (card ids), and, experimental
@@ -329,7 +331,8 @@ sm_proxy <- function(
 #'   length zero for none. It has no default. `sm_select()` also takes a pick record, as `input$<id>_pick` and
 #'   `input$<id>_state` give it (see [sm_output()]): a named list of `kind`, `id`, `ids`, `items`, `links` and `stage`,
 #'   its other fields passed over. It picks again what the record names: an item, a link or a stage as itself, a bundle
-#'   as its cards; a record of nothing lets go.
+#'   as its cards, and a record of kind `"all"` lets go. A named list without a known `kind` is an error that names
+#'   `ids`: give `NULL` to let go.
 #' @param ... Must stay empty. It makes every argument after it a named argument.
 #' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there. It
 #'   lights exactly those links instead of every link between two lit cards. Both ends of each must be in `ids`, so
@@ -404,15 +407,15 @@ sm_select <- function(map, ids, ...) {
 # The engine's select record for a saved pick: `record` is the pick record `{kind, id, ids, items, links, stage}` as
 # `input$<id>_pick` and `input$<id>_state` give it (other fields are passed over), sent so that an item, link or stage
 # pick comes back as itself. A bundle comes back as its cards, since the engine picks one link at a time. NULL for a
-# record of nothing (no kind, or "all"), which lets go. `call` is sm_select().
+# record of kind "all", which lets go; a record without a known kind is refused. `call` is sm_select().
 sm_select_record <- function(record, call) {
   checkmate::assert_list(record, names = "named")
   checkmate::assert_environment(call)
   kind <- record$kind
+  # A record names what it picks: without a known kind it is no pick record, and is refused rather than read as nothing.
   checkmate::assert_choice(
     kind,
     c("card", "stage", "link", "bundle", "item", "all"),
-    null.ok = TRUE,
     .var.name = "ids$kind"
   )
   id <- record[["id"]]
@@ -424,7 +427,7 @@ sm_select_record <- function(record, call) {
   cards <- sm_ids(flat(record$ids), "ids$ids")
   items <- sm_ids(flat(record$items), "ids$items")
   links <- sm_ids(flat(record$links), "ids$links")
-  if (is.null(kind) || identical(kind, "all")) {
+  if (identical(kind, "all")) {
     return(NULL)
   }
   if (identical(kind, "bundle")) {

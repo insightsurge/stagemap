@@ -88,12 +88,14 @@ picked card that is folded away stays picked, and so does one that a moment hide
 when there is none. A stage under the pointer is not reported.
 \item \code{input$map_pick}: the reader's last pick: the pick record, then \code{previous} (the id that was picked before),
 \code{label}, \code{kept}, \code{by} (\code{"reader"}, or \code{"data"} when new data changed the pick) and \code{cleared} (\code{TRUE} when the pick
-leaves nothing picked, card, link, item or stage). \code{kept} is \code{NULL}, or, when the reader lets go of one kind while
-another stays picked (a card stays picked when the stage is let go), the pick record of what stays. The pick
-changes when the reader picks or lets go, and when new data changes it, never for a verb. Folding or unfolding a
-stage or lane changes no pick, and neither does the player in the grid layout for a picked card (see
-\code{\link[=add_moments]{add_moments()}}); it lets go of a chosen stage, as a pick of kind \code{"stage"} with no stage. Fields may be added
-later and none will be removed.
+leaves nothing picked, card, link, item or stage). A let-go keeps the \code{kind} it let go of (letting go of a card is
+a pick of kind \code{"card"} with no cards), so \code{cleared} is the test for "nothing is picked now", as in
+\code{observeEvent(input$map_pick, if (isTRUE(input$map_pick$cleared)) shown(NULL))}. \code{kept} is \code{NULL}, or, when the
+reader lets go of one kind while another stays picked (a card stays picked when the stage is let go), the pick
+record of what stays. The pick changes when the reader picks or lets go, and when new data changes it, never for a
+verb. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid layout for a
+picked card (see \code{\link[=add_moments]{add_moments()}}); it lets go of a chosen stage, as a pick of kind \code{"stage"} with no stage. Fields
+may be added later and none will be removed.
 \item \code{input$map_state}: what the map holds now: the pick record, then \code{moment} (the id of the moment the player shows;
 \code{NULL} at the start or without a player), \code{variant} (the id of the variant shown), \code{highlight} (a list of \code{ids},
 \code{links} and \code{items}, the lit cards, link ids and item ids), \code{hidden} and \code{disabled} (card ids), and, experimental

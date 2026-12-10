@@ -28,7 +28,8 @@ sm_disable(map, ids, reason, ...)
 length zero for none. It has no default. \code{sm_select()} also takes a pick record, as \verb{input$<id>_pick} and
 \verb{input$<id>_state} give it (see \code{\link[=sm_output]{sm_output()}}): a named list of \code{kind}, \code{id}, \code{ids}, \code{items}, \code{links} and \code{stage},
 its other fields passed over. It picks again what the record names: an item, a link or a stage as itself, a bundle
-as its cards; a record of nothing lets go.}
+as its cards, and a record of kind \code{"all"} lets go. A named list without a known \code{kind} is an error that names
+\code{ids}: give \code{NULL} to let go.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 

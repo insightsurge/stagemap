@@ -288,23 +288,22 @@ describe("sm_select()", {
     expect_identical(commands(p$session)[[4]]$data, list(kind = "card", id = "b", ids = list("a", "b")))
   })
 
-  it("picks a bundle's cards, and lets go for a record of nothing", {
+  it("picks a bundle's cards, and lets go for a record of all or of a bundle with no cards", {
     p <- fake_proxy()
     sm_select(p$proxy, list(kind = "bundle", ids = c("a", "b"), links = c("1", "2")))
     expect_identical(commands(p$session)[[1]]$data, list(kind = "card", ids = list("a", "b")))
-    for (nothing in list(
-      list(kind = NULL, ids = character()),
-      list(kind = "all"),
-      list(kind = "bundle", ids = character())
-    )) {
+    for (nothing in list(list(kind = "all"), list(kind = "bundle", ids = character()))) {
       sm_select(p$proxy, nothing)
     }
-    expect_identical(vapply(commands(p$session)[-1], function(c) is.null(c$data), NA), c(TRUE, TRUE, TRUE))
+    expect_identical(vapply(commands(p$session)[-1], function(c) is.null(c$data), NA), c(TRUE, TRUE))
   })
 
   it("checks a pick record's fields", {
     p <- fake_proxy()
     expect_error(sm_select(p$proxy, list(kind = "zone")), "ids\\$kind")
+    # A named list without a kind is no pick record: an error, never a silent let-go
+    expect_error(sm_select(p$proxy, list(ids = "a")), "ids\\$kind")
+    expect_error(sm_select(p$proxy, list(kind = NULL, ids = character())), "ids\\$kind")
     expect_error(sm_select(p$proxy, list(kind = "stage", stage = c("a", "b"))), "ids\\$stage")
     expect_error(sm_select(p$proxy, list(kind = "card", id = "", ids = "a")), "ids\\$id")
     expect_error(sm_select(p$proxy, list(kind = "link", links = list(TRUE))), "ids\\$links")
