@@ -5,7 +5,7 @@
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
 #' [stage_map()] and the `add_*()` functions. Run the code and you get a map that sends the same data to the engine,
-#' and that [sm_trace()], [sm_orphans()] and [sm_missing()] answer in the same way.
+#' and that [sm_trace()] and [sm_unlinked()] answer in the same way.
 #'
 #' The code starts with `library(stagemap)`. A table that would not let the call that takes it fit on one line is
 #' written first, as a variable named after its argument; the others are written in place. Lines keep to 80 characters,

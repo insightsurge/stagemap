@@ -1314,10 +1314,10 @@ describe("rc_check_sections()", {
     sections <- app$rc_check_sections(linked)
     map <- app$recipes$recipe_build(linked)
     expect_match(sections[[1]]$note, "Two checks", fixed = TRUE)
-    expect_identical(sections[[2]]$call, "sm_orphans(map)")
-    expect_identical(sections[[2]]$cards$id, sm_orphans(map)$id)
+    expect_identical(sections[[2]]$call, "sm_unlinked(map)")
+    expect_identical(sections[[2]]$cards$id, sm_unlinked(map)$id)
     expect_length(sections, nrow(sm_tables(map)$stages) + 1L)
-    expect_identical(sections[[3]]$cards$id, sm_missing(map, "spec", linked_to = "build")$id)
+    expect_identical(sections[[3]]$cards$id, sm_unlinked(map, stages = "spec", linked_to = "build")$id)
     expect_identical(sections[[3]]$title, "Specify: cards with no link to Build")
   })
 
@@ -1340,7 +1340,7 @@ describe("rc_check_sections()", {
     sections <- app$rc_check_sections(full)
     expect_length(sections, 2L)
     expect_match(sections[[1]]$note, "One check", fixed = TRUE)
-    expect_identical(sections[[2]]$call, "sm_orphans(map)")
+    expect_identical(sections[[2]]$call, "sm_unlinked(map)")
   })
 
   it("says in one line that a map with no links has nothing to check, and why a map cannot be checked", {

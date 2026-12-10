@@ -113,17 +113,19 @@ A week before a review, a programmer is asked which study requirements have no t
 
 ## Ask the map questions
 
-Three functions inspect the same `map` widget and return plain data frames. `sm_trace()` walks links from a starting card, `sm_orphans()` finds cards with no links at all, and `sm_missing()` lists cards in one stage with no direct link to another stage.
+Functions that inspect the same `map` widget return plain data frames. `sm_trace()` walks links from a starting card, `sm_unlinked()` finds cards with no links at all, or the cards of one stage with no direct link to another stage, `sm_path()` follows links from one card to another, and `sm_check()` looks for gaps: cards with no link, dead ends, loops, and cards done before their input.
 
 ```{r ask-map}
 ae_trace <- sm_trace(map, "req_ae")
 ae_trace
 
-sm_orphans(map)
+sm_unlinked(map)
 
-sm_missing(map, "requirement", linked_to = "specification")
+sm_unlinked(map, stages = "requirement", linked_to = "specification")
 
-sm_missing(map, "program", linked_to = "test")
+sm_unlinked(map, stages = "program", linked_to = "test")
+
+sm_check(map)
 ```
 
 Pass the traced card identifiers to `sm_highlight()` to keep that path clear and fade the rest on the first draw.
@@ -253,7 +255,7 @@ shinyApp(ui, server)
 
 The server can also focus a drawn map on some of its marks with `sm_focus()` and fold its stages and lanes with `sm_fold()` and `sm_unfold()` (`stages = TRUE` or `lanes = TRUE` for every one). `input$map_state` says what is focused on and folded and whether the map is over the whole window, whether the reader or the server changed it. In the grid layout, a picked card stays picked when its stage or lane is folded, or a moment hides it: `input$map_selected` still holds it and `input$map_pick` does not change.
 
-Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_orphans()`, `sm_missing()` and `sm_trace()` find.
+Run the bundled demo app with `stagemap_example("shiny-demo")`; `stagemap_example()` lists the example apps. In the recipes app, `stagemap_example("recipes")`, you change a map's code beside the map and read its tables under it; "Copy code" copies the code that builds the map, and "Copy Shiny module" a script you can paste and run, with the map in a Shiny module that takes each table as a reactive and returns the reader's pick; a sidebar shows the inputs a Shiny app receives as you click, and what `sm_unlinked()` and `sm_trace()` find.
 
 ## Read a map back
 

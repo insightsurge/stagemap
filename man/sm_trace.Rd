@@ -10,7 +10,9 @@ sm_trace(
   ...,
   direction = c("downstream", "upstream", "both"),
   kinds = NULL,
-  max_distance = Inf
+  max_distance = Inf,
+  statuses = NULL,
+  variant = NULL
 )
 }
 \arguments{
@@ -30,6 +32,15 @@ error that names it.}
 
 \item{max_distance}{Maximum number of links to follow: a whole number from \code{0}, or \code{Inf} (the default, no limit). \code{0}
 returns only the start cards.}
+
+\item{statuses}{Status ids, given like \code{kinds}: the rows to keep, besides the start cards. The walk still goes
+through cards of every status, so \code{distance} and \code{through} are the same with or without it. \code{NULL}, the default,
+keeps every card reached; a card with no status is kept only then.}
+
+\item{variant}{The id of one variant (see \code{\link[=add_variants]{add_variants()}}), as text or a whole number: only its cards and links
+count. A card or a link belongs to a variant when its \code{variants} column lists it, or is empty. \code{NULL}, the
+default, is the variant the reader sees first: the map's own \code{variant}, else its first variant; on a map with no
+variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{
 A plain data frame with row names \code{1} to \code{n} and columns:
@@ -44,12 +55,14 @@ upstream row the link itself runs from \code{id} to \code{through}; in a \code{"
 }
 
 With empty \code{ids}, the data frame has zero rows and the same column types. A wrong \code{map} stops with
-\code{stagemap_error_widget}; an id or kind not in the map stops with \code{stagemap_error_id}.
+\code{stagemap_error_widget}; an id, kind, status or variant not in the map, or a start card not in \code{variant}, stops
+with \code{stagemap_error_id}.
 }
 \description{
 Walks links breadth first from one or more start cards. Rows are ordered by \code{distance}, then the order of \code{cards} in
-the map. When several links reach a card at the same distance, the first in \code{links} order wins. Every card and link
-in the map counts: hidden cards, variants and the changes of \code{\link[=add_moments]{add_moments()}} are ignored.
+the map. When several links reach a card at the same distance, the first in \code{links} order wins. It reads the map's
+data, not the picture: every card and link of a variant counts (see \code{variant}), in every layout, and hidden cards and
+the changes of \code{\link[=add_moments]{add_moments()}} are ignored. \code{variant} keeps the cards and links of one variant.
 }
 \details{
 With \code{direction = "both"}, the downstream and upstream walks run apart from the start cards and are joined, so a
@@ -83,7 +96,10 @@ sm_trace(map, "req-1")
 }
 \seealso{
 Other trace:
-\code{\link[=sm_missing]{sm_missing()}},
-\code{\link[=sm_orphans]{sm_orphans()}}
+\code{\link[=sm_check]{sm_check()}},
+\code{\link[=sm_compare]{sm_compare()}},
+\code{\link[=sm_path]{sm_path()}},
+\code{\link[=sm_unlinked]{sm_unlinked()}},
+\code{\link[=summary.stagemap_widget]{summary.stagemap_widget()}}
 }
 \concept{trace}

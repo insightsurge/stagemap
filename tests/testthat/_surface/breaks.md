@@ -190,3 +190,13 @@ An entry is a heading with the date and the reason, then one line for each thing
 - `input$<id>_state`: the empty value of `variant` changed from character(0) to NULL.
 - `input$<id>_state`: the type of `focus$column` changed from ids to text.
 - `input$<id>_state`: the empty value of `focus$column` changed from character(0) to NULL.
+
+## 2026-12-10: sm_unlinked() replaces sm_orphans() and sm_missing()
+
+- The function `sm_missing()` is gone (removed or renamed).
+- The function `sm_orphans()` is gone (removed or renamed).
+
+## 2026-12-10: sm_unlinked() takes stages; sm_check() writes its checks out and takes done; sm_compare() takes dots
+
+- `sm_check()`: the default of `checks` changed from check_names to c("unlinked", "dead_end", "loop", "done_before_input").
+- `sm_unlinked()`: the argument `stage` is gone (removed or renamed).

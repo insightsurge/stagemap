@@ -81,3 +81,10 @@
 * `sm_highlight(links =)` takes link ids, as `input$<id>_state$highlight$links` gives them: a link's `id`, else its row number, or `"row:<n>"` while another link has that number as its `id` (#247).
 * `add_links()` sends the columns `id` and `text` of `links`, which are no longer reserved, and `strong` of `kinds`; two links with one `id` are an error of class `stagemap_error_data` (#247).
 * The drawing engine is updated. The map reads the new columns `appearance` and `list_items` of `cards`, `appearance` of `statuses` and `subtitle` and `shade` of `stages`, and draws the status `"active"` in blue (#247).
+* Breaking: `sm_unlinked()` replaces `sm_orphans()` and `sm_missing()`: `sm_unlinked(map)` lists the cards no link joins, and `sm_unlinked(map, stages =, linked_to =)` the cards of some stages with no direct link to others; with `linked_to` alone, every card but those of the `linked_to` stages. `kinds` and `variant` narrow the links and cards it counts (#250).
+* `sm_trace()` gains `statuses`, which keeps the start cards and the cards of those statuses (the walk does not change), and `variant` (#250).
+* `sm_path()` gives the cards of the shortest path, by links, from one card to another (#250).
+* `sm_check()` lists the cards with a gap: no link (`"unlinked"`), links in but none out before the last stage with cards (`"dead_end"`), on a loop (`"loop"`), or finished while an input is not (`"done_before_input"`, with the finished statuses in `done`, `"done"` and `"skipped"` by default; not run, with a message, when no card has one of them) (#250).
+* `sm_compare()` lists the cards and links one variant adds to another, and those it removes (#250).
+* `summary()` of a map counts the rows of its tables, its cards of each status and the cards each check of `sm_check()` names ("not run" for a check that could not run) (#250).
+* The read and check functions (`sm_trace()`, `sm_path()`, `sm_unlinked()`, `sm_check()`, `summary()`) read the variant the reader sees first when `variant` is `NULL`: the map's own `variant`, else its first variant (#250).

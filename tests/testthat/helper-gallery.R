@@ -1379,9 +1379,10 @@ gallery_missing <- function(cases) {
   covered_pairs <- unique(vapply(cases, function(c) sprintf("%s(%s)", c$fn, c$argument), ""))
   want_pairs <- sprintf("%s(%s)", draw_args$fn, draw_args$argument)
   missing_args <- setdiff(want_pairs, covered_pairs)
-  # cards$list_items is drawn by the relay layout only, which stage_map() does not draw yet.
+  # cards$list_items is drawn by the relay layout only, which stage_map() does not draw yet; sm_check() draws nothing.
   non_gallery_lists <- c(
     "cards$list_items",
+    "sm_check(checks)",
     "stage_map(outside_click)",
     "sm_trace(direction)",
     "input$<id>_pick$kind",

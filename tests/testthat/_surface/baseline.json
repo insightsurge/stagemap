@@ -188,9 +188,49 @@
         "default": "NULL"
       }
     ],
+    "sm_check": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "checks",
+        "default": "c(\"unlinked\", \"dead_end\", \"loop\", \"done_before_input\")"
+      },
+      {
+        "name": "done",
+        "default": "c(\"done\", \"skipped\")"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
+      }
+    ],
     "sm_code": [
       {
         "name": "map",
+        "default": null
+      }
+    ],
+    "sm_compare": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "from",
+        "default": null
+      },
+      {
+        "name": "to",
+        "default": null
+      },
+      {
+        "name": "...",
         "default": null
       }
     ],
@@ -294,34 +334,6 @@
         "default": "NULL"
       }
     ],
-    "sm_missing": [
-      {
-        "name": "map",
-        "default": null
-      },
-      {
-        "name": "stage",
-        "default": null
-      },
-      {
-        "name": "linked_to",
-        "default": null
-      },
-      {
-        "name": "...",
-        "default": null
-      },
-      {
-        "name": "kinds",
-        "default": "NULL"
-      }
-    ],
-    "sm_orphans": [
-      {
-        "name": "map",
-        "default": null
-      }
-    ],
     "sm_output": [
       {
         "name": "output_id",
@@ -334,6 +346,32 @@
       {
         "name": "height",
         "default": "\"auto\""
+      }
+    ],
+    "sm_path": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "from",
+        "default": null
+      },
+      {
+        "name": "to",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
       }
     ],
     "sm_proxy": [
@@ -422,6 +460,14 @@
       {
         "name": "max_distance",
         "default": "Inf"
+      },
+      {
+        "name": "statuses",
+        "default": "NULL"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
       }
     ],
     "sm_unfold": [
@@ -439,6 +485,32 @@
       },
       {
         "name": "lanes",
+        "default": "NULL"
+      }
+    ],
+    "sm_unlinked": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "linked_to",
+        "default": "NULL"
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "variant",
         "default": "NULL"
       }
     ],
@@ -623,6 +695,15 @@
         "both"
       ],
       "may_grow": false
+    },
+    "sm_check(checks)": {
+      "values": [
+        "unlinked",
+        "dead_end",
+        "loop",
+        "done_before_input"
+      ],
+      "may_grow": true
     },
     "map_theme(roles)": {
       "values": [

@@ -78,8 +78,8 @@ build_map <- function(layout) {
     add_variants(variants)
 }
 
-# --- Trace questions: sm_trace(), sm_orphans() and sm_missing() -----------------------------------------------------
-# The buttons below light the answers of sm_trace(), sm_orphans() and sm_missing() with sm_highlight().
+# --- Trace questions: sm_trace() and sm_unlinked() ------------------------------------------------------------------
+# The buttons below light the answers of sm_trace() and sm_unlinked() with sm_highlight().
 stage_choices <- setNames(stages$id, stages$label)
 
 # --- The page -------------------------------------------------------------------------------------------------------
@@ -205,16 +205,16 @@ server <- function(input, output, session) {
   })
   observeEvent(input$orphans, {
     show_errors({
-      loose <- sm_orphans(build_map(input$layout))
+      loose <- sm_unlinked(build_map(input$layout))
       show_trace(loose$id, "No link")
     })
   })
   observeEvent(input$missing, {
     req(input$missing_stage, input$missing_linked)
     show_errors({
-      gaps <- sm_missing(
+      gaps <- sm_unlinked(
         build_map(input$layout),
-        input$missing_stage,
+        stages = input$missing_stage,
         linked_to = input$missing_linked
       )
       show_trace(gaps$id, "Missing a link")
