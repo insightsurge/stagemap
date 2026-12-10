@@ -96,6 +96,19 @@ describe("add_steps()", {
     expect_null(data_of(add_steps(small(), data.frame(id = "x", label = "X")))$options$intro)
   })
 
+  it("leaves a blank stage of a change out, as the map does, and still names a stage the map lacks", {
+    steps <- data.frame(id = "x", label = "X")
+    for (blank in c("", " ", "\u00a0")) {
+      map <- expect_no_error(add_steps(small(), steps, changes = data.frame(step = "x", card = "a", stage = blank)))
+      expect_null(data_of(map)$changes[[1]]$stage)
+    }
+    error <- expect_error(
+      add_steps(small(), steps, changes = data.frame(step = "x", card = "a", stage = c("", "ghost"))),
+      class = "stagemap_error_data"
+    )
+    expect_match(conditionMessage(error), "\"ghost\"", fixed = TRUE)
+  })
+
   it("checks its arguments", {
     expect_error(add_steps(small(), list()), "steps")
     expect_error(add_steps(small(), data.frame(id = "x", label = "X"), intro = ""), "intro")
@@ -494,7 +507,9 @@ describe("add_links(kinds = ) effect", {
   })
 })
 
-describe("what a map sends", {
+# A guard, not a test of a change: it passed before the blank rule too, and fails if R ever sends a name the engine's
+# contract does not list (the engine notes every unknown name).
+describe("what a map sends (a guard)", {
   it("sends only the fields of the engine's contract, and the lens column, from every table and layer", {
     # Given a map with every table, a lens, a statuses data frame and a column the engine has no field for in each
     extra <- function(table) cbind(table, own_note = "kept in R")

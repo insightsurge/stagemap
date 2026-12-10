@@ -59,7 +59,7 @@ none_if_empty <- function(x) {
 #' Required columns are marked with an asterisk.
 #' * `links`: `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `step` (the id of the step the link plays
 #'   at, see [add_steps()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
-#'   thing that travels along the link; links that share an item draw its path).
+#'   item that travels along the link; the relay layout reads it).
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
 #'   `"ring"`, `"cross"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader
 #'   hovers over, focuses or picks them, or a step plays them; in print and in forced colours they are full strength;
@@ -272,9 +272,10 @@ stage_map_check_changes <- function(changes, steps, map_data, call) {
       call = call
     )
   }
+  # A blank cell names nothing (the map leaves it out), as column_ids() reads it.
   unlisted <- function(found, known) {
-    found <- as_text(found)
-    unique(found[!is.na(found) & !found %in% as_text(known)])
+    found <- column_ids(found, split = FALSE)
+    found[!found %in% as_text(known)]
   }
   bad_steps <- if ("step" %in% names(changes) && "id" %in% names(steps)) unlisted(changes$step, steps$id)
   bad_cards <- if ("card" %in% names(changes)) unlisted(changes$card, map_data$cards$id)

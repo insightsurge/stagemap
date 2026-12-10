@@ -256,6 +256,17 @@ describe("the blank rule", {
     expect_identical(sent$rows[[2]]$kind, "b")
   })
 
+  it("reads Unicode spaces as blank, as the engine's trim() does", {
+    data <- list(rows = data.frame(id = c("x", "y"), ref = c("\u00a0", "\u2003\ufeff")))
+    expect_identical(convert_problems(data, blanks), character())
+    sent <- as_list(convert_json(data, blanks))
+    expect_null(sent$rows[[1]]$ref)
+    expect_null(sent$rows[[2]]$ref)
+    expect_match(convert_problems(list(rows = data.frame(id = "\u00a0")), blanks), "rows$id[1]", fixed = TRUE)
+    expect_identical(is_blank_text(c("", " ", "\u00a0", "a", NA, "\u00a0a")), c(TRUE, TRUE, TRUE, FALSE, FALSE, FALSE))
+    expect_identical(is_blank_text(factor(" ")), TRUE)
+  })
+
   it("says which values are blanks, and gives them as NA", {
     expect_identical(blank_cells(c("", " ", "a", NA), field("id")), c(TRUE, TRUE, FALSE, FALSE))
     expect_identical(blank_cells(c("", "a"), field("id", TRUE)), c(FALSE, FALSE))

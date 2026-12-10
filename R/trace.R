@@ -340,7 +340,7 @@ with_caller_call <- function(expr, call) {
 link_kind_text <- function(kind) {
   checkmate::assert_atomic_vector(kind)
   kind <- as_text(kind)
-  kind[!is.na(kind) & grepl("^[[:space:]]*$", kind)] <- NA_character_
+  kind[is_blank_text(kind)] <- NA_character_
   kind
 }
 

@@ -40,7 +40,7 @@ column_ids <- function(column, split) {
   if (split) {
     ids <- trimws(unlist(strsplit(ids[!is.na(ids)], ",", fixed = TRUE)))
   }
-  ids <- ids[!is.na(ids) & !grepl("^[[:space:]]*$", ids)]
+  ids <- ids[!is.na(ids) & !is_blank_text(ids)]
   unique(ids)
 }
 

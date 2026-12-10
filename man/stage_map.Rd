@@ -209,10 +209,10 @@ whose name is nearly one of the table's columns the table lacks (another case, a
 seven or more with the same first letter, any one letter missing or extra), such as \code{Status} for \code{status}; and any
 column of the \code{changes} of \code{\link[=add_steps]{add_steps()}}, since that table only changes cards. A name with no field inside an option,
 such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names it. An \code{NA} in an
-optional column counts as left out, and so does a blank cell (\code{""} or only spaces) in an optional column that holds
-ids, dates or a set of words. Ids are written as text, so \code{7} and \code{"7"} are the same id; an id is text that is not
-blank, or a whole number of any size, and an empty or blank id in a required column is an error of class
-\code{stagemap_error_data} that names it.
+optional column counts as left out, and so does a blank cell (\code{""} or only spaces) in every optional column but free
+text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so \code{7} and \code{"7"} are
+the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank id in a required
+column is an error of class \code{stagemap_error_data} that names it.
 }
 \section{Columns}{
 

@@ -20,6 +20,23 @@ as_text <- function(x) {
   as.character(x)
 }
 
+# TRUE for each value of `x` (text, a factor or anything as.character() takes) that is blank: empty, or only white
+# space as JavaScript's trim() reads it (Unicode spaces, the no-break space and the byte order mark included), so R
+# calls blank what the engine does. NA is not blank. Callers: id_bad(), blank_cells(), column_ids() and
+# link_kind_text().
+blank_pattern <- paste0("(*UCP)^[\\s\\p{Z}", "\ufeff", "]*$")
+
+is_blank_text <- function(x) {
+  # Marked as UTF-8 where it is, so a C locale reads the no-break space as one (see utf8_marked()).
+  text <- as.character(x)
+  if (length(text) == 0L) {
+    return(logical())
+  }
+  text <- mark_utf8(text)
+  # The byte order mark is written as itself, so the pattern is UTF-8 and PCRE reads it in UTF mode.
+  !is.na(text) & grepl(blank_pattern, text, perl = TRUE)
+}
+
 # The one rule for an id, in a table and in an argument: text that is not blank, or a whole number of any size (the
 # check on a number is not capped at the largest integer, as checkmate's integerish checks are). A factor is its text.
 # `id_bad()` says which non-missing values of a column are not ids; `check_id_values()` and `assert_id_values()` judge
@@ -28,7 +45,7 @@ id_bad <- function(x) {
   if (is.numeric(x)) {
     return(!is.finite(x) | x != round(x))
   }
-  grepl("^[[:space:]]*$", as.character(x))
+  is_blank_text(x)
 }
 
 # `TRUE` when `x` is a vector of ids, none missing (`len` is the length it must have, `NULL` for any, zero included);
@@ -67,10 +84,11 @@ assert_id_values <- function(x, label, len = NULL, null_ok = FALSE, call = NULL)
   with_caller_call(checkmate::makeAssertion(x, found, label, NULL), call)
 }
 
-# The engine's blank rule: text that is empty or only white space, in a field a row or the options may leave out, is
-# left out, as NA is. A required field still refuses it (an id is never blank), and text and Markdown fields keep it,
-# since there the blank is text the engine reads as nothing. `blank_cells()` says which values of `x` (a column or one
-# value of the field `spec`) are such blanks; `blank_as_na()` gives `x` with them as NA, as they are written.
+# The engine's blank rule: blank text (see is_blank_text()) in a field a row or the options may leave out is left out,
+# as NA is. A required field still refuses it (an id is never blank), and free text keeps it (string, Markdown and the
+# lists of words or ids), since there the blank is text the engine reads as nothing. `blank_cells()` says which values
+# of `x` (a column or one value of the field `spec`) are such blanks; `blank_as_na()` gives `x` with them as NA, as they
+# are written.
 blank_cells <- function(x, spec) {
   checkmate::assert_list(spec)
   if (isTRUE(spec$required) || spec$type %in% c("string", "markdown", vector_types)) {
@@ -79,8 +97,7 @@ blank_cells <- function(x, spec) {
   if (!is.character(x) && !is.factor(x)) {
     return(rep(FALSE, length(x)))
   }
-  text <- as.character(x)
-  !is.na(text) & grepl("^[[:space:]]*$", text)
+  is_blank_text(x)
 }
 
 blank_as_na <- function(x, spec) {

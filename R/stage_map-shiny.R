@@ -586,8 +586,12 @@ sm_highlight_links <- function(links, ids, call) {
   sm_ids(links$from, "links$from")
   sm_ids(links$to, "links$to")
   out <- data.frame(from = as_text(links$from), to = as_text(links$to))
-  # A link may have no kind (NA, as the state reports it); the kinds it has are ids like the ends.
-  kind <- links$kind
+  # A link may have no kind (NA, as the state reports it, or blank, as the map reads it); the kinds it has are ids like
+  # the ends.
+  kind <- factor_text(links$kind)
+  if (is.character(kind)) {
+    kind[is_blank_text(kind)] <- NA_character_
+  }
   if (!is.null(kind) && !all(is.na(kind))) {
     assert_id_values(kind[!is.na(kind)], "links$kind")
     out$kind <- as_text(kind)

@@ -38,7 +38,7 @@ Required columns are marked with an asterisk.
 \itemize{
 \item \code{links}: \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{step} (the id of the step the link plays
 at, see \code{\link[=add_steps]{add_steps()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}), \code{item} (the id of the
-thing that travels along the link; links that share an item draw its path).
+item that travels along the link; the relay layout reads it).
 \item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dashdot"} or \code{"double"}), \code{end} (\code{"arrow"},
 \code{"ring"}, \code{"cross"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that kind faint until the reader
 hovers over, focuses or picks them, or a step plays them; in print and in forced colours they are full strength;
