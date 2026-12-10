@@ -78,7 +78,8 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_map_dots(list(...), c(layout = "this function draws the levels layout"), call)
-  # stage_map() checks what the levels layout needs, `into` among it; its errors name level_map(), which the user called.
+  # stage_map() checks what the levels layout needs, `into` among it; its errors name level_map(), which the user
+  # called.
   into <- if (!missing(into)) into
   with_caller_call(
     stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "levels", into = into),
