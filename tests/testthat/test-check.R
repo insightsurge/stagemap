@@ -174,6 +174,11 @@ describe("summary() of a map", {
     expect_identical(out$checks, c(unlinked = 1L, dead_end = 1L, loop = 2L, done_before_input = 1L))
   })
 
+  it("counts every card as having no status on a map without a status column", {
+    map <- stage_map(data.frame(id = c("a", "b"), label = "X", stage = "s", lane = "l"))
+    expect_identical(summary(map)$statuses, c("(none)" = 2L))
+  })
+
   it("prints the tables it has, the statuses and the checks", {
     out <- summary(kitchen_map())
     lines <- format(out)
