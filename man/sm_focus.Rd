@@ -7,7 +7,7 @@
 sm_focus(map, ..., kinds = NULL, statuses = NULL, values = NULL, column = NULL)
 }
 \arguments{
-\item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}.}
+\item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}, for a map on the page, or a \code{\link[=stage_map]{stage_map()}} widget, for its first draw.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
@@ -24,7 +24,8 @@ names, or another column the map sends to the page (one the engine has a field f
 default, or a vector of length zero means the map's \code{focus_column}. Without \code{values} it does nothing.}
 }
 \value{
-The proxy, invisibly. A \code{map} that is not a proxy is an error of class \code{stagemap_error_widget}.
+The \code{map}: a proxy invisibly, a widget as it is, changed. A \code{map} that is neither is an error of class
+\code{stagemap_error_widget}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} Keeps the marks of a map already on the page clear by link kind, by status or
@@ -38,9 +39,11 @@ keeps the links of those kinds and the cards they join; \code{statuses} keeps th
 between two of them; \code{values} keeps the cards and links that hold one of those words in the column \code{column}. While
 cards are lit with \code{\link[=sm_highlight]{sm_highlight()}}, a mark is clear only when both keep it.
 
-The proxy does not know the map. For a kind or status the map does not have, or \code{values} on a map with no
-\code{focus_column} and no \code{column}, the page writes a warning to the browser's console and changes nothing. A value that
-no card holds is not an error: no card stays clear. \verb{input$<id>_state$focus} reports the focus (see \code{\link[=sm_output]{sm_output()}}).
+Given a \code{\link[=stage_map]{stage_map()}} widget, \code{sm_focus()} sets the focus of the first draw, and a kind or status the map has not got
+is an error of class \code{stagemap_error_id}. The proxy does not know the map. For a kind or status the map does not
+have, or \code{values} on a map with no \code{focus_column} and no \code{column}, the page writes a warning to the browser's console
+and changes nothing. A value that no card holds is not an error: no card stays clear. \verb{input$<id>_state$focus}
+reports the focus (see \code{\link[=sm_output]{sm_output()}}).
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

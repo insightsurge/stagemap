@@ -347,10 +347,8 @@ describe("sm_select()", {
     expect_length(p$session$flush_callbacks, 0L)
   })
 
-  it("stops with stagemap_error_widget for a widget, naming the proxy to use", {
-    error <- expect_error(sm_select(stage_map(cards3), "a"), class = "stagemap_error_widget")
-    expect_match(conditionMessage(error), "sm_proxy", fixed = TRUE)
-    expect_identical(error$call[[1]], quote(sm_select))
+  it("takes a widget too, and returns it with the pick for the first draw (see test-sm_start.R)", {
+    expect_s3_class(sm_select(stage_map(cards3), "a"), "stagemap_widget")
   })
 
   it("stops with stagemap_error_widget for anything else as the map", {
@@ -576,11 +574,7 @@ describe("sm_show(), sm_hide() and sm_enable()", {
     }
   })
 
-  it("stop with stagemap_error_widget for a widget", {
-    map <- stage_map(cards3)
-    expect_error(sm_show(map, "a"), class = "stagemap_error_widget")
-    expect_error(sm_hide(map, "a"), class = "stagemap_error_widget")
-    expect_error(sm_enable(map, "a"), class = "stagemap_error_widget")
+  it("stop with stagemap_error_widget for what is neither a proxy nor a widget", {
     expect_error(sm_hide("a", "a"), class = "stagemap_error_widget")
   })
 
@@ -666,9 +660,9 @@ describe("sm_disable()", {
     expect_error(sm_disable(fake_proxy()$proxy, c("a", "a", "b"), c("x", "y")), "reason")
   })
 
-  it("has no default for ids, and stops with stagemap_error_widget for a widget", {
+  it("has no default for ids", {
     expect_error(sm_disable(fake_proxy()$proxy, reason = "x"), "ids")
-    expect_error(sm_disable(stage_map(cards3), "a", "x"), class = "stagemap_error_widget")
+    expect_error(sm_disable(stage_map(cards3), reason = "x"), "ids")
   })
 })
 
@@ -768,7 +762,6 @@ describe("sm_focus()", {
 
   it("refuses what is not a proxy, a positional focus and arguments of the wrong kind", {
     proxy <- fake_proxy()$proxy
-    expect_error(sm_focus(stage_map(cards3)), class = "stagemap_error_widget")
     expect_error(sm_focus("map"), class = "stagemap_error_widget")
     expect_error(sm_focus(proxy, "hand"), class = "stagemap_error_dots")
     expect_error(sm_focus(proxy, kinds = NA), "kinds")
@@ -846,7 +839,7 @@ describe("sm_fold() and sm_unfold()", {
   it("refuse what is not a proxy, positional ids and ids of the wrong kind", {
     proxy <- fake_proxy()$proxy
     for (verb in list(sm_fold, sm_unfold)) {
-      expect_error(verb(stage_map(cards3), stages = "w"), class = "stagemap_error_widget")
+      expect_error(verb(stage_map(cards3), stages = "w"), class = "stagemap_error_id")
       expect_error(verb(proxy, "w"), class = "stagemap_error_dots")
       expect_error(verb(proxy, stages = NA), "stages")
       expect_error(verb(proxy, lanes = ""), "lanes")
@@ -911,5 +904,18 @@ describe("sm_words()", {
   it("checks its arguments", {
     expect_error(sm_words(list("a")), "values")
     expect_error(sm_words("a", arg = ""), "arg")
+  })
+})
+
+describe("sm_select() through a proxy, with stage and link", {
+  it("sends the same record as the select command", {
+    p <- fake_proxy()
+    sm_select(p$proxy, "a", stage = "t")
+    sm_select(p$proxy, stage = "s")
+    sm_select(p$proxy, link = "ab")
+    data <- lapply(commands(p$session), function(command) command$data)
+    expect_identical(data[[1]], list(kind = "card", ids = list("a"), stage = "t"))
+    expect_identical(data[[2]], list(kind = "stage", stage = "s"))
+    expect_identical(data[[3]], list(kind = "link", links = list("ab")))
   })
 })

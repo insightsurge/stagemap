@@ -9,7 +9,7 @@
 \alias{sm_disable}
 \title{Change a stage map in Shiny without drawing it again}
 \usage{
-sm_select(map, ids, ...)
+sm_select(map, ids, ..., stage = NULL, link = NULL)
 
 sm_highlight(map, ids, ..., links = NULL)
 
@@ -22,7 +22,7 @@ sm_enable(map, ids)
 sm_disable(map, ids, reason, ...)
 }
 \arguments{
-\item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}. \code{sm_highlight()} also takes a \code{\link[=stage_map]{stage_map()}} widget.}
+\item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}, for a map on the page, or a \code{\link[=stage_map]{stage_map()}} widget, for its first draw.}
 
 \item{ids}{The ids of the cards, as text that is not blank or whole numbers, with none missing; \code{NULL} or a vector of
 length zero for none. It has no default. \code{sm_select()} also takes a pick record, as \verb{input$<id>_pick} and
@@ -33,6 +33,13 @@ as its cards, and a record of kind \code{"all"} lets go. A named list without a 
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
+\item{stage}{The id of a stage to select, as one string or whole number, alone or beside the cards of \code{ids}; \code{NULL},
+the default, for none. Not with a pick record in \code{ids}, which names its own stage.}
+
+\item{link}{The id of a link to select, given like \code{stage}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number
+there. A link is selected alone, with its two cards, so \code{ids} must be left out or empty. \code{NULL}, the default, for
+none.}
+
 \item{links}{The ids of links, given like \code{ids}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number there. It
 lights exactly those links instead of every link between two lit cards. Both ends of each must be in \code{ids}, so
 \code{links} with no \code{ids} is an error; \code{NULL}, the default, or a vector of length zero lights every link between two
@@ -42,21 +49,21 @@ lit cards. The \code{links} of \verb{input$<id>_state$highlight} can be given ba
 no default and cannot be blank.}
 }
 \value{
-The \code{map}: a proxy is returned invisibly, a widget (\code{sm_highlight()} only) as it is, with the
-highlight set. An id that a widget does not have is an error of class \code{stagemap_error_id}, a link that does not
-join \code{ids} an error of class \code{stagemap_error_data}, and a \code{map} of the wrong kind an error of class
-\code{stagemap_error_widget}.
+The \code{map}: a proxy invisibly, a widget as it is, changed. An id that a widget does not have is an error of
+class \code{stagemap_error_id}; a link that does not join \code{ids}, and \code{ids} with a \code{link}, errors of class
+\code{stagemap_error_data}; and a \code{map} that is neither a proxy nor a widget an error of class \code{stagemap_error_widget}.
 }
 \description{
-Verbs that select, light, show, hide and disable cards on a map already on the page, through a proxy from
-\code{\link[=sm_proxy]{sm_proxy()}}; \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}} focus and fold it. Each
-takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what
-\verb{input$<id>_selected} and \verb{input$<id>_state} report (see \code{\link[=sm_output]{sm_output()}}); a verb never changes
-\verb{input$<id>_pick}, which is the reader's.
+Verbs that select, light, show, hide and disable cards; \code{\link[=sm_focus]{sm_focus()}}, \code{\link[=sm_fold]{sm_fold()}} and \code{\link[=sm_unfold]{sm_unfold()}} focus and fold
+a map. Each takes the map first and returns it, so calls pipe. Given a proxy from \code{\link[=sm_proxy]{sm_proxy()}}, a verb changes a map
+already on the page and returns the proxy invisibly; it changes what the reader sees and what
+\verb{input$<id>_selected} and \verb{input$<id>_state} report (see \code{\link[=sm_output]{sm_output()}}), and never \verb{input$<id>_pick}, which is the
+reader's. Given a \code{\link[=stage_map]{stage_map()}} widget, it sets how the map looks at its first draw and returns the widget.
 }
 \details{
 \itemize{
-\item \code{sm_select()} selects the cards in \code{ids}, the last as the lead, and lets go of what was selected before. It opens
+\item \code{sm_select()} selects the cards in \code{ids}, the last as the lead, or a \code{stage} or a \code{link}, and lets go of what was
+selected before. A \code{stage} beside cards selects both, as a reader's click on a stage keeps a card. It opens
 the stage and lane of a card inside a fold first; in the grid layout, a card that a moment hides is selected and
 stays hidden until a moment shows it, and its fold stays shut. A card that the data hides (\code{hidden} in \code{cards}) is
 taken only while a moment shows it, and is let go of when the moment is left.
@@ -68,14 +75,15 @@ out, the reader cannot select it, and the map shows the \code{reason}.
 
 A selected card that \code{sm_hide()} or \code{sm_disable()} takes is let go of, folded away or not.
 
-\code{sm_highlight()} also takes a \code{\link[=stage_map]{stage_map()}} widget, to light cards from the first draw: it checks the ids
-against the map, replaces what an earlier call lit, and returns the widget. The other five need a map that is
-drawn, so a widget is an error of class \code{stagemap_error_widget}.
+On a widget, each verb checks its ids against the map, so the verb goes after the \verb{add_*()} call that adds what it
+names. \code{sm_select()} and \code{sm_highlight()} replace what an earlier call set; \code{sm_show()}, \code{sm_hide()}, \code{sm_enable()}
+and \code{sm_disable()} set the cards' own \code{hidden}, \code{disabled} and \code{reason} columns, as \code{\link[=sm_tables]{sm_tables()}} then shows.
 
 Ids are text that is not blank, or whole numbers, and are compared as text, so \code{7} and \code{"7"} are one id. \code{ids} has no
-default, so a forgotten argument is an error and never a silent clear. \code{NULL} and a vector of length zero mean no
-ids: \code{sm_select()} and \code{sm_highlight()} let go, and the other four do nothing. A card the map does not
-have is not an error for a proxy, which does not know the map: the page writes a warning to the browser's console and
+default, so a forgotten argument is an error and never a silent clear (\code{sm_select()} may leave it out when it has a
+\code{stage} or a \code{link}). \code{NULL} and a vector of length zero mean no ids: \code{sm_select()} and \code{sm_highlight()} let go,
+and the other four do nothing. A card the map does not have is not an error for a proxy, which does not know the
+map: the page writes a warning to the browser's console and
 changes nothing. \code{sm_show()}, \code{sm_hide()}, \code{sm_enable()} and \code{sm_disable()} send one
 command for each id.
 

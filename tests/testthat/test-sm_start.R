@@ -1,0 +1,101 @@
+# The state verbs on a stage_map() widget: what each sets for the first draw, and what each refuses.
+
+# A small map: three cards in two stages, the first stage folded by its own row, and one link with an id.
+start_map <- function() {
+  stage_map(
+    data.frame(id = c("a", "b", "c"), label = c("A", "B", "C"), stage = c("s", "t", "t"), lane = "l"),
+    stages = data.frame(id = c("s", "t"), label = c("S", "T"), folded = c(TRUE, FALSE))
+  ) |>
+    add_links(data.frame(from = "a", to = "b", id = "ab", kind = "k"), kinds = data.frame(id = "k", label = "K"))
+}
+
+start_options <- function(map) jsonlite::fromJSON(unclass(map$x$data), simplifyVector = FALSE)$options
+
+describe("sm_select() on a widget", {
+  it("sets the pick of the first draw: cards with a stage beside them, a stage alone or a link", {
+    expect_identical(
+      start_options(sm_select(start_map(), c("a", "b"), stage = "t"))$selected,
+      list(kind = "card", ids = list("a", "b"), stage = "t")
+    )
+    expect_identical(start_options(sm_select(start_map(), stage = "s"))$selected, list(kind = "stage", stage = "s"))
+    expect_identical(
+      start_options(sm_select(start_map(), link = "ab"))$selected,
+      list(kind = "link", links = list("ab"))
+    )
+  })
+
+  it("takes a pick record, and lets go with NULL", {
+    record <- list(kind = "card", id = "b", ids = c("a", "b"), items = character(), links = character(), stage = NULL)
+    expect_identical(start_options(sm_select(start_map(), record))$selected$ids, list("a", "b"))
+    picked <- sm_select(start_map(), "a")
+    expect_null(start_options(sm_select(picked, NULL))$selected)
+  })
+
+  it("refuses an id the map has not got, ids with a link, and a record with stage or link", {
+    expect_error(sm_select(start_map(), "z"), "Unknown card", class = "stagemap_error_id")
+    expect_error(sm_select(start_map(), stage = "z"), "Unknown stage in `stage`", class = "stagemap_error_id")
+    expect_error(sm_select(start_map(), link = "1"), "Unknown link", class = "stagemap_error_id")
+    expect_error(sm_select(start_map(), "a", link = "ab"), "not both", class = "stagemap_error_data")
+    expect_error(sm_select(start_map(), list(kind = "card", ids = "a"), stage = "s"), class = "stagemap_error_data")
+    expect_error(sm_select(start_map()), "`ids` is needed", class = "stagemap_error_data")
+    expect_error(sm_select(start_map(), "a", stage = c("s", "t")), "stage")
+  })
+})
+
+describe("sm_focus() on a widget", {
+  it("sets the focus of the first draw, and lets go with no arguments", {
+    focused <- sm_focus(start_map(), kinds = "k", statuses = "done")
+    expect_identical(start_options(focused)$focus, list(kinds = list("k"), statuses = list("done")))
+    expect_null(start_options(sm_focus(focused))$focus)
+  })
+
+  it("refuses a kind or status the map has not got", {
+    expect_error(sm_focus(start_map(), kinds = "z"), "Unknown kind", class = "stagemap_error_id")
+    expect_error(sm_focus(start_map(), statuses = "z"), "Unknown status in", class = "stagemap_error_id")
+  })
+})
+
+describe("sm_fold() and sm_unfold() on a widget", {
+  it("starts from the rows' own folds, adds and takes away, and keeps an empty set", {
+    expect_identical(
+      start_options(sm_fold(start_map(), stages = "t"))$folded,
+      list(stages = list("s", "t"), lanes = list())
+    )
+    # Unfolding the stage its row folds sends an empty set, so the row's fold does not come back
+    expect_identical(start_options(sm_unfold(start_map(), stages = TRUE))$folded, list(stages = list(), lanes = list()))
+    both <- sm_fold(start_map(), stages = TRUE, lanes = TRUE)
+    expect_identical(start_options(both)$folded, list(stages = list("s", "t"), lanes = list("l")))
+    expect_identical(start_options(sm_unfold(both, lanes = "l"))$folded$lanes, list())
+  })
+
+  it("refuses a stage or lane the map has not got", {
+    expect_error(sm_fold(start_map(), stages = "z"), "Unknown stage in `stages`", class = "stagemap_error_id")
+    expect_error(sm_unfold(start_map(), lanes = "z"), "Unknown lane in `lanes`", class = "stagemap_error_id")
+  })
+})
+
+describe("sm_show(), sm_hide(), sm_enable() and sm_disable() on a widget", {
+  it("set the cards' own columns, adding a column the cards lack", {
+    map <- start_map() |> sm_hide(c("b", "c")) |> sm_show("c") |> sm_disable(c("a", "b"), c("Shut", "Full"))
+    cards <- sm_tables(map)$cards
+    expect_identical(cards$hidden, c(NA, TRUE, FALSE))
+    expect_identical(cards$disabled, c(TRUE, TRUE, NA))
+    expect_identical(cards$reason, c("Shut", "Full", NA))
+    expect_identical(sm_tables(sm_enable(map, "a"))$cards$disabled, c(FALSE, TRUE, NA))
+  })
+
+  it("change nothing for no ids, and refuse a card the map has not got", {
+    expect_identical(sm_hide(start_map(), NULL)$x$data, start_map()$x$data)
+    expect_error(sm_hide(start_map(), "z"), "Unknown card", class = "stagemap_error_id")
+    expect_error(sm_disable(start_map(), "z", "x"), "Unknown card", class = "stagemap_error_id")
+  })
+})
+
+describe("widget_folded()", {
+  it("reads the option first, else the rows' own folded", {
+    data <- sm_widget_data(start_map())
+    expect_identical(widget_folded(data), list(stages = "s", lanes = character()))
+    data$options$folded <- list(stages = list("t"), lanes = list())
+    expect_identical(widget_folded(data), list(stages = "t", lanes = character()))
+  })
+})

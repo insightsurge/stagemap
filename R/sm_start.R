@@ -1,0 +1,134 @@
+# What the state verbs do to a stage_map() widget before it is drawn: they set the start options the engine reads at
+# the first draw (selected, focus, folded, moment, variant), or the cards' own columns (hidden, disabled, reason), and
+# return the widget drawn again. Callers: the verbs in stage_map-shiny.R; sm_code() writes them back.
+
+# The ids of `table` in a widget's R data `data`, as the verbs check them: a link's as the engine names it, a status's
+# own or built in, else the table's `id` column as text. `character(0)` for a table the map has not got.
+widget_ids <- function(data, table) {
+  checkmate::assert_list(data, names = "named")
+  checkmate::assert_choice(table, c("cards", "stages", "lanes", "links", "kinds", "statuses", "moments", "variants"))
+  switch(
+    table,
+    links = map_link_ids(data),
+    statuses = stage_map_status_ids(data),
+    if (is.data.frame(data[[table]])) as_text(data[[table]]$id) else character()
+  )
+}
+
+# Stops with `stagemap_error_id` when `values` holds an id of `table` that the widget's data `data` has not got. `what`
+# and `whats` name one and more of them; `arg` is the argument; `call` is the verb.
+widget_check_ids <- function(data, table, values, what, arg, call, whats = paste0(what, "s")) {
+  checkmate::assert_character(values, any.missing = FALSE)
+  if (length(values) == 0L) {
+    return(invisible(NULL))
+  }
+  known <- widget_ids(data, table)
+  empty <- cli::format_inline("The map has no {whats}.")
+  check_known_ids(values, known, what, arg, empty, call, whats = whats)
+}
+
+# The widget `map` drawn again with its start option `name` set to `value`; NULL takes the option away. `call` is the
+# verb.
+widget_set_option <- function(map, name, value, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_string(name, min.chars = 1L)
+  checkmate::assert_environment(call)
+  data <- sm_widget_data(map)
+  data$options <- as.list(data$options)
+  data$options[name] <- list(value)
+  data$options <- drop_nulls(data$options)
+  sm_rebuild(map, data, call = call)
+}
+
+# sm_select() on a widget: checks the select record `record` (NULL lets go) against the map and sets it as the pick at
+# the first draw.
+widget_select <- function(map, record, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(record, null.ok = TRUE)
+  data <- sm_widget_data(map)
+  flat <- function(x) as_text(unlist(x))
+  widget_check_ids(data, "cards", c(flat(record$ids), flat(record$id)), "card", "ids", call)
+  widget_check_ids(data, "stages", flat(record$stage), "stage", "stage", call)
+  widget_check_ids(data, "links", flat(record$links), "link", "link", call)
+  widget_set_option(map, "selected", record, call)
+}
+
+# sm_focus() on a widget: checks the kinds and statuses of the focus `focus` (NULL lets go) and sets it for the first
+# draw.
+widget_focus <- function(map, focus, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(focus, null.ok = TRUE)
+  data <- sm_widget_data(map)
+  widget_check_ids(data, "kinds", as_text(unlist(focus$kinds)), "kind", "kinds", call)
+  widget_check_ids(data, "statuses", as_text(unlist(focus$statuses)), "status", "statuses", call, whats = "statuses")
+  widget_set_option(map, "focus", focus, call)
+}
+
+# The stages and lanes a widget's data `data` folds now: its `folded` option when it has one, else the rows whose own
+# `folded` is TRUE. A list of `stages` and `lanes`, ids as text in table order.
+widget_folded <- function(data) {
+  checkmate::assert_list(data, names = "named")
+  option <- as.list(data$options)$folded
+  rows <- function(table) {
+    rows <- data[[table]]
+    if (!is.data.frame(rows) || is.null(rows$folded)) {
+      return(character())
+    }
+    as_text(rows$id[!is.na(rows$folded) & as.logical(rows$folded)])
+  }
+  if (!is.null(option)) {
+    return(list(stages = as_text(unlist(option$stages)), lanes = as_text(unlist(option$lanes))))
+  }
+  list(stages = rows("stages"), lanes = rows("lanes"))
+}
+
+# sm_fold() and sm_unfold() on a widget: `stages` and `lanes` are TRUE or ids (see sm_fold_ids()); folding adds them to
+# what the map folds now, unfolding takes them away. The whole set goes in the `folded` option, an empty one included,
+# so a row's own `folded` does not come back.
+widget_fold <- function(map, fold, stages, lanes, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_flag(fold)
+  checkmate::assert_environment(call)
+  data <- sm_widget_data(map)
+  now <- widget_folded(data)
+  change <- function(kind, table, ids) {
+    all <- widget_ids(data, table)
+    ids <- if (isTRUE(ids)) all else ids
+    widget_check_ids(data, table, ids, kind, table, call)
+    kept <- if (fold) union(now[[table]], ids) else setdiff(now[[table]], ids)
+    I(all[all %in% kept])
+  }
+  folded <- list(stages = change("stage", "stages", stages), lanes = change("lane", "lanes", lanes))
+  widget_set_option(map, "folded", folded, call)
+}
+
+# sm_show(), sm_hide(), sm_enable() and sm_disable() on a widget: sets the cards' `hidden` or `disabled` column (and
+# `reason`, one for all or one for each id) for the cards in `ids`. A column the cards lack is added, empty for the
+# others.
+widget_cards <- function(map, ids, column, value, reason, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_character(ids, any.missing = FALSE)
+  checkmate::assert_choice(column, c("hidden", "disabled"))
+  checkmate::assert_flag(value)
+  checkmate::assert_character(reason, any.missing = FALSE, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  data <- sm_widget_data(map)
+  widget_check_ids(data, "cards", ids, "card", "ids", call)
+  if (length(ids) == 0L) {
+    return(map)
+  }
+  cards <- data$cards
+  rows <- match(ids, as_text(cards$id))
+  if (is.null(cards[[column]])) {
+    cards[[column]] <- NA
+  }
+  cards[[column]][rows] <- value
+  if (!is.null(reason)) {
+    if (is.null(cards$reason)) {
+      cards$reason <- NA_character_
+    }
+    cards$reason[rows] <- reason
+  }
+  data$cards <- cards
+  sm_rebuild(map, data, call = call)
+}
