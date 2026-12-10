@@ -163,11 +163,17 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 #' @examples
 #' # A museum: a vase another museum has lent for a show
 #' map <- stage_map(
-#'   cards = data.frame(id = "vase", label = "Blue vase", stage = "show", lane = "hall", zone = "loan"),
+#'   cards = data.frame(
+#'     id = "vase",
+#'     label = "Blue vase",
+#'     stage = "show",
+#'     lane = "hall",
+#'     zone = "lent"
+#'   ),
 #'   stages = data.frame(id = "show", label = "On show"),
 #'   lanes = data.frame(id = "hall", label = "East hall")
 #' ) |>
-#'   add_zones(data.frame(id = "loan", label = "On loan"))
+#'   add_zones(data.frame(id = "lent", label = "On loan"))
 #' class(map)
 #' @examplesIf interactive()
 #' map
@@ -228,12 +234,21 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' @examples
 #' # Birds that spend the summer in the north and fly south for the winter
 #' map <- stage_map(
-#'   cards = data.frame(id = "flock", label = "Swallows", stage = "north", lane = "sky", status = "active"),
+#'   cards = data.frame(
+#'     id = "flock",
+#'     label = "Swallows",
+#'     stage = "north",
+#'     lane = "sky",
+#'     status = "active"
+#'   ),
 #'   stages = data.frame(id = c("north", "south"), label = c("North", "South")),
 #'   lanes = data.frame(id = "sky", label = "Sky")
 #' ) |>
 #'   add_moments(
-#'     data.frame(id = c("summer", "autumn"), label = c("Summer in the north", "The flock flies south")),
+#'     data.frame(
+#'       id = c("summer", "autumn"),
+#'       label = c("Summer in the north", "The flock flies south")
+#'     ),
 #'     changes = data.frame(moment = "autumn", card = "flock", status = "done", stage = "south"),
 #'     intro = "A swallow's year"
 #'   )

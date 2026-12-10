@@ -38,11 +38,17 @@ Required columns are marked with an asterisk.
 \examples{
 # A museum: a vase another museum has lent for a show
 map <- stage_map(
-  cards = data.frame(id = "vase", label = "Blue vase", stage = "show", lane = "hall", zone = "loan"),
+  cards = data.frame(
+    id = "vase",
+    label = "Blue vase",
+    stage = "show",
+    lane = "hall",
+    zone = "lent"
+  ),
   stages = data.frame(id = "show", label = "On show"),
   lanes = data.frame(id = "hall", label = "East hall")
 ) |>
-  add_zones(data.frame(id = "loan", label = "On loan"))
+  add_zones(data.frame(id = "lent", label = "On loan"))
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map

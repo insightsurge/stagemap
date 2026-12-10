@@ -70,12 +70,21 @@ property as it was; a status can be changed to another, but not cleared.
 \examples{
 # Birds that spend the summer in the north and fly south for the winter
 map <- stage_map(
-  cards = data.frame(id = "flock", label = "Swallows", stage = "north", lane = "sky", status = "active"),
+  cards = data.frame(
+    id = "flock",
+    label = "Swallows",
+    stage = "north",
+    lane = "sky",
+    status = "active"
+  ),
   stages = data.frame(id = c("north", "south"), label = c("North", "South")),
   lanes = data.frame(id = "sky", label = "Sky")
 ) |>
   add_moments(
-    data.frame(id = c("summer", "autumn"), label = c("Summer in the north", "The flock flies south")),
+    data.frame(
+      id = c("summer", "autumn"),
+      label = c("Summer in the north", "The flock flies south")
+    ),
     changes = data.frame(moment = "autumn", card = "flock", status = "done", stage = "south"),
     intro = "A swallow's year"
   )

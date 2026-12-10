@@ -109,12 +109,12 @@
 #' and a line running back shows neither. The trunk that `bundle_links = "trunk"` draws is counted in the same way.
 #' The view that stacks stage by stage in a narrow box shows no counts.
 #'
-#' Folding keeps what is selected. The pill that holds a selected card is ringed, says "1 picked inside" (shorter, or the
-#' ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card is
-#' out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment of
-#' [add_moments()] that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go of a
-#' selected stage. Whatever lets go of a selected card on view, such as Escape or [sm_hide()], also lets go of one that
-#' a fold or a moment has taken from view.
+#' Folding keeps what is selected. The pill that holds a selected card is ringed, says "1 picked inside" (shorter, or
+#' the ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card
+#' is out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment
+#' of [add_moments()] that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go
+#' of a selected stage. Whatever lets go of a selected card on view, such as Escape or [sm_hide()], also lets go of one
+#' that a fold or a moment has taken from view.
 #'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
@@ -200,8 +200,8 @@
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 #'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
 #'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
-#'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with an
-#'   error of class `stagemap_error_not_yet_available`.
+#'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with
+#'   an error of class `stagemap_error_not_yet_available`.
 #' @param focus_column `r lifecycle::badge("experimental")` The name of a column of `cards` to pick cards by, such as
 #'   `"owner"`, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
 #'   a list for more); picking one keeps the cards that hold it clear and fades the rest. A link stays clear when its

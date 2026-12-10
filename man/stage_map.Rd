@@ -120,8 +120,8 @@ the links, in each link's colour, to show a process that is going on, and adds a
 with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
 have a dot. There are no dots in the \code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with
 \code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a
-moment changes) and \code{"picked"} (dots only on the links of the selected card) are not available yet: they stop with an
-error of class \code{stagemap_error_not_yet_available}.}
+moment changes) and \code{"picked"} (dots only on the links of the selected card) are not available yet: they stop with
+an error of class \code{stagemap_error_not_yet_available}.}
 
 \item{focus_column}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The name of a column of \code{cards} to pick cards by, such as
 \code{"owner"}, as one string. The map lists the column's values after the legend (as buttons for up to eight values, as
@@ -301,12 +301,12 @@ sign, where there is room. Where there is none, a forward line has the dot that 
 and a line running back shows neither. The trunk that \code{bundle_links = "trunk"} draws is counted in the same way.
 The view that stacks stage by stage in a narrow box shows no counts.
 
-Folding keeps what is selected. The pill that holds a selected card is ringed, says "1 picked inside" (shorter, or the
-ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card is
-out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment of
-\code{\link[=add_moments]{add_moments()}} that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go of a
-selected stage. Whatever lets go of a selected card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one that
-a fold or a moment has taken from view.
+Folding keeps what is selected. The pill that holds a selected card is ringed, says "1 picked inside" (shorter, or
+the ring alone, where a status chip would be lost) and lists that card first, marked "(picked)". While the lead card
+is out of view, the details panel stays on it, with a line that says where it is folded. In the grid layout, a moment
+of \code{\link[=add_moments]{add_moments()}} that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go
+of a selected stage. Whatever lets go of a selected card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one
+that a fold or a moment has taken from view.
 }
 
 \section{Scrolling and moving}{
