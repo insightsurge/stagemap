@@ -151,12 +151,17 @@
 #'   already holds are errors of class `stagemap_error_data` that name both. Each `add_*()` function has a
 #'   `column_names` of its own, for the tables it takes. An error about a missing column offers the `column_names` that
 #'   renames a column likely meant. `NULL`, the default, renames nothing.
-#' @param title The map's title, as one string, drawn above it. `NULL` draws no title; the drawing is then named "Stage
-#'   map" for screen readers.
+#' @param title The map's title, as one string, drawn above it. `NULL` draws no title.
+#' @param subtitle One line drawn under the title, as one string; Markdown such as `*words*` or `[a link](url)` is
+#'   drawn inline. `NULL` draws none.
+#' @param alt The map's name for screen readers, as one string, for a map whose picture says more than its title.
+#'   `NULL` names it by its title, else "Stage map".
 #' @param layout `"grid"` (the default), `"levels"` or `"dates"`. The grid places cards by stage and lane (see
 #'   `orientation`); `"levels"` draws each lane as a band flowing into `into`; `"dates"` draws a table of lanes by
-#'   stages with one stage per day and no links. [level_map()] and [date_map()] make those two and ask for what each
-#'   needs, and [board_map()] makes a grid with a column for each status (a row in portrait).
+#'   stages with one stage per day and no links. Each layout checks what it needs, whichever function asks for it:
+#'   `"levels"` needs `into`, and `"dates"` needs `stages` with a `date` column of `Date` values or text such as
+#'   `"2026-03-02"`, a real day in each row, each day once and in date order. [level_map()] and [date_map()] are the
+#'   short ways to these two, and [board_map()] makes a grid with a column for each status (a row in portrait).
 #'   `r lifecycle::badge("experimental")` The `"levels"` and `"dates"` layouts, and `into` and `variant` that go with
 #'   them, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
 #'   error of class `stagemap_error_not_yet_available`.
@@ -249,8 +254,9 @@
 #'   map is drawn inside [shiny::renderUI()], so its inputs have a known name.
 #'
 #' @returns An HTML widget (class `stagemap_widget`). Print it to view it, use it in R Markdown or Quarto, or pipe it
-#'   into an `add_*()` function. A problem in the data, an id that does not join and an id given twice are errors of
-#'   class `stagemap_error_data`: a problem in the data lists up to ten problems with their paths.
+#'   into an `add_*()` function. A problem in the data, an id that does not join, an id given twice and a layout
+#'   without what it needs (see `layout`) are errors of class `stagemap_error_data`: a problem in the data lists up to
+#'   ten problems with their paths.
 #' @family stage map
 #' @examples
 #' # A house move: boxes packed in the old house and opened in the new one
@@ -280,6 +286,8 @@ stage_map <- function(
   ...,
   column_names = NULL,
   title = NULL,
+  subtitle = NULL,
+  alt = NULL,
   layout = "grid",
   orientation = "landscape",
   into = NULL,
@@ -307,6 +315,8 @@ stage_map <- function(
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   assert_text(title, "title", null_ok = TRUE)
+  assert_text(subtitle, "subtitle", null_ok = TRUE)
+  assert_text(alt, "alt", null_ok = TRUE)
   checkmate::assert_choice(layout, stage_map_choices$layout)
   checkmate::assert_choice(orientation, stage_map_choices$orientation)
   assert_id_values(into, "into", len = 1L, null_ok = TRUE)
@@ -347,6 +357,7 @@ stage_map <- function(
   lanes <- renamed$lanes
   statuses <- renamed$statuses %||% statuses
   stage_map_check_focus_column(cards, focus_column, call)
+  stage_map_check_layout(layout, stages, into, call)
   statuses <- normalise_statuses(statuses)
   class <- normalise_class(class, call)
   # A table left out is taken from the cards' own columns.
@@ -363,6 +374,8 @@ stage_map <- function(
     layout = layout,
     orientation = orientation,
     title = title,
+    subtitle = subtitle,
+    alt = alt,
     motion = motion,
     into = into,
     variant = variant,
@@ -400,6 +413,32 @@ stage_map <- function(
   inform_reserved_columns(given, focus_column)
   inform_unsent_columns(given, focus_column)
   widget
+}
+
+# Refuses what a layout cannot be drawn without: the levels layout needs `into`, and the dates layout needs `stages`
+# with a day in each row (see date_map_check_stages()). `stages` has the map's own column names. `call` is stage_map().
+stage_map_check_layout <- function(layout, stages, into, call) {
+  checkmate::assert_choice(layout, stage_map_choices$layout)
+  checkmate::assert_data_frame(stages, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  if (identical(layout, "levels") && is.null(into)) {
+    sm_abort(
+      c("{.arg into} is needed.", "i" = "Name the card the levels flow into, such as {.code into = \"finish\"}."),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  if (identical(layout, "dates")) {
+    if (is.null(stages)) {
+      sm_abort(
+        c("{.arg stages} is needed.", "i" = "Give one row for each day, with a {.field date} column."),
+        class = "stagemap_error_data",
+        call = call
+      )
+    }
+    date_map_check_stages(stages, call)
+  }
+  invisible(NULL)
 }
 
 # Refuses a value the map cannot draw yet. `given` is a list of arguments of stage_map() by name, each already one of

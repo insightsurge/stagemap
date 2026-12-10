@@ -2490,6 +2490,8 @@ recipe_arg_notes <- function() {
   kept <- function(help, why) list(kind = "kept", help = help, why = why)
   list(
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
+    subtitle = list(kind = "text", help = "One line drawn under the title; leave it empty for none."),
+    alt = list(kind = "text", help = "The map's name for screen readers; leave it empty to use the title."),
     layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into one card, or dates."),
     orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     into = list(kind = "choice", help = "The card the levels layout flows into."),

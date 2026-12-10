@@ -78,15 +78,8 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   check_map_dots(list(...), c(layout = "this function draws the levels layout"), call)
-  if (missing(into) || is.null(into)) {
-    sm_abort(
-      c("{.arg into} is needed.", "i" = "Name the card the levels flow into, such as {.code into = \"release\"}."),
-      class = "stagemap_error_data",
-      call = call
-    )
-  }
-  assert_id_values(into, "into", len = 1L)
-  # An error of stage_map() names level_map(), which the user called.
+  # stage_map() checks what the levels layout needs, `into` among it; its errors name level_map(), which the user called.
+  into <- if (!missing(into)) into
   with_caller_call(
     stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "levels", into = into),
     call
@@ -140,25 +133,18 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
   call <- rlang::current_env()
   checkmate::assert_data_frame(cards)
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
-  if (missing(stages) || is.null(stages)) {
-    sm_abort(
-      c("{.arg stages} is needed.", "i" = "Give one row for each day, with a {.field date} column."),
-      class = "stagemap_error_data",
-      call = call
-    )
-  }
-  checkmate::assert_data_frame(stages)
+  stages <- if (!missing(stages)) stages
+  checkmate::assert_data_frame(stages, null.ok = TRUE)
   checkmate::assert_data_frame(lanes, null.ok = TRUE)
   why <- c(layout = "this function draws the dates layout", into = "the dates layout flows into no card")
   check_map_dots(list(...), why, call)
-  # The day of each stage is read under the map's name for it; stage_map() renames the tables itself.
-  named <- apply_column_names(list(stages = stages), column_names[intersect("stages", names(column_names))], call)
-  date_map_check_stages(named$stages, call)
+  # stage_map() checks what the dates layout needs, the days of `stages` among it; its errors name date_map().
   with_caller_call(stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "dates"), call)
 }
 
-# Refuses stages that date_map() cannot lay out by day: they need a `date` column of `Date` values or text, with a real
-# day in every row, each day once and in date order. The error names the rows. `call` is date_map().
+# Refuses stages that the dates layout cannot lay out by day: they need a `date` column of `Date` values or text, with a
+# real day in every row, each day once and in date order. The error names the rows. `call` is stage_map(), or the
+# wrapper the user called.
 date_map_check_stages <- function(stages, call) {
   checkmate::assert_data_frame(stages)
   checkmate::assert_environment(call)

@@ -41,6 +41,8 @@ describe("map_parts()", {
   it("gives back each argument of stage_map() set to a value that is not its default", {
     given <- list(
       title = "T",
+      subtitle = "S",
+      alt = "A map",
       layout = "levels",
       orientation = "landscape",
       into = "a",

@@ -699,7 +699,7 @@ describe("recipe_args()", {
   it("gives each stage_map() argument its kind", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     kind <- stats::setNames(args$kind, args$name)
-    expect_identical(unname(kind[c("title")]), "text")
+    expect_identical(unname(kind[c("title", "subtitle", "alt")]), rep("text", 3L))
     expect_identical(unname(kind[c("layout", "orientation", "into", "variant")]), rep("choice", 4L))
     expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
     expect_identical(unname(kind[c("bundle_links", "flow", "focus_column", "density")]), rep("choice", 4L))

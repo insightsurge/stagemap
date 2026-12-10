@@ -540,6 +540,14 @@
         "default": "NULL"
       },
       {
+        "name": "subtitle",
+        "default": "NULL"
+      },
+      {
+        "name": "alt",
+        "default": "NULL"
+      },
+      {
         "name": "layout",
         "default": "\"grid\""
       },

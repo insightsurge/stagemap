@@ -70,6 +70,8 @@ argument_draws <- list(
   stage_map = c(
     column_names = FALSE,
     title = TRUE,
+    subtitle = TRUE,
+    alt = FALSE,
     layout = TRUE,
     orientation = TRUE,
     into = TRUE,

@@ -145,6 +145,8 @@ rc_recipe_choices <- function() {
 # What changing an argument does to the map, in one line (the arguments that have one).
 rc_effects <- c(
   title = "Writes or removes the heading above the map.",
+  subtitle = "Writes or removes the line under the heading.",
+  alt = "Names the map for screen readers; the picture does not change.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
   orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
   into = "Chooses the card the levels layout flows towards.",

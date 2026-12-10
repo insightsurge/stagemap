@@ -29,6 +29,17 @@ describe("stage_map() in a browser", {
     expect_true(page_js(page, "document.querySelector('#map svg[aria-label=\"Stage map\"]') !== null"))
   })
 
+  it("names a map by its alt for screen readers, and draws its subtitle under the title", {
+    page <- open_map(full_map(
+      title = "Ferry times",
+      subtitle = "Summer *only*",
+      alt = "Three ferries",
+      element_id = "map"
+    ))
+    expect_true(page_js(page, "document.querySelector('#map svg[aria-label=\"Three ferries\"]') !== null"))
+    expect_match(page_js(page, "document.querySelector('#map').textContent"), "Summer only", fixed = TRUE)
+  })
+
   it("shows the card details, the stage panel and the zone notes by default", {
     page <- open_map(full_map(element_id = "map"))
     expect_true(shown(page, ".sm-detail"))

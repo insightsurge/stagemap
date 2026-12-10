@@ -11,6 +11,8 @@ stage_map(
   ...,
   column_names = NULL,
   title = NULL,
+  subtitle = NULL,
+  alt = NULL,
   layout = "grid",
   orientation = "landscape",
   into = NULL,
@@ -61,13 +63,20 @@ already holds are errors of class \code{stagemap_error_data} that name both. Eac
 \code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
 renames a column likely meant. \code{NULL}, the default, renames nothing.}
 
-\item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title; the drawing is then named "Stage
-map" for screen readers.}
+\item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title.}
+
+\item{subtitle}{One line drawn under the title, as one string; Markdown such as \verb{*words*} or \verb{[a link](url)} is
+drawn inline. \code{NULL} draws none.}
+
+\item{alt}{The map's name for screen readers, as one string, for a map whose picture says more than its title.
+\code{NULL} names it by its title, else "Stage map".}
 
 \item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see
 \code{orientation}); \code{"levels"} draws each lane as a band flowing into \code{into}; \code{"dates"} draws a table of lanes by
-stages with one stage per day and no links. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} make those two and ask for what each
-needs, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait).
+stages with one stage per day and no links. Each layout checks what it needs, whichever function asks for it:
+\code{"levels"} needs \code{into}, and \code{"dates"} needs \code{stages} with a \code{date} column of \code{Date} values or text such as
+\code{"2026-03-02"}, a real day in each row, each day once and in date order. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}} are the
+short ways to these two, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait).
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} and \code{variant} that go with
 them, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
 error of class \code{stagemap_error_not_yet_available}.}
@@ -180,8 +189,9 @@ map is drawn inside \code{\link[shiny:renderUI]{shiny::renderUI()}}, so its inpu
 }
 \value{
 An HTML widget (class \code{stagemap_widget}). Print it to view it, use it in R Markdown or Quarto, or pipe it
-into an \verb{add_*()} function. A problem in the data, an id that does not join and an id given twice are errors of
-class \code{stagemap_error_data}: a problem in the data lists up to ten problems with their paths.
+into an \verb{add_*()} function. A problem in the data, an id that does not join, an id given twice and a layout
+without what it needs (see \code{layout}) are errors of class \code{stagemap_error_data}: a problem in the data lists up to
+ten problems with their paths.
 }
 \description{
 A stage map shows cards, each one a thing such as a step, a place or a person, placed in stages and lanes, with a

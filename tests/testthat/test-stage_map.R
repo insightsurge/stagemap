@@ -52,8 +52,10 @@ describe("stage_map() arguments", {
 
   it("takes the layouts grid, levels and dates, each one the engine's contract lists", {
     expect_error(slim(layout = "circle"), "layout")
+    dated <- data.frame(id = "s", label = "S", date = "2026-03-02")
     for (layout in c("grid", "levels", "dates")) {
-      expect_identical(data_of(slim(layout = layout))$options$layout, layout)
+      map <- slim(layout = layout, into = if (layout == "levels") "a", stages = if (layout == "dates") dated)
+      expect_identical(data_of(map)$options$layout, layout)
       expect_true(layout %in% sm_spec()$fields$options$fields$layout$values, info = layout)
     }
   })
@@ -66,7 +68,11 @@ describe("stage_map() arguments", {
   it("takes the orientations landscape, the default, and portrait, and sends each under the options", {
     expect_identical(data_of(slim())$options$orientation, "landscape")
     expect_identical(data_of(slim(orientation = "portrait"))$options$orientation, "portrait")
-    expect_identical(data_of(slim(orientation = "landscape", layout = "dates"))$options$orientation, "landscape")
+    dated <- data.frame(id = "s", label = "S", date = "2026-03-02")
+    expect_identical(
+      data_of(slim(orientation = "landscape", layout = "dates", stages = dated))$options$orientation,
+      "landscape"
+    )
   })
 
   it("refuses an orientation that is not one of its names", {
@@ -1055,5 +1061,61 @@ describe("stage_map(statuses = ) icons", {
     expect_null(stage_map_icon_problems(NULL))
     expect_error(stage_map_icon_problems("lock"), "statuses")
     expect_error(stage_map_warn_icons("lock", environment()), "statuses")
+  })
+})
+
+describe("stage_map() checks what each layout needs", {
+  dated <- data.frame(id = "s", label = "S", date = "2026-03-02")
+
+  it("asks for into in the levels layout, as level_map() does", {
+    error <- expect_error(slim(layout = "levels"), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "`into` is needed", fixed = TRUE)
+    expect_identical(data_of(slim(layout = "levels", into = "a"))$options$into, "a")
+  })
+
+  it("asks for stages with a day in each row in the dates layout, as date_map() does", {
+    expect_error(slim(layout = "dates", stages = NULL), "`stages` is needed", class = "stagemap_error_data")
+    expect_error(slim(layout = "dates"), "needs a .*date.* column", class = "stagemap_error_data")
+    two <- data.frame(id = c("s", "t"), label = c("S", "T"), date = c("2026-03-03", "2026-03-02"))
+    expect_error(slim(layout = "dates", stages = two), "earlier than the day above it", class = "stagemap_error_data")
+    expect_error(
+      slim(layout = "dates", stages = data.frame(id = "s", label = "S", date = "2026-02-30")),
+      "not a day of the calendar",
+      class = "stagemap_error_data"
+    )
+    expect_identical(data_of(slim(layout = "dates", stages = dated))$options$layout, "dates")
+  })
+
+  it("reads the day under the map's own column name", {
+    own <- data.frame(id = "s", label = "S", day = "2026-03-02")
+    map <- slim(layout = "dates", stages = own, column_names = list(stages = c(date = "day")))
+    expect_identical(data_of(map)$options$layout, "dates")
+  })
+
+  it("names the wrapper the user called in the same errors", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+    error <- expect_error(level_map(cards), class = "stagemap_error_data")
+    expect_identical(conditionCall(error)[[1]], quote(level_map))
+    error <- expect_error(date_map(cards), "`stages` is needed", class = "stagemap_error_data")
+    expect_identical(conditionCall(error)[[1]], quote(date_map))
+  })
+})
+
+describe("stage_map() subtitle and alt", {
+  it("sends both as options, checked as text", {
+    options <- data_of(slim(title = "T", subtitle = "Under *the* title", alt = "A small map"))$options
+    expect_identical(options$subtitle, "Under *the* title")
+    expect_identical(options$alt, "A small map")
+    expect_null(data_of(slim())$options$subtitle)
+    for (bad in list(1, c("a", "b"), NA_character_)) {
+      expect_error(slim(subtitle = bad), "subtitle")
+      expect_error(slim(alt = bad), "alt")
+    }
+  })
+
+  it("comes back in sm_code()", {
+    code <- sm_code(slim(subtitle = "S", alt = "A"))
+    expect_true(any(grepl('subtitle = "S"', code, fixed = TRUE)))
+    expect_true(any(grepl('alt = "A"', code, fixed = TRUE)))
   })
 })
