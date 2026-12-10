@@ -36,7 +36,8 @@
 
     Code
       add_moments(map, data.frame(id = c("one", "two"), label = c("One", "Two")),
-      changes = data.frame(moment = c("one", "three"), card = c("a", "ghost"), status = "done"))
+      changes = data.frame(moment = c("one", "three"), card = c("a", "ghost"),
+      status = "done"))
     Condition
       Error in `add_moments()`:
       ! `changes` does not match the moments and cards.

@@ -29,7 +29,7 @@
       zones <- data.frame(
         id = "sign",
         label = "Needs sign-off",
-        note = "Two people read it."
+        text = "Two people read it."
       )
       
       stage_map(cards, stages, lanes) |>
@@ -67,7 +67,7 @@
       zones <- data.frame(
         id = "sign",
         label = "Needs sign-off",
-        note = "Two people read it."
+        text = "Two people read it."
       )
       moments <- data.frame(
         id = c("one", "two"),
@@ -94,7 +94,11 @@
       ) |>
         add_links(links, kinds = kinds) |>
         add_zones(zones) |>
-        add_moments(moments, changes = changes, intro = "How the notes were written") |>
+        add_moments(
+          moments,
+          changes = changes,
+          intro = "How the notes were written"
+        ) |>
         add_variants(variants) |>
-        sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+        sm_highlight(c("a", "b"), links = "1")
 

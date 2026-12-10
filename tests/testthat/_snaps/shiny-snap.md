@@ -14,5 +14,5 @@
     Condition
       Warning:
       The command "selct" was not sent: the stage map does not take it.
-      i Commands it takes: "select", "highlight", "filter", "hosted", "size", "history", "visits", "show", "hide", "disable", "enable", "state", "fold", and "unfold".
+      i Commands it takes: "select", "highlight", "focus", "moment", "variant", "hosted", "size", "history", "stays", "show", "hide", "disable", "enable", "state", "fold", and "unfold".
 
