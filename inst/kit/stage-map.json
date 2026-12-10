@@ -244,7 +244,16 @@
         "zone": {
           "type": "id",
           "required": false,
-          "example": "day-one"
+          "example": "day-one",
+          "description": "The zone the card is in: the cards of a zone are drawn inside one labelled outline, and kept together inside a cell. In the grid the data is refused when, in one lane, a card that is not in the zone sits in a stage between two stages of the zone's cards (only cards sure to be drawn count, on both sides: not a hidden card, a card in a stage or lane the data starts folded, or a card with its own `variants`); where the drawing still cannot make one outline without covering another card (several lanes, a fold, a variant, a moment) it draws several, each with the zone's name, cut only where such a card stands between. The dates box the zone's cards inside each day under its name; the relay draws one outline round each run of the zone's cards down a stage column; the levels and the relay's list draw none (a card's details still say its zone).",
+          "layouts": {
+            "grid": "draws",
+            "portrait": "draws",
+            "levels": "ignores",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "ignores"
+          }
         },
         "milestone": {
           "type": "boolean",
@@ -887,13 +896,28 @@
         ],
         "example": "trunk",
         "default": "none",
-        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only), showing one bare count badge (the total links, including any merged fold links) at its hand-over mark where room is free, else further back on the shared line towards the card, and falling back to a dot when neither has room. In the relay \"trunk\" is not drawn; one line for each pair of cards, with a count, comes with the relay look (today one line for each link).",
+        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only), showing one bare count badge (the total links, including any merged fold links) at its hand-over mark where room is free, else further back on the shared line towards the card, and falling back to a dot when neither has room (the dot picks the bundle as a badge does; where a dot's 24 px target cannot be kept clear of other marks' targets and at most 6 px over a card's edge, no dot is drawn and the trunk's links are picked from its cards' details, one at a time). In the relay \"trunk\" is not drawn; one line for each pair of cards, with a count, comes with the relay look (today one line for each link).",
         "layouts": {
           "grid": "draws",
           "levels": "ignores",
           "dates": "ignores",
           "relay": "ignores",
           "stacked": "ignores"
+        }
+      },
+      "light_chain": {
+        "type": "boolean",
+        "required": false,
+        "example": true,
+        "default": false,
+        "description": "false (the default): a picked card lights its own links and the cards they join. true: it lights its whole chain, every link and card before it and after it, however far (not the other links of the cards on the way). Hovering or focusing a card that is not picked still lights its neighbours only. Several picked cards light all their chains. The relay and its list ignore it: a card there lights its items' chains already.",
+        "layouts": {
+          "grid": "draws",
+          "portrait": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "ignores",
+          "list": "ignores"
         }
       },
       "full_screen": {
@@ -966,7 +990,7 @@
           "keep"
         ],
         "default": "drop",
-        "description": "What a click outside the visual does with a picked card or a chosen stage: \"drop\" lets go of it, \"keep\" changes nothing. A second click, Escape and empty space in the visual let go either way. Using the moment player is neither: it keeps what is picked. Pressing a stage head keeps the pick too; pressing the chosen head again lets go of both. In the relay's list a click outside lets go of the pick alone: the chosen stage stays."
+        "description": "What a click outside the visual does with a picked card or a chosen stage: \"drop\" lets go of it, \"keep\" changes nothing. A click on a control of the host page is not a click outside, so a host's button can act on what is picked: a click on a `button`, `a`, `input`, `select`, `textarea`, `label`, `[role=button]` or `[contenteditable]` element, or on anything inside one, keeps the pick with either setting (a host that wants it gone sends `select` with null). A second click, Escape and empty space in the visual let go either way. Using the moment player is neither: it keeps what is picked. Pressing a stage head keeps the pick too; pressing the chosen head again lets go of both. In the relay's list a click outside lets go of the pick alone: the chosen stage stays."
       },
       "highlight": {
         "type": "object",
@@ -2338,6 +2362,25 @@
     },
     {
       "block": "options",
+      "field": "light_chain",
+      "r_name": "light_chain",
+      "segments": [],
+      "kit_type": "boolean",
+      "r_type": "logical",
+      "values": null,
+      "required": false,
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "portrait": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "ignores",
+        "list": "ignores"
+      }
+    },
+    {
+      "block": "options",
       "field": "full_screen",
       "r_name": "full_screen",
       "segments": [],
@@ -3308,7 +3351,15 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "portrait": "draws",
+        "levels": "ignores",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
