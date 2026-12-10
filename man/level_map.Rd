@@ -48,14 +48,15 @@ and every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the m
 builds the same map.
 }
 \examples{
+# A garden wall: the footing and the bricks go into the finished wall
 cards <- data.frame(
-  id = c("unit", "system", "release"),
-  label = c("Unit checks", "System checks", "Release"),
-  stage = c("build", "check", "ship"),
-  lane = c("code", "code", "code")
+  id = c("footing", "bricks", "wall"),
+  label = c("Footing", "Bricks", "Finished wall"),
+  stage = c("ground", "courses", "top"),
+  lane = c("wall", "wall", "wall")
 )
-map <- level_map(cards, into = "release", class = "release-map") |>
-  add_links(data.frame(from = c("unit", "system"), to = "release"))
+map <- level_map(cards, into = "wall", class = "wall-map") |>
+  add_links(data.frame(from = c("footing", "bricks"), to = "wall"))
 class(map)
 sm_code(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

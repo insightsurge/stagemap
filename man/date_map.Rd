@@ -48,19 +48,20 @@ stages, one stage for each day, with no links drawn. It takes the same tables an
 \code{stage_map(layout = "dates", ...)}, which builds the same map.
 }
 \examples{
+# Two days of a camping trip
 map <- date_map(
   cards = data.frame(
-    id = c("plan", "run"),
-    label = c("Plan", "Run"),
+    id = c("tent", "lake"),
+    label = c("Pitch the tent", "Walk to the lake"),
     stage = c("mon", "tue"),
-    lane = "study"
+    lane = "camp"
   ),
   stages = data.frame(
     id = c("mon", "tue"),
     label = c("Monday", "Tuesday"),
     date = as.Date(c("2026-03-02", "2026-03-03"))
   ),
-  class = "schedule-map"
+  class = "camp-map"
 )
 class(map)
 sm_code(map)

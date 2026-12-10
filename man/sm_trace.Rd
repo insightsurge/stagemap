@@ -73,26 +73,29 @@ link runs (look in \code{links}), and \code{distance} is not always the \code{di
 \code{through} column forms a path only within one walk, and the row of a \code{"both"} card may come from the other walk.
 }
 \examples{
+# Milk from the farm to the shop
 map <- stage_map(
   cards = data.frame(
-    id = c("req-1", "tst-1", "res-1"),
-    label = c("Requirement", "Test", "Result"),
-    stage = c("req", "test", "result"),
-    lane = "core"
+    id = c("farm", "dairy", "shop"),
+    label = c("Farm", "Dairy", "Shop"),
+    stage = c("collect", "bottle", "sell"),
+    lane = "milk"
   )
 ) |>
   add_links(
     data.frame(
-      from = c("req-1", "tst-1"),
-      to = c("tst-1", "res-1"),
-      kind = c("verifies", "produces")
+      from = c("farm", "dairy"),
+      to = c("dairy", "shop"),
+      kind = c("sends", "sells")
     ),
     kinds = data.frame(
-      id = c("verifies", "produces"),
-      label = c("Verifies", "Produces")
+      id = c("sends", "sells"),
+      label = c("Sends milk to", "Sells through")
     )
   )
-sm_trace(map, "req-1")
+sm_trace(map, "farm")
+# Where the shop's milk comes from
+sm_trace(map, "shop", direction = "upstream")
 }
 \seealso{
 Other trace:

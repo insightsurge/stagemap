@@ -52,7 +52,7 @@ layout, and hidden cards and the changes of \code{\link[=add_moments]{add_moment
 map <- stage_map(
   cards = data.frame(
     id = c("loan-1", "loan-2", "ret-1", "note"),
-    label = c("Atlas lent", "Novel lent", "Atlas back", "Shelf note"),
+    label = c("Map book lent", "Novel lent", "Map book back", "Shelf note"),
     stage = c("lent", "lent", "back", "back"),
     lane = "desk"
   )
