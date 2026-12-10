@@ -104,11 +104,12 @@ describe("map_parts()", {
 
   it("gives the intro of the moments and the highlight", {
     map <- small() |>
+      add_links(data.frame(id = "ab", from = "a", to = "b")) |>
       add_moments(data.frame(id = "one", label = "One"), intro = "Before") |>
-      sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+      sm_highlight(c("a", "b"), links = "ab")
     args <- map_parts(map)$args
     expect_identical(args$intro, "Before")
-    expect_identical(args$highlight, list(ids = c("a", "b"), links = data.frame(from = "a", to = "b")))
+    expect_identical(args$highlight, list(ids = c("a", "b"), links = "ab"))
   })
 
   it("refuses a hosted option that no argument gives, naming it", {
@@ -128,7 +129,7 @@ describe("map_parts()", {
     expect_error(map_check_hosted(1, TRUE, NULL, FALSE, globalenv()), "hosted")
     expect_error(map_check_hosted("moments", NA, NULL, FALSE, globalenv()), "panels")
     expect_error(map_check_hosted("moments", TRUE, "yes", FALSE, globalenv()), "player")
-    expect_error(map_check_hosted("moments", TRUE, NULL, NA, globalenv()), "has_steps")
+    expect_error(map_check_hosted("moments", TRUE, NULL, NA, globalenv()), "has_moments")
     expect_error(map_check_hosted("moments", TRUE, NULL, FALSE, "x"), "call")
   })
 })

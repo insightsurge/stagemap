@@ -318,3 +318,28 @@ describe("an enum whose values hold TRUE and FALSE beside words", {
     expect_match(convert_problems(list(rows = data.frame(id = "x", kind = TRUE)), words), "not logical", fixed = TRUE)
   })
 })
+
+describe("the integer type", {
+  counts <- list(rows = field("list", TRUE, fields = list(id = field("id", TRUE), most = field("integer"))))
+
+  it("takes whole numbers and writes them as numbers", {
+    data <- list(rows = data.frame(id = c("a", "b"), most = c(4, NA)))
+    expect_identical(convert_problems(data, counts), character())
+    sent <- as_list(convert_json(data, counts))
+    expect_identical(sent$rows[[1]]$most, 4L)
+  })
+
+  it("refuses a fraction, a number that is not finite, and text", {
+    expect_match(
+      convert_problems(list(rows = data.frame(id = "a", most = 1.5)), counts),
+      "a whole number",
+      fixed = TRUE
+    )
+    expect_match(
+      convert_problems(list(rows = data.frame(id = "a", most = Inf)), counts),
+      "a whole number",
+      fixed = TRUE
+    )
+    expect_match(convert_problems(list(rows = data.frame(id = "a", most = "4")), counts), "not character", fixed = TRUE)
+  })
+})

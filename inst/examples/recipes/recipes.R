@@ -527,14 +527,14 @@ pl_speed|Orchestrator: speed issues|plan|speed|done||Split by the orchestrator (
 b_search|Builder A: search box|build|ui|done||Written by Builder A (large model).
 b_theme|Builder B: dark theme|build|ui|done||Written by Builder B (medium model).
 b_import|Builder C: import dates|build|data|done||Written by Builder C (medium model).
-b_export|Builder D: CSV export|build|data|running||Written by Builder D (small model).
+b_export|Builder D: CSV export|build|data|active||Written by Builder D (small model).
 b_help|Builder E: help pages|build|docs|done||Written by Builder E (medium model).
 b_start|Builder F: faster start-up|build|speed|done||Written by Builder F (large model).
-g_search|Gates: search box|gates|ui|running|ci|Run by the build pipeline, with no agent.
-g_theme|Gates: dark theme|gates|ui|running|ci|Run by the build pipeline, with no agent.
-g_import|Gates: import dates|gates|data|running|ci|Run by the build pipeline, with no agent.
-g_help|Gates: help pages|gates|docs|running|ci|Run by the build pipeline, with no agent.
-g_start|Gates: faster start-up|gates|speed|running|ci|Run by the build pipeline, with no agent.
+g_search|Gates: search box|gates|ui|active|ci|Run by the build pipeline, with no agent.
+g_theme|Gates: dark theme|gates|ui|active|ci|Run by the build pipeline, with no agent.
+g_import|Gates: import dates|gates|data|active|ci|Run by the build pipeline, with no agent.
+g_help|Gates: help pages|gates|docs|active|ci|Run by the build pipeline, with no agent.
+g_start|Gates: faster start-up|gates|speed|active|ci|Run by the build pipeline, with no agent.
 rv_search_bug|Reviewer 1, bugs: search box|review|ui|waiting|read|Read for bugs by Reviewer 1 (large model).
 rv_search_api|Reviewer 2, API: search box|review|ui|waiting|read|Read for the API by Reviewer 2 (large model).
 rv_theme_bug|Reviewer 1, bugs: dark theme|review|ui|waiting|read|Read for bugs by Reviewer 1 (large model).
@@ -620,8 +620,8 @@ dropped|Dropped|dashdot|arrow|bad
       ),
       zones = recipe_table(
         "
-id|label|note|tone
-ci|Automatic checks|No agent decides these: a failing check stops the item.|teal
+id|label|text|tone
+ci|Automatic checks|No agent decides these: a failing check stops the item.|accent
 read|Read by someone else|A reviewer never reviews code they wrote.|orange
 "
       ),
@@ -644,36 +644,36 @@ h01|g_theme|done
 h01|g_import|failed
 h01|g_help|done
 h01|g_start|done
-h01|rv_search_bug|running
-h01|rv_search_api|running
-h01|rv_theme_bug|running
-h01|rv_help_doc|running
-h01|rv_start_bug|running
+h01|rv_search_bug|active
+h01|rv_search_api|active
+h01|rv_theme_bug|active
+h01|rv_help_doc|active
+h01|rv_start_bug|active
 h02|g_import|done
 h02|rv_search_bug|done
 h02|rv_search_api|done
 h02|rv_start_bug|done
 h02|rv_theme_bug|found
 h02|rv_help_doc|found
-h02|rv_import_bug|running
-h02|rv_import_api|running
+h02|rv_import_bug|active
+h02|rv_import_api|active
 h02|b_export|dropped
 h02|m_export|dropped
 h03|rv_import_bug|found
 h03|rv_import_api|done
-h03|b_import|running
-h03|fx_theme|running
-h03|fx_help|running
+h03|b_import|active
+h03|fx_theme|active
+h03|fx_help|active
 h04|fx_theme|done
 h04|fx_help|done
 h04|b_import|done
-h04|fx_import|running
+h04|fx_import|active
 h05|fx_import|done
 h05|m_search|done
 h05|m_start|done
-h05|m_theme|running
-h05|m_help|running
-h05|m_import|running
+h05|m_theme|active
+h05|m_help|active
+h05|m_import|active
 h06|m_theme|done
 h06|m_help|done
 h06|m_import|done
@@ -830,7 +830,7 @@ sp_ae|Spec: adverse events|spec|ae|done||
 sp_lb|Spec: lab results|spec|lab|done||
 sp_ef|Spec: efficacy scores|spec|efficacy|done||
 ds_pop|ADSL|adam|pop|done||
-ds_ae|ADAE|adam|ae|running||
+ds_ae|ADAE|adam|ae|active||
 ds_lb|ADLB|adam|lab|done||
 ds_ef|ADEF|adam|efficacy|done||
 qc_pop|ADSL, programmed again|qc|pop|done|indep|
@@ -840,8 +840,8 @@ qc_ef|ADEF, programmed again|qc|efficacy|done|indep|
 cm_pop|Compare ADSL|compare|pop|done||
 cm_ae|Compare ADAE|compare|ae|mismatch||
 cm_lb|Compare ADLB|compare|lab|done||
-cm_ef|Compare ADEF|compare|efficacy|running||
-tb_demog|Demographics table|tfl|pop|running||
+cm_ef|Compare ADEF|compare|efficacy|active||
+tb_demog|Demographics table|tfl|pop|active||
 tb_ae|Adverse event table|tfl|ae|waiting||
 tb_lab|Lab shift table|tfl|lab|waiting||
 tb_eff|Efficacy table|tfl|efficacy|waiting||
@@ -925,9 +925,9 @@ rework|Sent back for rework|dashdot|arrow|bad
       ),
       zones = recipe_table(
         "
-id|label|note|tone
+id|label|text|tone
 indep|Independent programming|The QC programmer works from the spec alone and never sees the other code.|orange
-read|Read by people|The statistician and the physician read the tables against the spec.|teal
+read|Read by people|The statistician and the physician read the tables against the spec.|accent
 "
       ),
       moments = recipe_table(
@@ -944,30 +944,30 @@ t5|Sign-off|Day 5|Each area is signed off, then the whole analysis.|signoff
         "
 moment|card|status
 t1|ds_ae|done
-t1|cm_ae|running
+t1|cm_ae|active
 t2|cm_ae|done
 t2|cm_ef|done
 t2|tb_demog|done
-t2|tb_ae|running
-t2|tb_lab|running
-t2|tb_eff|running
+t2|tb_ae|active
+t2|tb_lab|active
+t2|tb_eff|active
 t3|tb_ae|done
 t3|tb_lab|done
 t3|tb_eff|done
-t3|rv_pop|running
-t3|rv_ae|running
-t3|rv_med|running
-t3|rv_lab|running
-t3|rv_eff|running
+t3|rv_pop|active
+t3|rv_ae|active
+t3|rv_med|active
+t3|rv_lab|active
+t3|rv_eff|active
 t4|rv_pop|done
 t4|rv_ae|done
 t4|rv_med|done
 t4|rv_lab|done
 t4|rv_eff|done
-t4|so_pop|running
-t4|so_ae|running
-t4|so_lab|running
-t4|so_eff|running
+t4|so_pop|active
+t4|so_ae|active
+t4|so_lab|active
+t4|so_eff|active
 t5|so_pop|done
 t5|so_ae|done
 t5|so_lab|done
@@ -996,7 +996,7 @@ o_split|Split over two warehouses||order|east|done||
 o_inv|Issue the invoice|Broker|order|customs|done||
 p_east|Pick and pack three items||pick|east|done||
 p_west|Pick and pack two items||pick|west|done||
-h_east|Collect the east parcel||haul|carrier|running||
+h_east|Collect the east parcel||haul|carrier|active||
 h_west|Collect the west parcel|Road shut|haul|carrier|late|storm|
 h_hub|Sort at the hub||haul|carrier|waiting|storm|
 h_warn|Warn the customer of the delay||haul|cust|waiting||
@@ -1063,7 +1063,7 @@ problem|Exception|dashdot|arrow|bad
       ),
       zones = recipe_table(
         "
-id|label|note|tone
+id|label|text|tone
 storm|Storm delay|The west road is shut for a day, so the west parcel leaves late.|orange
 border|At the border|Nothing passes until the officer has what is asked for.|blue
 "
@@ -1082,16 +1082,16 @@ g4|Delivered|Friday|The van brings both parcels to the door.|done
 moment|card|status
 g1|h_east|done
 g1|h_warn|done
-g1|h_hub|running
+g1|h_hub|active
 g2|h_west|done
 g2|h_hub|done
 g2|c_look|done
 g2|c_hold|held
-g2|o_inv|running
+g2|o_inv|active
 g3|o_inv|done
 g3|c_hold|done
 g3|c_clear|done
-g3|l_van|running
+g3|l_van|active
 g3|l_tell|done
 g4|l_van|done
 g4|l_door|done
@@ -1130,8 +1130,8 @@ p_board|Assemble the boards|Factory|build|elec|done||
 p_flash|Load the firmware|Factory|build|soft|done||
 p_check|Final inspection|Quality|build|qual|done||
 f_hinge|Returns: cracked hinge|Support|field|mech|failed|home|
-f_sensor|Returns: sensor drift|Support|field|elec|running|home|
-f_review|Review the returns|Quality|response|qual|running||
+f_sensor|Returns: sensor drift|Support|field|elec|active|home|
+f_review|Review the returns|Quality|response|qual|active||
 f_update|Send a firmware update||response|soft|waiting||
 "
       ),
@@ -1201,11 +1201,11 @@ moment|card|status
 m1|f_review|done
 m1|ca_hinge|action
 m2|ca_hinge|done
-m2|v_retest|running
+m2|v_retest|active
 m2|f_update|done
 m2|f_sensor|done
 m3|v_retest|done
-m3|p_remould|running
+m3|p_remould|active
 m4|p_remould|done
 m4|f_hinge|done
 "
@@ -1249,15 +1249,15 @@ testplan|Test plan|des|qa|done||||Eli
 privacy|Privacy review|des|ops|done|No personal data leaves the app without a reason.|||Ben
 cps|Capacity plan|des|ops|done||||Ben
 shell|App shell|bld|eng|done||||Dev
-cal|Calendar view|bld|eng|running||||Dev
+cal|Calendar view|bld|eng|active||||Dev
 invite|Invitations|bld|eng|blocked|Waits for the privacy review.|||Dev
 remind|Reminders|bld|eng|waiting||||Dev
-sync|Sync service|bld|eng|running||||Dev
+sync|Sync service|bld|eng|active||||Dev
 comps|Component library|bld|dsn|done||||Cho
-copy|Interface text|bld|dsn|running||||Cho
-autotest|Automated tests|bld|qa|running||||Eli
+copy|Interface text|bld|dsn|active||||Cho
+autotest|Automated tests|bld|qa|active||||Eli
 pipeline|Build pipeline|bld|ops|done||||Ben
-unit|Unit tests pass|ver|qa|running||||Eli
+unit|Unit tests pass|ver|qa|active||||Eli
 integ|Integration tests|ver|qa|waiting||||Eli
 access|Accessibility check|ver|qa|waiting|||checks|Eli
 perf|Performance test|ver|qa|failed|Too slow with 5,000 events.||checks|Eli
@@ -1418,14 +1418,14 @@ hand|Hands over|solid|arrow||
 check|Needs a check|dashed|ring|warn|
 info|Informs|dotted|arrow|muted|TRUE
 block|Waits for|dashdot|ring|bad|
-tie|Belongs together|solid|none|teal|
+tie|Belongs together|solid|none|accent|
 "
       ),
       zones = recipe_table(
         "
-id|label|text|note|tone
-checks|Can stop the release|A failure here holds the release back.|The three checks are re-run after every fix.|violet
-signoff|Needs sign-off|Help pages, release notes and the meeting.|A card here is done when its people say yes.|orange
+id|label|text|tone
+checks|Can stop the release|A failure here holds the release back. The three checks are re-run after every fix.|violet
+signoff|Needs sign-off|Help pages, release notes and the meeting. A card here is done when its people say yes.|orange
 "
       ),
       moments = recipe_table(
@@ -1449,11 +1449,11 @@ built|sync|done||
 built|copy|done||
 built|autotest|done||
 verified|unit|done||
-verified|integ|running||
-verified|access|running||
-verified|sec|running||
+verified|integ|active||
+verified|access|active||
+verified|sec|active||
 fixed|perf|done||
-fixed|fixes|running|bld|
+fixed|fixes|active|bld|
 fixed|integ|done||
 fixed|access|done||
 fixed|sec|done||
@@ -1470,9 +1470,9 @@ launched|rollout|done||
 launched|announce|done||
 launched|launch|done||
 launched|hotfix|||TRUE
-learned|metrics|running||
-learned|feedback|running||
-learned|retro|running||
+learned|metrics|active||
+learned|feedback|active||
+learned|retro|active||
 "
       )
     ),

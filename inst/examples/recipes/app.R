@@ -579,7 +579,7 @@ rc_control <- function(row, value, drawing) {
       value = if (is.numeric(value) && length(value) == 1L) value else NA_real_,
       min = 1,
       max = rc_count_max,
-      moment = 1
+      step = 1
     ),
     NULL
   )
@@ -923,7 +923,7 @@ rc_state_events <- function(old, new) {
   if (!identical(old$filter, new$filter)) {
     set <- Filter(length, new$filter)
     value <- if (length(set) == 0L) "nothing filtered" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
-    out <- c(out, list(rc_event("input$map_state$filter", value, rc_proxy_call("sm_filter", set))))
+    out <- c(out, list(rc_event("input$map_state$filter", value, rc_proxy_call("sm_focus", set))))
   }
   if (!identical(old$folded, new$folded)) {
     set <- Filter(length, new$folded)
@@ -1525,7 +1525,7 @@ server <- function(input, output, session) {
       if (!is.null(before)) {
         leaving <- stagemap::sm_proxy("map", defer_until_flush = FALSE)
         do.call(stagemap::sm_unfold, c(list(leaving), before$folded))
-        stagemap::sm_filter(leaving)
+        stagemap::sm_focus(leaving)
         seen_state(rc_cleared_state(before))
       }
     },

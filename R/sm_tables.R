@@ -92,7 +92,10 @@ map_parts <- function(map, call = rlang::caller_env()) {
     list(
       intro = options[["intro"]],
       highlight = if (!is.null(highlight)) {
-        list(ids = as.character(unclass(highlight$ids)), links = highlight$links)
+        list(
+          ids = as.character(unclass(highlight$ids)),
+          links = if (!is.null(highlight$links)) as.character(unclass(highlight$links))
+        )
       }
     )
   )

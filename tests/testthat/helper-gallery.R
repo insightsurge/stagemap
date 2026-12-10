@@ -470,7 +470,7 @@ gallery_cases <- function() {
     "stage_map",
     "statuses",
     "named character",
-    statuses = c(done = "Cleared", running = "Active"),
+    statuses = c(done = "Cleared", active = "Active"),
     check = function(s, m) if (!grepl("Cleared", m$legend_text, fixed = TRUE)) "expected 'Cleared' in legend"
   )
   st_cards <- data.frame(

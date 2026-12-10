@@ -56,7 +56,7 @@ server <- function(input, output, session) {
   verb("by_owner", function() sm_focus(proxy, values = "Ann"))
   verb("by_status", function() sm_focus(proxy, statuses = "done"))
   verb("by_kind", function() sm_focus(proxy, kinds = "send"))
-  verb("by_stage", function() sm_focus(proxy, values = "check", by = "stage"))
+  verb("by_stage", function() sm_focus(proxy, values = "check", column = "stage"))
   verb("all", function() sm_focus(proxy))
   verb("fold", function() sm_fold(proxy, stages = "write", lanes = "code"))
   verb("unfold", function() sm_unfold(proxy, stages = "write", lanes = "code"))

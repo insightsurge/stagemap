@@ -126,15 +126,13 @@ reserved_names <- list(
   parent = list(tables = c("stages", "lanes"), feature = "nested stages and lanes"),
   gate = list(tables = c("stages", "lanes"), feature = "gates and queues"),
   severity = list(tables = "statuses", feature = "the worst status shown for a group of cards"),
-  id = list(tables = "links", feature = "links that can be told apart and picked"),
-  text = list(tables = "links", feature = "the details of a link"),
-  item = list(tables = "visits", feature = "items that travel between cards"),
+  item = list(tables = "stays", feature = "items that travel between cards"),
   group = list(tables = "links", feature = "branch groups of links"),
   need = list(tables = "groups", feature = "how many branches of a group are needed"),
-  card = list(tables = "visits", feature = "items that travel between cards"),
-  start = list(tables = "visits", feature = "items that travel between cards"),
-  end = list(tables = "visits", feature = "items that travel between cards"),
-  state = list(tables = "visits", feature = "items that travel between cards")
+  card = list(tables = "stays", feature = "items that travel between cards"),
+  start = list(tables = "stays", feature = "items that travel between cards"),
+  end = list(tables = "stays", feature = "items that travel between cards"),
+  state = list(tables = "stays", feature = "items that travel between cards")
 )
 
 # The names reserved in the table `table`, in the order of `reserved_names`.

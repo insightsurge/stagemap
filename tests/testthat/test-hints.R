@@ -24,7 +24,7 @@ describe("near_name()", {
       expect_identical(near_name(name, "status"), name != "statuses", info = name)
     }
     expect_true(near_name("labels", "label"))
-    expect_true(near_name("code lines", "snippet_lines"))
+    expect_true(near_name("snippet lines", "snippet_lines"))
     expect_true(near_name("variant", "variants"))
     expect_true(near_name("ID", "id"))
   })
@@ -100,7 +100,7 @@ describe("near_name() on ordinary column names", {
       disabled = c("disabed", "disable", "diasbled"),
       variants = c("varants", "varaints", "variant"),
       colour_from = c("color_from", "colourfrom"),
-      snippet_lines = c("code_lins", "Code Lines")
+      snippet_lines = c("snippet_lins", "Snippet Lines")
     )
     for (target in names(typos)) {
       for (name in typos[[target]]) {
@@ -242,19 +242,19 @@ describe("a column that is not sent", {
     expect_identical(names(data_of(out$value)$changes[[1]]), c("moment", "card"))
   })
 
-  it("passes over the column lens asked for where it is sent, and nowhere else", {
+  it("passes over the column focus_column asked for where it is sent, and nowhere else", {
     expect_length(unsent(two(Status = "x"))$messages, 1L)
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", Status = "x")
-    expect_length(unsent(stage_map(cards, lens = "Status"))$messages, 0L)
-    map <- stage_map(cards, lens = "Status")
+    expect_length(unsent(stage_map(cards, focus_column = "Status"))$messages, 0L)
+    map <- stage_map(cards, focus_column = "Status")
     expect_length(unsent(add_links(map, data.frame(from = "a", to = "a", Status = "y")))$messages, 0L)
-    # changes and zones are not sent the lens column, so it is mentioned there as any other
+    # changes and zones are not sent the focus_column column, so it is mentioned there as any other
     moments <- data.frame(id = "p", label = "P")
     out <- unsent(add_moments(map, moments, changes = data.frame(moment = "p", card = "a", Status = "y")))
     expect_match(out$messages, "This column of changes is not sent to the map: Status.", fixed = TRUE)
     toned <- stage_map(
       data.frame(id = "a", label = "A", stage = "s", lane = "l", Tone = "x", zone = "z"),
-      lens = "Tone"
+      focus_column = "Tone"
     )
     out <- unsent(add_zones(toned, data.frame(id = "z", label = "Z", Tone = "y")))
     expect_match(out$messages, "of zones is not sent", fixed = TRUE)
@@ -277,6 +277,6 @@ describe("a column that is not sent", {
 
   it("checks its arguments", {
     expect_error(inform_unsent_columns("cards"), "tables")
-    expect_error(inform_unsent_columns(list(), lens = 1), "lens")
+    expect_error(inform_unsent_columns(list(), focus_column = 1), "focus_column")
   })
 })

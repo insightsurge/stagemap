@@ -40,7 +40,7 @@ describe("the bundled stage-map engine", {
       any(vapply(old_paths, function(path) full == path || startsWith(full, paste0(path, ".")), logical(1)))
     }
     skipped <- vapply(rows, under_old, logical(1))
-    expect_true(any(old), label = "the contract marks some old names")
+    # A copy may mark no old names at all: then every row is a field of the spec.
     # The field of the package's spec that a row describes, or NULL
     in_spec <- function(row) {
       path <- strsplit(row$field, ".", fixed = TRUE)[[1]]

@@ -764,7 +764,7 @@ describe("recipe_args()", {
     expect_false(row("legend")$written)
     expect_identical(row("legend")$value, "TRUE")
     expect_identical(row("cell_columns")$value, "1")
-    expect_identical(row("outside_click")$value, "\"no_outside\"")
+    expect_identical(row("outside_click")$value, "\"keep\"")
     sample <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
@@ -984,20 +984,17 @@ describe("recipe_set_arg()", {
   })
 
   it("carries the links of a highlight to the map and the code", {
-    links <- data.frame(from = "src_dm", to = "std_dm")
-    parts <- recipes$recipe_set_arg(
-      all_recipes$lineage$parts,
-      "highlight",
-      list(ids = c("src_dm", "std_dm"), links = links)
-    )
+    lineage <- all_recipes$lineage$parts
+    link <- as.character(which(lineage$tables$links$from == "src_dm" & lineage$tables$links$to == "std_dm"))
+    expect_length(link, 1L)
+    parts <- recipes$recipe_set_arg(lineage, "highlight", list(ids = c("src_dm", "std_dm"), links = link))
     built <- map_parts(recipes$recipe_build(parts))$args$highlight
     expect_identical(built$ids, c("src_dm", "std_dm"))
-    expect_identical(as.character(built$links$from), "src_dm")
-    expect_identical(as.character(built$links$to), "std_dm")
+    expect_identical(built$links, link)
     code <- recipes$recipe_code(parts)
-    expect_true(all(c("3", "3:ids", "3:links") %in% span_keys(code)))
+    expect_true(all(c("3", "3:ids") %in% span_keys(code)))
     expect_setequal(setdiff(span_keys(code), NA), expected_keys(parts))
-    expect_true(any(grepl("links <- data.frame(", recipes$recipe_copy_text(parts), fixed = TRUE)))
+    expect_true(any(grepl(sprintf("links = \"%s\"", link), recipes$recipe_copy_text(parts), fixed = TRUE)))
   })
 
   it("sets a table argument in the tables, and takes it out with NULL", {

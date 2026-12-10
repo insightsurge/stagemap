@@ -4,7 +4,7 @@
 \alias{level_map}
 \title{Draw cards flowing in levels into one card}
 \usage{
-level_map(cards, stages = NULL, lanes = NULL, ..., column_names = NULL, target)
+level_map(cards, stages = NULL, lanes = NULL, ..., column_names = NULL, into)
 }
 \arguments{
 \item{cards}{A data frame with one row per card. Columns are listed under "Columns". It has no default.}
@@ -35,15 +35,15 @@ already holds are errors of class \code{stagemap_error_data} that name both. Eac
 \code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
 renames a column likely meant. \code{NULL}, the default, renames nothing.}
 
-\item{target}{The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
+\item{into}{The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 has no default and must be named.}
 }
 \value{
-The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{target} is an error of class \code{stagemap_error_data}.
+The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{into} is an error of class \code{stagemap_error_data}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{level_map()} is \code{\link[=stage_map]{stage_map()}} with the levels layout: each lane is a band that
-flows into the card \code{target}. It takes the same tables and returns the same widget, so every \verb{add_*()} function and
+flows into the card \code{into} names. It takes the same tables and returns the same widget, so every \verb{add_*()} function and
 every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as \code{stage_map(layout = "levels", ...)}, which
 builds the same map.
 }
@@ -54,7 +54,7 @@ cards <- data.frame(
   stage = c("build", "check", "ship"),
   lane = c("code", "code", "code")
 )
-map <- level_map(cards, target = "release", class = "release-map") |>
+map <- level_map(cards, into = "release", class = "release-map") |>
   add_links(data.frame(from = c("unit", "system"), to = "release"))
 class(map)
 sm_code(map)
@@ -65,7 +65,7 @@ map
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},

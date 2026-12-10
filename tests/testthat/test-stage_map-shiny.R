@@ -314,21 +314,13 @@ describe("sm_highlight() on a proxy", {
     expect_identical(commands(p$session), list(list(command = "highlight", data = list(ids = list("a", "b")))))
   })
 
-  it("sends links as rows of from, to and kind, with both ends among the ids", {
+  it("sends links as link ids, as text, with the ids", {
     p <- fake_proxy()
-    links <- data.frame(from = c("a", "b"), to = c("b", "c"), kind = c("hand", NA))
-    sm_highlight(p$proxy, c("a", "b", "c"), links = links)
-    sent <- commands(p$session)[[1]]$data
-    expect_identical(
-      sent$links,
-      list(list(from = "a", to = "b", kind = "hand"), list(from = "b", to = "c", kind = NULL))
-    )
-  })
-
-  it("leaves the kind out when no link has one, and takes ids and ends given as numbers", {
+    sm_highlight(p$proxy, c("a", "b", "c"), links = c("ab", "bc"))
+    expect_identical(commands(p$session)[[1]]$data, list(ids = list("a", "b", "c"), links = list("ab", "bc")))
     p <- fake_proxy()
-    sm_highlight(p$proxy, c(1, 2), links = data.frame(from = 1, to = 2, kind = NA))
-    expect_identical(commands(p$session)[[1]]$data$links, list(list(from = "1", to = "2")))
+    sm_highlight(p$proxy, c(1, 2), links = 1)
+    expect_identical(commands(p$session)[[1]]$data$links, list("1"))
   })
 
   it("lets go for NULL and for a vector of length zero", {
@@ -339,69 +331,29 @@ describe("sm_highlight() on a proxy", {
     }
   })
 
-  it("takes links with no rows as none, also with no ids, so the state's empty links go back as they are", {
-    none <- data.frame(from = character(), to = character(), kind = character())
+  it("takes links of length zero as none, also with no ids, so the state's empty links go back as they are", {
     p <- fake_proxy()
-    sm_highlight(p$proxy, c("a", "b"), links = none)
-    sm_highlight(p$proxy, character(), links = none)
-    sm_highlight(p$proxy, character(), links = data.frame())
+    sm_highlight(p$proxy, c("a", "b"), links = character())
+    sm_highlight(p$proxy, character(), links = character())
     sent <- commands(p$session)
     expect_identical(sent[[1]]$data, list(ids = list("a", "b")))
     expect_null(sent[[2]]$data)
-    expect_null(sent[[3]]$data)
   })
 
-  it("refuses links with no ids, and a link whose end is not among the ids, with stagemap_error_data", {
+  it("refuses links with no ids, with stagemap_error_data", {
     p <- fake_proxy()
-    links <- data.frame(from = "a", to = "b")
-    error <- expect_error(sm_highlight(p$proxy, NULL, links = links), class = "stagemap_error_data")
+    error <- expect_error(sm_highlight(p$proxy, NULL, links = "ab"), class = "stagemap_error_data")
     expect_match(conditionMessage(error), "ids", fixed = TRUE)
-    error <- expect_error(sm_highlight(p$proxy, c("a"), links = links), class = "stagemap_error_data")
-    expect_match(conditionMessage(error), "\"b\"", fixed = TRUE)
     expect_length(p$session$flush_callbacks, 0L)
   })
 
-  it("checks the columns and the type of links, and that it has no stray arguments", {
+  it("checks the links like ids, and that it has no stray arguments", {
     p <- fake_proxy()
-    expect_error(sm_highlight(p$proxy, "a", links = data.frame(from = "a")), "links")
-    expect_error(sm_highlight(p$proxy, "a", links = "a"), "links")
-    expect_error(sm_highlight(p$proxy, "a", data.frame(from = "a", to = "a")), class = "stagemap_error_dots")
-    expect_error(
-      sm_highlight(p$proxy, "a", links = data.frame(from = NA_character_, to = "a")),
-      "links"
-    )
-  })
-
-  it("checks the kind of the links like the ends: text that is not blank, or a whole number; NA is no kind", {
-    p <- fake_proxy()
-    for (kind in list(
-      TRUE,
-      1.5,
-      I(list(c("a", "b"))),
-      Inf
-    )) {
-      links <- data.frame(from = c("a", "b"), to = c("b", "c"))
-      links$kind <- if (length(kind) == 2L && is.character(kind)) kind else rep(kind, length.out = 2L)
-      expect_error(sm_highlight(p$proxy, c("a", "b", "c"), links = links), "links\\$kind")
+    for (links in list(data.frame(from = "a", to = "b"), NA_character_, "", "  ", 1.5, TRUE)) {
+      expect_error(sm_highlight(p$proxy, "a", links = links), "links")
     }
+    expect_error(sm_highlight(p$proxy, "a", "ab"), class = "stagemap_error_dots")
     expect_length(p$session$flush_callbacks, 0L)
-
-    links <- data.frame(from = c("a", "b"), to = c("b", "c"), kind = c(3e9, NA))
-    sm_highlight(p$proxy, c("a", "b", "c"), links = links)
-    expect_identical(
-      commands(p$session)[[1]]$data$links,
-      list(list(from = "a", to = "b", kind = "3000000000"), list(from = "b", to = "c", kind = NULL))
-    )
-  })
-
-  it("reads a blank kind as no kind, as the map does", {
-    p <- fake_proxy()
-    for (blank in c("", "  ", "\u00a0")) {
-      links <- data.frame(from = c("a", "b"), to = c("b", "c"), kind = c("hand", blank))
-      sm_highlight(p$proxy, c("a", "b", "c"), links = links)
-    }
-    sent <- lapply(commands(p$session), function(one) one$data$links[[2]])
-    expect_identical(sent, rep(list(list(from = "b", to = "c", kind = NULL)), 3L))
   })
 
   it("refuses empty and blank ids, and takes whole numbers of any size, in every verb", {
@@ -412,19 +364,18 @@ describe("sm_highlight() on a proxy", {
     expect_error(sm_hide(p$proxy, ""), "ids")
     expect_error(sm_enable(p$proxy, "\t"), "ids")
     expect_error(sm_disable(p$proxy, "", "why"), "ids")
-    expect_error(sm_highlight(p$proxy, c("a", "b"), links = data.frame(from = " ", to = "b")), "links\\$from")
+    expect_error(sm_highlight(p$proxy, c("a", "b"), links = " "), "links")
     expect_length(p$session$flush_callbacks, 0L)
     sm_select(p$proxy, c(3e9, 1e12))
     expect_identical(commands(p$session)[[1]]$data$ids, list("3000000000", "1000000000000"))
   })
 
-  it("takes factors in the ids and the ends of the links", {
+  it("takes factors in the ids and the links", {
     p <- fake_proxy()
-    ids <- factor(c("a", "b"))
-    sm_highlight(p$proxy, ids, links = data.frame(from = ids[1], to = ids[2], kind = factor("hand")))
+    sm_highlight(p$proxy, factor(c("a", "b")), links = factor("ab"))
     sent <- commands(p$session)[[1]]$data
     expect_identical(sent$ids, list("a", "b"))
-    expect_identical(sent$links, list(list(from = "a", to = "b", kind = "hand")))
+    expect_identical(sent$links, list("ab"))
   })
 
   it("has no default for ids", {
@@ -445,17 +396,20 @@ describe("sm_highlight() on a widget", {
     expect_identical(data_highlight(map), list(ids = list("a", "b")))
   })
 
-  it("sends links as rows", {
-    map <- stage_map(cards3) |>
-      add_links(
-        data.frame(from = c("a", "b"), to = c("b", "c"), kind = c("hand", "hand")),
-        kinds = data.frame(id = "hand", label = "H")
-      ) |>
-      sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b", kind = "hand"))
-    expect_identical(
-      data_highlight(map),
-      list(ids = list("a", "b"), links = list(list(from = "a", to = "b", kind = "hand")))
-    )
+  it("sends links as link ids: a link's id, else its row number", {
+    linked <- stage_map(cards3) |>
+      add_links(data.frame(id = c("ab", NA), from = c("a", "b"), to = c("b", "c")))
+    map <- sm_highlight(linked, c("a", "b", "c"), links = c("ab", "2"))
+    expect_identical(data_highlight(map), list(ids = list("a", "b", "c"), links = list("ab", "2")))
+    expect_identical(map_link_ids(sm_widget_data(linked)), c("ab", "2"))
+  })
+
+  it("refuses a link the map does not have, with stagemap_error_id", {
+    linked <- stage_map(cards3) |> add_links(data.frame(id = "ab", from = "a", to = "b"))
+    error <- expect_error(sm_highlight(linked, c("a", "b"), links = c("ab", "1")), class = "stagemap_error_id")
+    expect_match(conditionMessage(error), "\"1\"", fixed = TRUE)
+    expect_error(sm_highlight(stage_map(cards3), "a", links = "1"), class = "stagemap_error_id")
+    expect_identical(map_link_ids(sm_widget_data(stage_map(cards3))), character())
   })
 
   it("takes ids given as numbers for cards whose ids are numbers", {
@@ -491,10 +445,9 @@ describe("sm_highlight() on a widget", {
   it("refuses an NA among the ids and a link that leaves the ids, with the same errors as for a proxy", {
     map <- stage_map(cards3)
     expect_error(sm_highlight(map, c("a", NA)), "ids")
-    expect_error(
-      sm_highlight(map, "a", links = data.frame(from = "a", to = "b")),
-      class = "stagemap_error_data"
-    )
+    linked <- add_links(map, data.frame(from = "a", to = "b"))
+    error <- expect_error(sm_highlight(linked, "a", links = "1"), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "\"b\"", fixed = TRUE)
   })
 
   it("does not warn about names the map already dropped", {
@@ -657,7 +610,7 @@ describe("the verbs together", {
   it("send commands the engine's contract lists, and never warn", {
     p <- fake_proxy()
     expect_no_warning({
-      sm_filter(p$proxy, kinds = "hand")
+      sm_focus(p$proxy, kinds = "hand")
       sm_fold(p$proxy, stages = "w")
       sm_unfold(p$proxy, lanes = "docs")
       sm_select(p$proxy, "a")
@@ -678,27 +631,27 @@ describe("the verbs together", {
   })
 })
 
-describe("sm_filter()", {
-  it("sends the whole filter in one command, and returns the proxy invisibly", {
+describe("sm_focus()", {
+  it("sends the whole focus in one command, and returns the proxy invisibly", {
     p <- fake_proxy()
     expect_invisible(
-      result <- sm_filter(p$proxy, kinds = "hand", statuses = c("done", "done"), values = "Ann", by = "owner")
+      result <- sm_focus(p$proxy, kinds = "hand", statuses = c("done", "done"), values = "Ann", column = "owner")
     )
     expect_identical(result, p$proxy)
     expect_identical(
       commands(p$session),
       list(list(
-        command = "filter",
-        data = list(kinds = list("hand"), statuses = list("done"), field = "owner", values = list("Ann"))
+        command = "focus",
+        data = list(kinds = list("hand"), statuses = list("done"), column = "owner", values = list("Ann"))
       ))
     )
   })
 
-  it("leaves out what filters nothing, and lets go of everything with no argument", {
+  it("leaves out what focuses on nothing, and lets go of everything with no argument", {
     p <- fake_proxy()
-    sm_filter(p$proxy, kinds = character(), values = "Ann")
-    sm_filter(p$proxy)
-    sm_filter(p$proxy, statuses = NULL, values = character(), by = "owner")
+    sm_focus(p$proxy, kinds = character(), values = "Ann")
+    sm_focus(p$proxy)
+    sm_focus(p$proxy, statuses = NULL, values = character(), column = "owner")
     p$session$flush()
     sent <- lapply(p$session$sent, function(one) unclass(one$message$data))
     expect_identical(sent, list("{\"values\":[\"Ann\"]}", "null", "null"))
@@ -706,47 +659,47 @@ describe("sm_filter()", {
 
   it("sends names on its arguments as plain words", {
     p <- fake_proxy()
-    sm_filter(
+    sm_focus(
       p$proxy,
       kinds = c(k = "hand"),
       statuses = c(s = "done"),
       values = c(v = "Ann"),
-      by = c(column = "owner")
+      column = c(name = "owner")
     )
     p$session$flush()
     expect_identical(
       unclass(p$session$sent[[1]]$message$data),
-      "{\"kinds\":[\"hand\"],\"statuses\":[\"done\"],\"field\":\"owner\",\"values\":[\"Ann\"]}"
+      "{\"kinds\":[\"hand\"],\"statuses\":[\"done\"],\"column\":\"owner\",\"values\":[\"Ann\"]}"
     )
   })
 
   it("takes numbers and factors as words, written as the cards' column writes them", {
     p <- fake_proxy()
-    sm_filter(p$proxy, kinds = factor("hand"), statuses = 7, values = c(100000, 2.5), by = character())
+    sm_focus(p$proxy, kinds = factor("hand"), statuses = 7, values = c(100000, 2.5), column = character())
     expect_identical(
       commands(p$session)[[1]]$data,
       list(kinds = list("hand"), statuses = list("7"), values = list("100000", "2.5"))
     )
-    sm_filter(p$proxy, values = factor("Bo"))
+    sm_focus(p$proxy, values = factor("Bo"))
     expect_identical(commands(p$session)[[2]]$data, list(values = list("Bo")))
   })
 
-  it("refuses what is not a proxy, a positional filter and arguments of the wrong kind", {
+  it("refuses what is not a proxy, a positional focus and arguments of the wrong kind", {
     proxy <- fake_proxy()$proxy
-    expect_error(sm_filter(stage_map(cards3)), class = "stagemap_error_widget")
-    expect_error(sm_filter("map"), class = "stagemap_error_widget")
-    expect_error(sm_filter(proxy, "hand"), class = "stagemap_error_dots")
-    expect_error(sm_filter(proxy, kinds = NA), "kinds")
-    expect_error(sm_filter(proxy, statuses = ""), "statuses")
-    expect_error(sm_filter(proxy, values = NA_character_), "values")
-    expect_error(sm_filter(proxy, values = " "), "values")
-    expect_error(sm_filter(proxy, values = Inf), "values")
-    expect_error(sm_filter(proxy, values = TRUE), "values")
-    expect_error(sm_filter(proxy, by = c("a", "b")), "by")
-    expect_error(sm_filter(proxy, by = ""), "by")
-    expect_error(sm_filter(proxy, by = 1), "by")
-    expect_error(sm_filter(proxy, by = NA), "by")
-    expect_error(sm_filter(proxy, by = NA_character_), "by")
+    expect_error(sm_focus(stage_map(cards3)), class = "stagemap_error_widget")
+    expect_error(sm_focus("map"), class = "stagemap_error_widget")
+    expect_error(sm_focus(proxy, "hand"), class = "stagemap_error_dots")
+    expect_error(sm_focus(proxy, kinds = NA), "kinds")
+    expect_error(sm_focus(proxy, statuses = ""), "statuses")
+    expect_error(sm_focus(proxy, values = NA_character_), "values")
+    expect_error(sm_focus(proxy, values = " "), "values")
+    expect_error(sm_focus(proxy, values = Inf), "values")
+    expect_error(sm_focus(proxy, values = TRUE), "values")
+    expect_error(sm_focus(proxy, column = c("a", "b")), "column")
+    expect_error(sm_focus(proxy, column = ""), "column")
+    expect_error(sm_focus(proxy, column = 1), "column")
+    expect_error(sm_focus(proxy, column = NA), "column")
+    expect_error(sm_focus(proxy, column = NA_character_), "column")
   })
 })
 

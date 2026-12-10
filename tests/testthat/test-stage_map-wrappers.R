@@ -171,7 +171,7 @@ describe("board_map()", {
   })
 
   it("takes the words and the order from statuses, in either form", {
-    map <- board_map(board_cards, statuses = c(running = "Now", done = "Over"))
+    map <- board_map(board_cards, statuses = c(active = "Now", done = "Over"))
     expect_identical(stage_ids(map), c("active", "done"))
     expect_identical(stage_labels(map), c("Now", "Over"))
     cards <- transform(board_cards, status = c("blocked", "done", "held"))
@@ -368,7 +368,7 @@ describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and da
               sm_show("b") |>
               sm_disable("a", "Wait") |>
               sm_enable("a") |>
-              sm_filter(statuses = "done") |>
+              sm_focus(statuses = "done") |>
               sm_fold(stages = "s") |>
               sm_unfold(stages = "s")
           )

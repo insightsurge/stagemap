@@ -169,6 +169,13 @@ type_rules <- list(
     want = function(spec) "a finite number",
     to = function(x) as.numeric(x)
   ),
+  # A count the engine draws with, such as a most number of rows: a whole number, never text.
+  integer = list(
+    ok = function(x, spec) is.numeric(x),
+    bad = function(x, spec) !is.finite(x) | x != round(x),
+    want = function(spec) "a whole number",
+    to = function(x) as.integer(x)
+  ),
   boolean = list(
     ok = function(x, spec) is.logical(x),
     bad = function(x, spec) rep(FALSE, length(x)),

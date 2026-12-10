@@ -399,12 +399,12 @@ describe("the stagemap.state input type", {
     expect_false(out$full_screen)
   })
 
-  it("gives back to sm_filter() what it holds", {
+  it("gives back to sm_focus() what it holds", {
     filter <- list(kinds = list("hand"), statuses = list(), field = "owner", values = list("Ann"))
     for (held in list(filter, list(kinds = list(), statuses = list(), field = NULL, values = list()))) {
       state <- sm_state_value(answered(filter = held), NULL, "view_state")$filter
       session <- fake_session()
-      do.call(sm_filter, c(list(new_sm_proxy("map", session = session)), state))
+      do.call(sm_focus, c(list(new_sm_proxy("map", session = session)), state))
       session$flush()
       sent <- as_list(session$sent[[1]]$message$data)
       expect_identical(

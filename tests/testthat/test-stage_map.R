@@ -129,7 +129,7 @@ describe("stage_map() arguments", {
     error <- expect_error(slim(statuses = data.frame(label = "Blocked")), class = "stagemap_error_data")
     expect_match(error$problems[1], "`statuses` needs a column `id`.", fixed = TRUE)
     error <- expect_error(slim(statuses = data.frame(id = "blocked", tone = "purple")), class = "stagemap_error_data")
-    expect_match(error$problems[1], "`statuses$tone[1]` must be one of \"teal\"", fixed = TRUE)
+    expect_match(error$problems[1], "`statuses$tone[1]` must be one of \"accent\"", fixed = TRUE)
     expect_match(error$problems[1], "not \"purple\"", fixed = TRUE)
     expect_match(error$problems[1], "\"grey\"", fixed = TRUE)
   })
@@ -376,7 +376,7 @@ describe("stage_map() mapping", {
     message <- conditionMessage(error)
     expect_match(message, "cards$status", fixed = TRUE)
     expect_match(message, "\"zzz\"", fixed = TRUE)
-    expect_match(message, "\"done\", \"running\", \"waiting\", \"failed\", and \"skipped\"", fixed = TRUE)
+    expect_match(message, "\"done\", \"active\", \"waiting\", \"failed\", and \"skipped\"", fixed = TRUE)
     expect_match(message, "add it to `statuses`", fixed = TRUE)
     # The ids of a statuses data frame are allowed, and so are the five built-in ones
     expect_no_error(slim(cards = cards, statuses = data.frame(id = "zzz", label = "Z")))

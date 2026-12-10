@@ -30,7 +30,7 @@ no matches, the data frame has zero rows and the same column types. A wrong \cod
 \description{
 Lists cards in \code{stage} with no direct link, in either direction, to any card in \code{linked_to}. Rows stay in the order
 of \code{cards} in the map. When \code{linked_to} equals \code{stage}, a card linked to itself counts as linked. Every card and link
-in the map counts: hidden cards, variants and the changes of \code{\link[=add_steps]{add_steps()}} are ignored.
+in the map counts: hidden cards, variants and the changes of \code{\link[=add_moments]{add_moments()}} are ignored.
 }
 \examples{
 map <- stage_map(

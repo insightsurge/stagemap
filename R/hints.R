@@ -152,19 +152,19 @@ column_rename_hint <- function(data, fields) {
 # Says which columns of the tables one call was given are not sent although they look meant to be, once for each table:
 # a column whose name is nearly one of the table's columns that the table lacks, and every column of `changes` that the
 # map does not read, since that table only changes cards. Any other column the map has no field for is kept in R without
-# a word. A column `lens` names is passed over in the tables it is sent from (see lens_tables()), and a reserved name
+# a word. A column `focus_column` names is passed over in the tables it is sent from (see focus_tables()), and a reserved name
 # has its own message (see inform_reserved_columns()). `tables` is a named list; an item that is not a data frame is
 # passed over.
-inform_unsent_columns <- function(tables, lens = NULL) {
+inform_unsent_columns <- function(tables, focus_column = NULL) {
   checkmate::assert_list(tables, names = "unique")
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   for (table in intersect(names(tables), map_table_names)) {
     if (!is.data.frame(tables[[table]])) {
       next
     }
     columns <- names(tables[[table]])
     known <- used_columns(table)
-    sent <- if (table %in% lens_tables(lens)) lens
+    sent <- if (table %in% focus_tables(focus_column)) focus_column
     free <- setdiff(columns, c(known, reserved_in(table), sent))
     missing <- setdiff(known, columns)
     meant <- vapply(

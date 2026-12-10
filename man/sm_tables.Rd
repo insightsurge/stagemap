@@ -20,7 +20,7 @@ change a table and build the map again.
 }
 \details{
 The list holds only the tables the map has, in the order \code{cards}, \code{stages}, \code{lanes}, \code{statuses}, \code{links}, \code{kinds},
-\code{zones}, \code{steps}, \code{changes} and \code{variants}. \code{stages} and \code{lanes} are always there: when \code{\link[=stage_map]{stage_map()}} was not given
+\code{zones}, \code{moments}, \code{changes} and \code{variants}. \code{stages} and \code{lanes} are always there: when \code{\link[=stage_map]{stage_map()}} was not given
 them, they are the tables it took from the cards. \code{statuses} is there only when it was given as a data frame; given
 as a named character vector, it is an argument, not a table. \code{\link[=sm_code]{sm_code()}} gives the code that builds the map
 again.
@@ -37,7 +37,7 @@ tables$stages
 \seealso{
 Other stage map:
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
 \code{\link[=board_map]{board_map()}},

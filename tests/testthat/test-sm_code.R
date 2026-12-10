@@ -11,14 +11,14 @@ story_map <- function() {
     ),
     variant = "full"
   ) |>
-    add_links(data.frame(from = "a", to = "b")) |>
+    add_links(data.frame(id = "ab", from = "a", to = "b")) |>
     add_moments(
       data.frame(id = c("one", "two"), label = c("Start", "Move on")),
       changes = data.frame(moment = "two", card = "a", status = "done", stage = "c"),
       intro = "How it went"
     ) |>
     add_variants(data.frame(id = c("full", "docs"), label = c("Full", "Docs"))) |>
-    sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+    sm_highlight(c("a", "b"), links = "ab")
 }
 
 describe("sm_code()", {
@@ -271,7 +271,7 @@ describe("code_map()", {
     code <- code_map(parts)
     expect_silent(parse(text = code))
     expect_identical(code[5], "stage_map(data.frame()) |>")
-    expect_match(code[6], "add_moments(moments, changes = ", fixed = TRUE)
+    expect_match(code[6], "add_moments(data.frame(id = \"one\", label = \"One\"), changes = changes)", fixed = TRUE)
   })
 
   it("leaves out kinds without links, changes and intro without moments, and an empty highlight", {

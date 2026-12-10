@@ -308,7 +308,7 @@ describe("orientation across map functions in a browser", {
         cards,
         lanes = lanes,
         columns = c("waiting", "active", "done"),
-        statuses = c(waiting = "Queued", running = "In oven", done = "Cooled"),
+        statuses = c(waiting = "Queued", active = "In oven", done = "Cooled"),
         title = "Morning bake",
         orientation = ori
       ) |>

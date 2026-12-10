@@ -758,7 +758,7 @@ describe("the engine's options in a Shiny app: what the reader sees", {
   })
 })
 
-describe("sm_filter() in a Shiny app", {
+describe("sm_focus() in a Shiny app", {
   it("fades what the filter does not keep, replaces the reader's choice, and lets go with no argument", {
     app <- open_engine_app()
     # Given a value the reader picked in the focus_column list

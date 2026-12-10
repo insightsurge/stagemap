@@ -1177,7 +1177,7 @@ describe("rc_proxy_call() and rc_event()", {
       app$rc_proxy_call("sm_fold", list(stages = "w")),
       "sm_proxy(\"map\") |> sm_fold(stages = \"w\")"
     )
-    expect_identical(app$rc_proxy_call("sm_filter"), "sm_proxy(\"map\") |> sm_filter()")
+    expect_identical(app$rc_proxy_call("sm_focus"), "sm_proxy(\"map\") |> sm_focus()")
     expect_identical(app$rc_event("input$x", "1"), list(input = "input$x", value = "1", drive = NULL))
   })
 
@@ -1248,10 +1248,10 @@ describe("rc_followed_state() and rc_state_events()", {
     entry <- app$rc_state_events(state(), kept)[[1]]
     expect_identical(entry$input, "input$map_state$filter")
     expect_identical(entry$value, "statuses = \"done\"")
-    expect_match(entry$drive, "sm_filter(statuses = \"done\")", fixed = TRUE)
+    expect_match(entry$drive, "sm_focus(statuses = \"done\")", fixed = TRUE)
     entry <- app$rc_state_events(kept, state())[[1]]
     expect_identical(entry$value, "nothing filtered")
-    expect_match(entry$drive, "sm_filter()", fixed = TRUE)
+    expect_match(entry$drive, "sm_focus()", fixed = TRUE)
   })
 
   it("writes fold and unfold for what changed, and full screen with no call", {
