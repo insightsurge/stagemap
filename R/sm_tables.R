@@ -32,10 +32,16 @@ map_table_names <- c(
 #'   argument of [stage_map()] gives, is an error of class `stagemap_error_widget`.
 #' @family stage map
 #' @examples
+#' # A river trip by canoe, from the bridge to the weir
 #' map <- stage_map(
-#'   data.frame(id = c("a", "b"), label = c("Draft", "Review"), stage = c("w", "c"), lane = "docs")
+#'   data.frame(
+#'     id = c("bridge", "weir"),
+#'     label = c("Put in at the bridge", "Carry round the weir"),
+#'     stage = c("start", "end"),
+#'     lane = "river"
+#'   )
 #' ) |>
-#'   add_links(data.frame(from = "a", to = "b"))
+#'   add_links(data.frame(from = "bridge", to = "weir"))
 #' tables <- sm_tables(map)
 #' names(tables)
 #' tables$stages

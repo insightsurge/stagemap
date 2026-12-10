@@ -46,7 +46,7 @@
 #' @param preset The name of a ready-made theme, or `NULL`, the default. There are no presets yet: any name stops with
 #'   an error of class `stagemap_error_not_yet_available`. Every other argument is given by name.
 #' @param ... Must stay empty. It makes every argument after it a named argument.
-#' @param accent The main colour, used for the chosen card, the focus ring, buttons and the first link kind. One
+#' @param accent The main colour, used for the selected card, the focus ring, buttons and the first link kind. One
 #'   colour: a hex code such as `"#b03a2e"` or `"#b3e"`, or a name R knows, such as `"firebrick"`. `NULL`, the default,
 #'   keeps the page's.
 #' @param bg The background colour, written like `accent`. `NULL` keeps the page's.
@@ -66,11 +66,12 @@
 #' theme <- map_theme(accent = "#b03a2e", font = "Inter")
 #' theme
 #'
+#' # A bakery's morning: the dough is mixed and the loaves are in the oven
 #' cards <- data.frame(
-#'   id = c("draft", "review"),
-#'   label = c("Draft", "Review"),
-#'   stage = c("write", "check"),
-#'   lane = "docs",
+#'   id = c("dough", "loaf"),
+#'   label = c("Mix the dough", "Bake the loaves"),
+#'   stage = c("mix", "bake"),
+#'   lane = "bread",
 #'   status = c("done", "active")
 #' )
 #' map <- stage_map(cards, theme = theme)
