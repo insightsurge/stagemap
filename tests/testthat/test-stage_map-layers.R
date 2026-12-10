@@ -99,7 +99,11 @@ describe("add_moments()", {
   it("leaves a blank stage of a change out, as the map does, and still names a stage the map lacks", {
     moments <- data.frame(id = "x", label = "X")
     for (blank in c("", " ", "\u00a0")) {
-      map <- expect_no_error(add_moments(small(), moments, changes = data.frame(moment = "x", card = "a", stage = blank)))
+      map <- expect_no_error(add_moments(
+        small(),
+        moments,
+        changes = data.frame(moment = "x", card = "a", stage = blank)
+      ))
       expect_null(data_of(map)$changes[[1]]$stage)
     }
     error <- expect_error(
