@@ -26,7 +26,8 @@ build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
     flow = if (rich) "on" else "off",
     focus_column = if (rich) "owner",
     full_screen = TRUE,
-    theme = theme
+    theme = theme,
+    outside_click = "keep"
   ) |>
     add_links(data.frame(from = c("a", "b"), to = c("c", "c")))
   if (rich) {

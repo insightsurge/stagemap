@@ -28,7 +28,8 @@ stage_map_of <- function(cards, links) {
   stage_map(
     cards,
     data.frame(id = c("write", "check", "ship"), label = c("Write", "Check", "Ship"), text = "Where it happens."),
-    data.frame(id = c("docs", "code"), label = c("Docs", "Code"))
+    data.frame(id = c("docs", "code"), label = c("Docs", "Code")),
+    outside_click = "keep"
   ) |>
     add_links(links, kinds = data.frame(id = "hand", label = "Handed over")) |>
     add_moments(data.frame(id = c("one", "two"), label = c("Start", "Move"), stage = c("write", "check")))

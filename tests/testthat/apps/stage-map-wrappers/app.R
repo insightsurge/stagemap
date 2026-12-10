@@ -35,7 +35,8 @@ make_board <- function(title = "Board", theme = theme_a) {
     title = title,
     theme = theme,
     focus_column = "owner",
-    full_screen = TRUE
+    full_screen = TRUE,
+    outside_click = "keep"
   ) |>
     add_links(links, kinds = kinds)
 }
@@ -50,7 +51,8 @@ make_levels <- function(title = "Levels", theme = theme_a) {
     title = title,
     theme = theme,
     focus_column = "owner",
-    full_screen = TRUE
+    full_screen = TRUE,
+    outside_click = "keep"
   ) |>
     add_links(links, kinds = kinds) |>
     add_variants(variants)
@@ -64,7 +66,8 @@ make_dates <- function(title = "Dates", theme = theme_a) {
     title = title,
     theme = theme,
     focus_column = "owner",
-    full_screen = TRUE
+    full_screen = TRUE,
+    outside_click = "keep"
   )
 }
 

@@ -15,7 +15,7 @@ build_map <- function(folded = FALSE) {
     hidden = c(rep(FALSE, 5), TRUE)
   )
   stages <- data.frame(id = c("in", "bench", "out"), label = c("In", "Bench", "Out"), folded = c(folded, FALSE, FALSE))
-  stage_map(cards, stages, data.frame(id = c("desk", "floor"), label = c("Desk", "Floor"))) |>
+  stage_map(cards, stages, data.frame(id = c("desk", "floor"), label = c("Desk", "Floor")), outside_click = "keep") |>
     add_links(data.frame(from = c(1, 2, 3), to = c(2, 4, 4))) |>
     add_moments(
       data.frame(id = c("start", "gone", "moved"), label = c("Start", "Gone", "Moved")),

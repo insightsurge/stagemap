@@ -10,14 +10,20 @@ cards <- data.frame(
   stage = c("s1", "s1", "s2"),
   lane = "l"
 )
-map <- stage_map(cards, data.frame(id = c("s1", "s2"), label = c("One", "Two")), data.frame(id = "l", label = "L"))
+map <- stage_map(
+  cards,
+  data.frame(id = c("s1", "s2"), label = c("One", "Two")),
+  data.frame(id = "l", label = "L"),
+  outside_click = "keep"
+)
 
 # A map with 150 cards, to send it more commands than the page keeps for a map that is not drawn yet.
 many_ids <- sprintf("c%03d", 1:150)
 many_map <- stage_map(
   data.frame(id = many_ids, label = many_ids, stage = "s1", lane = "l"),
   data.frame(id = "s1", label = "One"),
-  data.frame(id = "l", label = "L")
+  data.frame(id = "l", label = "L"),
+  outside_click = "keep"
 )
 
 json <- function(...) as.character(jsonlite::toJSON(list(...), null = "null"))
