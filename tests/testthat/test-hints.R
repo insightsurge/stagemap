@@ -231,6 +231,13 @@ describe("a column that is not sent", {
     expect_length(unsent(add_zones(out$value, data.frame(id = "z", label = "Z", owner = "x")))$messages, 0L)
   })
 
+  it("is named with its new name when it is a card's old sub column", {
+    out <- unsent(two(sub = "Ana"))
+    expect_length(out$messages, 1L)
+    expect_match(out$messages, "The map reads sub as subtitle now.", fixed = TRUE)
+    expect_null(data_of(out$value)$cards[[1]]$subtitle)
+  })
+
   it("is named whatever it is called in changes, which only changes cards", {
     map <- two()
     moments <- data.frame(id = "p", label = "P")
