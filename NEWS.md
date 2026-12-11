@@ -114,6 +114,8 @@
 * *Experimental:* `relay_map()` draws items passing from card to card: cards in stage columns with no lanes, and one line for each pair of cards that items pass between, with the number of links it stands for. `stage_map(layout = "relay")` draws the same map; a `lanes` table given to it is left out with a warning (#265).
 * *Experimental:* `add_items()` adds items, the things that travel along links, and optionally their stays at cards. A link's `item` and the item, card, status and moments of a stay are checked against the map in either order of the calls; an item on no link and in no stay is named in a message. It works on any map; only the relay draws the items (#265).
 * *Experimental:* `map_options()` gains `item_rows`, which lists on each relay card the items that stay there, `item_rows_max`, and `item_bands`, which draws a band for each group of items. Only the relay layout uses them (#265).
+* `map_options()` gains `tone_labels`, the word each card colour stands for, shown as a key in the legend and on the cards of that tone, and `tone_labels_at`, `"cards"` (the default) or `"key"` for the key alone. Every layout uses them (#265).
+* `add_items()` takes a `Date` or a date-time in `stays$start`, `end` and `note`, and shows it as ISO text (#265).
 * `map_options(bundle_links =)` is sent to a relay map only when it is set, so a relay draws one line for each pair of cards unless it is `"none"` (#265).
 * `kinds$effect` in `add_links()` now says how a relay works out an item's stays from its links (#265).
 * `sm_trace()`, `sm_unlinked()`, `sm_path()`, `sm_check()` and `sm_compare()` give an `NA` lane for the cards of a relay map, and `summary()` counts the `items` and `stays` tables (#265).

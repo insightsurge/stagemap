@@ -15,6 +15,8 @@ map_options(
   item_rows = NULL,
   item_rows_max = NULL,
   item_bands = NULL,
+  tone_labels = NULL,
+  tone_labels_at = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -74,15 +76,27 @@ list of values may grow.}
 \item{item_rows}{\code{TRUE} lists on each card of a relay map the items that stay there (see \code{\link[=add_items]{add_items()}}), one row
 each, with the item's status and the \code{note} of its stay. \code{FALSE}, the default, draws the cards without them, so the
 first picture is one line for each pair of cards. A card's own \code{item_rows} column wins over this switch (see
-\code{\link[=relay_map]{relay_map()}}). Only the \code{"relay"} layout uses it.}
+\code{\link[=relay_map]{relay_map()}}). Only the \code{"relay"} layout uses it. A relay with no links lists no items on its cards, even with
+\code{stays}.}
 
 \item{item_rows_max}{The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
-many and then "+n more". \code{NULL}, the default, lists them all. Only the \code{"relay"} layout uses it.}
+many and then "+n more". \code{NULL}, the default, lists them all. Only the \code{"relay"} layout uses it, and only where
+cards list their items (see \code{item_rows}).}
 
 \item{item_bands}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} draws the items of one \code{group} (see \code{\link[=add_items]{add_items()}}) as a
 band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
 band, and an item with no group sits in none. \code{FALSE}, the default, draws no bands. Only the \code{"relay"} layout uses
 it.}
+
+\item{tone_labels}{The word each card colour stands for, as a named character vector such as \code{c(blue = "North", orange = "South")}: names are tones (see "Columns" in \code{\link[=stage_map]{stage_map()}}), values the words. The map lists them as a key
+of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the
+\code{into} box) and in their details and their names for screen readers. \code{NULL}, the default, gives no words. A name
+that is not a tone, a name given twice and a missing or empty word are errors. Every layout uses it.}
+
+\item{tone_labels_at}{Where the words of \code{tone_labels} show: \code{"cards"}, the default, on every toned card and in the
+key; \code{"key"} in the key alone, for a map whose cards already say their group in their own words. Either way a
+card's word stays in its details and its name for screen readers, so colour is never the only sign. Every layout
+uses it. The list of values may grow.}
 
 \item{bundle_links}{How links that run between the same cards are drawn. In the grid, \code{"none"}, the default, draws
 every link on its own, and \code{"trunk"} draws the forward links of one card as a single trunk that splits next to the
@@ -140,14 +154,14 @@ value a switch does not take is an error: checkmate's for the wrong type, and of
 }
 \description{
 \code{map_options()} gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-the order of the cards, the items listed on relay cards, merged links, flowing dots, density, full screen button,
-what a click outside does, the player, the panels and how links are routed. Give it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or
-to every map at once with \code{options(stagemap.options = map_options(...))}.
+the order of the cards, the items listed on relay cards, the words for the card colours, merged links, flowing dots,
+density, full screen button, what a click outside does, the player, the panels and how links are routed. Give it to
+\code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with \code{options(stagemap.options = map_options(...))}.
 }
 \details{
 Every argument is \code{NULL} by default, which means not set: a switch the map's \code{options} leaves out comes from the
 option \code{stagemap.options}, and one neither sets takes the default named below. The two are merged switch by switch,
-so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}
+so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}},
 \code{\link[=board_map]{board_map()}} and \code{\link[=relay_map]{relay_map()}} take \code{options} too.
 
 Some switches mean something only in some layouts (each says which, and "What each layout draws" in \code{\link[=stage_map]{stage_map()}}

@@ -89,15 +89,24 @@ describe("the scalar type", {
     expect_identical(convert_problems(list(rows = data.frame(id = "a", label = "full")), types), character())
   })
 
+  it("accepts a Date and a date-time, and writes each as ISO text", {
+    rows <- data.frame(id = c("a", "b"), label = as.Date(c("2026-03-02", NA)))
+    expect_identical(convert_problems(list(rows = rows), types), character())
+    sent <- as_list(convert_json(list(rows = rows), types))
+    expect_identical(sent$rows[[1]]$label, "2026-03-02")
+    times <- data.frame(id = "a", label = as.POSIXct("2026-03-02 09:30:05", tz = "UTC"))
+    expect_identical(as_list(convert_json(list(rows = times), types))$rows[[1]]$label, "2026-03-02T09:30:05")
+  })
+
   it("refuses a number that is not finite, and a logical value", {
     expect_match(
       convert_problems(list(rows = data.frame(id = c("a", "b"), label = c(1, Inf))), types),
-      "`rows$label[2]` must be text or a finite number",
+      "`rows$label[2]` must be text, a finite number or a date",
       fixed = TRUE
     )
     expect_match(
       convert_problems(list(rows = data.frame(id = "a", label = TRUE)), types),
-      "must be text or a finite number, not logical",
+      "must be text, a finite number or a date, not logical",
       fixed = TRUE
     )
   })

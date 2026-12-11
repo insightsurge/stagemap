@@ -1,6 +1,6 @@
-# The maps with a function of their own: level_map() and date_map() choose a layout of stage_map(), and board_map()
-# makes the stages of a grid from the cards' statuses. Each ends in a call of stage_map(), so each gives the same
-# widget.
+# The maps with a function of their own: level_map(), date_map() and relay_map() choose a layout of stage_map(), and
+# board_map() makes the stages of a grid from the cards' statuses. Each ends in a call of stage_map(), so each gives the
+# same widget.
 
 # Refuses what the `...` of a wrapper cannot pass to stage_map(): a value with no name, a name stage_map() does not
 # take, a name given twice, and a name the wrapper sets itself or has no use for. `dots` is the list of what landed in
@@ -169,7 +169,9 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
 #'   a name given twice are errors of class `stagemap_error_dots`.
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"cards"`, `"stages"` or
 #'   `"statuses"`). `NULL`, the default, renames nothing.
-#' @returns The widget [stage_map()] returns.
+#' @returns The widget [stage_map()] returns. `lanes`, `layout`, `into`, a value with no name and a name [stage_map()]
+#'   does not take are errors of class `stagemap_error_dots`; a card's `item_rows` that is not `TRUE`, `FALSE` or
+#'   `"aligned"`, and the errors of [stage_map()], are of class `stagemap_error_data` and name `relay_map()`.
 #' @family stage map
 #' @examples
 #' # A laundry: shirts and a coat pass from the counter to washing or dry cleaning, then to pressing

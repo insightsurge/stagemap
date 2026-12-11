@@ -24,7 +24,9 @@ a name given twice are errors of class \code{stagemap_error_dots}.}
 \code{"statuses"}). \code{NULL}, the default, renames nothing.}
 }
 \value{
-The widget \code{\link[=stage_map]{stage_map()}} returns.
+The widget \code{\link[=stage_map]{stage_map()}} returns. \code{lanes}, \code{layout}, \code{into}, a value with no name and a name \code{\link[=stage_map]{stage_map()}}
+does not take are errors of class \code{stagemap_error_dots}; a card's \code{item_rows} that is not \code{TRUE}, \code{FALSE} or
+\code{"aligned"}, and the errors of \code{\link[=stage_map]{stage_map()}}, are of class \code{stagemap_error_data} and name \code{relay_map()}.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{relay_map()} is \code{\link[=stage_map]{stage_map()}} with the relay layout: cards in stage columns,

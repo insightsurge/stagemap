@@ -4,13 +4,13 @@
 #' Set how a stage map looks and behaves
 #'
 #' `map_options()` gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-#' the order of the cards, the items listed on relay cards, merged links, flowing dots, density, full screen button,
-#' what a click outside does, the player, the panels and how links are routed. Give it to [stage_map()] as `options`, or
-#' to every map at once with `options(stagemap.options = map_options(...))`.
+#' the order of the cards, the items listed on relay cards, the words for the card colours, merged links, flowing dots,
+#' density, full screen button, what a click outside does, the player, the panels and how links are routed. Give it to
+#' [stage_map()] as `options`, or to every map at once with `options(stagemap.options = map_options(...))`.
 #'
 #' Every argument is `NULL` by default, which means not set: a switch the map's `options` leaves out comes from the
 #' option `stagemap.options`, and one neither sets takes the default named below. The two are merged switch by switch,
-#' so a document can set the motion of every map and one map its own legend. The wrappers [level_map()], [date_map()]
+#' so a document can set the motion of every map and one map its own legend. The wrappers [level_map()], [date_map()],
 #' [board_map()] and [relay_map()] take `options` too.
 #'
 #' Some switches mean something only in some layouts (each says which, and "What each layout draws" in [stage_map()]
@@ -56,13 +56,24 @@
 #' @param item_rows `TRUE` lists on each card of a relay map the items that stay there (see [add_items()]), one row
 #'   each, with the item's status and the `note` of its stay. `FALSE`, the default, draws the cards without them, so the
 #'   first picture is one line for each pair of cards. A card's own `item_rows` column wins over this switch (see
-#'   [relay_map()]). Only the `"relay"` layout uses it.
+#'   [relay_map()]). Only the `"relay"` layout uses it. A relay with no links lists no items on its cards, even with
+#'   `stays`.
 #' @param item_rows_max The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
-#'   many and then "+n more". `NULL`, the default, lists them all. Only the `"relay"` layout uses it.
+#'   many and then "+n more". `NULL`, the default, lists them all. Only the `"relay"` layout uses it, and only where
+#'   cards list their items (see `item_rows`).
 #' @param item_bands `r lifecycle::badge("experimental")` `TRUE` draws the items of one `group` (see [add_items()]) as a
 #'   band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
 #'   band, and an item with no group sits in none. `FALSE`, the default, draws no bands. Only the `"relay"` layout uses
 #'   it.
+#' @param tone_labels The word each card colour stands for, as a named character vector such as `c(blue = "North",
+#'   orange = "South")`: names are tones (see "Columns" in [stage_map()]), values the words. The map lists them as a key
+#'   of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the
+#'   `into` box) and in their details and their names for screen readers. `NULL`, the default, gives no words. A name
+#'   that is not a tone, a name given twice and a missing or empty word are errors. Every layout uses it.
+#' @param tone_labels_at Where the words of `tone_labels` show: `"cards"`, the default, on every toned card and in the
+#'   key; `"key"` in the key alone, for a map whose cards already say their group in their own words. Either way a
+#'   card's word stays in its details and its name for screen readers, so colour is never the only sign. Every layout
+#'   uses it. The list of values may grow.
 #' @param bundle_links How links that run between the same cards are drawn. In the grid, `"none"`, the default, draws
 #'   every link on its own, and `"trunk"` draws the forward links of one card as a single trunk that splits next to the
 #'   cards they reach, when three or more of them have the same kind and no label, and shows how many there are where
@@ -144,6 +155,8 @@ map_options <- function(
   item_rows = NULL,
   item_rows_max = NULL,
   item_bands = NULL,
+  tone_labels = NULL,
+  tone_labels_at = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -168,6 +181,16 @@ map_options <- function(
   checkmate::assert_flag(item_rows, null.ok = TRUE)
   checkmate::assert_count(item_rows_max, positive = TRUE, null.ok = TRUE)
   checkmate::assert_flag(item_bands, null.ok = TRUE)
+  checkmate::assert_character(tone_labels, min.chars = 1L, any.missing = FALSE, min.len = 1L, null.ok = TRUE)
+  if (!is.null(tone_labels)) {
+    checkmate::assert_names(
+      names(tone_labels),
+      type = "unique",
+      subset.of = names(sm_spec()$fields$options$fields$tone_labels$fields),
+      .var.name = "names(tone_labels)"
+    )
+  }
+  checkmate::assert_choice(tone_labels_at, sm_spec()$fields$options$fields$tone_labels_at$values, null.ok = TRUE)
   checkmate::assert_choice(bundle_links, stage_map_choices$bundle_links, null.ok = TRUE)
   checkmate::assert_choice(flow, stage_map_choices$flow, null.ok = TRUE)
   checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values, null.ok = TRUE)
@@ -199,6 +222,8 @@ map_options <- function(
     item_rows = item_rows,
     item_rows_max = item_rows_max,
     item_bands = item_bands,
+    tone_labels = tone_labels,
+    tone_labels_at = tone_labels_at,
     bundle_links = bundle_links,
     flow = flow,
     density = density,
@@ -223,6 +248,8 @@ map_option_defaults <- list(
   item_rows = FALSE,
   item_rows_max = NULL,
   item_bands = FALSE,
+  tone_labels = NULL,
+  tone_labels_at = "cards",
   bundle_links = "none",
   flow = "off",
   density = "auto",
@@ -287,7 +314,15 @@ map_options_merge <- function(map, global, call) {
 #' @export
 #' @noRd
 format.stagemap_options <- function(x, ...) {
-  lines <- vapply(names(x), function(name) paste0(name, ": ", format(x[[name]])), "")
+  lines <- vapply(
+    names(x),
+    function(name) {
+      value <- x[[name]]
+      shown <- if (is.null(names(value))) format(value) else paste0(names(value), " = ", format(value))
+      paste0(name, ": ", paste(shown, collapse = ", "))
+    },
+    ""
+  )
   c("<stagemap_options>", if (length(lines) > 0L) paste0("  ", lines) else "  (nothing set)")
 }
 

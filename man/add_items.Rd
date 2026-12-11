@@ -26,7 +26,7 @@ The widget, with the items added. A widget that has items already is an error of
 \code{stagemap_error_layer}. These are errors of class \code{stagemap_error_data} that name the ids or rows: an id given
 twice in \code{items}; an \code{item} of a link or of \code{stays} that is not in \code{items}; a \code{card} of \code{stays} that is not a card
 of the map; a \code{status} that is not a status of the map; a \code{moment} or \code{until_moment} of \code{stays} that is not a
-moment of the map, checked once the map has moments (in either order of the calls); and a stay that ends before it
+moment of the map, once the map has moments; and a stay that ends before it
 starts. A link's \code{item} is checked when the items arrive, in either order; a map without items takes a link's
 \code{item} as the item's name. An item that is on no link and in no stay, once the map has links, is named in a message
 of class \code{stagemap_message_lone_item}. With \code{map_options(item_bands = TRUE)}, items with no \code{group} are a warning
@@ -55,10 +55,15 @@ Required columns are marked with an asterisk.
 on a card.
 \item \code{stays}: \verb{item*} (an \code{items} id), \verb{card*} (a card id), \code{moment} (the moment the stay starts at; left out, before
 any moment), \code{until_moment} (the moment it ends at; left out, it is still open), \code{start} and \code{end} (text, a number
-or a date, shown as given), \code{note} (text, a number or a date, shown at the right of the item's row on the card),
+or a date, shown as given; a \code{Date} or a date-time is shown as ISO text, such as \code{"2026-03-02"} or
+\code{"2026-03-02T09:30:00"}), \code{note} (the same, shown at the right of the item's row on the card),
 \code{status} (the item's status at this card; left out, the item's own), \code{tone} (the colour of the note, one of the
 tones of \code{\link[=stage_map]{stage_map()}}). On a map with no moments, \code{moment} and \code{until_moment} take stage ids.
 }
+
+The \code{moment} and \code{until_moment} of \code{stays} are checked against the map's moments when the map has moments, whichever
+of \code{\link[=add_items]{add_items()}} and \code{\link[=add_moments]{add_moments()}} comes first. On a map with no moments R checks only that a stay does not end
+before it starts: a stage id that is not a stage of the map is not caught in R.
 
 In a column the map may leave out, a blank cell (\code{""} or only spaces) counts as left out, as \code{NA} does. A column the
 engine has no field for stays in the data the widget keeps in R and is not sent to the engine.

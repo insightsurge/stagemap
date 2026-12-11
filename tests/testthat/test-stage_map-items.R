@@ -35,6 +35,35 @@ describe("add_items()", {
     expect_identical(add_items(map, parcels[0, ], stays = data.frame())$x$data, map$x$data)
   })
 
+  it("takes dates in start, end and note, sends them as ISO text and keeps them as given", {
+    stays <- data.frame(
+      item = "p1",
+      card = "hub",
+      start = as.Date("2026-03-02"),
+      end = as.POSIXct("2026-03-02 09:30:00", tz = "UTC"),
+      note = as.Date("2026-03-04")
+    )
+    map <- add_items(relay(), parcels, stays = stays)
+    sent <- data_of(map)$stays[[1]]
+    expect_identical(
+      sent[c("start", "end", "note")],
+      list(start = "2026-03-02", end = "2026-03-02T09:30:00", note = "2026-03-04")
+    )
+    expect_identical(sm_tables(map)$stays, stays)
+    expect_code_rebuilds(map)
+    # A date-time is written in its own time zone
+    local <- stays
+    local$end <- as.POSIXct("2026-03-02 09:30:00", tz = "Europe/London")
+    expect_identical(data_of(add_items(relay(), parcels, stays = local))$stays[[1]]$end, "2026-03-02T09:30:00")
+    # An infinite number is still refused
+    bad <- data.frame(item = "p1", card = "hub", note = Inf)
+    expect_error(
+      add_items(relay(), parcels, stays = bad),
+      "text, a finite number or a date",
+      class = "stagemap_error_data"
+    )
+  })
+
   it("works on a grid too, which shows the items in words and says nothing about them", {
     grid <- stage_map(cbind(depots, lane = "road"))
     expect_no_message(map <- add_items(grid, parcels))
@@ -58,7 +87,7 @@ describe("add_items()", {
   it("refuses stays without items, and items given twice", {
     error <- expect_error(add_items(relay(), NULL, stays = data.frame(item = "p1", card = "hub")))
     expect_s3_class(error, "stagemap_error_layer")
-    expect_match(conditionMessage(error), "needs `items`", fixed = TRUE)
+    expect_match(conditionMessage(error), "needs `items` in the same call", fixed = TRUE)
     map <- add_items(relay(), parcels)
     expect_error(add_items(map, parcels), "already has", class = "stagemap_error_layer")
   })

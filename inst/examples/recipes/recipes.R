@@ -2612,6 +2612,14 @@ recipe_arg_notes <- function() {
       "How many items a relay card lists before \"+n more\".",
       "Only the relay layout reads it, and the app offers no relay."
     ),
+    tone_labels = kept(
+      "The word each card colour stands for, shown as a key in the legend and on the cards.",
+      "The recipe's own words for its colours are written as they are, not edited here."
+    ),
+    tone_labels_at = list(
+      kind = "choice",
+      help = "Whether the colour words show on the cards and in the key, or in the key alone."
+    ),
     item_bands = kept(
       "Whether a relay map draws a band for each group of items.",
       "Only the relay layout reads it, and the app offers no relay."
@@ -2688,6 +2696,7 @@ recipe_arg_choices <- function(name, parts) {
     density = options$density$values,
     routing = options$routing$values,
     card_order = options$card_order$values,
+    tone_labels_at = options$tone_labels_at$values,
     # The dates layout needs a day for each stage: a recipe whose stages have none is not offered it.
     layout = Filter(function(layout) recipe_can_lay_out(parts, layout), recipe_layouts),
     bundle_links = ,

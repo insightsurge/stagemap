@@ -16,10 +16,9 @@ days given, not every day between them. It has no default.}
 
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages} (but in the relay layout, which has
-none); give the table for another order,
-for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
-card with its \code{subtitle} column instead.}
+none); give the table for another order, for a label that differs from the id, or to check the spelling. Links read
+best when they run along a lane, so choose lanes that follow the links (a topic or a place), not lanes that most
+links have to cross; show who owns a card with its \code{subtitle} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
 \code{into} cannot be given: this function sets the layout, and the dates layout flows into no card.

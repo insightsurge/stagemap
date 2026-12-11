@@ -218,6 +218,14 @@
         "default": "NULL"
       },
       {
+        "name": "tone_labels",
+        "default": "NULL"
+      },
+      {
+        "name": "tone_labels_at",
+        "default": "NULL"
+      },
+      {
         "name": "bundle_links",
         "default": "NULL"
       },
@@ -808,6 +816,13 @@
       "values": [
         "auto",
         "data"
+      ],
+      "may_grow": true
+    },
+    "map_options(tone_labels_at)": {
+      "values": [
+        "cards",
+        "key"
       ],
       "may_grow": true
     },

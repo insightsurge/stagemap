@@ -140,10 +140,9 @@
 #'   a label that differs from the id, or to check the spelling.
 #' @param lanes A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". `NULL`
 #'   takes the lanes from the `lane` column of `cards`, in the same way as `stages` (but in the relay layout, which has
-#'   none); give the table for another order,
-#'   for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
-#'   choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
-#'   card with its `subtitle` column instead.
+#'   none); give the table for another order, for a label that differs from the id, or to check the spelling. Links read
+#'   best when they run along a lane, so choose lanes that follow the links (a topic or a place), not lanes that most
+#'   links have to cross; show who owns a card with its `subtitle` column instead.
 #' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 #'   error that names it.
 #' @param column_names Your own column names, so a table can keep them: a list named by table (`"cards"`, `"stages"`,
@@ -333,6 +332,9 @@ stage_map <- function(
     item_rows = if (isTRUE(switches$item_rows)) TRUE,
     item_rows_max = switches$item_rows_max,
     item_bands = if (isTRUE(switches$item_bands)) TRUE,
+    tone_labels = switches$tone_labels,
+    # Sent only when set: "cards" is the engine's own default.
+    tone_labels_at = if (!identical(switches$tone_labels_at, "cards")) switches$tone_labels_at,
     # A relay left without it draws one line for each pair of cards, which "none" would turn into one per link, so
     # there it is sent only when set; the grid's default is "none" either way.
     bundle_links = if (!relay || merged$from[["bundle_links"]] != "default") switches$bundle_links,

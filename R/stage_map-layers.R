@@ -97,7 +97,8 @@ none_if_empty <- function(x) {
 #'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `moment` that
 #'   [add_moments()] has not given, and an id given twice in `links` or `kinds`, are errors of class
 #'   `stagemap_error_data` that name the ids. A `moment` or `variants` id is checked when the table it names arrives, in
-#'   either order.
+#'   either order. On a map with items (see [add_items()]), an `item` that is not in `items` is an error of the same
+#'   class, and the items on no link and in no stay are named in a message of class `stagemap_message_lone_item`.
 #' @family stage map
 #' @examples
 #' # A bike repair shop: the part is needed before the tyre is fitted

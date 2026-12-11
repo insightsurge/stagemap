@@ -130,6 +130,11 @@ enum_cells <- function(x, spec) {
 
 date_pattern <- "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
 
+# TRUE for a `Date` or a date-time (`POSIXct` or `POSIXlt`).
+is_date_value <- function(x) {
+  inherits(x, c("Date", "POSIXt"))
+}
+
 # The field types that hold a vector, always written as a JSON array, even with one item.
 vector_types <- c("words", "ids")
 
@@ -155,12 +160,22 @@ type_rules <- list(
     want = function(spec) "text (a character vector or a factor)",
     to = function(x) as.character(x)
   ),
-  # A word or a number that is shown as it is (a label can be a year); written as text, so that joins on it hold.
+  # A word, a number or a date that is shown as it is (a label can be a year); written as text, so that joins on it
+  # hold. A date is written as ISO text: a `Date` as "2026-03-02", a date-time as "2026-03-02T09:30:00" in its own
+  # time zone.
   scalar = list(
-    ok = function(x, spec) is.character(x) || is.factor(x) || is.numeric(x),
-    bad = function(x, spec) if (is.numeric(x)) !is.finite(x) else rep(FALSE, length(x)),
-    want = function(spec) "text or a finite number",
-    to = function(x) as_text(x)
+    ok = function(x, spec) is.character(x) || is.factor(x) || is.numeric(x) || is_date_value(x),
+    bad = function(x, spec) if (is.numeric(x) && !is_date_value(x)) !is.finite(x) else rep(FALSE, length(x)),
+    want = function(spec) "text, a finite number or a date",
+    to = function(x) {
+      if (inherits(x, "Date")) {
+        format(x, "%Y-%m-%d")
+      } else if (inherits(x, "POSIXt")) {
+        format(x, "%Y-%m-%dT%H:%M:%S")
+      } else {
+        as_text(x)
+      }
+    }
   ),
   # A size or a measure the engine draws with: a number, never text. The engine applies its own limits.
   number = list(

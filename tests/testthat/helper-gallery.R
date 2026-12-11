@@ -471,6 +471,56 @@ gallery_cases <- function() {
       )
     })
   }
+  # The words for the card colours: in the key and on the cards, or in the key alone.
+  tl_cards <- data.frame(
+    id = c("n1", "s1"),
+    label = c("Depot one", "Depot two"),
+    stage = c("a", "b"),
+    lane = "road",
+    tone = c("blue", "orange")
+  )
+  tl_words <- c(blue = "Northward", orange = "Southward")
+  tl_map <- function(...) {
+    stagemap::stage_map(tl_cards, element_id = "map", options = stagemap::map_options(tone_labels = tl_words, ...)) |>
+      stagemap::add_links(data.frame(from = "n1", to = "s1"))
+  }
+  add(
+    "map_options-tone_labels",
+    "map_options",
+    "tone_labels",
+    "two words",
+    tl_map(),
+    tl_cards$id,
+    c("a", "b"),
+    TRUE,
+    TRUE,
+    function(s, m) {
+      if (!all(vapply(tl_words, grepl, NA, x = m$legend_text, fixed = TRUE))) "expected the words in the legend's key"
+    }
+  )
+  for (val in value_lists[["map_options(tone_labels_at)"]]$values) {
+    local({
+      v <- val
+      add(
+        paste0("map_options-tone_labels_at-", v),
+        "map_options",
+        "tone_labels_at",
+        v,
+        tl_map(tone_labels_at = v),
+        tl_cards$id,
+        c("a", "b"),
+        TRUE,
+        TRUE,
+        function(s, m) {
+          on_cards <- grepl("Northward", m$card_text, fixed = TRUE)
+          if (!identical(on_cards, identical(v, "cards"))) {
+            sprintf("tone_labels_at = '%s': words on the cards: %s", v, on_cards)
+          }
+        }
+      )
+    })
+  }
+
   # stays$tone: one stay a tone, each with a note, on cards that list their items. A relay lists items only once it has
   # links, so each item goes on to one last card.
   sy_vals <- value_lists[["stays$tone"]]$values
@@ -1723,6 +1773,7 @@ gallery_metrics_js <- "(() => {
     pause_shown: visible(pause),
     flow_dots: map.querySelectorAll('.v-sm-flow').length,
     item_rows: map.querySelectorAll('.v-sm-row').length,
+    card_text: [...(drawing ? drawing.querySelectorAll('[data-card]') : [])].map((el) => el.textContent).join(' '),
     row_more: map.querySelectorAll('.v-sm-rowmore').length,
     item_bands: map.querySelectorAll('.v-sm-itemband').length,
     row_note_classes: [...map.querySelectorAll('.v-sm-rownote')].map((el) => [...el.classList]),

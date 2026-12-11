@@ -28,7 +28,8 @@ The widget, with the links added. A widget that has links already is an error of
 \code{kind} with no \code{kinds} given), a \code{variants} id that \code{\link[=add_variants]{add_variants()}} has not given, a \code{moment} that
 \code{\link[=add_moments]{add_moments()}} has not given, and an id given twice in \code{links} or \code{kinds}, are errors of class
 \code{stagemap_error_data} that name the ids. A \code{moment} or \code{variants} id is checked when the table it names arrives, in
-either order.
+either order. On a map with items (see \code{\link[=add_items]{add_items()}}), an \code{item} that is not in \code{items} is an error of the same
+class, and the items on no link and in no stay are named in a message of class \code{stagemap_message_lone_item}.
 }
 \description{
 Draws an arrow, or another kind of line, from one card to another: what leads to what, or what

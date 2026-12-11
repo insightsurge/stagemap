@@ -49,6 +49,8 @@ kit_relied_on <- list(
     "item_rows",
     "item_rows_max",
     "item_bands",
+    "tone_labels",
+    "tone_labels_at",
     "bundle_links",
     "highlight",
     "outside_click",

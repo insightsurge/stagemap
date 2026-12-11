@@ -50,6 +50,8 @@ describe("map_parts()", {
       summary = TRUE,
       cell_columns = 3,
       card_order = "data",
+      tone_labels = c(blue = "North"),
+      tone_labels_at = "key",
       bundle_links = "trunk",
       flow = "on",
       focus_column = "label",

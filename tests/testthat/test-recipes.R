@@ -57,6 +57,7 @@ kept_args <- c(
   "item_rows",
   "item_rows_max",
   "item_bands",
+  "tone_labels",
   "outside_click",
   "player",
   "panels",

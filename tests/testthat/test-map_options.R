@@ -32,6 +32,13 @@ describe("map_options()", {
     expect_error(map_options(item_rows_max = 2.5), "item_rows_max")
     expect_error(map_options(item_rows_max = c(1, 2)), "item_rows_max")
     expect_error(map_options(item_bands = "on"), "item_bands")
+    expect_error(map_options(tone_labels = "North"), "tone_labels")
+    expect_error(map_options(tone_labels = c(teal = "North")), "tone_labels")
+    expect_error(map_options(tone_labels = c(blue = "North", blue = "South")), "tone_labels")
+    expect_error(map_options(tone_labels = c(blue = NA_character_)), "tone_labels")
+    expect_error(map_options(tone_labels = c(blue = "")), "tone_labels")
+    expect_error(map_options(tone_labels = c(blue = 1)), "tone_labels")
+    expect_error(map_options(tone_labels_at = "legend"), "tone_labels_at")
     expect_error(map_options(motion = "once"), class = "stagemap_error_not_yet_available")
     expect_error(map_options(colour = "red"), class = "stagemap_error_dots")
     expect_error(map_options("off"), class = "stagemap_error_dots")
@@ -169,5 +176,49 @@ describe("map_options() and the relay's item rows", {
     expect_match(code, "item_bands = TRUE", fixed = TRUE)
     rebuilt <- eval(parse(text = code), envir = new.env(parent = asNamespace("stagemap")))
     expect_identical(sent(rebuilt), sent(map))
+  })
+})
+
+describe("map_options() and the words for the card colours", {
+  toned <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = "s", lane = "l", tone = c("blue", "orange"))
+  words <- c(blue = "North", orange = "South")
+
+  it("sends tone_labels as an object of words, and tone_labels_at only when it is not the default", {
+    plain <- sent(stage_map(toned))
+    expect_null(plain$tone_labels)
+    expect_null(plain$tone_labels_at)
+    set <- sent(stage_map(toned, options = map_options(tone_labels = words)))
+    expect_identical(set$tone_labels, list(blue = "North", orange = "South"))
+    expect_null(set$tone_labels_at)
+    expect_identical(sent(stage_map(toned, options = map_options(tone_labels_at = "key")))$tone_labels_at, "key")
+  })
+
+  it("is used by every layout, without a warning", {
+    options <- map_options(tone_labels = words, tone_labels_at = "key")
+    expect_no_warning(relay <- relay_map(toned[names(toned) != "lane"], options = options))
+    expect_identical(sent(relay)$tone_labels_at, "key")
+    expect_no_warning(level_map(toned, into = "b", options = options))
+  })
+
+  it("prints the words by tone, and sm_code() writes them back", {
+    options <- map_options(tone_labels = words, tone_labels_at = "key")
+    expect_identical(
+      format(options),
+      c("<stagemap_options>", "  tone_labels: blue = North, orange = South", "  tone_labels_at: key")
+    )
+    map <- stage_map(toned, options = options)
+    code <- paste(sm_code(map), collapse = "\n")
+    expect_match(code, 'tone_labels = c(blue = "North", orange = "South")', fixed = TRUE)
+    expect_identical(eval(parse(text = code), envir = new.env(parent = asNamespace("stagemap")))$x$data, map$x$data)
+  })
+})
+
+describe("sm_code() and a switch with no default", {
+  it("leaves out a switch that stagemap.options sets and the map's layout does not use", {
+    withr::local_options(stagemap.options = map_options(item_rows_max = 3, summary = TRUE))
+    code <- sm_code(one_card())
+    expect_no_match(paste(code, collapse = "\n"), "item_rows_max", fixed = TRUE)
+    expect_match(paste(code, collapse = "\n"), "summary = TRUE", fixed = TRUE)
+    expect_s3_class(eval(parse(text = code[-1L]), envir = new.env(parent = asNamespace("stagemap"))), "stagemap_widget")
   })
 })

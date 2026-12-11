@@ -23,9 +23,14 @@
 #'   on a card.
 #' * `stays`: `item*` (an `items` id), `card*` (a card id), `moment` (the moment the stay starts at; left out, before
 #'   any moment), `until_moment` (the moment it ends at; left out, it is still open), `start` and `end` (text, a number
-#'   or a date, shown as given), `note` (text, a number or a date, shown at the right of the item's row on the card),
+#'   or a date, shown as given; a `Date` or a date-time is shown as ISO text, such as `"2026-03-02"` or
+#'   `"2026-03-02T09:30:00"`), `note` (the same, shown at the right of the item's row on the card),
 #'   `status` (the item's status at this card; left out, the item's own), `tone` (the colour of the note, one of the
 #'   tones of [stage_map()]). On a map with no moments, `moment` and `until_moment` take stage ids.
+#'
+#' The `moment` and `until_moment` of `stays` are checked against the map's moments when the map has moments, whichever
+#' of [add_items()] and [add_moments()] comes first. On a map with no moments R checks only that a stay does not end
+#' before it starts: a stage id that is not a stage of the map is not caught in R.
 #'
 #' In a column the map may leave out, a blank cell (`""` or only spaces) counts as left out, as `NA` does. A column the
 #' engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
@@ -43,7 +48,7 @@
 #'   `stagemap_error_layer`. These are errors of class `stagemap_error_data` that name the ids or rows: an id given
 #'   twice in `items`; an `item` of a link or of `stays` that is not in `items`; a `card` of `stays` that is not a card
 #'   of the map; a `status` that is not a status of the map; a `moment` or `until_moment` of `stays` that is not a
-#'   moment of the map, checked once the map has moments (in either order of the calls); and a stay that ends before it
+#'   moment of the map, once the map has moments; and a stay that ends before it
 #'   starts. A link's `item` is checked when the items arrive, in either order; a map without items takes a link's
 #'   `item` as the item's name. An item that is on no link and in no stay, once the map has links, is named in a message
 #'   of class `stagemap_message_lone_item`. With `map_options(item_bands = TRUE)`, items with no `group` are a warning
@@ -93,8 +98,8 @@ add_items <- function(map, items, ..., stays = NULL, column_names = NULL) {
   if (is.null(items) && !is.null(stays)) {
     sm_abort(
       c(
-        "{.arg stays} needs {.arg items}.",
-        "i" = "Each row of {.arg stays} is a spell of an item at a card: add the items too."
+        "{.arg stays} needs {.arg items} in the same call.",
+        "i" = "A map takes its items once, with their stays: give both in one call of {.fn add_items}."
       ),
       class = "stagemap_error_layer",
       call = call
