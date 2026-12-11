@@ -31,9 +31,9 @@
 #' * Surfaces and lines: `page`, `card`, `panel`, `panel_soft`, `sidebar`, `drawer`, `popup`, `line`, `line_strong`,
 #'   `mark_muted`, `accent`, `accent_soft`, `accent_line` and `focus` (the focus ring).
 #'
-#' A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
-#' the CSS variable `--stagemap-stage-map-card-radius` to a length in the page's CSS, with the `class` argument of
-#' [stage_map()] to give it to one map.
+#' A name not in this list is an error that suggests the closest name. The corner radius is not a colour: set it with
+#' `radius`. For one part of the map alone, set its CSS variable, such as `--stagemap-stage-map-chip-radius`, in the
+#' page's CSS, with the `class` argument of [stage_map()] to give it to one map.
 #'
 #' To theme every map of a document or an app, set the option once: `options(stagemap.theme = map_theme(...))`. A
 #' map's own `theme =` wins over it, and `theme = NULL` follows the page again. In a Shiny app the option holds for
@@ -55,6 +55,10 @@
 #'   page's font.
 #' @param heading_font The name of one font family for the map's title and stage headers, written like `font`. `NULL`,
 #'   the default, uses `font`.
+#' @param mono_font The name of one font family for the map's fixed-width text (the code of a snippet and the small
+#'   numbers beside names), written like `font`. `NULL`, the default, keeps the page's.
+#' @param radius The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
+#'   square corners. No shape is drawn rounder than half its height. `NULL`, the default, keeps the map's own.
 #' @param roles Single colours, as a named list: each name is a colour role (`good` or `card_line`; `_` and `-` both
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
 #'   `c(light = , dark = )` with a colour for each mode. `NULL`, the default, sets none.
@@ -102,6 +106,8 @@ map_theme <- function(
   fg = NULL,
   font = NULL,
   heading_font = NULL,
+  mono_font = NULL,
+  radius = NULL,
   roles = NULL
 ) {
   checkmate::assert_string(preset, min.chars = 1L, null.ok = TRUE)
@@ -111,6 +117,8 @@ map_theme <- function(
   checkmate::assert_string(fg, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(font, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(heading_font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(mono_font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_number(radius, lower = 0, finite = TRUE, null.ok = TRUE)
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
   call <- rlang::current_env()
   if (!is.null(preset)) {
@@ -127,6 +135,8 @@ map_theme <- function(
     fg = theme_colour(fg, "fg", call),
     font = theme_font(font, "font", call),
     heading_font = theme_font(heading_font, "heading_font", call),
+    mono_font = theme_font(mono_font, "mono_font", call),
+    radius = radius,
     roles = theme_roles(roles, call)
   )
   structure(drop_nulls(theme), class = "stagemap_theme")
@@ -141,6 +151,8 @@ format.stagemap_theme <- function(x, ...) {
     if (!is.null(x$fg)) paste0("fg: ", x$fg),
     if (!is.null(x$font)) paste0("font: ", x$font),
     if (!is.null(x$heading_font)) paste0("heading_font: ", x$heading_font),
+    if (!is.null(x$mono_font)) paste0("mono_font: ", x$mono_font),
+    if (!is.null(x$radius)) paste0("radius: ", x$radius),
     vapply(
       names(x$roles),
       function(role) {
@@ -265,8 +277,9 @@ theme_roles <- function(roles, call) {
 }
 
 # The look the engine takes for the theme `theme` (a map_theme() list, or NULL for none): the three colours as its
-# seeds, the font for the body, the display font (or else the font) for display and title text, and the roles as colours
-# pinned in each mode. A theme that sets nothing gives NULL, as no theme does: the map follows the page.
+# seeds, the font for the body, the display font (or else the font) for display and title text, the fixed-width font,
+# the corner radius as the look's middle radius, and the roles as colours pinned in each mode. A theme that sets nothing
+# gives NULL, as no theme does: the map follows the page.
 theme_look <- function(theme) {
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
   if (is.null(theme)) {
@@ -274,7 +287,9 @@ theme_look <- function(theme) {
   }
   seeds <- drop_nulls(list(accent = theme$accent, background = theme$bg, foreground = theme$fg))
   heading <- theme$heading_font %||% theme$font
-  fonts <- drop_nulls(list(body = theme$font, display = heading, title = heading))
+  fonts <- drop_nulls(list(body = theme$font, display = heading, title = heading, mono = theme$mono_font))
+  # A number alone is not a CSS length to the engine, so the radius goes with its unit.
+  base <- if (!is.null(theme$radius)) list(radius_m = paste0(theme$radius, "px"))
   mode_roles <- function(mode) {
     if (length(theme$roles) == 0L) {
       return(NULL)
@@ -284,6 +299,7 @@ theme_look <- function(theme) {
   look <- drop_nulls(list(
     seeds = if (length(seeds) > 0L) seeds,
     fonts = if (length(fonts) > 0L) fonts,
+    base = base,
     light = mode_roles("light"),
     dark = mode_roles("dark")
   ))
@@ -381,7 +397,7 @@ theme_check_role_names <- function(given, call) {
         "{.arg roles} names a colour role the map does not have.",
         stats::setNames(cli_escape(lines), rep("x", length(lines))),
         if ("card-radius" %in% wanted) {
-          c("i" = "The corner radius is not a colour: set {.code --stagemap-stage-map-card-radius} in the page's CSS.")
+          c("i" = "The corner radius is not a colour: give it as {.code radius}, in pixels.")
         },
         "i" = "The roles are listed in the help of {.fn map_theme}."
       ),

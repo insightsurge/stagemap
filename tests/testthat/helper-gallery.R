@@ -756,6 +756,16 @@ gallery_cases <- function() {
   )
 
   # map_theme() arguments
+  add_full("map_theme-mono_font-null", "map_theme", "mono_font", "NULL", theme = stagemap::map_theme())
+  add_full(
+    "map_theme-mono_font-set",
+    "map_theme",
+    "mono_font",
+    "Courier New",
+    theme = stagemap::map_theme(mono_font = "Courier New")
+  )
+  add_full("map_theme-radius-null", "map_theme", "radius", "NULL", theme = stagemap::map_theme())
+  add_full("map_theme-radius-set", "map_theme", "radius", "0", theme = stagemap::map_theme(radius = 0))
   add_full(
     "map_theme-preset-null",
     "map_theme",

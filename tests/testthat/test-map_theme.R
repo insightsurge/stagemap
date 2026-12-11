@@ -96,10 +96,10 @@ describe("map_theme()", {
     expect_error(map_theme(roles = list(link_stroke = "#ffffff")), "link_stroke", class = "stagemap_error_theme")
   })
 
-  it("refuses the corner radius, which is not a colour, and says where to set it", {
+  it("refuses the corner radius as a colour role, and says to give it as radius", {
     for (name in c("card_radius", "card-radius")) {
       error <- expect_error(map_theme(roles = stats::setNames(list("#fff"), name)), class = "stagemap_error_theme")
-      expect_match(conditionMessage(error), "--stagemap-stage-map-card-radius", fixed = TRUE)
+      expect_match(conditionMessage(error), "give it as `radius`", fixed = TRUE)
       expect_no_match(conditionMessage(error), "Did you mean", fixed = TRUE)
     }
   })
@@ -326,5 +326,33 @@ describe("a themed map in Shiny", {
     expect_identical(themed$x$look, c(theme_look(three_seeds()), list(mode = "host")))
     plain <- shiny::withReactiveDomain(session, sm_checked_widget(stage_map(theme_cards)))
     expect_identical(plain$x$look, list(mode = "host"))
+  })
+})
+
+describe("map_theme(mono_font =, radius =)", {
+  cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+  theme <- map_theme(mono_font = "Courier New", radius = 0)
+
+  it("sends the fixed-width font as the look's mono font and the radius as its middle radius, in pixels", {
+    look <- theme_look(theme)
+    expect_identical(look$fonts, list(mono = "Courier New"))
+    expect_identical(look$base, list(radius_m = "0px"))
+    expect_identical(theme_look(map_theme(radius = 12.5))$base, list(radius_m = "12.5px"))
+    expect_null(theme_look(map_theme(font = "Inter"))$base)
+  })
+
+  it("prints them and writes them back in the code of a map", {
+    expect_identical(format(theme), c("<stagemap_theme>", "  mono_font: Courier New", "  radius: 0"))
+    code <- paste(sm_code(stage_map(cards, theme = theme)), collapse = "\n")
+    expect_match(code, "mono_font = \"Courier New\"", fixed = TRUE)
+    expect_match(code, "radius = 0", fixed = TRUE)
+  })
+
+  it("refuses a radius that is not one number of pixels, and a font name it cannot take", {
+    for (radius in list(-1, c(1, 2), "4px", NA_real_, Inf)) {
+      expect_error(map_theme(radius = radius), "radius")
+    }
+    expect_error(map_theme(mono_font = 1), "mono_font")
+    expect_error(map_theme(mono_font = "'Menlo'"), "without quotes", class = "stagemap_error_theme")
   })
 })

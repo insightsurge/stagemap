@@ -242,6 +242,14 @@
         "default": "NULL"
       },
       {
+        "name": "mono_font",
+        "default": "NULL"
+      },
+      {
+        "name": "radius",
+        "default": "NULL"
+      },
+      {
         "name": "roles",
         "default": "NULL"
       }

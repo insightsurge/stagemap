@@ -110,7 +110,17 @@ argument_draws <- list(
     panels = TRUE,
     routing = TRUE
   ),
-  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, fg = TRUE, font = TRUE, heading_font = TRUE, roles = TRUE)
+  map_theme = c(
+    preset = TRUE,
+    accent = TRUE,
+    bg = TRUE,
+    fg = TRUE,
+    font = TRUE,
+    heading_font = TRUE,
+    mono_font = TRUE,
+    radius = TRUE,
+    roles = TRUE
+  )
 )
 
 # The arguments of `argument_draws` as a data frame with a row each: `fn`, `argument`, `draws`, and `may_grow`, which

@@ -12,6 +12,8 @@ map_theme(
   fg = NULL,
   font = NULL,
   heading_font = NULL,
+  mono_font = NULL,
+  radius = NULL,
   roles = NULL
 )
 }
@@ -34,6 +36,12 @@ page's font.}
 
 \item{heading_font}{The name of one font family for the map's title and stage headers, written like \code{font}. \code{NULL},
 the default, uses \code{font}.}
+
+\item{mono_font}{The name of one font family for the map's fixed-width text (the code of a snippet and the small
+numbers beside names), written like \code{font}. \code{NULL}, the default, keeps the page's.}
+
+\item{radius}{The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
+square corners. No shape is drawn rounder than half its height. \code{NULL}, the default, keeps the map's own.}
 
 \item{roles}{Single colours, as a named list: each name is a colour role (\code{good} or \code{card_line}; \verb{_} and \code{-} both
 work; the names are listed above) and each value is one colour for light and dark, or a character vector
@@ -74,9 +82,9 @@ accent fill).
 \code{mark_muted}, \code{accent}, \code{accent_soft}, \code{accent_line} and \code{focus} (the focus ring).
 }
 
-A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
-the CSS variable \code{--stagemap-stage-map-card-radius} to a length in the page's CSS, with the \code{class} argument of
-\code{\link[=stage_map]{stage_map()}} to give it to one map.
+A name not in this list is an error that suggests the closest name. The corner radius is not a colour: set it with
+\code{radius}. For one part of the map alone, set its CSS variable, such as \code{--stagemap-stage-map-chip-radius}, in the
+page's CSS, with the \code{class} argument of \code{\link[=stage_map]{stage_map()}} to give it to one map.
 
 To theme every map of a document or an app, set the option once: \code{options(stagemap.theme = map_theme(...))}. A
 map's own \verb{theme =} wins over it, and \code{theme = NULL} follows the page again. In a Shiny app the option holds for
