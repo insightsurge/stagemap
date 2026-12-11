@@ -369,6 +369,10 @@ gallery_cases <- function() {
     })
   }
 
+  for (val in value_lists[["map_options(routing)"]]$values) {
+    add_full(paste0("map_options-routing-", val), "map_options", "routing", val, routing = val)
+  }
+
   # Remaining stage_map() draw-changing arguments
   add_full("stage_map-title-null", "stage_map", "title", "NULL", title = NULL, check = function(s, m) {
     if (!identical(s$label, "Stage map")) sprintf("expected label 'Stage map', got '%s'", s$label)

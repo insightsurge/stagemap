@@ -75,6 +75,7 @@ sm_add_data <- function(map, fields, options = list(), call = rlang::caller_env(
   # Only the tables this call adds, so each call speaks of its own once.
   inform_reserved_columns(fields, as.list(data$options)[["focus_column"]])
   inform_unsent_columns(fields, as.list(data$options)[["focus_column"]])
+  inform_not_drawn(fields, as.list(data$options))
   widget
 }
 

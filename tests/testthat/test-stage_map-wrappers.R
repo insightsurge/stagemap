@@ -450,18 +450,15 @@ describe("orientation on level_map(), date_map() and board_map()", {
     )
   })
 
-  it("stops for portrait on levels and dates, naming the function the user called", {
-    error <- expect_error(
-      level_map(cards, into = "a", options = map_options(orientation = "portrait")),
-      class = "stagemap_error_not_yet_available"
+  it("warns of portrait on levels and dates, naming the function the user called", {
+    portrait <- map_options(orientation = "portrait")
+    warning <- expect_warning(
+      level_map(cards, into = "a", options = portrait),
+      class = "stagemap_warning_not_drawn"
     )
-    expect_identical(error$call[[1]], quote(level_map))
-    expect_match(conditionMessage(error), "Only grid maps draw portrait so far.", fixed = TRUE)
-    error <- expect_error(
-      date_map(cards, stages, options = map_options(orientation = "portrait")),
-      class = "stagemap_error_not_yet_available"
-    )
-    expect_identical(error$call[[1]], quote(date_map))
+    expect_identical(warning$call[[1]], quote(level_map))
+    warning <- expect_warning(date_map(cards, stages, options = portrait), class = "stagemap_warning_not_drawn")
+    expect_identical(warning$call[[1]], quote(date_map))
   })
 
   it("refuses an orientation that is not one of its names", {

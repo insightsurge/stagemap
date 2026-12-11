@@ -69,17 +69,6 @@ describe("stage_map(options =) and the option stagemap.options", {
     expect_setequal(unlist(sent(map)$hosted), c("details", "stage", "zones"))
     expect_true(map$stagemap$keep$player)
   })
-
-  it("stops for portrait off the grid, which the layout decides", {
-    expect_error(
-      level_map(
-        data.frame(id = "a", label = "A", stage = "s", lane = "l"),
-        into = "a",
-        options = map_options(orientation = "portrait")
-      ),
-      class = "stagemap_error_not_yet_available"
-    )
-  })
 })
 
 describe("sm_code() and the switches", {

@@ -247,6 +247,64 @@ of a selected stage. Whatever lets go of a selected card on view, such as Escape
 that a fold or a moment has taken from view.
 }
 
+\section{What each layout draws}{
+
+A layout leaves some settings and columns out. In this table "yes" means it is drawn in the picture, "in words" that it shows only in the details, a panel or the text for screen readers, and "no" that the layout does not use it. A setting given to a map that does not use it warns with class \code{stagemap_warning_not_drawn} and is left out; the same setting from \code{options(stagemap.options = )} is left out without a word; a column is named in a message of class \code{stagemap_message_not_drawn}. Whatever is not listed is drawn by every layout.\tabular{lllll}{
+   Setting or column \tab Grid \tab Portrait grid \tab Levels \tab Dates \cr
+   \code{into} \tab no \tab no \tab yes \tab no \cr
+   \code{alt} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{map_options(orientation =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(cell_columns =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(bundle_links =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(flow =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(density =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(routing =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{sm_fold()} \tab yes \tab yes \tab no \tab no \cr
+   \code{cards$subtitle} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{cards$text} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{cards$zone} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{cards$milestone} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{cards$reason} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{cards$list_items} \tab no \tab no \tab no \tab no \cr
+   \code{stages$overline} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$subtitle} \tab yes \tab yes \tab no \tab yes \cr
+   \code{stages$date} \tab no \tab no \tab no \tab yes \cr
+   \code{stages$flag} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{stages$tone} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{stages$shade} \tab yes \tab yes \tab no \tab no \cr
+   \code{stages$snippet_title} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$snippet} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$snippet_lines} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$width} \tab yes \tab no \tab no \tab no \cr
+   \code{stages$folded} \tab yes \tab yes \tab no \tab no \cr
+   \code{lanes$text} \tab no \tab no \tab no \tab no \cr
+   \code{lanes$height} \tab yes \tab no \tab no \tab no \cr
+   \code{lanes$folded} \tab yes \tab yes \tab no \tab no \cr
+   \code{links$from} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$to} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$kind} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$label} \tab yes \tab yes \tab in words \tab in words \cr
+   \code{links$text} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{links$variants} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$item} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{kinds$label} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{kinds$line} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$end} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$tone} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$quiet} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$colour_from} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$effect} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{kinds$strong} \tab yes \tab yes \tab yes \tab no \cr
+   \code{zones$label} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{zones$text} \tab yes \tab yes \tab no \tab yes \cr
+   \code{zones$tone} \tab yes \tab yes \tab no \tab yes \cr
+   \code{moments$overline} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet_title} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet_lines} \tab in words \tab in words \tab in words \tab in words \cr
+}
+}
+
 \section{Scrolling and moving}{
 
 Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box

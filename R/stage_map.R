@@ -115,6 +115,8 @@
 #' of a selected stage. Whatever lets go of a selected card on view, such as Escape or [sm_hide()], also lets go of one
 #' that a fold or a moment has taken from view.
 #'
+#' @eval support_help_section()
+#'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 #' that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
@@ -270,13 +272,17 @@ stage_map <- function(
   check_dots(...)
   call <- rlang::current_env()
   # The switches: this map's `options` over the option `stagemap.options`, switch by switch, then the defaults.
-  switches <- map_options_merge(options, getOption("stagemap.options"), call)$values
+  merged <- map_options_merge(options, getOption("stagemap.options"), call)
+  stage_map_check_available(list(layout = layout), call)
+  # What this layout does not draw is put back to its default, so it is not sent.
+  taken <- support_settings(merged, layout, into, call)
+  switches <- taken$values
+  into <- taken$into
   orientation <- switches$orientation
   # The widget keeps NULL for "auto", the player that comes with moments, as add_moments() reads it.
   player <- if (!identical(switches$player, "auto")) switches$player
   panels <- switches$panels
   cell_columns <- switches$cell_columns
-  stage_map_check_available(list(layout = layout, orientation = orientation), call)
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
   renamed <- apply_column_names(own, column_names, call)
   cards <- renamed$cards
@@ -316,6 +322,8 @@ stage_map <- function(
     density = switches$density,
     full_screen = switches$full_screen,
     outside_click = switches$outside_click,
+    # Sent only when set: "auto" is the engine's own default.
+    routing = if (!identical(switches$routing, "auto")) switches$routing,
     hosted = if (length(hosted) > 0L) hosted
   )
   data <- list(
@@ -340,6 +348,7 @@ stage_map <- function(
   given <- list(cards = cards, stages = stages, lanes = lanes, statuses = rows)
   inform_reserved_columns(given, focus_column)
   inform_unsent_columns(given, focus_column)
+  inform_not_drawn(given, sent)
   widget
 }
 
@@ -384,14 +393,6 @@ stage_map_check_available <- function(given, call) {
       }
       abort_not_yet_available(feature, call)
     }
-  }
-  # Both are known values here; the layout alone says whether the map can be drawn in portrait.
-  if (identical(given$orientation, "portrait") && !identical(given$layout, "grid")) {
-    abort_not_yet_available(
-      cli::format_inline("{.code orientation = \"portrait\"} on the {.val {given$layout}} layout"),
-      call,
-      hint = "Only grid maps draw portrait so far."
-    )
   }
   invisible(NULL)
 }

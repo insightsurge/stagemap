@@ -124,6 +124,11 @@ widget_fold <- function(map, fold, stages, lanes, call) {
     return(map)
   }
   data <- sm_widget_data(map)
+  drawn_as <- support_drawn_as(data$options$layout %||% "grid", data$options$orientation)
+  if (identical(sm_support("options", "folded", drawn_as), "ignores")) {
+    warn_not_drawn(if (fold) "sm_fold()" else "sm_unfold()", drawn_as, call)
+    return(map)
+  }
   now <- widget_folded(data)
   change <- function(kind, table, ids) {
     all <- widget_ids(data, table)

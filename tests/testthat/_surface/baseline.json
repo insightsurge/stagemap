@@ -206,6 +206,10 @@
       {
         "name": "panels",
         "default": "NULL"
+      },
+      {
+        "name": "routing",
+        "default": "NULL"
       }
     ],
     "map_theme": [
@@ -724,6 +728,14 @@
         "compact",
         "comfortable",
         "fit"
+      ],
+      "may_grow": true
+    },
+    "map_options(routing)": {
+      "values": [
+        "auto",
+        "fine",
+        "fast"
       ],
       "may_grow": true
     },

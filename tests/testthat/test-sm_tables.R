@@ -43,9 +43,7 @@ describe("map_parts()", {
       title = "T",
       subtitle = "S",
       alt = "A map",
-      layout = "levels",
       orientation = "landscape",
-      into = "a",
       statuses = c(done = "Pass"),
       motion = "off",
       legend = FALSE,
@@ -59,6 +57,7 @@ describe("map_parts()", {
       outside_click = "keep",
       player = TRUE,
       panels = FALSE,
+      routing = "fast",
       theme = map_theme(accent = "#006400"),
       class = "release-map",
       width = "50%",
@@ -68,11 +67,14 @@ describe("map_parts()", {
     map <- do.call(slim, given)
     args <- map_parts(map)$args
     expect_identical(args[names(given)], given)
+    # `layout` and `into` on their own map: most switches above are the grid's alone.
+    levels <- map_parts(slim(layout = "levels", into = "a"))$args
+    expect_identical(levels[c("layout", "into")], list(layout = "levels", into = "a"))
     # Every argument and switch is given above but column_names, which is not kept, and options, which comes back as
     # its switches: a new argument joins the list.
     expect_identical(
       setdiff(names(formals(stage_map)), c(names(given), "cards", "stages", "lanes", "...")),
-      c("column_names", "options")
+      c("column_names", "layout", "into", "options")
     )
     expect_identical(setdiff(names(map_option_defaults), names(given)), character())
     expect_null(args$column_names)

@@ -17,7 +17,8 @@ map_options(
   full_screen = NULL,
   outside_click = NULL,
   player = NULL,
-  panels = NULL
+  panels = NULL,
+  routing = NULL
 )
 }
 \arguments{
@@ -26,8 +27,8 @@ error of class \code{stagemap_error_dots}.}
 
 \item{orientation}{Which way the stages run. \code{"landscape"}, the default, draws the stages as columns from left to
 right and the lanes as rows. \code{"portrait"} draws the stages as rows from top to bottom and the lanes as columns,
-with the text upright. Only the \code{"grid"} layout draws portrait so far: \code{"portrait"} with the \code{"levels"} or
-\code{"dates"} layout stops with an error of class \code{stagemap_error_not_yet_available}. A box under 500 pixels wide
+with the text upright. Only the \code{"grid"} layout draws portrait: the others are drawn in landscape, with the warning
+above where the map itself asks for portrait. A box under 500 pixels wide
 keeps the stacked drawing, stage by stage. A portrait map reads no stage \code{width} and no lane \code{height}, and says so
 in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
 scrolls to differ in portrait (see "Scrolling and moving" in \code{\link[=stage_map]{stage_map()}}). The list of values may grow.}
@@ -89,6 +90,12 @@ moment per stage), and \code{FALSE} never does. Give \code{"auto"} to a map whos
 \item{panels}{\code{TRUE}, the default, shows what the map holds below and beside the picture: the details of the card
 under the pointer or selected, the side panel of the selected stage and the notes of the zones. \code{FALSE} hides all
 three, for a page that shows them itself or none at all.}
+
+\item{routing}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} How a grid routes its links, one of the values the engine lists:
+\code{"fine"} takes each around the cards, \code{"fast"} draws each straight to its end, so it may cross cards, and \code{"auto"},
+the default, is fine until the map has very many links and rows of cards, then fast, with a note above the picture.
+Only the \code{"grid"} layout uses it, and a box under 500 pixels wide ignores it. Fine routing is slow on a very large
+map. The list of values may grow.}
 }
 \value{
 A list of class \code{stagemap_options} holding the switches set, as given; it prints as one line for each. A
@@ -97,7 +104,8 @@ value a switch does not take is an error: checkmate's for the wrong type, and of
 }
 \description{
 \code{map_options()} gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-merged links, flowing dots, density, full screen button, what a click outside does, the player and the panels. Give
+merged links, flowing dots, density, full screen button, what a click outside does, the player, the panels and how
+links are routed. Give
 it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with \code{options(stagemap.options = map_options(...))}.
 }
 \details{
@@ -106,7 +114,9 @@ option \code{stagemap.options}, and one neither sets takes the default named bel
 so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}
 and \code{\link[=board_map]{board_map()}} take \code{options} too.
 
-Some switches mean something only in some layouts (each says which): the others ignore them.
+Some switches mean something only in some layouts (each says which, and "What each layout draws" in \code{\link[=stage_map]{stage_map()}}
+has the table). A switch given to a map whose layout does not use it is left out with a warning of class
+\code{stagemap_warning_not_drawn}; set for every map through \code{stagemap.options}, it is left out without a word.
 }
 \examples{
 # A tidy map for a printed report: no motion, no legend, two cards side by side

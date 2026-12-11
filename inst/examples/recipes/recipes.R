@@ -2597,6 +2597,7 @@ recipe_arg_notes <- function() {
       "Whether the card details, stage panel and zone notes are shown.",
       "The app draws the map with its panels, so this stays as the recipe writes it."
     ),
+    routing = list(kind = "choice", help = "How a grid routes its links: around the cards, or straight."),
     theme = kept(
       "The map's colours and font, from map_theme().",
       "The app's map follows the app's own light and dark theme, so a theme is written as the recipe gives it."
@@ -2638,8 +2639,8 @@ recipe_can_lay_out <- function(parts, layout) {
 }
 
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
-# densities and outside_click values it accepts, the recipe's cards for into, their columns for focus_column and its
-# variants for the variant.
+# densities, routings and outside_click values it accepts, the recipe's cards for into, their columns for
+# focus_column and its variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
@@ -2648,6 +2649,7 @@ recipe_arg_choices <- function(name, parts) {
     name,
     outside_click = options$outside_click$values,
     density = options$density$values,
+    routing = options$routing$values,
     # The dates layout needs a day for each stage: a recipe whose stages have none is not offered it.
     layout = Filter(
       function(layout) recipe_can_lay_out(parts, layout),
@@ -2826,10 +2828,16 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
     }
     stage_map_check_layout(parts$args$layout %||% "grid", parts$tables$stages, parts$args$into, rlang::current_env())
   }
-  # Only a grid draws portrait: another layout takes it out, so the map never turns into an error card.
-  if (identical(name, "layout") && !identical(parts$args$layout %||% "grid", "grid")) {
-    if (identical(parts$args$orientation, "portrait")) {
-      parts$args$orientation <- NULL
+  # A setting the new layout does not draw goes, so the code of the map never writes one that warns.
+  if (identical(name, "layout")) {
+    layout <- parts$args$layout %||% "grid"
+    for (setting in intersect(names(parts$args), c(names(map_option_defaults), "into"))) {
+      if (
+        identical(sm_support("options", setting, layout), "ignores") &&
+          !recipe_is_default(setting, parts$args[[setting]])
+      ) {
+        parts$args[[setting]] <- NULL
+      }
     }
   }
   parts

@@ -52,6 +52,7 @@ kit_relied_on <- list(
     "flow",
     "focus_column",
     "density",
+    "routing",
     "full_screen",
     "selected",
     "focus",
