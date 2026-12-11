@@ -361,7 +361,7 @@ board_map_named <- function(statuses) {
 # built-in ones. A status neither knows comes last, and stage_map() refuses it.
 board_map_order <- function(found, statuses) {
   checkmate::assert_character(found, any.missing = FALSE)
-  built_in <- names(sm_spec()$fields$options$fields$statuses$fields)
+  built_in <- names(sm_spec()$fields$options$fields$status_labels$fields)
   order <- unique(c(board_map_named(statuses), built_in, found))
   order[order %in% found]
 }
@@ -411,7 +411,7 @@ board_map_check_columns <- function(columns, cards, found, statuses, from, call)
 # the id (a status of your own with no word).
 board_map_words <- function(columns, statuses) {
   checkmate::assert_character(columns, any.missing = FALSE)
-  built_in <- sm_spec()$fields$options$fields$statuses$fields
+  built_in <- sm_spec()$fields$options$fields$status_labels$fields
   given <- if (is.data.frame(statuses)) {
     labels <- statuses[["label"]]
     if (!is.null(labels)) stats::setNames(as_text(labels), as_text(statuses[["id"]]))

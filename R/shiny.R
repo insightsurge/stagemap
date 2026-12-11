@@ -174,10 +174,8 @@ sm_ids_value <- function(value, shinysession, name) as_id_vector(value)
 
 # The engine's pick record `{kind, id, ids, items, links, stage}` as R gives it, in that order, from the record `x` the
 # page sent (a pick, what stays picked, or the start of the state). `id` holds a card id only and `stage` a stage id
-# only: when the record's kind is "stage" and `stage_in_id` is TRUE (what stays picked of a stage, where the engine puts
-# the stage's id in `id` and `ids`), the stage is read from `id` and the other two are left empty. Callers:
-# sm_pick_value() and sm_state_value().
-pick_record <- function(x, stage_in_id = FALSE) {
+# only: a record whose kind is "stage" has no `id` and no `ids`. Callers: sm_pick_value() and sm_state_value().
+pick_record <- function(x) {
   kind <- pick_text(x$kind)
   is_stage <- identical(kind, "stage")
   list(
@@ -187,7 +185,7 @@ pick_record <- function(x, stage_in_id = FALSE) {
     ids = if (is_stage) character() else as_id_vector(x$ids),
     items = as_id_vector(x$items),
     links = as_id_vector(x$links),
-    stage = if (is_stage && stage_in_id) pick_text(x[["id"]]) else pick_text(x$stage)
+    stage = pick_text(x$stage)
   )
 }
 
@@ -198,7 +196,7 @@ pick_record <- function(x, stage_in_id = FALSE) {
 # is NULL when empty and a set of ids `character(0)`.
 sm_pick_value <- function(value, shinysession, name) {
   record <- pick_record(value)
-  kept <- if (!is.null(value$still)) pick_record(value$still, stage_in_id = TRUE)
+  kept <- if (!is.null(value$still)) pick_record(value$still)
   nothing <- length(record$ids) == 0L && length(record$items) == 0L && length(record$links) == 0L
   c(
     record,

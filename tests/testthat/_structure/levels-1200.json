@@ -8,7 +8,7 @@
     ]
   },
   "label": "Stage map",
-  "summary": "A stage map drawn as 2 levels (Docs, Code) holding 4 cards, flowing into Release; 2 reach it: Layout, Engine. 1 done, 1 active, 3 waiting.",
+  "summary": "A stage map drawn as 2 levels (Docs, Code) holding 4 cards, flowing into Release; 2 reach it: Layout, Engine. 1 done, 1 active, 3 waiting. 2 links are not drawn here; the details of their cards name them.",
   "cards": [
     {
       "id": "a",

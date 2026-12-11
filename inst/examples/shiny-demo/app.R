@@ -26,7 +26,7 @@ cards <- data.frame(
   status = c("done", "done", "done", "active", "waiting", "waiting", "waiting", "waiting"),
   zone = c(NA, NA, NA, NA, NA, NA, "signoff", "signoff"),
   variants = c(NA, NA, NA, NA, NA, "full", NA, NA),
-  sub = c("Ana", "Ben", "Cho", "Cho", "Dev", "Eli", "Ben", "Ana")
+  subtitle = c("Ana", "Ben", "Cho", "Cho", "Dev", "Eli", "Ben", "Ana")
 )
 stages <- data.frame(
   id = c("plan", "build", "finish", "check"),

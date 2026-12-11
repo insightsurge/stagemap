@@ -19,7 +19,7 @@ a label that differs from the id, or to check the spelling.}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
 choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
-card with its \code{sub} column instead.}
+card with its \code{subtitle} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{options}, \code{theme} or \code{class}.
 \code{layout} is set by this function. Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on levels yet: it stops with an error

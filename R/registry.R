@@ -50,7 +50,7 @@ sm_value_lists <- function() {
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "sm_check(checks)" = check_names,
       "map_theme(roles)" = theme_role_names(),
-      "statuses (built in)" = names(options$statuses$fields),
+      "statuses (built in)" = names(options$status_labels$fields),
       "statuses$icon" = sm_icon_names(),
       "input$<id>_pick$kind" = names(shiny_pick_kinds),
       # "host" is a verb's own choice, which never reaches the pick.

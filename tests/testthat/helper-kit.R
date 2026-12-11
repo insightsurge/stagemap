@@ -42,7 +42,7 @@ kit_relied_on <- list(
     "motion",
     "into",
     "variant",
-    "statuses",
+    "status_labels",
     "legend",
     "cell_columns",
     "bundle_links",

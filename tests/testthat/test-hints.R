@@ -207,9 +207,9 @@ describe("a column that is not sent", {
   })
 
   it("is named, with the column_names that sends it, when it is nearly a column the table lacks", {
-    out <- unsent(two(Status = "done", sub_ = "x"))
+    out <- unsent(two(Status = "done", subtitle_ = "x"))
     expect_length(out$messages, 1L)
-    expect_match(out$messages, "These columns of cards are not sent to the map: Status and sub_.", fixed = TRUE)
+    expect_match(out$messages, "These columns of cards are not sent to the map: Status and subtitle_.", fixed = TRUE)
     expect_match(out$messages, "Did you mean status? Rename Status", fixed = TRUE)
     expect_match(out$messages, "column_names = list(cards = c(status = \"Status\"))", fixed = TRUE)
   })

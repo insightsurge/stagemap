@@ -1455,7 +1455,7 @@ describe("a card in the Inspector", {
     expect_match(html, "<dd>Build</dd>", fixed = TRUE)
     expect_match(html, 'id="rc_up_4"', fixed = TRUE)
     expect_match(html, 'id="rc_down_4"', fixed = TRUE)
-    bare <- list(tables = list(cards = data.frame(id = "a", label = "A", stage = "s", lane = NA, sub = "Ann")))
+    bare <- list(tables = list(cards = data.frame(id = "a", label = "A", stage = "s", lane = NA, subtitle = "Ann")))
     html <- as.character(app$rc_card_ui("a", bare, 1))
     expect_match(html, "<dd>Ann</dd>", fixed = TRUE)
     expect_false(grepl("<dt>Lane</dt>", html, fixed = TRUE))

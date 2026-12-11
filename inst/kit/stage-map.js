@@ -6775,7 +6775,14 @@
 
       const LAYOUTS = ['grid', 'levels', 'dates', 'relay'];
       const LINES = ['solid', 'dashed', 'dotted', 'dashdot', 'double'];
-      const ENDS = ['arrow', 'ring', 'cross', 'none'];
+      const turned = (one, cls, d, end, angle) => one.append('path').attr('class', cls).attr('d', d).attr('transform', `translate(${pt(end)}) rotate(${r1(angle)})`);
+      const END_MARKS = {
+        arrow: { pad: 7, take: 4, run: 23, draw: (one, end, angle) => turned(one, 'v-sm-arrow', 'M0,0L-8,-4L-8,4Z', end, angle), key: (s) => s.append('path').attr('class', 'v-sm-arrow').attr('d', 'M29,0L21,-4L21,4Z') },
+        ring: { pad: 3, take: 0, run: 23, draw: (one, end) => one.append('circle').attr('class', 'v-sm-ring').attr('cx', r1(end[0])).attr('cy', r1(end[1])).attr('r', 3.6), key: (s) => s.append('circle').attr('class', 'v-sm-ring').attr('cx', 25).attr('cy', 0).attr('r', 3.6) },
+        cross: { pad: 7, take: 4, run: 25, draw: (one, end, angle) => turned(one, 'v-sm-cross', 'M-8,-4L0,4M-8,4L0,-4', end, angle), key: (s) => s.append('path').attr('class', 'v-sm-cross').attr('d', 'M21,-4L29,4M21,4L29,-4') },
+        none: { pad: 0, take: 0, run: 29 },
+      };
+      const ENDS = Object.keys(END_MARKS);
       const COLOUR_FROM = ['from', 'to'];
       const EFFECTS = ['move', 'back', 'note', 'stay', 'end', 'reopen'];
       const STEP_PANEL = ['snippet_title', 'snippet', 'snippet_lines'];
@@ -6785,7 +6792,7 @@
         nodes: {
           min: 1,
           required: ['id', 'label', 'stage', 'lane'],
-          optional: ['sub', 'status', 'tone', 'text', 'zone', 'milestone', 'variants', 'hidden', 'disabled', 'reason', 'list_items', 'appearance'],
+          optional: ['subtitle', 'status', 'tone', 'text', 'zone', 'milestone', 'variants', 'hidden', 'disabled', 'reason', 'list_items', 'appearance'],
         },
         links: { min: 0, required: ['from', 'to'], optional: ['id', 'kind', 'label', 'text', 'moment', 'variants', 'item'], keep: ['label'] },
         stays: { min: 0, required: ['item', 'card'], optional: ['moment', 'until_moment', 'start', 'end', 'note', 'status', 'tone'] },
@@ -6799,7 +6806,7 @@
       };
       const isBlank = (v) => typeof v === 'string' && v.trim() === '';
       const blankIsNone = (spec, key) => spec.optional.includes(key) && !spec.keep?.includes(key);
-      const OPTIONS = ['layout', 'title', 'subtitle', 'intro', 'alt', 'motion', 'motion_speed', 'motion_type', 'into', 'variant', 'statuses', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'outside_click', 'highlight', 'focus_column', 'full_screen', 'flow', 'density', 'orientation', 'card_items', 'card_items_max', 'selected', 'stage', 'focus', 'moment', 'folded', 'item_bands', 'tone_labels', 'light_chain'];
+      const OPTIONS = ['layout', 'title', 'subtitle', 'intro', 'alt', 'motion', 'motion_speed', 'motion_type', 'into', 'variant', 'status_labels', 'legend', 'summary', 'hosted', 'cell_columns', 'bundle_links', 'outside_click', 'highlight', 'focus_column', 'full_screen', 'flow', 'density', 'orientation', 'card_items', 'card_items_max', 'selected', 'stage', 'focus', 'moment', 'folded', 'item_bands', 'tone_labels', 'light_chain', 'routing'];
       const HOST_CONTROLS = 'button, a, input, select, textarea, label, [role="button"], [contenteditable]:not([contenteditable="false"])';
       const onHostControl = (root, e) => {
         if (root.contains(e.target)) return false;
@@ -6859,6 +6866,18 @@
 
       const DENSITY = ['auto', 'compact', 'comfortable', 'fit'];
       const ORIENTATION = ['landscape', 'portrait'];
+      const ROUTING = ['auto', 'fine', 'fast'];
+      const LOOKS = {
+        grid: {},
+        stacked: {},
+        levels: {},
+        dates: {},
+        relay: { text: 'lines', head: 'left', headSpans: (m, P) => relayHeadSpans(m, P), frame: 'open', key: 'below', states: 'lift', marks: 'circles', note: 'once' },
+      };
+      const lookOf = (m) => LOOKS[m.relay ? 'relay' : m.levels ? 'levels' : m.dates ? 'dates' : m.stacked ? 'stacked' : 'grid'];
+      const NAME_LINES = 5;
+      const SUB_LINES = 4;
+      const ROUTE_LOAD = 15000;
       const STAGE_W_MIN = 100;
       const LANE_H_MIN = 60;
       const SWITCHES = { bundle_links: ['none', 'trunk'], flow: ['off', 'on'], motion: ['off', 'on'] };
@@ -7097,6 +7116,8 @@
         stayWarnOrder: { one: '"links": {n} row has a "moment" before an earlier row\'s moment for that item', other: '"links": {n} rows have a "moment" before an earlier row\'s moment for that item' },
         stayWarnImplied: { one: '"links": {n} item starts from a card with no stay yet (added implied stays)', other: '"links": {n} items start from a card with no stay yet (added implied stays)' },
         stayWarnMore: ' and {n} more',
+        linksUndrawn: { one: ' {n} link is not drawn here; the details of its cards name it.', other: ' {n} links are not drawn here; the details of their cards name them.' },
+        routedFast: { one: 'A large map: its {n} link takes the fast routing and may cross cards. The option "routing" set to "fine" routes it around them.', other: 'A large map: its {n} links take the fast routing and may cross cards. The option "routing" set to "fine" routes each around them.' },
         stayWarnTableItem: { one: '"stays": {n} row names an unknown "item" (skipped)', other: '"stays": {n} rows name an unknown "item" (skipped)' },
         stayWarnTableCard: { one: '"stays": {n} row names an unknown card (skipped)', other: '"stays": {n} rows name an unknown card (skipped)' },
         stayWarnTableStep: { one: '"stays": {n} row names an unknown "moment" or "until_moment" (skipped)', other: '"stays": {n} rows name an unknown "moment" or "until_moment" (skipped)' },
@@ -7147,14 +7168,25 @@
           if (live.textContent !== words) live.textContent = words;
         }
       }
-      function setFilter(ctx, m, next, by, via = null) {
+      function writeNotes(ctx, m) {
+        if (m.empty) return;
+        const notes = [...check(normalise(ctx.data), [m.filter.column].filter(Boolean)).notes, ...(m.drawNote ? [m.drawNote] : [])];
+        ctx.select('.v-sm-notes').replaceChildren(...notes.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+        ctx.state.warned ??= new Set();
+        for (const text of notes.filter((x) => !ctx.state.warned.has(x))) {
+          ctx.state.warned.add(text);
+          console.warn(`stagemap stage-map: ${text}`);
+        }
+      }
+      function setFilter(ctx, m, next, by, via = null, say = true) {
         const before = filterOf(ctx, m);
         if (sameFilter(before, next)) return;
         ctx.state.filter = next;
         m.filter = next;
         m.keep = keepers(m, next);
         m.apply();
-        syncFilter(ctx, m, true);
+        writeNotes(ctx, m);
+        syncFilter(ctx, m, say);
         ctx.emit('stagemap:focus', {
           kinds: [...next.kinds],
           statuses: [...next.statuses],
@@ -7234,7 +7266,7 @@
         if (util.isObject(d.options)) {
           out.options = { ...d.options };
           for (const key of OPTIONS) if (isBlank(out.options[key])) delete out.options[key];
-          if (util.isObject(out.options.statuses)) out.options.statuses = wordsGiven(out.options.statuses);
+          if (util.isObject(out.options.status_labels)) out.options.status_labels = wordsGiven(out.options.status_labels);
           if (util.isObject(out.options.tone_labels)) out.options.tone_labels = wordsGiven(out.options.tone_labels);
           if (util.isObject(out.options.highlight)) out.options.highlight = highlightGiven(out.options.highlight);
           text(out.options, 'into');
@@ -7383,13 +7415,14 @@
           const asked = start.selected;
           if (!isObject(asked)) strangers('selected', asked, idsOf(d.nodes), 'no id in "cards"');
           else {
-            const odd = Object.keys(asked).find((k) => !RECORD.includes(k));
+            const odd = Object.keys(asked).find((k) => !RECORD.includes(k) && k !== 'details');
             if (odd !== undefined) p.push(`"options": "selected" takes ${oneOf(RECORD)}, not ${show(odd)}${hint(odd, RECORD)}`);
             else if (given(asked, 'kind') && !PICK_KINDS.includes(asked.kind)) p.push(`"options": "selected": "kind" must be one of ${oneOf(PICK_KINDS)}, not ${show(asked.kind)}`);
             else {
               const { list, items, links, kind, mixed, stage } = selectArgs(asked);
               const rows = listOf(d.links).filter(isObject);
               if (mixed) p.push(`"options": "selected": its ids do not match its kind, or name more than one kind`);
+              else if ((kind === 'item' && items.length > 1) || (kind === 'link' && links.length > 1)) p.push(`"options": "selected": a ${kind} pick takes one id, not ${items.length + links.length}`);
               else if (kind === 'bundle') note('start|selected', '"options": "selected": a bundle cannot be picked: it is how bundle_links and the folds draw several links.');
               else if (kind === 'card') strangers('selected', list, idsOf(d.nodes), 'no id in "cards"');
               else if (kind === 'item') strangers('selected', items, new Set(itemRowsOf(d, rows).map((r) => r.id)), 'no item of this map');
@@ -7402,7 +7435,8 @@
           if (!ID[0](idText(start.stage))) p.push(`"options": "stage" must be a stage's id (text or a number), not ${show(start.stage)}`);
           else strangers('stage', start.stage, idsOf(d.stages), 'no id in "stages"');
         }
-        if (given(start, 'moment')) strangers('moment', start.moment, new Set(momentRows(d).map((r) => String(idText(r.id)))), 'no id of a moment');
+        if (given(start, 'moment') && !ID[0](idText(start.moment))) p.push(`"options": "moment" must be a moment's id (text or a number), not ${show(start.moment)}`);
+        else if (given(start, 'moment')) strangers('moment', start.moment, new Set(momentRows(d).map((r) => String(idText(r.id)))), 'no id of a moment');
         for (const [key, keys] of [['focus', FILTER], ['folded', ['stages', 'lanes']]]) {
           if (!given(start, key)) continue;
           if (!isObject(start[key])) p.push(`"options": "${key}" must be an object with ${oneOf(keys)}, not ${show(start[key])}`);
@@ -7468,7 +7502,7 @@
         const asked = isObject(d.options) ? d.options : {};
         const portraitGrid = orientationWord(asked.orientation) === 'portrait' && (asked.layout ?? 'grid') === 'grid';
         for (const [list, key, least, what, drawn, instead] of [
-          ['stages', 'width', STAGE_W_MIN, 'stage', 'wide', 'a stage is as tall as its cards need'],
+          ['stages', 'width', asked.layout === 'relay' ? PROFILE_DEFAULT.relay.minStage : STAGE_W_MIN, 'stage', 'wide', 'a stage is as tall as its cards need'],
           ['lanes', 'height', LANE_H_MIN, 'lane', 'high', 'a lane takes its width from the box'],
         ]) {
           if (portraitGrid) {
@@ -7510,6 +7544,8 @@
           const problem = given(o, key) ? rule(o[key]) : '';
           if (problem) p.push(problem);
         }
+        if (given(o, 'routing') && !ROUTING.includes(o.routing))
+          p.push(`"options": "routing" must be one of ${oneOf(ROUTING)}, not ${show(o.routing)}${hint(o.routing, ROUTING)}`);
         if (given(o, 'density') && !DENSITY.includes(densityWord(o.density)))
           p.push(`"options": "density" must be one of ${oneOf(DENSITY)}, not ${show(o.density)}${hint(o.density, DENSITY)}`);
         if (given(o, 'orientation') && !ORIENTATION.includes(orientationWord(o.orientation)))
@@ -7536,13 +7572,13 @@
           note('focus_column', `"focus_column" names ${show(lens)}, which no card has; it picks nothing.`);
         if (given(o, 'outside_click') && !OUTSIDE_CLICK.includes(o.outside_click))
           p.push(`"options": "outside_click" must be one of ${oneOf(OUTSIDE_CLICK)}, not ${show(o.outside_click)}${hint(o.outside_click, OUTSIDE_CLICK)}`);
-        if (given(o, 'statuses')) {
-          if (!isObject(o.statuses)) {
-            p.push(`"options": "statuses" must be an object such as {"done": "Pass"}, not ${show(o.statuses)}`);
+        if (given(o, 'status_labels')) {
+          if (!isObject(o.status_labels)) {
+            p.push(`"options": "status_labels" must be an object such as {"done": "Pass"}, not ${show(o.status_labels)}`);
           } else {
-            for (const [key, word] of Object.entries(o.statuses)) {
-              if (!STATUSES.includes(key)) note(`statuses|${key}`, unused('"options" "statuses"', 'a word for', 'statuses', key, STATUSES));
-              else if (word !== null && typeof word !== 'string') p.push(`"options": "statuses" ${show(key)} must be text`);
+            for (const [key, word] of Object.entries(o.status_labels)) {
+              if (!STATUSES.includes(key)) note(`status_labels|${key}`, unused('"options" "status_labels"', 'a word for', 'statuses', key, STATUSES));
+              else if (word !== null && typeof word !== 'string') p.push(`"options": "status_labels" ${show(key)} must be text`);
             }
           }
         }
@@ -7555,7 +7591,8 @@
         }
         if (ids.zones && (!given(o, 'layout') || o.layout === 'grid')) {
           const at = new Map(rows.stages.map(([row], i) => [row.id, i]));
-          const folded = (list) => new Set([...rows[list].filter(([row]) => row.folded === true).map(([row]) => String(row.id)), ...listOf(o.folded?.[list]).map((x) => String(idText(x)))]);
+          const folded = (list) =>
+            new Set(o.folded?.[list] !== undefined && o.folded[list] !== null ? listOf(o.folded[list]).map((x) => String(idText(x))) : rows[list].filter(([row]) => row.folded === true).map(([row]) => String(row.id)));
           const [shut, flat] = [folded('stages'), folded('lanes')];
           const always = rows.nodes
             .map(([row]) => row)
@@ -7590,6 +7627,7 @@
         failed: 'M-3,-3L3,3M3,-3L-3,3',
         skipped: 'M-3.4,0H3.4',
       };
+      const CIRCLE_MARKS = { skipped: 'M-3.2,0a3.2,3.2 0 1,0 6.4,0a3.2,3.2 0 1,0 -6.4,0M-2.3,2.3L2.3,-2.3' };
       const DOT_GLYPH = 'M-1.8,0a1.8,1.8 0 1,0 3.6,0a1.8,1.8 0 1,0 -3.6,0Z';
       const OWN_MARKS = [
         DOT_GLYPH,
@@ -7822,7 +7860,7 @@
         const statusMap = new Map();
         const baseStatuses = STATUSES.map((id) => ({
           id,
-          label: o.statuses?.[id] || id,
+          label: o.status_labels?.[id] || id,
           tone: null,
           toneOverride: false,
           glyph: GLYPH[id],
@@ -7904,7 +7942,7 @@
             st.hollow = Math.floor(k / OWN_MARKS.length) % 2 === 1;
           });
         const statusLookup = statusMap;
-        const word = (status) => statusLookup.get(status)?.label || o.statuses?.[status] || status;
+        const word = (status) => statusLookup.get(status)?.label || o.status_labels?.[status] || status;
         const panel = d.stages.some((s) => s.text || s.overline || s.snippet) || (d.moments || []).length > 0;
         const steps = momentRows(d).map((s, i) => ({ ...s, i, stage: stages.get(s.stage) }));
         for (const l of links) {
@@ -7913,7 +7951,7 @@
           const later = steps.findIndex((s) => s.stage && s.stage.i >= l.to.stage.i);
           l.at = [own, here, later].find((k) => k >= 0) ?? null;
         }
-        const moves = util.rows(d.changes).filter((c) => text(c.stage));
+        const moves = relay ? [] : util.rows(d.changes).filter((c) => text(c.stage));
         let far = -1;
         for (const s of steps) {
           far = Math.max(
@@ -7925,6 +7963,8 @@
           s.reach = far;
         }
         return {
+          scale: d[SCALE] ?? 1,
+          boxWidth: d[BOX] ?? null,
           o,
           stages: [...stages.values()],
           lanes: [...lanes.values()],
@@ -8324,14 +8364,85 @@
         if (k.line === 'double') for (const r of rails(segs)) g.append('path').attr('class', 'v-sm-rail').attr('d', r);
       }
 
+      const WIDE_CHAR = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1FAFF}\u{20000}-\u{3FFFD}]/u;
+      const EMOJI_CHAR = /[\u2600-\u27BF\u{1F000}-\u{1FAFF}]/u;
+      const isWide = (c) => EMOJI_CHAR.test(c) || WIDE_CHAR.test(c);
+      const SEGMENTER = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+      const lettersOf = (value) => {
+        const s = String(value);
+        return SEGMENTER && /[^\u0020-\u007E]/.test(s) ? Array.from(SEGMENTER.segment(s), (x) => x.segment) : [...s];
+      };
+      const cellsOf = (value) => {
+        let n = 0;
+        for (const c of lettersOf(value)) n += EMOJI_CHAR.test(c) ? 2.4 : WIDE_CHAR.test(c) ? 2 : 1;
+        return n;
+      };
+      function piecesOf(value) {
+        const out = [];
+        for (const word of String(value).split(/\s+/).filter(Boolean)) {
+          let run = '';
+          let space = out.length > 0;
+          const put = (piece) => {
+            out.push({ piece, space });
+            space = false;
+          };
+          for (const c of lettersOf(word)) {
+            if (!isWide(c)) {
+              run += c;
+              continue;
+            }
+            if (run) put(run);
+            run = '';
+            put(c);
+          }
+          if (run) put(run);
+        }
+        return out;
+      }
+      function wrapTo(text, room, width) {
+        const lines = [];
+        let line = '';
+        for (const { piece, space } of piecesOf(text)) {
+          const next = line ? `${line}${space ? ' ' : ''}${piece}` : piece;
+          if (width(next) <= room) {
+            line = next;
+            continue;
+          }
+          if (line) lines.push(line);
+          const rest = lettersOf(piece);
+          let from = 0;
+          while (rest.length - from > 1 && width(rest.slice(from).join('')) > room) {
+            let low = 1;
+            let high = rest.length - from - 1;
+            while (low < high) {
+              const mid = Math.ceil((low + high) / 2);
+              if (width(rest.slice(from, from + mid).join('')) <= room) low = mid;
+              else high = mid - 1;
+            }
+            lines.push(rest.slice(from, from + low).join(''));
+            from += low;
+          }
+          line = rest.slice(from).join('');
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+      function cutTo(value, room) {
+        let out = '';
+        let n = 0;
+        for (const c of lettersOf(value)) {
+          n += cellsOf(c);
+          if (out && n > room) break;
+          out += c;
+        }
+        return out;
+      }
+
       function fit(text, room, lines) {
         const max = Math.max(1, room);
-        const all = util.wrap(text, max).flatMap((line) => (line.length > max ? [line.slice(0, max)] : [line]));
+        const all = wrapTo(text, max, cellsOf);
         const kept = all.slice(0, lines);
-        if (all.length > lines || all.join(' ').length < String(text).trim().length) {
-          const last = kept[kept.length - 1] || '';
-          kept[kept.length - 1] = `${last.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
-        }
+        if (all.length > lines) kept[kept.length - 1] = `${cutTo(kept[kept.length - 1], Math.max(1, max - 1)).trimEnd()}…`;
         return kept.length ? kept : [''];
       }
 
@@ -8340,7 +8451,7 @@
       const flagFit = (s, room, P = PROFILE_DEFAULT) => {
         if (!s.flag) return { word: '', w: 0 };
         const word = fit(s.flag, Math.max(3, Math.floor((room - 14) / P.letters.flatSmall)), 1)[0];
-        return { word, w: word.length * P.letters.flatSmall + 14 };
+        return { word, w: cellsOf(word) * P.letters.flatSmall + 14 };
       };
       function drawFlag(head, s, { word, w }, right, y, m) {
         if (!word) return;
@@ -8351,24 +8462,37 @@
       const headName = (m, s) => `Stage ${s.i + 1} of ${m.stages.length}: ${s.label}${text(s.subtitle) ? `, ${text(s.subtitle)}` : ''}${s.flag ? `, ${s.flag}` : ''}`;
 
       const LABEL_CHARS = 9;
+      const LABEL_WIDEST = 22;
       const CORNER = 6;
 
       const EM_NARROW = new Set([...'iljtfrI.,:;\'"!|()[]']);
       const EM_WIDE = new Set([...'mwMW@%']);
       const EM_CAP = new Set([...'ABCDEFGHJKLNOPQRSTUVXYZ0123456789']);
-      const emOf = (c) => (c === ' ' ? 0.28 : EM_NARROW.has(c) ? 0.3 : c === 'M' || c === 'W' ? 0.92 : EM_WIDE.has(c) ? 0.82 : EM_CAP.has(c) ? 0.68 : 0.54);
+      const emOf = (c) => (EMOJI_CHAR.test(c) ? 1.3 : WIDE_CHAR.test(c) ? 1 : c === ' ' ? 0.28 : EM_NARROW.has(c) ? 0.3 : c === 'M' || c === 'W' ? 0.92 : EM_WIDE.has(c) ? 0.82 : EM_CAP.has(c) ? 0.68 : 0.54);
 
       const deepFreeze = (obj) => {
         for (const v of Object.values(obj)) if (v && typeof v === 'object' && !Object.isFrozen(v)) deepFreeze(v);
         return Object.freeze(obj);
       };
 
-      const DENSITIES_AUTO = { card: 64, lines: 2, minCard: 150, gap: 16, colGap: 12, name: 21, lane: 6, gutter: 34, gutterLabels: 66, alley: 22, alleyLabels: 34, alleyEdge: 18 };
+      const DENSITIES_AUTO = { card: 64, lines: 5, minCard: 150, gap: 16, colGap: 12, name: 21, lane: 6, gutter: 34, gutterLabels: 66, alley: 22, alleyLabels: 34, alleyEdge: 18 };
       const PROFILE_DEFAULT = deepFreeze({
+        zoom: 1,
+        zoomSmall: 1,
+        rows: {
+          row: 20,
+          line: 14,
+          foot: 22,
+          chip: 13,
+          sub: 14,
+          chipBox: 17,
+          chipChar: 6.4,
+          chipWrap: 7,
+        },
         densities: {
           auto: DENSITIES_AUTO,
           compact: { card: 50, lines: 1, minCard: 132, gap: 8, colGap: 12, name: 19, lane: 6, gutter: 34, gutterLabels: 66, alley: 22, alleyLabels: 34, alleyEdge: 18 },
-          comfortable: { card: 76, lines: 2, minCard: 176, gap: 20, colGap: 16, name: 24, lane: 10, gutter: 44, gutterLabels: 76, alley: 28, alleyLabels: 40, alleyEdge: 22 },
+          comfortable: { card: 76, lines: 5, minCard: 176, gap: 20, colGap: 16, name: 24, lane: 10, gutter: 44, gutterLabels: 76, alley: 28, alleyLabels: 40, alleyEdge: 22 },
           fit: { ...DENSITIES_AUTO, fit: true },
         },
         pad: {
@@ -8406,18 +8530,31 @@
           laneTail: 38,
           zoneRoom: 18,
           zoneRoomStack: 24,
-          relayGutter: 64,
-          relayGutterLabels: 104,
-          relayGutterMin: 40,
-          relayGap: 18,
-          relayBack: 10,
-          relayCardGap: 12,
           lvGap: 14,
           lvPad: 14,
           lvHead: 30,
           rail: 38,
           inset: 10,
           laneLine: 16,
+        },
+        relay: {
+          pad: 14,
+          gap: 32,
+          gapMin: 24,
+          gapMax: 96,
+          cardGap: 10,
+          listGap: 16,
+          lane: 20,
+          laneGap: 8,
+          clear: 8,
+          levelGap: 8,
+          portPad: 7,
+          minStage: 56,
+          densities: {
+            compact: { pitch: 46, single: 34, step: 9, packSingle: false },
+            comfortable: { pitch: 52, single: 42, step: 9, packSingle: false },
+            auto: { pitch: 64, single: 48, step: 10, packSingle: true },
+          },
         },
         sizes: {
           head: 34,
@@ -8496,21 +8633,107 @@
           badge: 8.5,
         },
       });
-      const SUB_LINE = 14;
       const PORTRAIT_SUB = 190;
       const SUB_ROOM = 84;
-      const subLines = (s, room) => (text(s.subtitle) ? whole(s.subtitle, Math.max(4, Math.floor(room / 6.4))).length : 0);
+      const subRoomOf = (words, room, P) => Math.max(4, Math.floor((room - (WIDE_CHAR.test(words) ? 12 : 0)) / P.rows.chipChar));
+      const subLines = (s, room, P = PROFILE_DEFAULT) => (text(s.subtitle) ? whole(s.subtitle, subRoomOf(s.subtitle, room, P)).length : 0);
+      const SCALE = Symbol('the font scale of the look');
+      const BOX = Symbol('the width of the box the map is drawn in');
+      const fontScaleOf = (el) => {
+        const n = Number.parseFloat(getComputedStyle(el).getPropertyValue('--stagemap-font-scale'));
+        return Number.isFinite(n) && n > 0 ? n : 1;
+      };
+      const SCALED = new WeakMap();
+      function scaledProfile(base, s) {
+        if (s === 1) return base;
+        if (!SCALED.has(base)) SCALED.set(base, new Map());
+        if (SCALED.get(base).has(s)) return SCALED.get(base).get(s);
+        const grow = (px) => Math.max(12, px * s) / Math.max(12, px);
+        const [zoom, zoomSmall] = [grow(13), grow(12)];
+        const by = (part, factor, keys = Object.keys(part)) => ({ ...part, ...Object.fromEntries(keys.map((k) => [k, part[k] * factor])) });
+        const out = deepFreeze({
+          ...base,
+          zoom,
+          zoomSmall,
+          rows: by(base.rows, zoomSmall),
+          densities: Object.fromEntries(Object.entries(base.densities).map(([name, d]) => [name, by(d, zoom, ['card', 'name'])])),
+          pad: by(by(base.pad, zoom, ['line']), zoomSmall, ['nextLine', 'labelLine']),
+          letters: by(by(base.letters, zoom, ['px', 'flatName']), zoomSmall, ['flatSmall', 'flatZone', 'flatLabel', 'smallPx', 'headFit']),
+          gaps: by(base.gaps, zoomSmall, ['laneLine', 'lvHead', 'zoneRoom', 'zoneRoomStack']),
+          sizes: by(by(base.sizes, zoom, ['lvCardH']), zoomSmall, ['head', 'labelW', 'labelWNarrow', 'pillH', 'pillPitch', 'badgeH', 'relayLabelCard']),
+          zone: by(base.zone, zoomSmall, ['line', 'landY', 'portraitY', 'landBoxBottom']),
+          ...(base.relay && { relay: { ...by(base.relay, zoomSmall, ['lane']), densities: Object.fromEntries(Object.entries(base.relay.densities).map(([name, d]) => [name, by(d, zoom, ['pitch', 'single'])])) } }),
+        });
+        SCALED.get(base).set(s, out);
+        return out;
+      }
+      const ZONED = new WeakMap();
+      function zoneProfile(m, base) {
+        if (!m.zones?.length || m.dates || m.levels || isPortrait(m)) return base;
+        const zp = base.zone ?? PROFILE_DEFAULT.zone;
+        const room = Math.floor((densityOf(m, base).minCard + zp.landPad.behind + zp.landPad.ahead - zp.landRoom) / base.letters.flatZone);
+        const lines = Math.max(1, ...m.zones.filter((z) => m.nodes.some((n) => n.zone === z || n.zone === z.id)).map((z) => (cellsOf(z.label) <= room ? 1 : Math.min(3, whole(z.label, room).length))));
+        if (lines === 1) return base;
+        if (!ZONED.has(base)) ZONED.set(base, new Map());
+        if (!ZONED.get(base).has(lines)) {
+          const more = (lines - 1) * zp.line;
+          ZONED.get(base).set(lines, {
+            ...base,
+            gaps: { ...base.gaps, zoneRoom: base.gaps.zoneRoom + more, zoneRoomStack: base.gaps.zoneRoomStack + more },
+            zone: { ...zp, lines, landBoxBottom: zp.landBoxBottom + more, landPad: { ...zp.landPad, prev: zp.landPad.prev + more } },
+          });
+        }
+        return ZONED.get(base).get(lines);
+      }
+      function stageNameLines(m, P) {
+        if (m.dates || m.levels || !m.boxWidth || isPortrait(m)) return 1;
+        const look = lookOf(m);
+        if (look.head === 'left') {
+          if (m.leftHead?.base !== P) {
+            const spans = look.headSpans?.(m, P) ?? columnSpans(m, P);
+            const lines = m.stages.map((s, i) => headWords(m, s.label, headRoom(spans[i], flagFit(s, Number.MAX_SAFE_INTEGER, P).w), P).length);
+            m.leftHead = { base: P, names: Math.max(1, ...lines) };
+          }
+          return m.leftHead.names;
+        }
+        const column = Math.max(densityOf(m, P).minCard, Math.floor((m.boxWidth - P.sizes.labelW) / Math.max(1, m.stages.length)) - densityOf(m, P).gutter);
+        const room = Math.floor((column - 20 - FOLD_ROOM) / (7.4 * P.zoomSmall));
+        return Math.max(1, ...m.stages.map((s) => (cellsOf(s.label) <= room ? 1 : Math.min(3, whole(s.label, room).length))));
+      }
+      const headLines = (m, P) => (m.headProfile?.profile === P ? m.headProfile.names : 1);
+      const headRoom = (span, flagW) => span - (flagW ? flagW + 16 : 4);
+      function columnSpans(m, P) {
+        const D = densityOf(m, P);
+        const column = Math.max(D.minCard, Math.floor((m.boxWidth - P.sizes.labelW) / Math.max(1, m.stages.length)) - D.gutter);
+        return m.stages.map(() => column - FOLD_ROOM);
+      }
+      function relayHeadSpans(m, P) {
+        const narrow = m.boxWidth - PANEL_W - 12;
+        const beside = m.panel && !m.hosted?.has('stage') && narrow >= widthNeed(m, narrow, P);
+        const { cardW, gap } = relayNeed(m, Math.max(MIN_ROOM, beside ? narrow : m.boxWidth), P);
+        return cardW.map((w, i) => w + (i === cardW.length - 1 ? relayOf(P).pad : Math.ceil(gap / 2)));
+      }
+      const headWords = (m, label, room, P) =>
+        wrapTo(label, Math.max(24, room), m.textWidth ? (t) => m.textWidth(t, 'v-sm-stage v-sm-stageleft') : (t) => cellsOf(t) * 8.2 * P.zoomSmall);
+      function laneNameLines(m, P) {
+        const room = Math.floor((densityOf(m, P).minCard - 18 - FOLD_ROOM) / (7.2 * P.zoomSmall));
+        return Math.max(1, ...(m.lanes ?? []).map((lane) => (cellsOf(lane.label) <= room ? 1 : Math.min(3, whole(lane.label, room).length))));
+      }
       function profileOf(m) {
-        const base = visual._profile || PROFILE_DEFAULT;
-        if (!m?.stages?.some((s) => text(s.subtitle))) return base;
+        const scaled = scaledProfile(visual._profile || PROFILE_DEFAULT, m?.scale ?? 1);
+        const base = m?.stages ? zoneProfile(m, scaled) : scaled;
+        if (!m?.stages) return base;
+        const names = isPortrait(m) && !m.dates && !m.levels ? laneNameLines(m, base) : stageNameLines(m, base);
+        if (names === 1 && !m.stages.some((s) => text(s.subtitle))) return base;
         if (m.headProfile?.base !== base) {
           const room = m.relay ? SUB_ROOM : densityOf(m, base).minCard;
-          const lines = Math.max(...m.stages.map((s) => subLines(s, room)));
-          m.headProfile = { base, profile: { ...base, sizes: { ...base.sizes, head: base.sizes.head + lines * SUB_LINE } }, lines };
+          const spans = m.relay && m.boxWidth ? relayHeadSpans(m, base) : null;
+          const lines = Math.max(...m.stages.map((s, i) => subLines(s, spans ? spans[i] - 4 : room, base)));
+          m.headProfile = { base, profile: { ...base, sizes: { ...base.sizes, head: base.sizes.head + (lines + names - 1) * base.rows.sub } }, lines, names };
         }
         return m.headProfile.profile;
       }
-      const subRoom = (m, P) => (m.headProfile?.profile === P ? m.headProfile.lines * SUB_LINE : 0);
+      const subRoom = (m, P) => (m.headProfile?.profile === P ? m.headProfile.lines * P.rows.sub : 0);
 
       const SCREEN_SIDE = Object.freeze({ right: 0, bottom: 1, left: 2, top: 3 });
       const FRAME_SIDES = Object.freeze({
@@ -8534,8 +8757,8 @@
 
       function zoneNameRoom(m, P, D) {
         const inset = (P.zone ?? PROFILE_DEFAULT.zone).nameInset;
-        const words = m.zones.filter((z) => m.nodes.some((n) => n.zone === z)).flatMap((z) => util.wrap(z.label, 1));
-        const need = Math.ceil((d3.max(words, (word) => word.length) ?? 0) * P.letters.flatZone) + inset;
+        const words = m.zones.filter((z) => m.nodes.some((n) => n.zone === z)).flatMap((z) => piecesOf(z.label).map((p) => p.piece));
+        const need = Math.ceil((d3.max(words, cellsOf) ?? 0) * P.letters.flatZone) + inset;
         return Math.max(P.gaps.gutterMax, Math.min(D.minCard, need));
       }
 
@@ -8569,16 +8792,23 @@
         };
       }
 
-      function labelBox(label, F, P = PROFILE_DEFAULT) {
-        const lines = fit(label, LABEL_CHARS, 2);
-        const w = Math.max(...lines.map((s) => s.length)) * (P.letters.flatLabel ?? 6.3) + (P.pad.labelX ?? 12);
+      function labelLines(label) {
+        for (let room = LABEL_CHARS; room <= LABEL_WIDEST; room++) {
+          const all = whole(label, room);
+          if (all.length <= 2) return all.length ? all : [''];
+        }
+        return fit(label, LABEL_WIDEST, 3);
+      }
+      function labelBox(label, F, P = PROFILE_DEFAULT, lane = false) {
+        const lines = lane && cellsOf(label) <= 2 * LABEL_WIDEST ? [label] : labelLines(label);
+        const w = Math.max(...lines.map(cellsOf)) * (P.letters.flatLabel ?? 6.3) + (P.pad.labelX ?? 12);
         const h = lines.length * (P.pad.labelLine ?? 12) + (P.pad.labelY ?? 6);
         const turned = F.orientation === 'portrait';
         return { lines, w, h, along: turned ? h : w, across: turned ? w : h };
       }
 
       function badgeBox(word, F, P = PROFILE_DEFAULT) {
-        const w = Math.ceil(word.length * P.letters.flatSmall + (P.pad.badge ?? 14));
+        const w = Math.ceil(cellsOf(word) * P.letters.flatSmall + (P.pad.badge ?? 14));
         const h = P.sizes.badgeH ?? 17;
         const turned = F?.orientation === 'portrait';
         return { word, w, h, along: turned ? h : w, across: turned ? w : h };
@@ -8605,12 +8835,13 @@
         if (m.sizes?.nodes === m.nodes && m.sizes.D === D && m.sizes.P === P && m.sizes.orientation === F.orientation) return m.sizes.list;
         const px = D.fit && F.bounded === 'along' ? measureOf(m, P) : null;
         const list = m.stages.map((s) => {
-          if (s.folded === true) return { along: F.pill.along, pinned: true };
-          if (F.bounded === 'across') return { along: Math.max(F.card.along, text(s.subtitle) ? 44 + subLines(s, PORTRAIT_SUB - 34) * SUB_LINE : 0), pinned: true };
+          const head = F.bounded === 'across' && text(s.subtitle) ? 44 + (s.flag ? 18 : 0) + subLines(s, PORTRAIT_SUB - 50, P) * P.rows.sub : 0;
+          if (s.folded === true) return { along: Math.max(F.pill.along, head), pinned: true };
+          if (F.bounded === 'across') return { along: Math.max(F.card.along, head), pinned: true };
           const own = sizeAsked(s, 'width', STAGE_W_MIN);
           if (own) return { along: own, pinned: true };
           if (!px) return { along: F.card.along, pinned: false };
-          const longest = d3.max(m.nodes.filter((n) => n.stage === s && !n.pill), (n) => px(n.label)) ?? 0;
+          const longest = d3.max(m.nodes.filter((n) => n.stage === s && !n.pill), (n) => Math.max(px(n.label), footWidth(m, n, P))) ?? 0;
           return { along: Math.min(P.sizes.fitMax, Math.max(P.sizes.fitMin, longest + P.pad.left + P.pad.right)), pinned: true };
         });
         m.sizes = { nodes: m.nodes, D, P, orientation: F.orientation, list };
@@ -8816,6 +9047,15 @@
       }
 
       const BUNDLE_MIN = 3;
+      function cardRows(m) {
+        const portrait = orientationWord(m.o.orientation) === 'portrait';
+        const columns = columnsOf(m.o.cell_columns);
+        const across = Number.isInteger(columns) ? columns : 1;
+        const cells = d3.rollup(m.nodes, (list) => Math.ceil(list.length / across), (n) => (portrait ? n.stage : n.lane), (n) => (portrait ? n.lane : n.stage));
+        return d3.sum([...cells.values()], (row) => d3.max(row.values()));
+      }
+      const routingOf = (m) => (m.o.routing === 'fine' || m.o.routing === 'fast' ? m.o.routing : m.links.length * cardRows(m) > ROUTE_LOAD ? 'fast' : 'fine');
+
       function bundleGroups(m) {
         if (!isOn(m.o, 'bundle_links')) return [];
         const loose = m.links.filter((l) => l.to.stage.i > l.from.stage.i && !l.label);
@@ -8826,22 +9066,23 @@
         return groups;
       }
 
-      function foldTrunks(links, group) {
+      function foldTrunk(links, group, ids, shut) {
+        const want = new Set(ids);
         const forward = links.filter((l) => l.to.stage.i > l.from.stage.i);
-        const found = [];
-        for (const from of group.slice(1)) {
-          for (const to of group) {
-            for (const leaving of [forward, forward.filter((l) => l.from.lane !== l.to.lane)]) {
-              for (const list of d3.group(leaving, (l) => from(l.from), (l) => l.kind.id ?? null).values()) {
-                for (const same of list.values()) {
-                  const lines = [...d3.group(same, (l) => to(l.to)).values()].filter((line) => !line[0].label || line.some((l) => l.label !== line[0].label));
-                  if (lines.length >= BUNDLE_MIN) found.push(lines.flat().map((l) => l.lid));
-                }
-              }
-            }
-          }
-        }
-        return found;
+        const lead = forward.find((l) => want.has(l.lid));
+        if (!lead) return false;
+        const plain = (line) => !line[0].label || line.some((l) => l.label !== line[0].label);
+        return group.some((from) =>
+          [forward, forward.filter((l) => l.from.lane !== l.to.lane)].some((leaving) => {
+            const same = leaving.filter((l) => from(l.from) === from(lead.from) && (l.kind.id ?? null) === (lead.kind.id ?? null));
+            const lines = [...d3.group(same, (l) => `${l.to.stage.id}/${l.to.lane.id}`).values()].flatMap((cell) => {
+              if (shut(cell[0].to)) return plain(cell) ? [cell] : [];
+              return from === group[0] ? cell.filter((l) => !l.label).map((l) => [l]) : [...d3.group(cell, (l) => l.to.id).values()].filter(plain);
+            });
+            const held = lines.flat();
+            return lines.length >= BUNDLE_MIN && held.length === want.size && held.every((l) => want.has(l.lid));
+          }),
+        );
       }
 
       function bundleRow(group, m, foot, P = profileOf(m), F = frameOf(m, P)) {
@@ -8864,7 +9105,7 @@
         const { leadAlong, leadAcross, gutter, gut, colGap, cols, mins, cards: sizes } = need;
         const forward = m.links.filter((l) => l.to.stage.i > l.from.stage.i);
         const px = D.fit ? measureOf(m, P) : null;
-        const perLetter = (n) => (px && n.label.length ? px(n.label) / n.label.length : P.letters.flatName);
+        const perLetter = (n) => (px && n.label.length ? px(n.label) / cellsOf(n.label) : P.letters.flatName);
         const padH = P.pad.left + P.pad.right;
         const cells = orderedCells(m);
         const alley = m.links.some((l) => l.label) ? D.alleyLabels : D.alley;
@@ -9545,7 +9786,7 @@
         for (const { l, i } of order) {
           const a = l.from;
           const b = l.to;
-          if (a === b || visual._direct) {
+          if (a === b || m.routing === 'fast' || visual._direct) {
             paths[i] = route(l, m, grid, P, F);
             continue;
           }
@@ -9942,7 +10183,7 @@
         for (const { l, spot, lw, lh, box, blockers } of failed) {
           const [x0, y0, x1, y1] = box;
           const [sx, sy] = spot;
-          const endPad = l.kind.end === 'none' ? 0 : l.kind.end === 'ring' ? 3 : 7;
+          const endPad = END_MARKS[l.kind.end].pad;
           const overY = d3.max(blockers, (o) => grow(box, o, 1)) ?? 0;
           const overX = d3.max(blockers, (o) => grow(box, o, 0)) ?? 0;
           if (l.from === l.to) {
@@ -10082,6 +10323,7 @@
       }
 
       function routeGrid(m, width, P = profileOf(m), F = frameOf(m, P, width)) {
+        m.routing = routingOf(m);
         const room = { tails: new Map(), alleys: new Map(), gutters: new Map(), alongAlleys: new Map(), colGap: 0, gutter: 0, top: 0 };
         const back = m.links.filter((l) => l.to.stage.i < l.from.stage.i);
         const oAcross = F.outset.across;
@@ -10176,7 +10418,7 @@
           const segs = paths[i].segs;
           const [x, y] = segs[segs.length - 1][3];
           const turn = (endAngle(segs) * Math.PI) / 180;
-          const back = l.kind.end === 'arrow' || l.kind.end === 'cross' ? 4 : 0;
+          const back = END_MARKS[l.kind.end].take;
           const [cx, cy] = [x - Math.cos(turn) * back, y - Math.sin(turn) * back];
           marks.push([cx - 4.5, cy - 4.5, cx + 4.5, cy + 4.5]);
           if (back) ownMarks.set(i, [cx - 7, cy - 7, cx + 7, cy + 7]);
@@ -10233,7 +10475,7 @@
         m.links.forEach((l, i) => {
           if (!l.label || l.offLine) return;
           const path = paths[i];
-          const { lines, w, h, along: lw, across: lh } = labelBox(l.label, frame, P);
+          const { lines, w, h, along: lw, across: lh } = labelBox(l.label, frame, P, Boolean(l.onLane));
           const box = ([x, y]) => [x - lw / 2, y - lh / 2, x + lw / 2, y + lh / 2];
           const cover = (b) => over(b, cardsAndLabels.around(b)) + MARK_WEIGHT * over(b, endMarks.around(b));
           const crossed = (b) => {
@@ -10518,20 +10760,7 @@
         else linePath(one, k, path.segs, l.d);
         const end = path.segs[path.segs.length - 1][3];
         const angle = endAngle(path.segs);
-        if (k.end === 'arrow')
-          one
-            .append('path')
-            .attr('class', 'v-sm-arrow')
-            .attr('d', 'M0,0L-8,-4L-8,4Z')
-            .attr('transform', `translate(${pt(end)}) rotate(${r1(angle)})`);
-        else if (k.end === 'ring')
-          one.append('circle').attr('class', 'v-sm-ring').attr('cx', r1(end[0])).attr('cy', r1(end[1])).attr('r', 3.6);
-        else if (k.end === 'cross')
-          one
-            .append('path')
-            .attr('class', 'v-sm-cross')
-            .attr('d', 'M-8,-4L0,4M-8,4L0,-4')
-            .attr('transform', `translate(${pt(end)}) rotate(${r1(angle)})`);
+        END_MARKS[k.end].draw?.(one, end, angle);
         flowDot(one, l, path);
       }
 
@@ -10573,7 +10802,7 @@
           .attr('rx', rxOf(m, 'pill', h));
         const text = one.append('text').attr('class', 'v-sm-pilltxt').attr('text-anchor', 'middle');
         lines.forEach((line, k) => {
-          text.append('tspan').attr('x', r1(x)).attr('y', r1(y - h / 2 + 12 + k * 12)).text(line);
+          text.append('tspan').attr('x', r1(x)).attr('y', r1(y - h / 2 + 12 * m.profile.zoomSmall + k * m.profile.pad.labelLine)).text(line);
         });
         m.pickMarks.push({ ...pickTarget(l, null), badge: false, x, y, w, h });
       }
@@ -10671,17 +10900,17 @@
             ],
           };
         }
-        const txt = fit(z.label, Math.floor((b.x1 - b.x0 - (zp.landRoom ?? 16)) / P.letters.flatZone), 1)[0];
+        const lines = fit(z.label, Math.floor((b.x1 - b.x0 - (zp.landRoom ?? 16)) / P.letters.flatZone), zp.lines ?? 1);
         return {
           portrait: false,
-          lines: [txt],
+          lines,
           x: b.x0 + (zp.landX ?? 10),
           y: b.y0 + (zp.landY ?? 14),
-          pitch: 0,
+          pitch: zp.line ?? 12,
           box: [
             b.x0 + (zp.landBoxX0 ?? 9),
             b.y0 + (zp.landBoxY0 ?? 2),
-            b.x0 + (zp.landBoxRight ?? 11) + txt.length * P.letters.flatZone,
+            b.x0 + (zp.landBoxRight ?? 11) + Math.max(...lines.map(cellsOf)) * P.letters.flatZone,
             b.y0 + (zp.landBoxBottom ?? 18),
           ],
         };
@@ -10694,7 +10923,7 @@
           if (k === 0 || each) {
             const spec = zoneLabelLayout(z, b, F, P, true);
             const t = g.append('text').attr('class', 'v-sm-zonelabel');
-            if (spec.portrait) {
+            if (spec.portrait || spec.lines.length > 1) {
               spec.lines.forEach((line, j) => {
                 t.append('tspan').attr('x', spec.x).attr('y', spec.y + j * spec.pitch).text(line);
               });
@@ -10726,7 +10955,7 @@
                 textX: lane.y + 10,
                 textY: 22,
                 textRoom: lane.h - 18 - FOLD_ROOM,
-                maxLines: 1,
+                maxLines: m.headProfile?.names ?? 1,
                 fold: [lane.y + lane.h - 16, 17],
               }
             : {
@@ -10737,7 +10966,7 @@
                 textX: 10,
                 textY: lane.y + 22,
                 textRoom: leadX - 18 - FOLD_ROOM,
-                maxLines: lane.folded === true ? 1 : 3,
+                maxLines: lane.folded === true ? 1 : Math.max(3, Math.min(NAME_LINES + 1, Math.floor((lane.h - 14) / 15))),
                 fold: [leadX - 16, lane.y + 17],
               },
         );
@@ -10754,7 +10983,7 @@
                 stage: s,
                 chosen: { x: s.x, y: leadY - 4, w: s.w, h: H - leadY - 2 },
                 div: { x1: s.x, x2: s.x, y1: leadY - 6, y2: H - 6 },
-                bg: { x: s.x + 8, y: 4, w: s.w - 16, h: 24 },
+                bg: { x: s.x + 8, y: 4, w: s.w - 16, h: 24 + subRoom(m, m.profile) + (headLines(m, m.profile) - 1) * m.profile.rows.sub },
                 fold: [s.x + 20, 16],
               },
         );
@@ -10822,9 +11051,9 @@
             s.append('rect').attr('class', 'v-sm-band').attr('aria-hidden', 'true').attr('x', b.x).attr('y', b.y).attr('width', b.w).attr('height', b.h).attr('rx', rxOf(m, 'band', rxSpan));
           const one = names.append('g');
           const label = one.append('text').attr('class', 'v-sm-lane').attr('aria-hidden', 'true');
-          const lines = fit(lane.label, Math.floor(textRoom / 7.2), maxLines);
+          const lines = fit(lane.label, Math.floor(textRoom / (7.2 * P.zoomSmall)), maxLines);
           lines.forEach((line, k) => {
-            label.append('tspan').attr('x', textX).attr('y', textY + k * 15).text(line);
+            label.append('tspan').attr('x', textX).attr('y', textY + k * 15 * P.zoomSmall).text(line);
           });
           drawFoldButton(ctx, one, 'lane', lane, fold[0], fold[1], m);
           lane.nameH = 22 + (lines.length - 1) * 15 + 8;
@@ -10835,7 +11064,7 @@
           if (m.panel)
             back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', chosen.x).attr('y', chosen.y).attr('width', chosen.w).attr('height', chosen.h);
           if (s.i > 0)
-            back.append('line').attr('class', 'v-sm-divider').attr('x1', div.x1).attr('x2', div.x2).attr('y1', div.y1).attr('y2', div.y2);
+            if (lookOf(m).frame !== 'open') back.append('line').attr('class', 'v-sm-divider').attr('x1', div.x1).attr('x2', div.x2).attr('y1', div.y1).attr('y2', div.y2);
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
         for (const [z, boxes] of screen.zones) drawZone(zones, z, boxes, m, P, F, true);
@@ -10859,7 +11088,7 @@
         const portrait = screenGrid?.portrait ?? false;
         const bar = screenGrid?.headBar ?? { bg: { x: labelW, y: 0, w: W - labelW, h: P.sizes.head }, line: { x1: labelW, x2: W, y1: P.sizes.head - 0.5, y2: P.sizes.head - 0.5 } };
         const sub = subRoom(m, P);
-        const stageItems = screenGrid?.stages ?? m.stages.map((s) => ({ stage: s, bg: { x: s.x + 8, y: 4, w: s.w - 16, h: 24 + sub }, fold: [s.x + 20, 16] }));
+        const stageItems = screenGrid?.stages ?? m.stages.map((s) => ({ stage: s, bg: { x: s.x + 8, y: 4, w: s.w - 16, h: 24 + sub + (headLines(m, P) - 1) * P.rows.sub }, fold: [s.x + 20, 16] }));
         const byStage = new Map(stageItems.map((it) => [it.stage, it]));
         const headRow = svg.append('g').attr('class', 'v-sm-headrow');
         headRow
@@ -10903,24 +11132,40 @@
             const bg = byStage.get(s).bg;
             const mid = bg.y + bg.h / 2;
             const flag = flagged(s);
-            const lines = fit(s.label, Math.floor((bg.w - 26) / 7.4), bg.h >= 70 && !flag.word ? 2 : 1);
+            const pitch = 14 * P.zoomSmall;
+            const flagH = flag.word ? 21 : 0;
+            const subH = subLines(s, bg.w - 34, P) * P.rows.sub;
+            const stacks = flagH + subH > 0;
+            const most = stacks ? Math.floor((bg.h - flagH - subH - 2) / pitch) : Math.floor(bg.h / pitch) - 2;
+            const lines = fit(s.label, Math.floor((bg.w - 26) / (7.4 * P.zoomSmall)), Math.max(1, Math.min(4, most)));
             const t = g.append('text').attr('class', 'v-sm-stage');
-            if (lines.length === 1) t.attr('x', 30).attr('y', mid + (flag.word ? -3 : 4)).text(lines[0]);
-            else for (const [k, line] of lines.entries()) t.append('tspan').attr('x', 30).attr('y', mid - 3 + k * 14).text(line);
-            subtitle(g, s, 30, mid + (flag.word ? 18 : 18) + (lines.length - 1) * 14, bg.w - 34, 'start');
-            drawFlag(g, s, flag, 30 + flag.w, mid + 4, m);
+            const under = mid - (lines.length * pitch + flagH + subH) / 2 + lines.length * pitch;
+            const first = stacks ? under - lines.length * pitch + 11 * P.zoomSmall : mid - 3 - Math.max(0, lines.length - 2) * (pitch / 2);
+            if (lines.length === 1) t.attr('x', 30).attr('y', stacks ? first : mid + 4).text(lines[0]);
+            else for (const [k, line] of lines.entries()) t.append('tspan').attr('x', 30).attr('y', first + k * pitch).text(line);
+            drawFlag(g, s, flag, 30 + flag.w, under + 2, m);
+            subtitle(g, s, 30, under + flagH + 11 * P.zoomSmall, bg.w - 34, 'start', P);
           });
         } else {
+          const reserved = headLines(m, P);
+          const left = lookOf(m).head === 'left';
+          const wordX = (s) => {
+            if (!left) return s.x + (s.w - flagged(s).w + FOLD_ROOM) / 2;
+            return folding ? s.x + 12 + FOLD_ROOM : (s.headX ?? s.x + P.pad.left);
+          };
           heads
             .append('text')
-            .attr('class', 'v-sm-stage')
-            .attr('x', (s) => s.x + (s.w - flagged(s).w + FOLD_ROOM) / 2)
-            .attr('y', P.sizes.head - sub - 14)
-            .attr('text-anchor', 'middle')
-            .text((s) => fit(s.label, Math.floor((s.w - 20 - FOLD_ROOM - flagged(s).w) / 7.4), 1)[0]);
+            .attr('class', left ? 'v-sm-stage v-sm-stageleft' : 'v-sm-stage')
+            .each(function (s) {
+              const lines = left
+                ? headWords(m, s.label, headRoom(s.x + s.w - wordX(s), flagged(s).w), P)
+                : fit(s.label, Math.floor((s.w - 20 - FOLD_ROOM - flagged(s).w) / (7.4 * P.zoomSmall)), reserved);
+              const words = lined(d3.select(this), lines, wordX(s), P.sizes.head - sub - 14 * P.zoomSmall - (reserved - 1) * P.rows.sub, P.rows.sub);
+              words.attr('text-anchor', left ? 'start' : 'middle');
+            });
           heads.each(function (s) {
             drawFlag(d3.select(this), s, flagged(s), s.x + s.w - 12, 7.5, m);
-            subtitle(d3.select(this), s, s.x + s.w / 2, P.sizes.head - sub, s.w - 8, 'middle');
+            subtitle(d3.select(this), s, left ? wordX(s) : s.x + s.w / 2, P.sizes.head - sub, left ? s.x + s.w - wordX(s) - 4 : s.w - 8, left ? 'start' : 'middle', P);
           });
         }
         if (m.panel)
@@ -10933,60 +11178,35 @@
         return heads;
       }
 
-      function subtitle(g, s, x, y, room, anchor) {
+      function subtitle(g, s, x, y, room, anchor, P) {
         if (!text(s.subtitle)) return;
         const words = g.append('text').attr('class', 'v-sm-stagesub').attr('text-anchor', anchor);
-        whole(s.subtitle, Math.max(4, Math.floor(room / 6.4))).forEach((line, k) => {
-          words.append('tspan').attr('x', x).attr('y', y + k * SUB_LINE).text(line);
+        whole(s.subtitle, subRoomOf(s.subtitle, room, P)).forEach((line, k) => {
+          words.append('tspan').attr('x', x).attr('y', y + k * P.rows.sub).text(line);
         });
       }
 
       const RELAY_PORT = 14;
-      const RELAY_CLEAR = 9;
 
-      const ROW_H = 20;
-      const ROW_LINE = 14;
       const ROW_GAP = 8;
-      const ROW_FOOT = 22;
       const ROW_EXTRA = 40;
       const listing = (m, n) => {
         if (!m.relay || n.pill || !n.items.length) return null;
         if (n.list_items === 'aligned') return 'aligned';
         return n.list_items === true || (n.list_items !== false && m.o.card_items === true) ? 'list' : null;
       };
-      const headH = (n, P) => n.lines.length * P.pad.line + 12;
-      const footH = (n) => (n.status || n.sub ? ROW_FOOT + Math.max(0, (n.say?.length ?? 1) - 1) * CHIP_LINE : 0);
-      function wrapTo(text, room, width) {
-        const lines = [];
-        let line = '';
-        for (let word of String(text).split(/\s+/).filter(Boolean)) {
-          const next = line ? `${line} ${word}` : word;
-          if (width(next) <= room) {
-            line = next;
-            continue;
-          }
-          if (line) lines.push(line);
-          while (word.length > 1 && width(word) > room) {
-            let k = word.length - 1;
-            while (k > 1 && width(word.slice(0, k)) > room) k--;
-            lines.push(word.slice(0, k));
-            word = word.slice(k);
-          }
-          line = word;
-        }
-        if (line) lines.push(line);
-        return lines;
-      }
+      const headH = (n, P) => (n.listed ? (n.dy ?? 0) : 0) + n.lines.length * P.pad.line + ((n.over?.length ?? 0) + (n.toned?.length ?? 0)) * P.pad.nextLine + 12;
+      const footH = (n, P) => (n.status || (n.subtitle && !n.over?.length) ? P.rows.foot + Math.max(0, (n.say?.length ?? 1) - 1) * P.rows.chip : 0);
       function rowText(m, n, id, P) {
         const room = n.w - P.pad.left - 13 - P.pad.who;
         const label = String(m.itemById.get(id).label);
         const { note, tone } = m.rowAt ? m.rowAt(String(n.id), id, -1) : { note: '', tone: null };
         const name = (s) => m.textWidth(s, 'v-sm-rowname');
         const words = (s) => m.textWidth(s, tone ? 'v-sm-rownote v-sm-toned' : 'v-sm-rownote');
-        if (name(label) + (note ? ROW_GAP + words(note) : 0) <= room) return { names: [label], under: 0, room: note ? room - name(label) - ROW_GAP : room, h: ROW_H };
+        if (name(label) + (note ? ROW_GAP + words(note) : 0) <= room) return { names: [label], under: 0, room: note ? room - name(label) - ROW_GAP : room, h: P.rows.row };
         const names = wrapTo(label, room, name);
         const lines = note ? wrapTo(note, room, words).length : 0;
-        return { names, under: names.length, room, h: ROW_H + (names.length + lines - 1) * ROW_LINE };
+        return { names, under: names.length, room, h: P.rows.row + (names.length + lines - 1) * P.rows.line };
       }
       function rowPlan(m, n, rowOf, P, wanted = null) {
         const mine = n.items.filter((id) => rowOf.has(id)).sort((a, b) => rowOf.get(a) - rowOf.get(b));
@@ -10997,20 +11217,20 @@
         let y = headH(n, P);
         for (const id of shown) {
           const row = rowText(m, n, id, P);
-          const top = Math.max(y, wanted ? wanted(rowOf.get(id)) - ROW_H / 2 : 0);
+          const top = Math.max(y, wanted ? wanted(rowOf.get(id)) - P.rows.row / 2 : 0);
           rows.set(id, { ...row, top });
-          ys.set(id, top + ROW_H / 2);
+          ys.set(id, top + P.rows.row / 2);
           y = top + row.h;
         }
         const hidden = mine.length - shown.length;
         let more = null;
         if (hidden) {
-          more = y + ROW_H / 2;
-          y += ROW_H;
+          more = y + P.rows.row / 2;
+          y += P.rows.row;
         }
         const free = y;
         y += n.loose * RELAY_PORT;
-        return { ys, rows, more, free, hidden, count: mine.length, h: y + footH(n) + 4 };
+        return { ys, rows, more, free, hidden, count: mine.length, h: y + footH(n, P) + 4 };
       }
 
       function relayRows(m) {
@@ -11018,24 +11238,36 @@
         return m.items.filter((it) => used.has(it.id));
       }
 
+      const relayOf = (P) => P.relay ?? PROFILE_DEFAULT.relay;
+      const relayDensity = (m, P) => {
+        const R = relayOf(P);
+        const word = densityWord(m.o.density);
+        return Object.hasOwn(R.densities, word) ? R.densities[word] : R.densities.auto;
+      };
+
       function relayNeed(m, width = Number.POSITIVE_INFINITY, P = profileOf(m)) {
         const D = densityOf(m, P);
-        const ox = P.outset.x;
-        const rGutter = Math.max(2 * ox, P.gaps.relayGutter + 2 * ox);
-        const rGutterLabels = Math.max(2 * ox, P.gaps.relayGutterLabels + 2 * ox);
-        const rGutterMin = Math.max(2 * ox, P.gaps.relayGutterMin + 2 * ox);
-        const labels = m.links.some((l) => l.label);
+        const R = relayOf(P);
+        const k = m.stages.length;
+        const spans = Math.max(0, k - 1);
+        const ends = 2 * R.pad;
+        const forward = m.links.filter((l) => l.label && !relayBack(l));
+        const labels = forward.length > 0;
+        const pill = d3.max(forward, (l) => labelBox(l.label, { orientation: 'landscape' }, P).w) ?? 0;
+        const gapLabels = Math.max(R.gap, Math.ceil(pill) + 24);
         const px = D.fit ? measureOf(m, P) : null;
         const padH = P.pad.left + P.pad.right;
-        const want = m.stages.map((s) => {
+        const pinned = m.stages.map((s) => sizeAsked(s, 'width', R.minStage));
+        const want = m.stages.map((s, i) => {
+          if (pinned[i]) return pinned[i];
           const rows = m.nodes.some((n) => n.stage === s && listing(m, n)) ? D.minCard + ROW_EXTRA : 0;
           if (!px) return Math.max(rows, D.minCard);
           const longest = d3.max(m.nodes.filter((n) => n.stage === s), (n) => px(n.label)) ?? 0;
           return Math.max(rows, Math.min(P.sizes.fitMax, Math.max(P.sizes.fitMin, longest + padH)));
         });
-        const k = m.stages.length;
         const total = d3.sum(want);
-        const need = total + (labels ? rGutterLabels : rGutter) * k;
+        const gap0 = labels ? gapLabels : R.gap;
+        const need = total + gap0 * spans + ends;
         const share = (room, least) => {
           const floor = want.map((w) => Math.min(w, least));
           const held = new Set();
@@ -11050,170 +11282,257 @@
             for (const i of under) held.add(i);
           }
         };
-        if (width >= need) return { gutter: labels ? rGutterLabels : rGutter, cardW: want, need, onLines: labels };
+        if (width >= need) {
+          const loose = D.fit ? [] : want.map((w, i) => i).filter((i) => !pinned[i]);
+          const spare = width - need;
+          const each = loose.length ? Math.floor(spare / 2 / loose.length) : 0;
+          const cardW = want.map((w, i) => w + (loose.includes(i) ? each : 0));
+          const gap = spans ? Math.min(Math.max(gap0, R.gapMax), gap0 + Math.floor((spare - each * loose.length) / spans)) : gap0;
+          return { gap, cardW, need, onLines: labels };
+        }
         const listed = m.nodes.some((n) => listing(m, n)) ? ROW_EXTRA : 0;
-        if (labels && width / k >= rGutterLabels + P.sizes.relayLabelCard + listed)
-          return { gutter: rGutterLabels, cardW: share(width - rGutterLabels * k, P.sizes.relayLabelCard), need, onLines: true };
-        if (width >= total + rGutter * k) return { gutter: rGutter, cardW: want, need, onLines: false };
-        const gutter = Math.max(rGutterMin, Math.min(rGutter, Math.round((width / k) * 0.3)));
-        return { gutter, cardW: share(width - gutter * k, P.sizes.relayMinCard), need, onLines: false };
+        if (labels && (width - ends) / k >= gapLabels + P.sizes.relayLabelCard + listed)
+          return { gap: gapLabels, cardW: share(width - ends - gapLabels * spans, P.sizes.relayLabelCard), need, onLines: true };
+        if (width >= total + R.gap * spans + ends) return { gap: R.gap, cardW: want, need, onLines: false };
+        const gap = Math.max(R.gapMin, Math.min(R.gap, Math.round((width / k) * 0.3)));
+        return { gap, cardW: share(width - ends - gap * spans, P.sizes.relayMinCard), need, onLines: false };
       }
 
       const relayForward = (l) => l.to.stage.i > l.from.stage.i;
       const sameStage = (l, n) => l.from !== l.to && l.from.stage === l.to.stage && (l.from === n || l.to === n);
       const relayBack = (l) => l.to.stage.i < l.from.stage.i;
+      const relayWordsFoot = (n, D, P) => D.name + (n.lines.length - 1) * P.pad.line + ((n.next?.length ?? 0) + (n.over?.length ?? 0) + (n.toned?.length ?? 0)) * P.pad.nextLine;
+      function relayCardHeight(n, ports, D, Rd, R, P) {
+        const words = relayWordsFoot(n, D, P) + D.name - 10 * P.zoom;
+        const foot = n.status ? relayWordsFoot(n, D, P) + 8 + footH(n, P) + 2 : 0;
+        const ends = n.rows.length > 1 || Rd.packSingle ? (ports - 1) * Rd.step + 2 * R.portPad : 0;
+        const h = Math.ceil(Math.max(Rd.single, words, foot, ends));
+        n.dy = n.oneLine || foot || h > Rd.single ? 0 : Math.max(0, Math.floor((h - words) / 2));
+        return h;
+      }
+
+      function relayRowYs(m, rows, top, D, Rd, R, P) {
+        const rowY = [];
+        let y = top;
+        rows.forEach((it, r) => {
+          const own = m.nodes.filter((n) => !n.listed && n.rows.length === 1 && n.rows[0] === r);
+          const byStage = d3.group(own, (n) => n.stage);
+          const slots = Math.max(1, ...[...byStage.values()].map((list) => list.length));
+          const stacked = Math.max(0, ...[...byStage.values()].map((list) => d3.sum(list, (n) => n.h + R.cardGap)));
+          const first = Math.max(Rd.pitch, ...own.map((n) => n.h + R.cardGap));
+          const aligned = Math.max(0, ...m.nodes.filter((n) => n.listed === 'aligned').map((n) => (n.plan.rows.get(it.id)?.h ?? 0) + R.cardGap));
+          rowY.push(y + Math.max(first, aligned) / 2);
+          y += Math.max(Rd.pitch * slots, stacked, aligned, first);
+        });
+        return { rowY, bottom: y };
+      }
+
+      function relayPlaceColumn(m, s, rowY, foot, rowOf, top, R, P) {
+        const nodes = m.nodes.filter((n) => n.stage === s);
+        const fixed = [];
+        for (const n of nodes.filter((x) => x.listed === 'aligned').sort((a, b) => a.rows[0] - b.rows[0] || a.i - b.i)) {
+          const prev = fixed.at(-1);
+          n.y = Math.max(rowY[n.rows[0]] - headH(n, P) - P.rows.row / 2, prev ? prev.y + prev.h + R.listGap : Number.NEGATIVE_INFINITY);
+          n.plan = rowPlan(m, n, rowOf, P, (r) => rowY[r] - n.y);
+          n.h = n.plan.h;
+          n.x = s.left;
+          fixed.push(n);
+        }
+        const wants = (n) => {
+          if (!n.rows.length) return null;
+          if (n.listed) return Math.max(top, rowY[n.rows[0]] - headH(n, P) - P.rows.row / 2);
+          return d3.mean(n.rows, (r) => rowY[r]) - n.h / 2;
+        };
+        const hangs = (n) => (!n.rows.length ? Number.POSITIVE_INFINITY : n.listed ? rowY[n.rows[0]] : d3.mean(n.rows, (r) => rowY[r]));
+        const rest = nodes
+          .filter((n) => n.listed !== 'aligned')
+          .map((n) => ({ n, at: wants(n), key: hangs(n) }))
+          .sort((a, b) => a.key - b.key || a.n.i - b.n.i);
+        let cursor = Number.NEGATIVE_INFINITY;
+        let above = null;
+        for (const { n, at } of rest) {
+          const gap = n.listed || above?.listed ? R.listGap : R.cardGap;
+          const starts = Boolean(n.zone) && above?.zone !== n.zone;
+          const room = starts && above ? P.gaps.zoneRoom + (above.zone ? 6 : 0) : 0;
+          let y = Math.max(top, at === null ? foot : at, cursor + gap + room);
+          for (const a of fixed) if (y < a.y + a.h + gap && y + n.h + gap > a.y) y = a.y + a.h + gap + (n.zone && a.zone !== n.zone ? P.gaps.zoneRoom : 0);
+          Object.assign(n, { x: s.left, y });
+          cursor = y + n.h;
+          above = n;
+        }
+      }
+
+      function relayPorts(m, rowOf, Rd, R) {
+        const farY = (l, n) => {
+          const o = l.from === n ? l.to : l.from;
+          return o.plan && l.item !== null && o.plan.ys.has(l.item) ? o.y + o.plan.ys.get(l.item) : o.y + o.h / 2;
+        };
+        for (const n of m.nodes) {
+          const back = (l) => (relayBack(l) && l.lane >= 0 ? -1e6 + l.lane : 0);
+          const order = (a, b) => back(a) - back(b) || farY(a, n) - farY(b, n) || a.i - b.i;
+          const left = m.links.filter((l) => (l.to === n && relayForward(l)) || (l.from === n && relayBack(l))).sort(order);
+          const right = m.links.filter((l) => (l.from === n && relayForward(l)) || (l.to === n && l.side === 'right') || (sameStage(l, n) && !l.upright)).sort(order);
+          const rowAt = (l) => (n.plan && l.item !== null && rowOf.has(l.item) ? (n.plan.ys.get(l.item) ?? n.plan.more) : null);
+          const meet = (side) => {
+            const free = side.filter((l) => rowAt(l) === null);
+            const one = !n.plan && n.rows.length <= 1 && !Rd.packSingle;
+            const bunch = packPorts(n.y, n.h, free.length, Rd.step, R.portPad);
+            for (const l of side) {
+              const y = rowAt(l);
+              const k = free.indexOf(l);
+              const at = y !== null ? n.y + y : n.plan ? n.y + n.plan.free + (k + 0.5) * RELAY_PORT : one ? n.y + n.h / 2 : bunch[k];
+              l[l.from === n ? 'yOut' : 'yIn'] = at;
+            }
+          };
+          meet(left);
+          meet(right);
+        }
+      }
+      function packPorts(y, h, count, step, pad) {
+        if (count <= 1) return [y + h / 2];
+        const inner = Math.max(0, Math.min(h - 2 * pad, (count - 1) * step));
+        return d3.range(count).map((k) => y + h / 2 - inner / 2 + (k * inner) / (count - 1));
+      }
 
       function layoutRelay(m, width, P = profileOf(m)) {
         const D = densityOf(m, P);
+        const R = relayOf(P);
+        const Rd = relayDensity(m, P);
         const oy = P.outset.y;
-        const { gutter, cardW, onLines } = relayNeed(m, width, P);
-        for (const l of m.links) l.offLine = !onLines && Boolean(l.label);
-        const used = d3.sum(cardW) + gutter * m.stages.length;
-        const extra = D.fit ? 0 : Math.floor(Math.max(0, width - used) / m.stages.length);
-        let x0 = 0;
+        const { gap, cardW, onLines } = relayNeed(m, width, P);
+        for (const l of m.links) l.offLine = !onLines && Boolean(l.label) && !relayBack(l);
+        let x0 = R.pad;
         for (const s of m.stages) {
-          const w = cardW[s.i] + gutter + extra;
-          const cw = cardW[s.i] + Math.floor(extra / 2);
-          const left = x0 + Math.floor((w - cw) / 2);
-          Object.assign(s, { x: x0, w, cols: 1, cardW: cw, colGap: 0, left, xr: left + cw });
-          x0 += w;
+          const cw = cardW[s.i];
+          const half = Math.floor(gap / 2);
+          const x = s.i === 0 ? 0 : x0 - half;
+          const xr = s.i === m.stages.length - 1 ? x0 + cw + R.pad : x0 + cw + gap - half;
+          Object.assign(s, { x, w: xr - x, cols: 1, cardW: cw, colGap: 0, left: x0, xr: x0 + cw, headX: x0 });
+          x0 += cw + gap;
         }
-        const W = x0;
+        const W = m.stages.length ? m.stages.at(-1).x + m.stages.at(-1).w : 0;
         const px = D.fit ? measureOf(m, P) : null;
-        const perLetter = (n) => (px && n.label.length ? px(n.label) / n.label.length : P.letters.flatName);
+        const perLetter = (n) => (px && n.label.length ? px(n.label) / cellsOf(n.label) : P.letters.flatName);
         const padH = P.pad.left + P.pad.right;
-        for (const n of m.nodes) n.lines = fit(n.label, Math.max(8, Math.floor((n.stage.cardW - padH) / perLetter(n))), D.lines);
-        const cardH = D.card + (Math.max(1, ...m.nodes.map((n) => n.lines.length)) - 1) * P.pad.line + Math.max(0, ...m.nodes.map((n) => chipExtra(m, n, n.stage.cardW, P)));
-
         const rows = relayRows(m);
         const rowOf = new Map(rows.map((it, r) => [it.id, r]));
         const row = (l) => (l.item !== null && rowOf.has(l.item) ? rowOf.get(l.item) : null);
         for (const n of m.nodes) {
           const mine = m.links.filter((l) => l.from === n || l.to === n);
           n.rows = [...new Set(mine.map(row).filter((r) => r !== null))].sort((a, b) => a - b);
-          const ins = m.links.filter((l) => l.to === n && relayForward(l)).length;
-          const outs = m.links.filter((l) => l.from === n && relayForward(l)).length;
           n.w = n.stage.cardW;
-          const backIn = m.links.filter((l) => l.to === n && relayBack(l)).length;
-          const backOut = m.links.filter((l) => l.from === n && relayBack(l)).length;
-          n.h = Math.max(cardH, Math.max(ins + backOut, outs + backIn, n.rows.length) * RELAY_PORT + 20);
           Object.assign(n, { col: 0, row: 0, right: false });
+          n.lines = fit(n.label, Math.max(8, Math.floor((n.w - padH) / perLetter(n))), D.lines);
+          chipExtra(m, n, n.w, P);
           n.listed = n.rows.length ? listing(m, n) : null;
-          if (n.listed) n.lines = fit(n.label, Math.max(8, Math.floor((n.w - padH - 28) / perLetter(n))), D.lines);
+          const wide = (line) => m.textWidth(line, 'v-sm-name');
+          const fits = (room) => !m.textWidth || Math.max(0, ...String(n.label).split(/\s+/).filter(Boolean).map(wide)) <= room;
+          let beside = n.listed ? 28 : 0;
+          n.dy = 0;
+          if (beside && !fits(n.w - padH - beside * P.zoomSmall) && fits(n.w - padH)) {
+            n.dy = Math.round(18 * P.zoomSmall);
+            beside = 0;
+          }
+          {
+            if (beside) n.lines = fit(n.label, Math.max(8, Math.floor((n.w - padH - beside) / perLetter(n))), D.lines);
+            const room = n.w - padH - beside * P.zoomSmall;
+            if (m.textWidth && n.lines.some((line) => wide(line) > room)) {
+              const all = wrapTo(n.label, room, wide);
+              n.lines = all.slice(0, D.lines);
+              if (all.length > D.lines) n.lines[D.lines - 1] = `${cutTo(n.lines[D.lines - 1], cellsOf(n.lines[D.lines - 1]) - 1).trimEnd()}…`;
+            }
+          }
           const noRow = (l) => l.item === null || !rowOf.has(l.item);
           const side = (left) => m.links.filter((l) => noRow(l) && (left ? (l.to === n && relayForward(l)) || (l.from === n && relayBack(l)) : (l.from === n && relayForward(l)) || (l.to === n && relayBack(l)) || sameStage(l, n))).length;
           n.loose = n.listed ? Math.max(side(true), side(false)) : 0;
           n.plan = n.listed ? rowPlan(m, n, rowOf, P) : null;
-          if (n.plan) n.h = n.plan.h;
+          const ins = mine.filter((l) => (l.to === n && relayForward(l)) || (l.from === n && relayBack(l))).length;
+          const outs = mine.filter((l) => (l.from === n && relayForward(l)) || (l.to === n && relayBack(l)) || sameStage(l, n)).length;
+          n.h = n.plan ? n.plan.h : relayCardHeight(n, Math.max(ins, outs), D, Rd, R, P);
         }
         const zoned = m.nodes.some((n) => n.zone);
-        const above = Math.max(0, ...m.nodes.filter((n) => n.listed === 'aligned').map((n) => headH(n, P) + ROW_H / 2 - cardH / 2));
-        const top = P.sizes.head + 16 + (zoned ? P.gaps.zoneRoom : 0) + oy + above;
-        const backs = rows.map(() => []);
-        const skips = (l) => relayForward(l) && l.to.stage.i - l.from.stage.i > 1;
+        const above = Math.max(0, ...m.nodes.filter((n) => n.listed === 'aligned').map((n) => headH(n, P) + P.rows.row / 2 - Rd.pitch / 2));
+        const lanes = P.sizes.head + 4;
+        let top = lanes + 12 + (zoned ? P.gaps.zoneRoom : 0) + oy + above;
+        const { rowY, bottom: foot } = relayRowYs(m, rows, top, D, Rd, R, P);
+        for (const s of m.stages) relayPlaceColumn(m, s, rowY, foot, rowOf, top, R, P);
+        const over = (b) => m.nodes.some((n) => n !== b && n.stage === b.stage && n.y < b.y);
         for (const l of m.links) {
-          l.under = skips(l) && row(l) !== null && m.nodes.some((n) => n.stage.i > l.from.stage.i && n.stage.i < l.to.stage.i && n.items.includes(l.item));
-          if ((relayBack(l) || l.under) && row(l) !== null) backs[row(l)].push(l);
-        }
-        const rowH = rows.map((_, r) => Math.max(cardH, ...m.nodes.filter((n) => n.listed === 'aligned').map((n) => n.plan.rows.get(rows[r].id)?.h ?? 0)));
-        const rowGap = Math.max(2 * oy, P.gaps.relayGap + 2 * oy);
-        const cardGap = Math.max(2 * oy, P.gaps.relayCardGap + 2 * oy);
-        const gapOf = (r) => rowGap + P.gaps.relayBack * backs[r].length + (zoned ? P.gaps.zoneRoom : 0);
-        let rowTop = [];
-        let foot = top;
-        const place = () => {
-          rowTop = [];
-          let y = top;
-          rows.forEach((_, r) => {
-            rowTop.push(y);
-            y += rowH[r] + gapOf(r);
-          });
-          foot = y;
-          const centre = (r) => rowTop[r] + cardH / 2;
-          const bands = [];
-          for (const l of m.links) {
-            const r = row(l);
-            if (r === null) continue;
-            if (skips(l) && !l.under) {
-              for (let i = l.from.stage.i + 1; i < l.to.stage.i; i++) bands.push([i, centre(r) - RELAY_CLEAR, centre(r) + RELAY_CLEAR, l]);
-            }
-            if (relayBack(l) || l.under) {
-              l.dip = rowTop[r] + rowH[r] + 9 + oy + backs[r].indexOf(l) * P.gaps.relayBack;
-              const [lo, hi] = [Math.min(l.from.stage.i, l.to.stage.i), Math.max(l.from.stage.i, l.to.stage.i)];
-              for (let i = lo + 1; i < hi; i++) bands.push([i, l.dip - RELAY_CLEAR, l.dip + RELAY_CLEAR, l]);
-            }
+          l.side = relayBack(l) ? (over(l.to) ? 'right' : 'top') : null;
+          l.lane = null;
+          l.onLane = false;
+          l.upright = false;
+          if (l.from !== l.to && l.from.stage === l.to.stage) {
+            const [hi, lo] = l.from.y < l.to.y ? [l.from, l.to] : [l.to, l.from];
+            l.upright = !m.nodes.some((n) => n.stage === hi.stage && n !== hi && n !== lo && n.y >= hi.y + hi.h && n.y + n.h <= lo.y);
           }
-          const grow = rows.map(() => 0);
-          for (const s of m.stages) {
-            const list = m.nodes
-              .filter((n) => n.stage === s)
-              .sort((a, b) => (a.rows.length ? a.rows[0] : Number.POSITIVE_INFINITY) - (b.rows.length ? b.rows[0] : Number.POSITIVE_INFINITY) || a.i - b.i);
-            const mine = bands.filter((b) => b[0] === s.i).sort((a, b) => a[1] - b[1]);
-            let cursor = Number.NEGATIVE_INFINITY;
-            let above = null;
-            for (const n of list) {
-              const [r0, r1] = n.rows.length ? [n.rows[0], n.rows.at(-1)] : [null, null];
-              let y = r0 === null ? foot : Math.max(rowTop[r0], (centre(r0) + centre(r1)) / 2 - n.h / 2);
-              if (r0 === null && n.zone) y += P.gaps.zoneRoom;
-              if (n.listed === 'aligned') y = centre(r0) - headH(n, P) - ROW_H / 2;
-              const starts = Boolean(n.zone) && above?.zone !== n.zone;
-              y = Math.max(y, cursor + cardGap + (starts && above ? P.gaps.zoneRoom + (above.zone ? 6 : 0) : 0));
-              above = n;
-              const lift = starts ? (P.zone ?? PROFILE_DEFAULT.zone).landPad.prev : 0;
-              if (n.listed === 'aligned') {
-                n.plan = rowPlan(m, n, rowOf, P, (r) => centre(r) - y);
-                n.h = n.plan.h;
-              }
-              if (n.listed !== 'aligned') for (const [, b0, b1, l] of mine) if (l.from !== n && l.to !== n && y - lift < b1 + oy && y + n.h + oy > b0) y = b1 + 2 + oy + lift;
-              Object.assign(n, { x: s.left, y });
-              cursor = y + n.h;
-              if (r1 !== null) {
-                const last = rows.findLastIndex((_, r) => rowTop[r] <= y + n.h - cardH / 2);
-                const r = Math.max(r1, last);
-                grow[r] = Math.max(grow[r], y + n.h - rowTop[r]);
-              }
-            }
-          }
-          let grew = false;
-          rows.forEach((_, r) => {
-            if (grow[r] > rowH[r] + 0.5) {
-              rowH[r] = grow[r];
-              grew = true;
-            }
-          });
-          return grew;
-        };
-        for (let pass = 0; pass < 6 && place(); pass++);
-        const low = Math.max(foot, ...m.nodes.map((n) => n.y + n.h));
-        m.links
-          .filter((l) => row(l) === null && (relayBack(l) || skips(l)))
-          .forEach((l, k) => {
-            l.under = skips(l);
-            l.dip = low + 14 + oy + k * P.gaps.relayBack;
-          });
-        const order = (other) => (a, b) => (row(a) ?? 1e9) - (row(b) ?? 1e9) || other(a).y - other(b).y || a.i - b.i;
-        for (const n of m.nodes) {
-          const other = (l) => (l.from === n ? l.to : l.from);
-          const left = m.links.filter((l) => (l.to === n && relayForward(l)) || (l.from === n && relayBack(l))).sort(order(other));
-          const right = m.links.filter((l) => (l.from === n && relayForward(l)) || (l.to === n && relayBack(l))).sort(order(other));
-          const rowY = (l) => (n.plan && l.item !== null && rowOf.has(l.item) ? (n.plan.ys.get(l.item) ?? n.plan.more) : null);
-          const meet = (side, key) => {
-            const free = side.filter((l) => rowY(l) === null);
-            for (const l of side) {
-              const y = rowY(l);
-              const k = free.indexOf(l);
-              l[key(l)] = y !== null ? n.y + y : n.plan ? n.y + n.plan.free + (k + 0.5) * RELAY_PORT : n.y + (n.h * (k + 1)) / (free.length + 1);
-            }
-          };
-          meet(left, (l) => (l.to === n ? 'yIn' : 'yOut'));
-          meet(n.plan ? [...right, ...m.links.filter((l) => sameStage(l, n))] : right, (l) => (l.from === n ? 'yOut' : 'yIn'));
         }
-        const bottom = Math.max(foot, ...m.nodes.map((n) => n.y + n.h), ...m.links.filter((l) => l.dip !== undefined).map((l) => l.dip));
-        return { W, H: bottom + 24 + oy, labelW: 0, cardH, rowTop, rows, centre: (r) => rowTop[r] + cardH / 2, row };
+        const span = (l) => l.from.stage.i - l.to.stage.i;
+        const backs = m.links.filter((l) => relayBack(l) && !(l.side === 'right' && span(l) === 1)).sort((a, b) => span(b) - span(a) || (row(a) ?? 1e9) - (row(b) ?? 1e9) || a.i - b.i);
+        backs.forEach((l, k) => {
+          l.lane = k;
+          l.onLane = true;
+        });
+        for (const l of m.links) {
+          if (!relayBack(l) || l.lane !== null) continue;
+          l.lane = -1;
+          if (l.label) l.offLine = labelBox(l.label, { orientation: 'landscape' }, P).w + 8 > gap;
+        }
+        const pillH = d3.max(backs.filter((l) => l.label), (l) => labelBox(l.label, { orientation: 'landscape' }, P, true).h) ?? 0;
+        const laneH = Math.max(R.lane, pillH + 4);
+        const down = backs.length ? backs.length * laneH + R.laneGap - 12 : 0;
+        if (down) {
+          top += down;
+          for (const n of m.nodes) n.y += down;
+        }
+        relayPorts(m, rowOf, Rd, R);
+        const bottom = Math.max(top, ...m.nodes.map((n) => n.y + n.h));
+        return { W, H: bottom + 24 + oy, labelW: 0, top, lanes, laneH, gap, rows, row };
       }
 
       function routeRelay(m, width, P = profileOf(m)) {
         const grid = layoutRelay(m, width, P);
+        const R = relayOf(P);
+        const levels = [];
+        const freeY = (i0, i1, want) => {
+          const pad = (P.zone ?? PROFILE_DEFAULT.zone).landPad;
+          const cards = m.nodes
+            .filter((n) => n.stage.i > i0 && n.stage.i < i1)
+            .map((n) => [n.y - R.clear - (n.zone ? pad.prev : 0), n.y + n.h + R.clear + (n.zone ? pad.next : 0)])
+            .sort((a, b) => a[0] - b[0]);
+          const merged = [];
+          for (const c of cards) {
+            if (merged.length && c[0] <= merged.at(-1)[1]) merged.at(-1)[1] = Math.max(merged.at(-1)[1], c[1]);
+            else merged.push([...c]);
+          }
+          const free = [];
+          let from = grid.top - R.clear;
+          for (const [a, b] of merged) {
+            if (a > from) free.push([from, a]);
+            from = Math.max(from, b);
+          }
+          free.push([from, Number.POSITIVE_INFINITY]);
+          const near = levels.filter((v) => v.i0 < i1 && v.i1 > i0).map((v) => v.y);
+          const ok = (y) => near.every((v) => Math.abs(v - y) >= R.levelGap);
+          let best = null;
+          for (const [lo, hi] of free) {
+            const at = Math.min(hi, Math.max(lo, want));
+            const tries = [at, ...near.flatMap((v) => [v - R.levelGap, v + R.levelGap])].filter((y) => y >= lo && y <= hi && ok(y));
+            for (const y of tries) if (best === null || Math.abs(y - want) < Math.abs(best - want)) best = y;
+          }
+          const y = best ?? free.at(-1)[0] + R.levelGap * (near.length + 1);
+          levels.push({ y, i0, i1 });
+          return y;
+        };
+        const inGap = (i, k, of, toward) => {
+          const [lo, hi] = [m.stages[i - 1].xr + 4, m.stages[i].left - 4];
+          const step = Math.min(6, (hi - lo) / Math.max(2, of + 1));
+          return toward > 0 ? hi - 4 - k * step : lo + 4 + k * step;
+        };
+        const turn = (p, q, first) => {
+          const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+          return first ? [p, [p[0] + dx * 0.55, p[1]], [q[0], q[1] - dy * 0.55], q] : [p, [p[0], p[1] + dy * 0.55], [q[0] - dx * 0.55, q[1]], q];
+        };
         const paths = m.links.map((l) => {
           const a = l.from;
           const b = l.to;
@@ -11223,28 +11542,52 @@
             const x = a.x + a.w - 34;
             segs = [[[x, a.y], [x, a.y - 30], [a.x + a.w + 22, a.y - 6], [a.x + a.w, a.y + 14]]];
             mid = 0;
+          } else if (b.stage === a.stage && l.upright) {
+            const down = a.y < b.y;
+            const p0 = [a.x + a.w / 2, down ? a.y + a.h : a.y];
+            const p3 = [b.x + b.w / 2, down ? b.y : b.y + b.h];
+            const my = (p0[1] + p3[1]) / 2;
+            segs = [[p0, [p0[0], my], [p3[0], my], p3]];
+            mid = 0;
           } else if (b.stage === a.stage) {
-            const p0 = [a.x + a.w, (a.plan ? l.yOut : null) ?? a.y + a.h / 2];
-            const p3 = [b.x + b.w, (b.plan ? l.yIn : null) ?? b.y + b.h / 2];
+            const p0 = [a.x + a.w, l.yOut ?? a.y + a.h / 2];
+            const p3 = [b.x + b.w, l.yIn ?? b.y + b.h / 2];
             segs = [[p0, [p0[0] + 30, p0[1]], [p3[0] + 30, p3[1]], p3]];
             mid = 0;
+          } else if (relayBack(l) && l.lane < 0) {
+            segs = [bend([a.x, l.yOut ?? a.y + a.h / 2], [b.x + b.w, l.yIn ?? b.y + b.h / 2], P)];
+            mid = 0;
           } else if (relayBack(l)) {
+            const ly = grid.lanes + (l.lane + 0.5) * grid.laneH;
             const p0 = [a.x, l.yOut ?? a.y + a.h / 2];
-            const p3 = [b.x + b.w, l.yIn ?? b.y + b.h / 2];
-            const next = a.stage.i - b.stage.i === 1;
-            const dip = l.dip === undefined ? Math.max(a.y + a.h, b.y + b.h) + 14 : next ? Math.max(l.dip, Math.max(p0[1], p3[1]) + 14) : l.dip;
-            const q1 = [(a.x + m.stages[a.stage.i - 1].xr) / 2, dip];
-            const q2 = [(b.x + b.w + m.stages[b.stage.i + 1].left) / 2, dip];
-            segs = [bend(p0, q1, P), straight(q1, q2, P), bend(q2, p3, P)];
-            mid = 1;
+            const up = m.links.filter((o) => o.lane >= 0 && o.from.stage === a.stage).sort((u, v) => u.lane - v.lane);
+            const cx = inGap(a.stage.i, up.indexOf(l), up.length, 1);
+            const down = m.links.filter((o) => o.lane >= 0 && o.side === 'right' && o.to.stage === b.stage).sort((u, v) => u.lane - v.lane);
+            const into = m.links.filter((o) => o.side === 'top' && o.to === b).sort((u, v) => u.lane - v.lane);
+            const xd = l.side === 'right' ? inGap(b.stage.i + 1, down.indexOf(l), down.length, -1) : b.x + b.w * (0.24 + (0.42 * into.indexOf(l)) / Math.max(1, into.length));
+            const run = Math.max(0, cx - xd);
+            const r = Math.max(2, Math.min(10, (p0[1] - ly) / 3, (p0[0] - cx) / 1.5));
+            const R2 = Math.max(1, Math.min(28, (p0[1] - ly) / 2, run / 2));
+            const rise = [turn(p0, [cx, p0[1] - r], true), straight([cx, p0[1] - r], [cx, ly + R2], P), turn([cx, ly + R2], [cx - R2, ly], false)];
+            let land;
+            if (l.side === 'right') {
+              const p3 = [b.x + b.w, l.yIn ?? b.y + b.h / 2];
+              const rr = Math.max(0, Math.min(10, (p3[1] - ly) / 2, (xd - p3[0]) / 1.5, run - R2));
+              land = [straight([cx - R2, ly], [xd + rr, ly], P), turn([xd + rr, ly], [xd, ly + rr], true), straight([xd, ly + rr], [xd, p3[1] - rr], P), turn([xd, p3[1] - rr], p3, false)];
+            } else {
+              const rr = Math.max(0, Math.min(28, (b.y - ly) * 0.6, run - R2));
+              land = [straight([cx - R2, ly], [xd + rr, ly], P), turn([xd + rr, ly], [xd, ly + rr], true), straight([xd, ly + rr], [xd, b.y], P)];
+            }
+            segs = [...rise, ...land];
+            mid = 3;
           } else {
             const p0 = [a.x + a.w, l.yOut ?? a.y + a.h / 2];
             const p3 = [b.x, l.yIn ?? b.y + b.h / 2];
-            const r = grid.row(l);
-            if (b.stage.i - a.stage.i > 1 && (r !== null || l.under)) {
-              const y = l.under ? l.dip : grid.centre(r);
-              const q1 = [m.stages[a.stage.i + 1].left, y];
-              const q2 = [m.stages[b.stage.i - 1].xr, y];
+            if (b.stage.i - a.stage.i > 1) {
+              const want = b.plan || b.rows.length <= 1 ? p3[1] : (p0[1] + p3[1]) / 2;
+              const y = freeY(a.stage.i, b.stage.i, want);
+              const q1 = [Math.max(p0[0] + 4, m.stages[a.stage.i + 1].left - 6), y];
+              const q2 = [Math.min(p3[0] - 4, m.stages[b.stage.i - 1].xr + 6), y];
               segs = [bend(p0, q1, P), straight(q1, q2, P), bend(q2, p3, P)];
               mid = 1;
             } else {
@@ -11262,21 +11605,25 @@
       function drawRelay(ctx, m, width, P = profileOf(m)) {
         if (!m.nodes.length) return drawGrid(ctx, m, width, P);
         const { grid, paths } = routeRelay(m, width, P);
-        const { W, H } = grid;
+        const boxed = m.zones.filter((k) => m.nodes.some((n) => n.zone === k)).map((z) => [z, relayZoneBoxes(z, m, P)]);
+        placeLabels(m, paths, null, boxed, P);
+        for (const [i, l] of m.links.entries()) if (l.label && !l.offLine && paths[i].w) paths[i].mark = [Math.max(paths[i].mark[0], paths[i].w / 2 + 2), paths[i].mark[1]];
+        const reach = (k) => d3.max(paths, (p, i) => Math.max(d3.max(p.poly, (q) => q[k]), m.links[i].label && !m.links[i].offLine && p.w ? p.mark[k] + (k ? p.h : p.w) / 2 : 0)) ?? 0;
+        const W = Math.ceil(Math.max(grid.W, reach(0) + 4));
+        const H = Math.ceil(Math.max(grid.H, reach(1) + 24 + P.outset.y));
         m.gridH = H;
         const names = d3.create('svg').attr('aria-hidden', 'true').attr('width', 0);
         const svg = d3.create('svg').attr('role', 'group').attr('aria-label', name(m));
         const back = svg.append('g').attr('aria-hidden', 'true');
         for (const s of m.stages) {
-          if (s.shade) back.append('rect').attr('class', 'v-sm-shade').attr('x', s.x + 4).attr('y', P.sizes.head - 4).attr('width', s.w - 8).attr('height', H - P.sizes.head - 2);
+          const around = Math.max(2, Math.min(8, Math.floor(grid.gap / 2) - 4));
+          if (s.shade) back.append('rect').attr('class', 'v-sm-shade').attr('x', s.left - around).attr('y', P.sizes.head - 4).attr('width', s.cardW + 2 * around).attr('height', H - P.sizes.head - 2);
           if (m.panel)
             back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', s.x).attr('y', P.sizes.head - 4).attr('width', s.w).attr('height', H - P.sizes.head - 2);
-          if (s.i > 0) back.append('line').attr('class', 'v-sm-divider').attr('x1', s.x).attr('x2', s.x).attr('y1', P.sizes.head - 6).attr('y2', H - 6);
+          if (s.i > 0 && lookOf(m).frame !== 'open') back.append('line').attr('class', 'v-sm-divider').attr('x1', s.x).attr('x2', s.x).attr('y1', P.sizes.head - 6).attr('y2', H - 6);
         }
         const zones = svg.append('g').attr('aria-hidden', 'true');
-        const boxed = m.zones.filter((k) => m.nodes.some((n) => n.zone === k)).map((z) => [z, relayZoneBoxes(z, m, P)]);
         for (const [z, boxes] of boxed) drawZone(zones, z, boxes, m, P, null, true);
-        placeLabels(m, paths, null, boxed, P);
         const links = svg.append('g').attr('aria-hidden', 'true');
         for (const [i, l] of m.links.entries()) drawLink(links, l, paths[i]);
         const cards = drawCards(svg, m, false, P);
@@ -11308,63 +11655,107 @@
           }
           c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'card', n.h));
           drawTint(c, m, n);
+          if (n.oneLine && !stacked) {
+            const words = c.append('text').attr('class', 'v-sm-name').attr('x', n.x + P.pad.left).attr('y', n.y + n.h / 2 + 4.5 * P.zoomSmall);
+            words.append('tspan').text(n.label);
+            if (n.subtitle) words.append('tspan').attr('class', 'v-sm-after').attr('dx', LINE_GAP).text(n.subtitle);
+            return;
+          }
           drawEdge(c, m, n.x, n.y, n.h, 5, rxOf(m, 'card', n.h));
+          const ny = n.y + (m.relay ? (n.dy ?? 0) : 0);
           const name = c.append('text').attr('class', 'v-sm-name');
           n.lines.forEach((line, k) => {
-            name.append('tspan').attr('x', n.x + P.pad.left).attr('y', n.y + D.name + k * P.pad.line).text(line);
+            name.append('tspan').attr('x', n.x + P.pad.left).attr('y', ny + D.name + k * P.pad.line).text(line);
           });
           if (n.next) {
             const next = c.append('text').attr('class', 'v-sm-who');
             n.next.forEach((line, k) => {
-              next.append('tspan').attr('x', n.x + P.pad.left).attr('y', n.y + D.name - 1 + n.lines.length * P.pad.line + k * P.pad.nextLine).text(line);
+              next.append('tspan').attr('x', n.x + P.pad.left).attr('y', ny + D.name - 1 + n.lines.length * P.pad.line + k * P.pad.nextLine).text(line);
+            });
+          }
+          for (const [cls, lines, after] of [['v-sm-who v-sm-subline', n.over, 0], ['v-sm-who v-sm-toneline', n.toned, n.over?.length ?? 0]]) {
+            if (!lines?.length) continue;
+            const words = c.append('text').attr('class', cls);
+            lines.forEach((line, k) => {
+              words.append('tspan').attr('x', n.x + P.pad.left).attr('y', ny + D.name - 1 + n.lines.length * P.pad.line + ((n.next?.length ?? 0) + after + k) * P.pad.nextLine).text(line);
             });
           }
           if (n.listed) drawRows(c, m, n, P);
-          const cy = n.y + n.h - (n.listed ? ROW_FOOT : 24);
+          const cy = n.y + n.h - (n.listed ? P.rows.foot : 24 * P.zoomSmall);
           let left = n.x + P.pad.left;
           if (n.status) {
             const st = m.statusLookup.get(n.status);
             const word = st?.label || m.word(n.status);
             const say = n.say?.length ? n.say : [word];
-            const bare = m.relay && say.length === 1 && word.length * 6.4 + 26 > n.w - (P.pad.chip + P.pad.right);
-            const extra = (say.length - 1) * CHIP_LINE;
-            const cw = bare ? 17 : say.length > 1 ? n.w - (P.pad.chip + P.pad.right) : word.length * 6.4 + 26;
+            const bare = m.relay && say.length === 1 && cellsOf(word) * P.rows.chipChar + 26 > n.w - (P.pad.chip + P.pad.right);
+            const extra = (say.length - 1) * P.rows.chip;
+            const cw = bare ? 17 : say.length > 1 ? n.w - (P.pad.chip + P.pad.right) : cellsOf(word) * P.rows.chipChar + 26;
             const chip = c.append('g').attr('class', statusLook(st)).attr('data-part', 'chip');
-            chip.append('rect').attr('class', 'sm-chip-bg').attr('x', n.x + P.pad.chip).attr('y', cy - extra).attr('width', cw).attr('height', 17 + extra).attr('rx', rxOf(m, 'chip'));
-            drawGlyph(chip, st, bare ? n.x + P.pad.chip + 8.5 : n.x + P.pad.chip + 10, cy - extra + 8.5);
+            chip.append('rect').attr('class', 'sm-chip-bg').attr('x', n.x + P.pad.chip).attr('y', cy - extra).attr('width', cw).attr('height', P.rows.chipBox + extra).attr('rx', rxOf(m, 'chip'));
+            drawGlyph(chip, st, bare ? n.x + P.pad.chip + 8.5 : n.x + P.pad.chip + 10, cy - extra + P.rows.chipBox / 2);
             if (!bare)
               say.forEach((line, k) => {
-                chip.append('text').attr('class', 'sm-chip-txt').attr('x', n.x + P.pad.chip + 18).attr('y', cy - extra + 12.2 + k * CHIP_LINE).text(line);
+                chip.append('text').attr('class', 'sm-chip-txt').attr('x', n.x + P.pad.chip + 18).attr('y', cy - extra + 12.2 * P.zoomSmall + k * P.rows.chip).text(line);
               });
             left = n.x + P.pad.chip + cw + 8;
           }
           const room = Math.floor((n.x + n.w - P.pad.who - left) / P.letters.flatSmall);
-          if (n.sub && room >= 4)
-            c.append('text').attr('class', 'v-sm-who').attr('x', n.x + n.w - P.pad.who).attr('y', cy + 12.5).attr('text-anchor', 'end').text(fit(n.sub, room, 1)[0]);
+          if (n.subtitle && !n.over?.length && room >= 4 && lookOf(m).text !== 'lines')
+            c.append('text').attr('class', 'v-sm-who').attr('x', n.x + n.w - P.pad.who).attr('y', cy + 12.5 * P.zoomSmall).attr('text-anchor', 'end').text(fit(n.subtitle, room, 1)[0]);
         });
         return cards;
       }
 
-      const CHIP_LINE = 13;
       function chipLines(m, n, cardW, P) {
         if (!n.status || n.pill) return [];
         const word = m.statusLookup.get(n.status)?.label || m.word(n.status);
         const room = cardW - P.pad.chip - P.pad.right - 26;
         const markOnly = m.relay && cardW < P.sizes.relayLabelCard;
-        return markOnly || word.length * 6.4 <= room ? [word] : whole(word, Math.floor(room / 7));
+        return markOnly || cellsOf(word) * P.rows.chipChar <= room ? [word] : whole(word, Math.floor(room / P.rows.chipWrap));
+      }
+      const toneLines = (m, n, cardW, P) => (!n.pill && toneWord(m, n) ? whole(toneWord(m, n), Math.floor((cardW - P.pad.left - P.pad.right) / P.letters.flatSmall)) : []);
+      const LINE_GAP = 10;
+      function oneLine(m, n, cardW, P) {
+        if (lookOf(m).text !== 'lines' || n.pill || n.status || n.toned.length || n.next?.length || listing(m, n)) return false;
+        if (cardTone(n) && !appearanceOf(m, n).includes('fill')) return false;
+        const wide = (words, name, letter) => (m.textWidth ? m.textWidth(words, name) : cellsOf(words) * letter);
+        const after = n.subtitle ? LINE_GAP + wide(n.subtitle, 'v-sm-who', P.letters.flatSmall) : 0;
+        return wide(n.label, 'v-sm-name', P.letters.flatName) + after <= cardW - P.pad.left - P.pad.right;
+      }
+      function footWidth(m, n, P) {
+        if (!n.subtitle || lookOf(m).text === 'lines') return 0;
+        const chip = n.status ? cellsOf(m.statusLookup.get(n.status)?.label || m.word(n.status)) * P.rows.chipChar + 26 + P.pad.chip + 8 : P.pad.left;
+        return Math.ceil(chip + cellsOf(n.subtitle) * P.letters.flatSmall) + 1 + P.pad.who - P.pad.left - P.pad.right;
+      }
+      function subOver(m, n, cardW, P) {
+        if (!n.subtitle || n.pill || n.oneLine) return [];
+        if (lookOf(m).text === 'lines') {
+          const wide = m.textWidth ? (t) => m.textWidth(t, 'v-sm-who') : (t) => cellsOf(t) * P.letters.flatSmall;
+          return wrapTo(n.subtitle, cardW - P.pad.left - P.pad.right, wide);
+        }
+        let left = P.pad.left;
+        if (n.status) {
+          const word = m.statusLookup.get(n.status)?.label || m.word(n.status);
+          const bare = m.relay && n.say.length === 1 && cellsOf(word) * P.rows.chipChar + 26 > cardW - (P.pad.chip + P.pad.right);
+          left = P.pad.chip + (bare ? 17 : n.say.length > 1 ? cardW - (P.pad.chip + P.pad.right) : cellsOf(word) * P.rows.chipChar + 26) + 8;
+        }
+        return cellsOf(n.subtitle) <= Math.floor((cardW - P.pad.who - left) / P.letters.flatSmall) ? [] : fit(n.subtitle, Math.floor((cardW - P.pad.left - P.pad.right) / P.letters.flatSmall), SUB_LINES);
       }
       function chipExtra(m, n, cardW, P) {
         n.say = chipLines(m, n, cardW, P);
-        return Math.max(0, n.say.length - 1) * CHIP_LINE;
+        n.toned = toneLines(m, n, cardW, P);
+        n.oneLine = oneLine(m, n, cardW, P);
+        n.over = subOver(m, n, cardW, P);
+        return Math.max(0, n.say.length - 1) * P.rows.chip + (n.over.length + n.toned.length) * P.pad.nextLine;
       }
 
       function drawRows(c, m, n, P) {
         const { ys, more, hidden, count } = n.plan;
         const right = n.x + n.w - P.pad.who;
         const chip = c.append('g').attr('class', 'v-sm-count');
-        const w = Math.max(18, String(count).length * 6.4 + 12);
-        chip.append('rect').attr('x', right - w).attr('y', n.y + 6).attr('width', w).attr('height', 16).attr('rx', rxOf(m, 'badge'));
-        chip.append('text').attr('x', right - w / 2).attr('y', n.y + 17.5).attr('text-anchor', 'middle').text(count);
+        const w = Math.max(18, String(count).length * P.rows.chipChar + 12);
+        chip.append('rect').attr('x', right - w).attr('y', n.y + 6).attr('width', w).attr('height', 16 * P.zoomSmall).attr('rx', rxOf(m, 'badge'));
+        chip.append('text').attr('x', right - w / 2).attr('y', n.y + 6 + 11.5 * P.zoomSmall).attr('text-anchor', 'middle').text(count);
         const line = (y) => c.append('line').attr('class', 'v-sm-rowline').attr('x1', n.x + 5).attr('x2', n.x + n.w).attr('y1', n.y + y).attr('y2', n.y + y);
         const slots = n.listed === 'aligned';
         for (const [id, y] of ys) {
@@ -11376,16 +11767,16 @@
           row.append('g').attr('class', 'v-sm-rowmark').attr('transform', `translate(${n.x + P.pad.left + 4},${n.y + y})`);
           const label = row.append('text').attr('class', 'v-sm-rowname');
           names.forEach((words, k) => {
-            label.append('tspan').attr('x', n.x + P.pad.left + 13).attr('y', n.y + y + 4 + k * ROW_LINE).text(words);
+            label.append('tspan').attr('x', n.x + P.pad.left + 13).attr('y', n.y + y + 4 * P.zoomSmall + k * P.rows.line).text(words);
           });
-          row.append('text').attr('class', 'v-sm-rownote').attr('x', right).attr('y', n.y + y + 4 + under * ROW_LINE).attr('text-anchor', 'end').attr('data-room', room);
+          row.append('text').attr('class', 'v-sm-rownote').attr('x', right).attr('y', n.y + y + 4 * P.zoomSmall + under * P.rows.line).attr('text-anchor', 'end').attr('data-room', room);
           row.append('rect').attr('class', 'v-sm-rowhit').attr('data-mark', itemKey(id)).attr('rx', rxOf(m, 'chip')).attr('x', n.x).attr('y', n.y + top).attr('width', n.w).attr('height', h);
         }
         if (more !== null) {
-          line(more - ROW_H / 2);
-          c.append('text').attr('class', 'v-sm-rowmore').attr('x', n.x + P.pad.left).attr('y', n.y + more + 4).text(sayWord('moreItems', { n: hidden }));
+          line(more - P.rows.row / 2);
+          c.append('text').attr('class', 'v-sm-rowmore').attr('x', n.x + P.pad.left).attr('y', n.y + more + 4 * P.zoomSmall).text(sayWord('moreItems', { n: hidden }));
         }
-        if (footH(n)) line(n.h - footH(n) - 4);
+        if (footH(n, P)) line(n.h - footH(n, P) - 4);
       }
 
       const toneWord = (m, n) => {
@@ -11412,6 +11803,7 @@
 
       const STACK_BELOW = 500;
       const MIN_ROOM = 200;
+      const PANEL_W = 320;
 
       function relayBlocks(m) {
         return relayRows(m).map((it) => {
@@ -11484,10 +11876,7 @@
         }
         return { names: d3.create('svg').attr('aria-hidden', 'true').attr('width', 0), svg: list, cards, heads: d3.selectAll([]) };
       }
-      const whole = (text, room) => {
-        const max = Math.max(1, room);
-        return util.wrap(text, max).flatMap((line) => line.match(new RegExp(`.{1,${max}}`, 'gu')));
-      };
+      const whole = (text, room) => wrapTo(text, Math.max(1, room), cellsOf);
 
       function layoutStack(m, width, P = profileOf(m)) {
         const D = densityOf(m, P);
@@ -11500,22 +11889,22 @@
         const nextChars = Math.max(8, Math.floor((cardW - padH) / P.letters.flatSmall));
         for (const n of m.nodes) {
           const next = m.links.filter((l) => l.from === n && l.to !== n).map((l) => `${l.to.label}${l.label ? ` (${l.label})` : ''}`);
-          n.lines = n.pill ? [] : fit(n.label, chars, 3);
-          n.next = next.length && !n.pill ? fit(`→ ${next.join(', ')}`, nextChars, 2) : [];
+          n.lines = n.pill ? [] : fit(n.label, chars, NAME_LINES);
+          n.next = next.length && !n.pill ? fit(`→ ${next.join(', ')}`, nextChars, SUB_LINES) : [];
         }
         const bands = [];
         const cardGap = Math.max(2 * oy, D.gap + 2 * oy);
         let y = 0;
         for (const s of m.stages) {
           const flag = flagFit(s, (width - P.gaps.rail - 20) / 2, P);
-          const lines = whole(s.label, Math.floor((width - P.gaps.rail - 20 - FOLD_ROOM - flag.w) / 7.4));
-          const under = subLines(s, width - P.gaps.rail - 20);
-          Object.assign(s, { x: P.gaps.rail, w: width - P.gaps.rail - 1, y, lines, flag_: flag, headH: 12 + lines.length * P.gaps.laneLine + under * SUB_LINE });
+          const lines = whole(s.label, Math.floor((width - P.gaps.rail - 20 - FOLD_ROOM - flag.w) / (7.4 * P.zoomSmall)));
+          const under = subLines(s, width - P.gaps.rail - 20, P);
+          Object.assign(s, { x: P.gaps.rail, w: width - P.gaps.rail - 1, y, lines, flag_: flag, headH: 12 + lines.length * P.gaps.laneLine + under * P.rows.sub });
           y += s.headH + 6;
           for (const lane of m.lanes) {
             const list = cells.get(lane.i)?.get(s.i);
             if (!list) continue;
-            const names = list.some((n) => n.wide) ? [] : whole(lane.label, Math.floor((cardW - 8 - FOLD_ROOM) / 7.2));
+            const names = list.some((n) => n.wide) ? [] : whole(lane.label, Math.floor((cardW - 8 - FOLD_ROOM) / (7.2 * P.zoomSmall)));
             const top = y;
             let at = top + 12 + names.length * P.gaps.laneLine + oy;
             list.forEach((n, k) => {
@@ -11555,9 +11944,9 @@
         const svg = d3.create('svg').attr('role', 'group').attr('aria-label', name(m));
         const back = svg.append('g').attr('aria-hidden', 'true');
         for (const s of m.stages) {
+          if (s.shade) back.append('rect').attr('class', 'v-sm-shade').attr('x', s.x).attr('y', s.y).attr('width', s.w).attr('height', s.h).attr('rx', rxOf(m, 'chosen'));
           if (m.panel)
             back.append('rect').attr('class', 'v-sm-chosen').attr('data-col', s.id).attr('x', s.x).attr('y', s.y).attr('width', s.w).attr('height', s.h).attr('rx', rxOf(m, 'chosen'));
-          if (s.shade) back.append('rect').attr('class', 'v-sm-shade').attr('x', s.x).attr('y', s.y).attr('width', s.w).attr('height', s.h).attr('rx', rxOf(m, 'chosen'));
         }
         for (const { lane, names, y, h } of bands) {
           back.append('rect').attr('class', 'v-sm-band').attr('x', P.gaps.rail).attr('y', y).attr('width', W - P.gaps.rail).attr('height', h).attr('rx', rxOf(m, 'band', h));
@@ -11620,7 +12009,7 @@
             label.append('tspan').attr('x', s.x + (s.w - s.flag_.w + FOLD_ROOM) / 2).attr('y', s.y + 19 + k * P.gaps.laneLine).text(line);
           });
           drawFlag(d3.select(this), s, s.flag_, s.x + s.w - 6, s.y + 5, m);
-          subtitle(d3.select(this), s, s.x + s.w / 2, s.y + 19 + s.lines.length * P.gaps.laneLine, s.w - 20, 'middle');
+          subtitle(d3.select(this), s, s.x + s.w / 2, s.y + 19 + s.lines.length * P.gaps.laneLine, s.w - 20, 'middle', P);
         });
         if (m.panel)
           heads
@@ -11666,20 +12055,30 @@
         const gapY = Math.max(2 * P.outset.y, P.gaps.lvGap + 2 * P.outset.y);
         const per = Math.max(1, Math.floor((bandW - 2 * padX + gapX) / (P.sizes.lvCard + gapX)));
         const cardW = (bandW - 2 * padX - (per - 1) * gapX) / per;
+        for (const n of m.nodes) {
+          n.lines = n === t ? [] : fit(n.label, Math.floor((cardW - (n.status ? 40 : 20)) / (7.6 * P.zoomSmall)), NAME_LINES);
+          n.over = n === t || !n.subtitle ? [] : fit(n.subtitle, Math.floor((cardW - 20) / P.letters.flatSmall), SUB_LINES);
+          n.toned = n === t ? [] : toneLines(m, n, cardW, P);
+        }
+        const cardH = P.sizes.lvCardH + Math.max(0, ...m.nodes.map((n) => Math.max(0, n.lines.length - 1) * P.pad.line + (Math.max(0, n.over.length - 1) + n.toned.length) * P.pad.nextLine));
         let y = 0;
-        for (const lane of m.lanes) {
+        for (const [k, lane] of m.lanes.entries()) {
+          lane.head = fit(`Level ${k + 1}: ${lane.label}`, Math.floor((bandW - 2 * P.gaps.lvPad) / (7 * P.zoomSmall)), 3);
+          const headH = P.gaps.lvHead + (lane.head.length - 1) * 16 * P.zoomSmall;
           const list = m.nodes.filter((n) => n.lane === lane && n !== t).sort((a, b) => a.stage.i - b.stage.i || a.i - b.i);
           const rows = Math.ceil(list.length / per);
           list.forEach((n, k) => {
             const x = padX + (k % per) * (cardW + gapX);
-            Object.assign(n, { x, y: y + P.gaps.lvHead + P.outset.y + Math.floor(k / per) * (P.sizes.lvCardH + gapY), w: cardW, h: P.sizes.lvCardH });
+            Object.assign(n, { x, y: y + headH + P.outset.y + Math.floor(k / per) * (cardH + gapY), w: cardW, h: cardH });
           });
-          Object.assign(lane, { y, h: P.gaps.lvHead + (rows ? P.outset.y + rows * (P.sizes.lvCardH + gapY) - gapY : LV_EMPTY) + padY, empty: !rows });
+          Object.assign(lane, { y, h: headH + (rows ? P.outset.y + rows * (cardH + gapY) - gapY : LV_EMPTY) + padY, empty: !rows });
           y += lane.h + 8;
         }
         const bandsH = y - 8;
         const arrivals = t ? [...new Set(m.links.filter((l) => l.to === t).map((l) => l.from))] : [];
-        const listH = 46 + Math.max(1, arrivals.length) * 19 + 12;
+        const title = t ? fit(t.label, Math.floor((boxW - 32) / (7.4 * P.zoomSmall)), 2 * NAME_LINES) : [];
+        const said = arrivals.map((n) => fit(n.label, Math.floor((boxW - 44) / (7.2 * P.zoomSmall)), NAME_LINES));
+        const listH = 46 + (Math.max(0, title.length - 1)) * P.pad.line + Math.max(1, d3.sum(said, (lines) => lines.length)) * 19 * P.zoomSmall + 12;
         const box = !t
           ? null
           : wide
@@ -11687,7 +12086,7 @@
             : { x: 0, y: bandsH + 40, w: width, h: listH };
         if (t) Object.assign(t, box);
         const H = !t ? bandsH : wide ? box.h : box.y + box.h;
-        return { W: width, H, bandW, box, wide, arrivals, gapX, gapY };
+        return { W: width, H, bandW, box, wide, arrivals, title, said, gapX, gapY };
       }
 
       function routeLevel(l, lv, P = PROFILE_DEFAULT) {
@@ -11709,6 +12108,15 @@
         };
       }
 
+      function lined(el, lines, x, y, pitch) {
+        el.attr('x', x).attr('y', y);
+        if (lines.length === 1) return el.text(lines[0]);
+        lines.forEach((line, k) => {
+          el.append('tspan').attr('x', x).attr('y', y + k * pitch).text(line);
+        });
+        return el;
+      }
+
       function drawLevels(ctx, m, width, P = profileOf(m)) {
         const lv = layoutLevels(m, width, P);
         const { W, H, bandW, box, wide } = lv;
@@ -11723,12 +12131,12 @@
             .attr('class', 'v-sm-level')
             .attr('x', P.gaps.lvPad)
             .attr('y', lane.y + 20)
-            .text(fit(`Level ${k + 1}: ${lane.label}`, Math.floor((bandW - 2 * P.gaps.lvPad) / 7), 1)[0]);
+            .call((el) => lined(el, lane.head, P.gaps.lvPad, lane.y + 20, 16 * P.zoomSmall));
           if (lane.empty)
             g.append('text')
               .attr('class', 'v-sm-who')
               .attr('x', P.gaps.lvPad)
-              .attr('y', lane.y + P.gaps.lvHead + 12)
+              .attr('y', lane.y + P.gaps.lvHead + (lane.head.length - 1) * 16 * P.zoomSmall + 12)
               .text(m.variant ? 'No cards in this variant' : 'No cards');
         });
         const into = m.links;
@@ -11753,9 +12161,10 @@
           if (n === t) return;
           c.append('rect').attr('class', 'v-sm-card').attr('x', n.x).attr('y', n.y).attr('width', n.w).attr('height', n.h).attr('rx', rxOf(m, 'levelCard', n.h));
           drawTint(c, m, n, n, rxOf(m, 'levelCard', n.h));
-          const room = Math.floor((n.w - (n.status ? 40 : 20)) / 7.6);
-          c.append('text').attr('class', 'v-sm-lvname').attr('x', n.x + 10).attr('y', n.y + 20).text(fit(n.label, room, 1)[0]);
-          if (n.sub) c.append('text').attr('class', 'v-sm-who').attr('x', n.x + 10).attr('y', n.y + 38).text(fit(n.sub, Math.floor((n.w - 20) / P.letters.flatSmall), 1)[0]);
+          lined(c.append('text').attr('class', 'v-sm-lvname'), n.lines, n.x + 10, n.y + 20, P.pad.line);
+          const under = n.y + 38 * P.zoomSmall + (n.lines.length - 1) * P.pad.line;
+          if (n.over.length) lined(c.append('text').attr('class', 'v-sm-who'), n.over, n.x + 10, under, P.pad.nextLine);
+          if (n.toned.length) lined(c.append('text').attr('class', 'v-sm-who v-sm-toneline'), n.toned, n.x + 10, under + n.over.length * P.pad.nextLine, P.pad.nextLine);
           if (n.status) {
             const st = m.statusLookup.get(n.status);
             const g = c.append('g').attr('class', statusLook(st));
@@ -11767,15 +12176,12 @@
           const g = cards.filter((n) => n === t);
           g.append('rect').attr('class', 'v-sm-target').attr('x', box.x).attr('y', box.y).attr('width', box.w).attr('height', box.h).attr('rx', rxOf(m, 'target', box.h));
           drawTint(g, m, t, box, rxOf(m, 'target', box.h));
-          g.append('text').attr('class', 'v-sm-name').attr('x', box.x + 16).attr('y', box.y + 24).text(fit(t.label, Math.floor((box.w - 32) / 7.4), 1)[0]);
+          lined(g.append('text').attr('class', 'v-sm-name'), lv.title, box.x + 16, box.y + 24, P.pad.line);
+          let at19 = box.y + 52 + (lv.title.length - 1) * P.pad.line;
           lv.arrivals.forEach((n, k) => {
             const at = d3.min(into.filter((l) => l.from === n), (l) => l.at) ?? null;
-            const line = g
-              .append('text')
-              .attr('class', 'v-sm-arrived')
-              .attr('x', box.x + 16)
-              .attr('y', box.y + 52 + k * 19)
-              .text(`✓ ${fit(n.label, Math.floor((box.w - 44) / 7.2), 1)[0]}`);
+            const line = lined(g.append('text').attr('class', 'v-sm-arrived'), lv.said[k].map((words, j) => (j ? words : `✓ ${words}`)), box.x + 16, at19, 19 * P.zoomSmall);
+            at19 += lv.said[k].length * 19 * P.zoomSmall;
             m.arrivals.push({ el: line.node(), at });
           });
           if (!lv.arrivals.length)
@@ -11833,6 +12239,7 @@
         const table = d3
           .create('table')
           .attr('class', 'v-sm-dates')
+          .attr('aria-label', name(m))
           .style('--lane-w', `${laneW}px`)
           .style('--days', m.stages.length)
           .style('--day-w', `${dayW}px`);
@@ -11994,15 +12401,26 @@
         const now = { ...told };
         const changed = new Map();
         let held = 0;
-        const say = (kind, one, by, still = null, from = null, via = null, was = null) => {
+        const pickShape = (kind, one, was = null) => {
           const stage = kind === 'stage';
-          ctx.emit('stagemap:select', {
+          return {
             kind: kind === 'card' ? (one?.kind ?? was ?? 'card') : kind,
             id: stage ? null : (one?.id ?? null),
-            ids: stage ? [] : (one?.ids ?? []),
+            ids: stage ? [] : [...(one?.ids ?? [])],
             stage: stage ? (one?.id ?? null) : null,
             items: stage ? [] : [...(one?.items ?? [])],
             links: stage ? [] : [...(one?.links ?? [])],
+          };
+        };
+        const say = (kind, one, by, still = null, from = null, via = null, was = null) => {
+          const record = pickShape(kind, one, was);
+          ctx.emit('stagemap:select', {
+            kind: record.kind,
+            id: record.id,
+            ids: record.ids,
+            stage: record.stage,
+            items: record.items,
+            links: record.links,
             from,
             label: one?.details?.title ?? null,
             details: outward(one?.details),
@@ -12025,7 +12443,7 @@
           }
           for (const [kind, { by, via, from, was }] of said) {
             const other = kind === 'card' ? 'stage' : 'card';
-            const stays = !now[kind] && now[other] ? { ...now[other], kind: other === 'stage' ? 'stage' : (now[other].kind ?? 'card'), stage: other === 'stage' ? now.stage.id : null } : null;
+            const stays = !now[kind] && now[other] ? { ...pickShape(other, now[other]), details: now[other].details } : null;
             say(kind, now[kind], by, stays, from, via, was);
           }
         };
@@ -12172,7 +12590,7 @@
           steps: m.steps.map((s) => ({ ...s, title: s.label })),
           intro: m.o.intro ?? 'Press Play to start, or choose a moment in the list to jump there.',
           words: PLAYER_WORDS,
-          field: 'moments.text',
+          field: util.rows(m.source.moments).length ? 'moments.text' : 'stages.text',
           motion: !isOff(m.o, 'motion'),
           onStep(i, wanted) {
             if (!wanted.again) {
@@ -12315,11 +12733,17 @@
       function paintRows(m, cards, rowAt, at, named) {
         cards.each(function (n) {
           if (n.block) {
+            const heard = [];
             for (const el of this.querySelectorAll('.v-sm-bnote')) {
               const { note, status } = rowAt(el.dataset.card, el.dataset.item, at);
               const word = status ? m.word(status) : '';
               el.textContent = [word, note].filter(Boolean).join(', ');
+              if (el.textContent) heard.push(`${m.nodes.find((x) => String(x.id) === el.dataset.card)?.label ?? el.dataset.card}: ${el.textContent}`);
             }
+            const was = this.getAttribute('aria-label') ?? '';
+            const base = this.sayHeard && was.endsWith(this.sayHeard) ? was.slice(0, -this.sayHeard.length) : was;
+            this.sayHeard = heard.length ? ` ${heard.join('. ')}.` : '';
+            if (was || this.sayHeard) this.setAttribute('aria-label', base + this.sayHeard);
             return;
           }
           if (!n.plan) return;
@@ -12338,7 +12762,7 @@
               ...lines.map((one, k) => {
                 const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
                 span.setAttribute('x', words.getAttribute('x'));
-                span.setAttribute('y', Number(words.getAttribute('y')) + k * ROW_LINE);
+                span.setAttribute('y', Number(words.getAttribute('y')) + k * m.profile.rows.line);
                 span.textContent = one;
                 return span;
               }),
@@ -12350,7 +12774,18 @@
         });
       }
 
+      function placeKey(ctx, m) {
+        const key = ctx.select('.v-sm-legend');
+        const main = ctx.select('.v-sm-main');
+        const below = lookOf(m).key === 'below';
+        if (below && main.lastElementChild !== key) main.append(key);
+        else if (!below && key.parentElement === main) ctx.select('.v-sm-filter').before(key);
+        main.classList.toggle('v-sm-keyed', below);
+        ctx.root.classList.toggle('v-sm-open', lookOf(m).frame === 'open');
+        ctx.root.classList.toggle('v-sm-lift', lookOf(m).states === 'lift');
+      }
       function legend(ctx, m) {
+        placeKey(ctx, m);
         const list = ctx.select('.v-sm-legend');
         list.replaceChildren();
         if (m.o.legend === false) return;
@@ -12365,6 +12800,17 @@
             const li = document.createElement('li');
             li.className = `v-sm-tonekey ${toneClass(tone)}`;
             li.append(Object.assign(document.createElement('span'), { className: 'v-sm-toneswatch' }), word);
+            li.firstChild.dataset.tone = kitTone(tone);
+            list.append(li);
+          }
+        };
+        const zoneKey = () => {
+          for (const z of m.zones) {
+            const li = document.createElement('li');
+            li.className = z.tone ? `v-sm-toned ${toneClass(z.tone)}` : '';
+            const s = d3.create('svg').attr('viewBox', '0 -6 30 12').attr('aria-hidden', 'true');
+            s.append('rect').attr('class', 'v-sm-zone v-sm-swatch').attr('x', 2).attr('y', -5).attr('width', 26).attr('height', 10).attr('rx', rxOf(m, 'swatch'));
+            li.append(s.node(), z.label);
             list.append(li);
           }
         };
@@ -12378,35 +12824,33 @@
             list.append(li);
           }
           toneKey();
+          zoneKey();
           return;
         }
         const used = [...new Set(m.links.map((l) => l.kind))].sort((a, b) => (a.i ?? -1) - (b.i ?? -1));
+        const colourNote = (end) => (end === 'from' ? 'colour from its start card' : 'colour from its end card');
+        const once = lookOf(m).note === 'once' ? COLOUR_FROM : [];
+        const shared = once.map((end) => [end, used.filter((k) => k.colour_from === end)]).filter(([, kinds]) => kinds.length > 1);
         for (const k of used) {
           const li = document.createElement('li');
           if (!k.colour_from && k.tone) li.className = toneClass(k.tone);
           const s = d3.create('svg').attr('viewBox', '0 -6 30 12').attr('aria-hidden', 'true');
-          const run = k.end === 'none' ? 29 : k.end === 'cross' ? 25 : 23;
+          const run = END_MARKS[k.end].run;
           s.append('path').attr('class', `v-sm-link v-sm-${k.line}${k.strong ? ' v-sm-strongline' : ''}`).attr('d', `M1,0H${run}`);
-          if (k.line === 'double') for (const y of [-1.7, 1.7]) s.append('path').attr('class', 'v-sm-rail').attr('d', `M1,${y}H${run}`);
-          if (k.end === 'cross') s.append('path').attr('class', 'v-sm-cross').attr('d', 'M21,-4L29,4M21,4L29,-4');
-          if (k.end === 'arrow') s.append('path').attr('class', 'v-sm-arrow').attr('d', 'M29,0L21,-4L21,4Z');
-          if (k.end === 'ring') s.append('circle').attr('class', 'v-sm-ring').attr('cx', 25).attr('cy', 0).attr('r', 3.6);
-          const note = k.colour_from === 'from' ? 'colour from its start card' : k.colour_from === 'to' ? 'colour from its end card' : '';
-          const label = note ? `${k.label} (${note})` : k.label;
+          if (k.line === 'double') for (const y of [-1.7, 1.7]) s.append('path').attr('class', `v-sm-rail${k.strong ? ' v-sm-strongline' : ''}`).attr('d', `M1,${y}H${run}`);
+          END_MARKS[k.end].key?.(s);
+          const label = k.colour_from && !shared.some(([end]) => end === k.colour_from) ? `${k.label} (${colourNote(k.colour_from)})` : k.label;
           if (k.id && !k.quiet) li.append(toggle(m, 'kinds', k.id, s.node(), label));
           else li.append(s.node(), label);
           list.append(li);
         }
+        for (const [end, kinds] of shared) {
+          const who = kinds.length === used.length ? 'Every link' : kinds.map((k) => k.label).join(', ');
+          list.append(Object.assign(document.createElement('li'), { className: 'v-sm-keynote', textContent: `${who}: ${colourNote(end)}` }));
+        }
         if (inUse.length > 1) for (const st of inUse) entry(toggle(m, 'statuses', st.id, statusChip(st)));
         toneKey();
-        for (const z of m.zones) {
-          const li = document.createElement('li');
-          li.className = z.tone ? `v-sm-toned ${toneClass(z.tone)}` : '';
-          const s = d3.create('svg').attr('viewBox', '0 -6 30 12').attr('aria-hidden', 'true');
-          s.append('rect').attr('class', 'v-sm-zone v-sm-swatch').attr('x', 2).attr('y', -5).attr('width', 26).attr('height', 10).attr('rx', rxOf(m, 'swatch'));
-          li.append(s.node(), z.label);
-          list.append(li);
-        }
+        zoneKey();
       }
 
       function filterBar(ctx, m) {
@@ -12644,7 +13088,7 @@
         if (l.of) return l.of.some((k) => isLit(hl, k));
         if (l.item !== null && hl.items.includes(l.item)) return true;
         if (!hl.ids.includes(l.from.id) || !hl.ids.includes(l.to.id)) return false;
-        return !hl.links.length || hl.links.includes(l.lid);
+        return hl.links.length ? hl.links.includes(l.lid) : !hl.named;
       }
       const highlighted = (m) => ({ ids: [...m.hl.ids], links: [...m.hl.links], items: [...m.hl.items] });
 
@@ -13030,10 +13474,10 @@
         const itemGap = P.pad.pillGap ?? 6;
         const headFit = P.letters.headFit ?? 7.2;
         const head = { head: p.cardsWord, w: px(p.cardsWord) + padHead };
-        const chip = (c, full) => ({ c, full, w: Math.ceil((full ? `${c.count} ${c.word}`.length : String(c.count).length) * P.letters.flatSmall + padChip) });
+        const chip = (c, full) => ({ c, full, w: Math.ceil((full ? cellsOf(`${c.count} ${c.word}`) : String(c.count).length) * P.letters.flatSmall + padChip) });
         const more = (left) => {
           const word = sayWord('more', { n: d3.sum(left, (c) => c.count) });
-          return { more: word, w: Math.max(minMore, Math.ceil(word.length * P.letters.flatSmall + padMore)) };
+          return { more: word, w: Math.max(minMore, Math.ceil(cellsOf(word) * P.letters.flatSmall + padMore)) };
         };
         const flow = (items) => {
           const out = [[]];
@@ -13335,7 +13779,8 @@
         const named = [list.length, items.length, links.length].filter(Boolean).length;
         const own = { card: list, stage: list, item: items, link: links }[kind];
         const mixed = clash || (s.kind === undefined || s.kind === null ? named > 1 : kind === 'all' ? named > 0 : own ? own.length === 0 && named > 0 : false);
-        return { s, list, items, links, kind, mixed, stage: kind === 'stage' || kind === 'all' ? null : stage };
+        const noStage = util.isObject(s) && s.stage === null && kind !== 'stage' && kind !== 'all';
+        return { s, list, items, links, kind, mixed, stage: kind === 'stage' || kind === 'all' ? null : stage, noStage };
       }
       const pickRecord = (picked, stage) => ({
         kind: picked?.kind ?? (stage === null ? null : 'stage'),
@@ -13406,12 +13851,16 @@
         watch.observe(root, { attributes: true, attributeFilter: ['data-stagemap-root-look', 'data-stagemap-look', 'data-stagemap-mode', 'data-stagemap-theme'], childList: true });
         ctx.cleanup(() => {
           watch.disconnect();
-          root.classList.remove('v-sm-paged', 'v-sm-still', 'v-sm-corner');
+          root.classList.remove('v-sm-paged', 'v-sm-still', 'v-sm-corner', 'v-sm-open', 'v-sm-lift');
         });
       }
       function draw(ctx) {
         dropBlankMotion(ctx);
         const source = normalise(ctx.data);
+        if (util.isObject(source)) {
+          source[SCALE] = fontScaleOf(ctx.root);
+          source[BOX] = ctx.width;
+        }
         rootLook(ctx, source);
         const fs = fullScreen(ctx, source.options?.full_screen === true);
         ctx.state.folds ??= makeFolds(ctx);
@@ -13419,9 +13868,9 @@
         folds.layout(!['levels', 'dates', 'relay'].includes(source.options?.layout));
         folds.sync(source);
         const news = Object.fromEntries(['hosted', 'highlight', 'variant', 'focus', 'moment', 'selected', 'stage', 'folded'].map((name) => [name, optionNews(ctx, source.options, name)]));
-        for (const name of ['hosted', 'highlight', 'variant'])
-          if (news[name] === 'changed' || (news[name] === 'first' && source.options[name] !== null)) delete ctx.state[name];
+        for (const name of ['hosted', 'highlight', 'variant']) if (news[name]) delete ctx.state[name];
         if (news.folded) {
+          if (source.options.folded === null) folds.reset({ by: 'data', via: null, reason: 'host' });
           for (const [kind, list] of [['stage', 'stages'], ['lane', 'lanes']]) {
             const given = source.options.folded?.[list];
             if (given === undefined || given === null) continue;
@@ -13447,6 +13896,17 @@
         ctx.state.stagePick ??= ui.selection({ choosable: (id) => pickNow.stages.has(id), on: (change) => pickNow.reportStage(change) });
         const { cardPick, stagePick } = ctx.state;
         const hosted = new Set(ctx.state.hosted ?? regions(source.options?.hosted));
+        const titleBlock = (m) => {
+          const title = ctx.select('.v-sm-title');
+          title.parentElement.hidden = hosted.has('title') || !(text(m.o.title) || text(m.o.subtitle));
+          title.hidden = !text(m.o.title);
+          title.textContent = text(m.o.title);
+          stagemap.markdown(ctx.select('.v-sm-sub'), text(m.o.subtitle) || null, { inline: true, field: 'options.subtitle' });
+        };
+        const showHead = () => {
+          const head = ctx.select('.sm-head');
+          head.hidden = [...head.children].every((el) => el.hidden || !el.childElementCount);
+        };
         if (hosted.has('moments')) ctx.state.player.playing = false;
         const at = ctx.state.player.i;
         const folded = fold(source, at);
@@ -13460,6 +13920,7 @@
           ids: kept,
           links: wanted.links.filter((id) => trace.links.some((l) => l.id === id && kept.includes(l.from) && kept.includes(l.to))),
           items: wanted.items.filter((x) => trace.items.includes(x)),
+          named: wanted.links.length > 0,
         };
         const tracing = (m) => {
           m.traceable = trace;
@@ -13478,20 +13939,22 @@
           let stage = news.stage ? source.options.stage : undefined;
           if (news.selected) {
             const asked = source.options.selected;
-            const { list, items, links, kind, stage: beside } = selectArgs(util.isObject(asked) ? asked : listOf(asked).filter((x) => x !== null).map(idText));
+            const { list, items, links, kind, stage: beside, noStage } = selectArgs(util.isObject(asked) ? asked : listOf(asked).filter((x) => x !== null).map(idText));
             const wanted = kind === 'card' ? list.map(cardKey) : kind === 'item' ? items.slice(-1).map(itemKey) : kind === 'link' ? links.slice(-1).map(linkKey) : [];
             cardPick.set(wanted.filter((key) => pickNow.ok.has(key)), how);
-            if (stage === undefined) stage = kind === 'stage' ? (list[0] ?? null) : kind === 'all' && util.isObject(asked) ? null : (beside ?? undefined);
+            if (stage === undefined) stage = kind === 'stage' ? (list[0] ?? null) : kind === 'all' && util.isObject(asked) ? null : (beside ?? (noStage ? null : undefined));
           }
           if (stage === null) stagePick.clear(how);
           else if (stage !== undefined && pickNow.stages.has(String(stage))) stagePick.set(String(stage), how);
         };
         const startFocus = (m) => {
+          const first = !ctx.state.focusStarted;
+          ctx.state.focusStarted = true;
           if (!news.focus) return;
           const asked = source.options.focus ?? {};
           const among = (list, ids) => listOf(list).filter((x) => ids.includes(String(idText(x))));
           const read = readFilter({ ...asked, kinds: among(asked.kinds, [...m.kinds.keys()]), statuses: among(asked.statuses, m.statuses.map((st) => st.id)) }, m);
-          if (!read.problem) setFilter(ctx, m, read, 'data');
+          if (!read.problem) setFilter(ctx, m, read, 'data', null, !first);
         };
         const tellVariant = (m, switched) => {
           if (ctx.state.variantShown !== undefined && ctx.state.variantShown !== m.variant)
@@ -13518,12 +13981,13 @@
                 })
                 .join('; ')
             : list.map((l) => end(l, other)).join('; ');
-        const blockFacts = (b, visits = '') => {
+        const blockFacts = (b, m, visits = '') => {
           const steps = b.steps.map((s) => (s.link && linkWords(s.link) ? `(${linkWords(s.link)}) ` : '') + s.card.label);
-          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length })].filter(Boolean).join(', '), text: [b.text, visits].filter(Boolean).join('\n\n') || b.text, kpis: [['Route', steps.join(' → ')]] };
+          const status = m.itemById.get(b.id)?.status;
+          return { title: b.label, meta: [b.group, sayWord('cards', { n: b.cards.length }), status && m.statusLookup.get(status) ? m.word(status) : null].filter(Boolean).join(', '), text: [b.text, visits].filter(Boolean).join('\n\n') || b.text, kpis: [['Route', steps.join(' → ')]] };
         };
         const factsOf = (n, m) => {
-          if (n.block) return blockFacts(n);
+          if (n.block) return blockFacts(n, m);
           const all = m.every || m.links;
           const ins = all.filter((l) => l.to === n);
           const outs = all.filter((l) => l.from === n);
@@ -13546,7 +14010,7 @@
           const isBuiltInNoOverride = Boolean(st && !st.toneOverride && STATUSES.includes(st.id));
           return {
             title: n.label,
-            meta: [n.stage.flag ? `${n.stage.label} (${n.stage.flag})` : n.stage.label, n.lane.label, n.status && m.word(n.status), toneWord(m, n), n.sub, n.milestone && 'milestone']
+            meta: [n.stage.flag ? `${n.stage.label} (${n.stage.flag})` : n.stage.label, n.lane.label, n.status && m.word(n.status), toneWord(m, n), n.subtitle, n.milestone && 'milestone']
               .filter(Boolean)
               .join(', '),
             text: [n.zone && `In the zone "${stagemap.markdown.escape(n.zone.label)}".`, n.text].filter(Boolean).join('\n\n'),
@@ -13601,7 +14065,7 @@
           const recordOf = (key) => {
             if (isItemKey(key)) {
               const item = blocks.get(itemOfKey(key));
-              return item ? blockFacts(item, stayText(itemOfKey(key))) : null;
+              return item ? blockFacts(item, given, stayText(itemOfKey(key))) : null;
             }
             if (isLinkKey(key)) return linkAt.has(linkOfKey(key)) ? linkFacts(linkAt.get(linkOfKey(key))) : null;
             if (isBundleKey(key)) {
@@ -13721,17 +14185,30 @@
             if (!isBundleKey(key)) return false;
             const { kind, ids } = bundleOfKey(key);
             if (ids.length < 2 || membersOf(ids).length !== ids.length) return false;
-            return (kind === 'fold' || (kind === 'trunk' && isOn(given.o, 'bundle_links'))) && wholeBundles().has(key);
+            if (kind === 'fold') return wholeBundles().has(key);
+            return kind === 'trunk' && isOn(given.o, 'bundle_links') && (wholeBundles().has(key) || trunkOfFolds(key, ids));
           };
+          const trunkOfFolds = (key, ids) => {
+            const real = realLinks();
+            const cell = (n) => `${n.stage.id}/${n.lane.id}`;
+            const now = (n) => folds.folded('stage', n.stage.id) || folds.folded('lane', n.lane.id);
+            ctx.state.trunkShut ??= new Map();
+            if (foldTrunk(real, CELL_GROUPS, ids, now)) {
+              ctx.state.trunkShut.set(key, new Set(real.filter((l) => now(l.to)).map((l) => cell(l.to))));
+              return true;
+            }
+            const was = ctx.state.trunkShut.get(key);
+            return Boolean(was) && foldTrunk(real, CELL_GROUPS, ids, (n) => was.has(cell(n)));
+          };
+          const realLinks = () => given.links.filter((l) => l.from && l.to && shownNow.has(String(l.from.id)) && shownNow.has(String(l.to.id)));
+          const CELL_GROUPS = [(n) => `c${n.id}`, (n) => `x${n.stage.id}/${n.lane.id}`, (n) => `s${n.stage.id}`];
           let wholes = null;
           const wholeBundles = () => {
             if (wholes) return wholes;
             wholes = new Set();
-            const real = given.links.filter((l) => l.from && l.to && shownNow.has(String(l.from.id)) && shownNow.has(String(l.to.id)));
+            const real = realLinks();
             for (const g of bundleGroups({ o: given.o, links: real })) wholes.add(bundleKey('trunk', g.links.map((l) => l.lid)));
-            const group = [(n) => `c${n.id}`, (n) => `x${n.stage.id}/${n.lane.id}`, (n) => `s${n.stage.id}`];
-            if (isOn(given.o, 'bundle_links')) for (const ids of foldTrunks(real, group)) wholes.add(bundleKey('trunk', ids));
-            for (const [ga, gb] of group.flatMap((a) => group.map((b) => [a, b]))) {
+            for (const [ga, gb] of CELL_GROUPS.flatMap((a) => CELL_GROUPS.map((b) => [a, b]))) {
               const lines = new Map();
               for (const l of real) {
                 const [a, b] = [ga(l.from), gb(l.to)];
@@ -13811,6 +14288,7 @@
           startSelected();
           const switched = recheckPicks(Boolean(ctx.state.hostBy));
           const bare = model(seen, source);
+          bare.empty = true;
           bare.source = source;
           bare.variant = variantOf(bare);
           tellVariant(bare, switched);
@@ -13830,7 +14308,7 @@
           });
           ctx.handle('state', () => {
             const picked = picks.pickOf(cardPick.values);
-            return { ...pickRecord(picked, stagePick.value), moment: ctx.state.moment ?? null, variant: bare.variant ?? null, full_screen: fs.open(), flow: 'off', highlight: highlighted(bare), focus: filtered(bare), folded: folds.listed(), ...host.state() };
+            return { ...pickRecord(picked, stagePick.value), routing: source.options?.routing === 'fast' && !source.options.layout?.match(/levels|dates|relay/) ? 'fast' : 'fine', moment: ctx.state.moment ?? null, variant: bare.variant ?? null, full_screen: fs.open(), flow: 'off', highlight: highlighted(bare), focus: filtered(bare), folded: folds.listed(), ...host.state() };
           });
           ctx.handle('select', (value) => {
             const { list, items, links, kind, mixed, stage } = selectArgs(value);
@@ -13852,7 +14330,7 @@
             if (kind === 'stage') {
               if (!list.length) stagePick.clear(how);
               else if (list.length === 1 && pickNow.stages.has(list[0])) stagePick.set(list[0], how);
-              else return no();
+              else if (list.length !== 1 || bare.panel || !bare.stages.some((x) => x.id === list[0])) return no();
               return true;
             }
             const keys = kind === 'card' ? list.map(cardKey) : kind === 'item' ? items.map(itemKey) : kind === 'link' ? links.map(linkKey) : null;
@@ -13881,7 +14359,14 @@
           startFocus(bare);
           const none = Object.assign(document.createElement('p'), { className: 'sm-sub', textContent: 'No card to show.' });
           const keep = known > 1 && !hosted.has('moments');
-          for (const part of ['picture', 'lanes', 'variants', 'zones', 'tiles', 'legend', 'filter', ...(keep ? [] : ['steps', 'caption']), 'notes']) ctx.select(`.v-sm-${part}`)?.replaceChildren();
+          for (const part of ['picture', 'lanes', 'variants', 'zones', 'tiles', 'legend', 'filter', ...(keep ? [] : ['tools', 'steps', 'caption']), 'notes']) ctx.select(`.v-sm-${part}`)?.replaceChildren();
+          for (const part of ['kicker', 'ptitle', 'ptext', 'fname', 'fnote']) ctx.select(`.v-sm-${part}`)?.replaceChildren();
+          ctx.select('.v-sm-code code')?.replaceChildren();
+          ctx.select('.v-sm-panel').hidden = true;
+          titleBlock(bare);
+          ctx.select('.sm-detail').hidden = hosted.has('details');
+          ctx.select('.v-sm-zones').hidden = hosted.has('zones');
+          if (!keep) for (const sel of ['.v-sm-tools', '.v-sm-caption', '.v-sm-steps']) ctx.select(sel).hidden = hosted.has('moments');
           ctx.select('.v-sm-filter').hidden = true;
           ctx.select('.v-sm-filtersay').textContent = '';
           ctx.state.panelHad = null;
@@ -13892,11 +14377,15 @@
             for (const sel of ['.v-sm-tools', '.v-sm-caption', '.v-sm-steps']) ctx.select(sel).hidden = false;
             steps(ctx, bare, { each() {} }, null);
           }
+          showHead();
           ui.detailGone(ctx, () => {});
           return;
         }
         const m = model(seen, source);
         m.source = source;
+        m.stacked = !m.levels && !m.dates && !m.relay && ctx.width < STACK_BELOW;
+        if (m.relay || lookOf(m).head === 'left' || lookOf(m).text === 'lines') m.textWidth = measured(ctx.root);
+        if (lookOf(m).marks === 'circles') for (const [id, st] of m.statusLookup) if (CIRCLE_MARKS[id] && st.glyph === GLYPH[id]) st.glyph = CIRCLE_MARKS[id];
         const P = profileOf(m);
         m.profile = P;
         const { radii, strokes } = readPartTokens(ctx.root);
@@ -13929,13 +14418,10 @@
         const switched = recheckPicks(hostMade);
         m.hosted = hosted;
         m.player = m.steps.length > 1;
-        q('.v-sm-title').parentElement.hidden = m.hosted.has('title') || !(text(m.o.title) || text(m.o.subtitle));
-        q('.v-sm-title').hidden = !text(m.o.title);
+        titleBlock(m);
         q('.sm-detail').hidden = m.hosted.has('details');
         for (const sel of ['.v-sm-tools', '.v-sm-caption', '.v-sm-steps']) q(sel).hidden = m.hosted.has('moments');
         q('.v-sm-zones').hidden = m.hosted.has('zones');
-        q('.v-sm-title').textContent = text(m.o.title);
-        stagemap.markdown(q('.v-sm-sub'), text(m.o.subtitle) || null, { inline: true, field: 'options.subtitle' });
         m.variant = variantOf(m);
         tellVariant(m, switched);
         m.allCards = cardCount(m);
@@ -13962,25 +14448,19 @@
         filterBar(ctx, m);
         syncFilter(ctx, m, false);
         if (refocus) ctx.root.querySelector(`[data-fk="${CSS.escape(refocus)}"]`)?.focus({ preventScroll: true });
-        const notes = check(normalise(ctx.data), [m.filter.column, source.options?.focus?.column].filter(Boolean)).notes;
-        ctx.select('.v-sm-notes').replaceChildren(...notes.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
-        if (!ctx.state.warned) ctx.state.warned = new Set();
-        for (const text of notes.filter((x) => !ctx.state.warned.has(x))) {
-          ctx.state.warned.add(text);
-          console.warn(`stagemap stage-map: ${text}`);
-        }
-        const PANEL_W = 320;
         const beside = m.panel && !m.hosted.has('stage') && ctx.width - PANEL_W - 12 >= widthNeed(m, ctx.width - PANEL_W - 12, P);
         q('.v-sm-body').classList.toggle('v-sm-beside', beside);
         q('.v-sm-panel').hidden = !m.panel || m.hosted.has('stage');
         const room = beside ? ctx.width - PANEL_W - 12 : ctx.width;
         const stacked = !m.levels && !m.dates && !m.relay && !beside && room < STACK_BELOW;
+        m.stacked = stacked;
         const asList = m.relay && !beside && room < STACK_BELOW && relayRows(m).length > 0;
         if (asList) for (const key of ctx.root.querySelectorAll('.v-sm-legend .v-sm-swatch')) key.closest('li').remove();
         ctx.select('.v-sm-legend').hidden = !ctx.select('.v-sm-legend').firstElementChild;
         q('.v-sm-body').classList.toggle('v-sm-stacked', stacked);
         q('.v-sm-body').classList.toggle('v-sm-listed', asList);
         if (asList) q('.v-sm-panel').hidden = true;
+        if (asList) ctx.root.classList.remove('v-sm-open');
         const carried = ctx.state.detail;
         const other = asList ? 'card:' : 'item:';
         if (carried?.ids && [carried.ids.focused, carried.ids.showing].some((key) => typeof key === 'string' && key.startsWith(other))) {
@@ -14015,11 +14495,10 @@
           l.flow = m.flow ? { k: i, el: null } : null;
         });
         ctx.root.classList.toggle('v-sm-flowfew', m.flow && m.links.length > FLOW_ALL);
-        if (m.relay) {
-          m.rowAt = picks.rowAt;
-          m.textWidth = measured(ctx.root);
-        }
+        if (m.relay) m.rowAt = picks.rowAt;
         const { names, svg, cards, heads } = drawing(ctx, m, Math.max(MIN_ROOM, room), P);
+        const routed = drawing === drawGrid && m.routing === 'fast' ? 'fast' : 'fine';
+        m.drawNote = routed === 'fast' && m.o.routing !== 'fast' ? sayWord('routedFast', { n: m.links.length }) : null;
         q('.v-sm-frame').classList.toggle('v-sm-ltr', !m.dates && !asList);
         q('.v-sm-frame').classList.toggle('v-sm-portrait', isPortrait(m) && drawing === drawGrid);
         q('.v-sm-picture').classList.toggle('v-sm-table', m.dates);
@@ -14120,6 +14599,8 @@
           const shut = [...m.stages.filter((s) => s.folded).map((s) => `stage ${s.label}`), ...m.lanes.filter((l) => l.folded).map((l) => `lane ${l.label}`)];
           if (shut.length) m.summary += ` Folded: ${shut.join(', ')}; each shows as pills with its counts, and a button unfolds it.`;
         }
+        const undrawn = m.every ? m.every.length - m.links.length : 0;
+        if (undrawn) m.summary += sayWord('linksUndrawn', { n: undrawn });
         const flagged = m.stages.filter((s) => s.flag);
         if (flagged.length) m.summary += ` Flagged: ${flagged.map((s) => `${s.label}, ${s.flag}`).join('; ')}.`;
         q('.v-sm-summary').textContent = m.summary;
@@ -14377,7 +14858,7 @@
           else if (!e.shiftKey && at === mid.at(-1)) {
             if (!after.length) inside.at(-1).focus({ preventScroll: true });
             else to = after[0];
-          } else if (e.shiftKey && at === inside[0]) to = card;
+          } else if (e.shiftKey && (at === inside[0] || (panelEl.contains(at) && !inside.includes(at)))) to = card;
           else if (e.shiftKey && at === mid[0]) to = inside.at(-1);
           else if (e.shiftKey && at === after[0]) to = mid.at(-1);
           if (!to) return;
@@ -14634,8 +15115,7 @@
         else for (const sel of ['.v-sm-tools', '.v-sm-caption', '.v-sm-steps']) q(sel).replaceChildren();
         ui.scrollBox(ctx, q('.v-sm-picture'));
         if (q('.v-sm-frame').classList.contains('v-sm-portrait')) tieScroll(ctx, q('.v-sm-lanes'), q('.v-sm-picture'));
-        const head = q('.sm-head');
-        head.hidden = [...head.children].every((el) => el.hidden || !el.childElementCount);
+        showHead();
         keepInView(ctx, m, stacked, asList, P);
         const back = ctx.state.foldFocus ?? (heldFold ? { button: heldFold } : null);
         ctx.state.foldFocus = undefined;
@@ -14655,7 +15135,7 @@
             console.warn(`stagemap stage-map: nothing to select at ${show(value)}: its ids do not match its kind, or name more than one kind.`);
             return false;
           }
-          if (stage !== null && !m.stages.some((x) => x.id === stage)) {
+          if (stage !== null && !pickNow.stages.has(stage)) {
             console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
             return false;
           }
@@ -14676,25 +15156,30 @@
               return ctx.state.pick(value);
             }
           }
-          const id = list.length === 1 ? list[0] : null;
-          const want = kind === 'card' ? list.map(cardKey) : list;
-          if (kind === 'all' && !list.length) letGoAll('host', 'command');
-          else if (kind === 'card' && (want.length || !list.length) && details.pin(want)) return withStage();
-          else if (kind === 'item' && items.length <= 1 && details.pin(items.map(itemKey))) return withStage();
-          else if (kind === 'link' && links.length <= 1 && details.pin(links.map(linkKey))) return withStage();
-          else if (kind === 'bundle') {
-            noBundle();
-            return false;
+          said.hold();
+          try {
+            const id = list.length === 1 ? list[0] : null;
+            const want = kind === 'card' ? list.map(cardKey) : list;
+            if (kind === 'all' && !list.length) letGoAll('host', 'command');
+            else if (kind === 'card' && (want.length || !list.length) && details.pin(want)) return withStage();
+            else if (kind === 'item' && items.length <= 1 && details.pin(items.map(itemKey))) return withStage();
+            else if (kind === 'link' && links.length <= 1 && details.pin(links.map(linkKey))) return withStage();
+            else if (kind === 'bundle') {
+              noBundle();
+              return false;
+            }
+            else if (kind === 'stage' && !list.length) stages?.show(null, 'host', 'command');
+            else if (kind === 'stage' && (stages ? pickNow.stages.has(String(id)) : m.stages.some((x) => x.id === String(id)))) {
+              if (stages) stages.choose(String(id), 'host', 'command');
+              else reveal(ctx, String(id));
+            } else {
+              console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
+              return false;
+            }
+            return true;
+          } finally {
+            said.flush();
           }
-          else if (kind === 'stage' && !list.length) stages?.show(null, 'host', 'command');
-          else if (kind === 'stage' && m.stages.some((x) => x.id === String(id))) {
-            if (stages) stages.choose(String(id), 'host', 'command');
-            else reveal(ctx, String(id));
-          } else {
-            console.warn(`stagemap stage-map: nothing to select at ${show(value)}.`);
-            return false;
-          }
-          return true;
         };
         ctx.state.pick = pick;
         ctx.handle('select', pick);
@@ -14704,10 +15189,11 @@
         ctx.handle('enable', (value) => host.enable(value));
         ctx.handle('state', () => {
           const picked = picks.pickOf(cardPick.values);
-          return { ...pickRecord(picked, stagePick.value), moment: ctx.state.moment ?? null, variant: m.variant ?? null, full_screen: fs.open(), flow: flowState(ctx, m), highlight: highlighted(m), focus: filtered(m), folded: folds.listed(), ...host.state() };
+          return { ...pickRecord(picked, stagePick.value), routing: routed, moment: ctx.state.moment ?? null, variant: m.variant ?? null, full_screen: fs.open(), flow: flowState(ctx, m), highlight: highlighted(m), focus: filtered(m), folded: folds.listed(), ...host.state() };
         });
         hostCommands(ctx, m, refresh, P);
         startFocus(m);
+        writeNotes(ctx, m);
       }
 
       const visual = {

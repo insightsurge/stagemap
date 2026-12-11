@@ -208,8 +208,8 @@ describe("sm_code()", {
   })
 
   it("leaves out a column that holds only NA, which the map reads as left out", {
-    map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", sub = NA_character_))
-    expect_no_match(paste(sm_code(map), collapse = "\n"), "sub")
+    map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", subtitle = NA_character_))
+    expect_no_match(paste(sm_code(map), collapse = "\n"), "subtitle")
     expect_code_rebuilds(map, exact = FALSE)
   })
 

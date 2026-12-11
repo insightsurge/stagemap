@@ -223,10 +223,10 @@ describe("stage_map() arguments", {
   })
 
   it("counts an optional column that is all NA as left out, as readr types an empty column", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", sub = NA, status = NA)
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", subtitle = NA, status = NA)
     stages <- data.frame(id = "s", label = "S", date = NA)
     widget <- slim(cards = cards, stages = stages)
-    expect_null(data_of(widget)$cards[[1]]$sub)
+    expect_null(data_of(widget)$cards[[1]]$subtitle)
     expect_null(data_of(widget)$stages[[1]]$date)
   })
 })
@@ -267,7 +267,7 @@ describe("stage_map() and the columns the engine has no field for", {
       ),
       class = "stagemap_warning_unused_columns"
     )
-    expect_identical(warning$dropped, list("options$statuses" = "bogus"))
+    expect_identical(warning$dropped, list("options$status_labels" = "bogus"))
     expect_identical(warning$call[[1]], quote(stage_map))
   })
 })
@@ -352,7 +352,7 @@ describe("stage_map() mapping", {
 
   it("writes statuses as an object keyed by the engine's statuses", {
     widget <- slim(statuses = c(done = "Pass", failed = "Fail"))
-    expect_identical(data_of(widget)$options$statuses, list(done = "Pass", failed = "Fail"))
+    expect_identical(data_of(widget)$options$status_labels, list(done = "Pass", failed = "Fail"))
   })
 
   it("sends statuses given as a data frame to the data, row by row, and none to the options", {
@@ -367,7 +367,7 @@ describe("stage_map() mapping", {
       canonical(data$statuses),
       list(list(id = "done", label = "Passed", tone = "good"), list(id = "blocked", label = "Blocked", icon = "lock"))
     )
-    expect_null(data$options$statuses)
+    expect_null(data$options$status_labels)
   })
 
   it("lets a card use the id of a status given in the data frame", {
@@ -390,7 +390,7 @@ describe("stage_map() mapping", {
   })
 
   it("takes the built-in status ids from the engine's contract, not from a list of its own", {
-    built_in <- names(sm_spec()$fields$options$fields$statuses$fields)
+    built_in <- names(sm_spec()$fields$options$fields$status_labels$fields)
     expect_gt(length(built_in), 0L)
     for (id in built_in) {
       expect_no_error(slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", status = id)))
@@ -976,14 +976,14 @@ describe("stage_map() column_names", {
     expect_match(message, "label")
     # A reserved name is not a column of the map
     expect_match(refused(list(cards = c(actor = "label"))), "actor")
-    message <- refused(list(cards = c(sub = "owner")))
-    expect_match(message, "sub")
+    message <- refused(list(cards = c(subtitle = "owner")))
+    expect_match(message, "subtitle")
     expect_match(message, "owner")
     message <- refused(list(cards = c(label = "id")))
     expect_match(message, "label")
     expect_match(message, "id")
-    message <- refused(list(cards = c(label = "label", sub = "label")))
-    expect_match(message, "sub")
+    message <- refused(list(cards = c(label = "label", subtitle = "label")))
+    expect_match(message, "subtitle")
     expect_match(refused(list(links = c(from = "a"))), "links")
     expect_match(refused(list(statuses = c(id = "code"))), "statuses")
   })

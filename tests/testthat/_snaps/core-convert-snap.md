@@ -35,7 +35,7 @@
     Condition
       Warning:
       Some names have no field in the stage-map engine, so they were left out.
-      i Dropped `bogus` from `options$statuses`. Valid names: done, active, waiting, failed, skipped.
+      i Dropped `bogus` from `options$status_labels`. Valid names: done, active, waiting, failed, skipped.
 
 # the warning about names the engine lacks / names a misspelt option and says nothing of an extra column beside it
 
@@ -44,5 +44,5 @@
     Condition
       Warning:
       Some names have no field in the stage-map engine, so they were left out.
-      i Dropped `bogus` from `options$statuses`. Valid names: done, active, waiting, failed, skipped.
+      i Dropped `bogus` from `options$status_labels`. Valid names: done, active, waiting, failed, skipped.
 

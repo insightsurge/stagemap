@@ -312,7 +312,7 @@ summary.stagemap_widget <- function(object, ...) {
     text_or_na(data$cards[["status"]])
   }
   own <- if (is.data.frame(data$statuses)) as_text(data$statuses$id) else character()
-  built_in <- names(sm_spec()$fields$options$fields$statuses$fields)
+  built_in <- names(sm_spec()$fields$options$fields$status_labels$fields)
   status[is.na(status)] <- "(none)"
   order <- unique(c(own, built_in, setdiff(status, "(none)"), "(none)"))
   statuses <- table(factor(status, levels = order[order %in% status]))

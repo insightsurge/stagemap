@@ -617,8 +617,8 @@ sm_disable <- function(map, ids, reason, ...) {
 #' @param values The words to keep clear, as text that is not blank or finite numbers, with none missing; `NULL`, the
 #'   default, or a vector of length zero for all.
 #' @param column The name of the column to read `values` in, as one string: the column `focus_column` of [stage_map()]
-#'   names, or another column the map sends to the page (one the engine has a field for, such as `sub`). `NULL`, the
-#'   default, or a vector of length zero means the map's `focus_column`. Without `values` it does nothing.
+#'   names, or another column the map sends to the page (one the engine has a field for, such as `subtitle`).
+#'   `NULL`, the default, or a vector of length zero means the map's `focus_column`. Without `values` it does nothing.
 #' @returns The `map`: a proxy invisibly, a widget as it is, changed. A `map` that is neither is an error of class
 #'   `stagemap_error_widget`.
 #' @family shiny

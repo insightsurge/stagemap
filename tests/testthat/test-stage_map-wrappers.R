@@ -165,7 +165,7 @@ describe("board_map()", {
 
   it("reads the default words from the engine's contract", {
     fields <- sm_spec()$fields
-    fields$options$fields$statuses$fields$done$default <- "Finished"
+    fields$options$fields$status_labels$fields$done$default <- "Finished"
     local_spec(list(fields = fields))
     expect_identical(stage_labels(board_map(board_cards)), c("Finished", "active"))
   })

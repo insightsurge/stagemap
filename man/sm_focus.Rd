@@ -20,8 +20,8 @@ vector of length zero for all.}
 default, or a vector of length zero for all.}
 
 \item{column}{The name of the column to read \code{values} in, as one string: the column \code{focus_column} of \code{\link[=stage_map]{stage_map()}}
-names, or another column the map sends to the page (one the engine has a field for, such as \code{sub}). \code{NULL}, the
-default, or a vector of length zero means the map's \code{focus_column}. Without \code{values} it does nothing.}
+names, or another column the map sends to the page (one the engine has a field for, such as \code{subtitle}).
+\code{NULL}, the default, or a vector of length zero means the map's \code{focus_column}. Without \code{values} it does nothing.}
 }
 \value{
 The \code{map}: a proxy invisibly, a widget as it is, changed. A \code{map} that is neither is an error of class
