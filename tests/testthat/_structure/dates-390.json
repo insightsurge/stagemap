@@ -7,8 +7,8 @@
       132
     ]
   },
-  "label": "",
-  "summary": "A stage map drawn as a table of 2 lanes (Docs, Code) by 3 stages (Plan (2 Mar), Make (3 Mar), Ship (5 Mar)), with 5 cards as chips. 2 done, 1 active, 2 waiting.",
+  "label": "Stage map",
+  "summary": "A stage map drawn as a table of 2 lanes (Docs, Code) by 3 stages (Plan (2 Mar), Make (3 Mar), Ship (5 Mar)), with 5 cards as chips. 2 done, 1 active, 2 waiting. 2 links are not drawn here; the details of their cards name them.",
   "cards": [
     {
       "id": "a",
@@ -72,9 +72,9 @@
       "text": "Plan 2 Mar",
       "name": "",
       "box": [
-        183,
+        115,
         8,
-        47,
+        183,
         34
       ]
     },
@@ -83,9 +83,9 @@
       "text": "Make 3 Mar",
       "name": "",
       "box": [
-        387,
+        319,
         8,
-        47,
+        183,
         34
       ]
     },
@@ -94,9 +94,9 @@
       "text": "Ship 5 Mar",
       "name": "",
       "box": [
-        591,
+        523,
         8,
-        47,
+        183,
         34
       ]
     }
