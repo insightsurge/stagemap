@@ -70,6 +70,29 @@ kit_word <- function(x) {
   ifelse(x == "accent", "teal", ifelse(x == "active", "running", x))
 }
 
+# The gallery's depot drawn as a relay: its cards without lanes, its stages without dates, its links with a parcel on
+# each, and the parcels as items. `cards` replaces the depot's cards; `...` are switches of map_options().
+gallery_relay <- function(depot, ..., cards = depot$cards[names(depot$cards) != "lane"]) {
+  checkmate::assert_list(depot, names = "named")
+  checkmate::assert_data_frame(cards)
+  links <- depot$links
+  # Each parcel's links run on from where it is: x1 p1, p3, p5; x2 p2, p4, p6; x3 p1, p5; x4 p1, p4.
+  links$item <- c("x1", "x4", "x3", "x2", "x1", "x2")
+  items <- data.frame(
+    id = c("x1", "x2", "x3", "x4"),
+    label = c("Parcel 1", "Parcel 2", "Parcel 3", "Parcel 4"),
+    group = c("A", "B", "B", "A")
+  )
+  stagemap::relay_map(
+    cards,
+    depot$stages[names(depot$stages) != "date"],
+    element_id = "map",
+    options = stagemap::map_options(...)
+  ) |>
+    stagemap::add_links(links, kinds = depot$kinds) |>
+    stagemap::add_items(items)
+}
+
 # Expected sorted "from -> to" link descriptions from a built widget's JSON payload.
 gallery_widget_links <- function(widget, into = NULL) {
   checkmate::assert_class(widget, "stagemap_widget")
@@ -172,6 +195,7 @@ gallery_cases <- function() {
           layout = "dates",
           element_id = "map"
         ),
+        relay = gallery_relay(depot),
         stagemap::stage_map(depot$cards, depot$stages, depot$lanes, layout = v, element_id = "map")
       )
       want_cards <- if (identical(v, "grid")) full_cards else depot$cards$id
@@ -212,6 +236,10 @@ gallery_cases <- function() {
           } else if (identical(v, "dates")) {
             if (!identical(m$drawing_tag, "table") || !is.null(m$target_card)) {
               sprintf("expected <table> dates without target, got <%s>", m$drawing_tag)
+            }
+          } else if (identical(v, "relay")) {
+            if (!identical(m$drawing_tag, "svg") || !is.null(m$target_card) || m$item_rows != 0L) {
+              sprintf("expected <svg> relay without target or item rows, got <%s>", m$drawing_tag)
             }
           } else {
             sprintf("no expectation for layout = '%s'", v)
@@ -376,6 +404,109 @@ gallery_cases <- function() {
   for (val in value_lists[["map_options(card_order)"]]$values) {
     add_full(paste0("map_options-card_order-", val), "map_options", "card_order", val, card_order = val)
   }
+
+  # The relay's own switches and columns, on the depot drawn as a relay. Each parcel stays at the cards its links reach.
+  relay_case <- function(
+    id,
+    argument,
+    value,
+    widget,
+    check,
+    registry_key = sprintf("map_options(%s)", argument),
+    fn = "map_options",
+    covered = value
+  ) {
+    add(
+      id,
+      fn,
+      argument,
+      value,
+      widget,
+      depot$cards$id,
+      depot$stages$id,
+      TRUE,
+      TRUE,
+      check,
+      registry_key = registry_key,
+      covered = covered
+    )
+  }
+  relay_case(
+    "map_options-item_rows-TRUE",
+    "item_rows",
+    "TRUE",
+    gallery_relay(depot, item_rows = TRUE),
+    function(s, m) if (m$item_rows == 0L) "expected item rows on the relay's cards"
+  )
+  relay_case(
+    "map_options-item_rows_max-1",
+    "item_rows_max",
+    "1",
+    gallery_relay(depot, item_rows = TRUE, item_rows_max = 1L),
+    function(s, m) if (m$row_more == 0L) "expected a \"+n more\" line under one item row"
+  )
+  relay_case(
+    "map_options-item_bands-TRUE",
+    "item_bands",
+    "TRUE",
+    gallery_relay(depot, item_rows = TRUE, item_bands = TRUE),
+    function(s, m) if (m$item_bands == 0L) "expected an item band"
+  )
+  for (val in value_lists[["cards$item_rows"]]$values) {
+    local({
+      v <- val
+      cards <- depot$cards[names(depot$cards) != "lane"]
+      cards$item_rows <- v
+      relay_case(
+        paste0("col-cards_item_rows-", v),
+        "cards$item_rows",
+        v,
+        gallery_relay(depot, cards = cards),
+        function(s, m) {
+          listed <- m$item_rows > 0L
+          if (!identical(listed, v != "FALSE")) sprintf("cards$item_rows = %s drew item rows: %s", v, listed)
+        },
+        registry_key = "cards$item_rows",
+        fn = "stage_map"
+      )
+    })
+  }
+  # stays$tone: one stay a tone, each with a note, on cards that list their items. A relay lists items only once it has
+  # links, so each item goes on to one last card.
+  sy_vals <- value_lists[["stays$tone"]]$values
+  sy_ids <- paste0("sy_", seq_along(sy_vals))
+  sy_cards <- data.frame(
+    id = c(sy_ids, "end"),
+    label = c(sy_vals, "End"),
+    stage = c(rep("s1", length(sy_vals)), "s2"),
+    item_rows = TRUE
+  )
+  sy_items <- data.frame(id = paste0("it_", seq_along(sy_vals)), label = sy_vals)
+  sy_stays <- data.frame(item = sy_items$id, card = sy_ids, note = sy_vals, tone = sy_vals)
+  sy_links <- data.frame(from = sy_ids, to = "end", item = sy_items$id)
+  add(
+    "col-stays_tone",
+    "add_items",
+    "stays$tone",
+    paste(length(sy_vals), "tones"),
+    stagemap::relay_map(sy_cards, element_id = "map", options = stagemap::map_options(panels = FALSE)) |>
+      stagemap::add_links(sy_links) |>
+      stagemap::add_items(sy_items, stays = sy_stays),
+    sy_cards$id,
+    c("s1", "s2"),
+    TRUE,
+    TRUE,
+    registry_key = "stays$tone",
+    covered = sy_vals,
+    check = function(s, m) {
+      check_known(sy_vals, known_tones, "stays$tone") %||%
+        {
+          drawn <- unlist(m$row_note_classes)
+          bad <- sy_vals[!paste0("sm-t-", kit_word(sy_vals)) %in% drawn]
+          if (length(bad) > 0L) sprintf("stay note tone missing for: %s", paste(bad, collapse = ", "))
+        }
+    }
+  )
 
   # Remaining stage_map() draw-changing arguments
   add_full("stage_map-title-null", "stage_map", "title", "NULL", title = NULL, check = function(s, m) {
@@ -1455,9 +1586,8 @@ gallery_missing <- function(cases) {
   covered_pairs <- unique(vapply(cases, function(c) sprintf("%s(%s)", c$fn, c$argument), ""))
   want_pairs <- sprintf("%s(%s)", draw_args$fn, draw_args$argument)
   missing_args <- setdiff(want_pairs, covered_pairs)
-  # cards$item_rows is drawn by the relay layout only, which stage_map() does not draw yet; sm_check() draws nothing.
+  # sm_check() draws nothing.
   non_gallery_lists <- c(
-    "cards$item_rows",
     "sm_check(checks)",
     "map_options(outside_click)",
     "sm_trace(direction)",
@@ -1592,6 +1722,10 @@ gallery_metrics_js <- "(() => {
     trunk_count: map.querySelectorAll('.v-sm-trunk path.v-sm-link').length,
     pause_shown: visible(pause),
     flow_dots: map.querySelectorAll('.v-sm-flow').length,
+    item_rows: map.querySelectorAll('.v-sm-row').length,
+    row_more: map.querySelectorAll('.v-sm-rowmore').length,
+    item_bands: map.querySelectorAll('.v-sm-itemband').length,
+    row_note_classes: [...map.querySelectorAll('.v-sm-rownote')].map((el) => [...el.classList]),
     full_shown: visible(full),
     lens_count: map.querySelectorAll('.v-sm-lens').length,
     target_card: target ? target.dataset.card : null,

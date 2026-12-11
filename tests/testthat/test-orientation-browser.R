@@ -191,7 +191,7 @@ expect_same_across_orientations <- function(landscape, portrait, expect_say = TR
 describe("orientation across map functions in a browser", {
   it("covers every exported map function", {
     exported <- grep("_map$", getNamespaceExports("stagemap"), value = TRUE)
-    expect_setequal(exported, c("stage_map", "board_map", "level_map", "date_map"))
+    expect_setequal(exported, c("stage_map", "board_map", "level_map", "date_map", "relay_map"))
   })
 
   it("keeps structure, focus, screen-reader text, Shiny picks and course arrows consistent for stage_map() grid", {
