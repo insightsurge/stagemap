@@ -748,13 +748,19 @@ describe("recipe_args()", {
     expect_identical(choices$layout, c("grid", "levels"))
     dated <- recipes$recipe_args(all_recipes$startup$parts)
     expect_identical(dated$choices[[which(dated$name == "layout")]], c("grid", "levels", "dates"))
-    # A levels recipe: only a grid draws portrait
+    # A levels recipe: what only a grid draws offers its default alone
     expect_identical(choices$orientation, "landscape")
     expect_identical(choices$outside_click, character(0))
-    expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
-    # Only the values the map draws
-    expect_identical(choices$bundle_links, c("none", "trunk"))
-    expect_identical(choices$flow, c("off", "on"))
+    expect_identical(
+      choices[c("density", "bundle_links", "flow")],
+      list(density = "auto", bundle_links = "none", flow = "off")
+    )
+    # On a grid, only the values the map draws
+    grid <- recipes$recipe_args(all_recipes$sample$parts)
+    drawn <- stats::setNames(grid$choices, grid$name)
+    expect_identical(drawn$density, c("auto", "compact", "comfortable", "fit"))
+    expect_identical(drawn$bundle_links, c("none", "trunk"))
+    expect_identical(drawn$flow, c("off", "on"))
     cards <- all_recipes$validation$parts$tables$cards
     expect_true(all(choices$focus_column %in% setdiff(names(cards), "id")))
     expect_true("lane" %in% choices$focus_column)
@@ -947,7 +953,10 @@ describe("recipe_set_arg()", {
       args$choices[[which(args$name == "orientation")]]
     }
     expect_identical(choices(sample), c("landscape", "portrait"))
-    expect_identical(recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only], "orientation")
+    expect_identical(
+      recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only],
+      c("orientation", "cell_columns", "bundle_links", "flow", "density", "routing")
+    )
     portrait <- recipes$recipe_set_arg(sample, "orientation", "portrait")
     for (layout in "levels") {
       other <- recipes$recipe_set_arg(portrait, "layout", layout)
@@ -966,6 +975,19 @@ describe("recipe_set_arg()", {
     target <- as.character(sample$tables$cards$id[[1L]])
     levels <- recipes$recipe_set_arg(recipes$recipe_set_arg(portrait, "layout", "levels"), "into", target)
     expect_s3_class(recipes$recipe_build(levels), "stagemap_widget")
+  })
+
+  it("never writes a grid setting on another layout, and offers only its default there", {
+    levels <- recipes$recipe_set_arg(all_recipes$sample$parts, "layout", "levels")
+    for (given in list(list("cell_columns", 3), list("routing", "fast"), list("density", "compact"))) {
+      parts <- recipes$recipe_set_arg(levels, given[[1L]], given[[2L]])
+      expect_false(given[[1L]] %in% names(parts$args), info = given[[1L]])
+      expect_no_warning(recipes$recipe_build(parts))
+    }
+    args <- recipes$recipe_args(levels)
+    for (name in c("bundle_links", "flow", "density", "routing")) {
+      expect_identical(args$choices[[which(args$name == name)]], as.character(map_option_defaults[[name]]), info = name)
+    }
   })
 
   it("keeps a value for intro (with add_moments() in the chain) and for highlight", {

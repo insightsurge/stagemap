@@ -168,7 +168,8 @@
 #'   layout, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
 #'   error of class `stagemap_error_not_yet_available`.
 #' @param into `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
-#'   whole number. It must be a card of the map. `NULL` for none.
+#'   whole number. In the levels layout it must be a card of the map; another layout leaves it out, with a warning of
+#'   class `stagemap_warning_not_drawn`. `NULL` for none.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
 #'   `label`, `tone`, `appearance` and `icon`, one row per status. A data frame row with a built-in id restyles that

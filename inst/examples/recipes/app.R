@@ -828,7 +828,11 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
         },
         if (identical(view$fn, "stage_map") && isTRUE(row$grid_only) && !identical(layout, "grid")) {
           line(sprintf(
-            "Only the grid layout draws portrait, and the layout is %s, so portrait is not offered.",
+            if (identical(view$name, "orientation")) {
+              "Only the grid layout draws portrait, and the layout is %s, so portrait is not offered."
+            } else {
+              "Only the grid layout draws this, and the layout is %s, so the map does not change."
+            },
             layout
           ))
         }

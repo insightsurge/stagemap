@@ -613,6 +613,16 @@ describe("add_zones() and a zone that skips a stage", {
     expect_error(sm_unfold(folded, stages = "s2"), class = "stagemap_error_data")
   })
 
+  it("gives one answer whichever of sm_fold() and add_zones() comes first", {
+    stages <- data.frame(id = c("s1", "s2", "s3"), label = c("1", "2", "3"))
+    expect_error(add_zones(stage_map(row(), stages), zone), class = "stagemap_error_data")
+    expect_error(add_zones(sm_fold(stage_map(row(), stages), stages = "s2"), zone), class = "stagemap_error_data")
+    # Folded by the table, it is taken, with a fold added or not, and the code of the map runs.
+    stages$folded <- c(FALSE, TRUE, FALSE)
+    map <- sm_fold(add_zones(stage_map(row(), stages), zone), stages = "s1")
+    expect_identical(sm_widget_data(run_code(sm_code(map)))$options$folded, sm_widget_data(map)$options$folded)
+  })
+
   it("is not asked of the other layouts, which box a zone their own way", {
     days <- data.frame(id = c("s1", "s2", "s3"), label = c("1", "2", "3"), date = sprintf("2026-03-0%d", 2:4))
     expect_no_error(add_zones(date_map(row(), days), zone))

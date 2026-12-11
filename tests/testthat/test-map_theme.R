@@ -339,6 +339,11 @@ describe("map_theme(mono_font =, radius =)", {
     expect_identical(look$base, list(radius_m = "0px"))
     expect_identical(theme_look(map_theme(radius = 12.5))$base, list(radius_m = "12.5px"))
     expect_null(theme_look(map_theme(font = "Inter"))$base)
+    # Never in scientific notation, which the engine does not read, nor with another decimal mark.
+    withr::local_options(OutDec = ",")
+    expect_identical(theme_look(map_theme(radius = 100000))$base$radius_m, "100000px")
+    expect_identical(theme_look(map_theme(radius = 1e-5))$base$radius_m, "0px")
+    expect_identical(theme_look(map_theme(radius = 2.5))$base$radius_m, "2.5px")
   })
 
   it("prints them and writes them back in the code of a map", {

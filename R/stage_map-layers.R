@@ -147,7 +147,9 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 #'
 #' In a grid, one outline cannot step over a card: where a lane has a card that is not in the zone in a stage between
 #' two of the zone's cards, the call is an error of class `stagemap_error_data`. Only cards that are sure to be drawn
-#' count: not a hidden card, one in a stage or lane that starts folded, or one that belongs to some variants only.
+#' count: not a hidden card, one in a stage or lane whose `folded` column starts it folded, or one that belongs to some
+#' variants only. Folding with [sm_fold()] does not count, so give the `folded` column where a zone needs it; and
+#' [sm_show()] or [sm_unfold()] that brings such a card back stops with the same error.
 #' Where the drawing still cannot make one outline (several lanes, a fold, a variant, a moment), it draws several,
 #' each with the zone's name.
 #'

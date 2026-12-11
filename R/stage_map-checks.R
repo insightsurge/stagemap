@@ -146,7 +146,7 @@ stage_map_option_problems <- function(data) {
 
 # The zones the engine refuses, by its own rule: in a grid, a zone whose cards in one lane have between them, in stage
 # order, a card that is not in the zone. Only cards sure to be drawn count, on both sides: not a hidden card, one in a
-# stage or lane the map starts folded, or one that belongs to some variants only. Never the order inside a cell. NULL
+# stage or lane the tables start folded, or one that belongs to some variants only. Never the order inside a cell. NULL
 # when there are none, and in the other layouts.
 stage_map_zone_problems <- function(data) {
   checkmate::assert_list(data, names = "named")
@@ -156,8 +156,12 @@ stage_map_zone_problems <- function(data) {
   }
   given <- function(x) if (is.list(x)) lengths(x) > 0L else !is.na(x) & !is_blank_text(x)
   stages <- as_text(data$stages$id)
-  # The map's start: the `folded` option where it is set, else the rows' own `folded`.
-  shut <- widget_folded(data)
+  # A card is folded away only where the tables fold it and sm_fold() or sm_unfold() has not opened it again. A fold by
+  # sm_fold() alone does not count: it can only come after add_zones(), as sm_code() writes it, so counting it would
+  # accept in one order of calls what is refused in the other.
+  tables <- widget_folded(data[setdiff(names(data), "options")])
+  now <- widget_folded(data)
+  shut <- list(stages = intersect(tables$stages, now$stages), lanes = intersect(tables$lanes, now$lanes))
   stage <- as_text(cards$stage)
   lane <- as_text(cards$lane)
   zone <- as_text(cards$zone)

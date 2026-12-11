@@ -289,7 +289,8 @@ theme_look <- function(theme) {
   heading <- theme$heading_font %||% theme$font
   fonts <- drop_nulls(list(body = theme$font, display = heading, title = heading, mono = theme$mono_font))
   # A number alone is not a CSS length to the engine, so the radius goes with its unit.
-  base <- if (!is.null(theme$radius)) list(radius_m = paste0(theme$radius, "px"))
+  # Written in full: the engine does not read "1e+05px". sprintf() writes a point whatever R's decimal mark is.
+  base <- if (!is.null(theme$radius)) list(radius_m = paste0(sub("\\.?0+$", "", sprintf("%.4f", theme$radius)), "px"))
   mode_roles <- function(mode) {
     if (length(theme$roles) == 0L) {
       return(NULL)

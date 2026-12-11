@@ -105,4 +105,4 @@
 * `map_theme()` gains `mono_font`, the font of the map's fixed-width text, and `radius`, the corner radius of its cards and boxes in pixels (#259).
 * A moment that changes a card's status on a `board_map()` moves the card to that status's column (#259).
 * Breaking: on a `board_map()`, a moment's change to a status with no column is an error of class `stagemap_error_data`: name that status in `columns` (#259).
-* `add_zones()` refuses a zone with a card that is not in it between its cards, in one lane of a grid, as the map itself does, naming the zone, the lane and the card (#259).
+* `add_zones()` refuses a zone with a card that is not in it between its cards, in one lane of a grid, as the map itself does, naming the zone, the lane and the card; a card counts as folded away only where the table's `folded` column folds it, not by `sm_fold()` (#259).

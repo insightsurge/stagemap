@@ -42,7 +42,7 @@
 #                                    (logical), value (the R text as written, or the default's text when not written),
 #                                    kind ("text", "choice", "flag", "count", "table", "kept"), choices (list column;
 #                                    character() when none), help (one line), levels_only (logical: only the levels
-#                                    layout uses it), grid_only (logical: only the grid layout takes every value of it;
+#                                    layout uses it), grid_only (logical: only the grid layout draws it;
 #                                    off the grid its choices are the ones that layout takes), why (the reason a "kept"
 #                                    argument is not edited here; NA otherwise). A layer's rows include its tables
 #                                    (`links`, `kinds`, ...) as kind "table", so a chip can add one. An argument is
@@ -2640,6 +2640,15 @@ recipe_can_lay_out <- function(parts, layout) {
     !inherits(try(stage_map_check_layout("dates", stages, NULL, rlang::current_env()), silent = TRUE), "try-error")
 }
 
+# TRUE when `name` is a switch of map_options() that the grid alone draws, as the engine's table says.
+recipe_grid_only <- function(name) {
+  checkmate::assert_string(name, min.chars = 1L)
+  others <- setdiff(stage_map_choices$layout, c("grid", stage_map_later$layout))
+  name %in%
+    names(map_option_defaults) &&
+    all(vapply(others, function(layout) identical(sm_support("options", name, layout), "ignores"), logical(1)))
+}
+
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
 # densities, routings and outside_click values it accepts, the recipe's cards for into, their columns for
 # focus_column and its variants for the variant.
@@ -2647,6 +2656,10 @@ recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
   options <- sm_spec()$fields$options$fields
+  # A setting only the grid draws offers its default alone in another layout.
+  if (recipe_grid_only(name) && !identical(parts$args$layout %||% "grid", "grid")) {
+    return(as.character(map_option_defaults[[name]]))
+  }
   switch(
     name,
     outside_click = options$outside_click$values,
@@ -2659,12 +2672,7 @@ recipe_arg_choices <- function(name, parts) {
     ),
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
-    # Only a grid draws portrait, so another layout offers the default alone.
-    orientation = if (identical(parts$args$layout %||% "grid", "grid")) {
-      stage_map_choices$orientation
-    } else {
-      stage_map_choices$orientation[[1L]]
-    },
+    orientation = stage_map_choices$orientation,
     focus_column = recipe_focus_choices(parts$tables$cards),
     into = as.character(parts$tables$cards$id),
     variant = as.character(parts$tables$variants$id),
@@ -2756,7 +2764,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
     kind = note$kind,
     help = note$help,
     levels_only = identical(fn, "stage_map") && identical(name, "into"),
-    grid_only = identical(fn, "stage_map") && identical(name, "orientation"),
+    grid_only = identical(fn, "stage_map") && recipe_grid_only(name),
     why = if (identical(note$kind, "kept")) note$why else NA_character_,
     stringsAsFactors = FALSE
   )
@@ -2830,16 +2838,15 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
     }
     stage_map_check_layout(parts$args$layout %||% "grid", parts$tables$stages, parts$args$into, rlang::current_env())
   }
-  # A setting the new layout does not draw goes, so the code of the map never writes one that warns.
-  if (identical(name, "layout")) {
-    layout <- parts$args$layout %||% "grid"
-    for (setting in intersect(names(parts$args), c(names(map_option_defaults), "into"))) {
-      if (
-        identical(sm_support("options", setting, layout), "ignores") &&
-          !recipe_is_default(setting, parts$args[[setting]])
-      ) {
-        parts$args[[setting]] <- NULL
-      }
+  # A setting the layout does not draw goes, whether the layout or the setting changed, so the code of the map never
+  # writes one that warns.
+  layout <- parts$args$layout %||% "grid"
+  for (setting in intersect(names(parts$args), c(names(map_option_defaults), "into"))) {
+    if (
+      identical(sm_support("options", setting, layout), "ignores") &&
+        !recipe_is_default(setting, parts$args[[setting]])
+    ) {
+      parts$args[[setting]] <- NULL
     }
   }
   parts

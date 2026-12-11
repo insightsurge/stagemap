@@ -120,6 +120,8 @@ describe("a setting the map's layout does not draw", {
     expect_identical(warning$not_drawn, "sm_fold()")
     expect_identical(folded, map)
     expect_warning(sm_unfold(map, stages = "s"), class = "stagemap_warning_not_drawn")
+    # A wrong id is an error here too.
+    expect_error(sm_fold(map, stages = "nowhere"), class = "stagemap_error_id")
   })
 })
 

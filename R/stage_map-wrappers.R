@@ -235,7 +235,8 @@ date_map_day_problems <- function(date) {
 #' A moment of [add_moments()] that changes a card's status moves the card to that status's column, unless the change
 #' gives its own `stage`. The columns are made once, from the cards as given, so name in `columns` every status a card
 #' takes at a later moment: a change to a status with no column is an error of class `stagemap_error_data`.
-#' [sm_code()] writes the map back as a [stage_map()] call, with the stages and the moves written out.
+#' [sm_code()] writes the map back as a [stage_map()] call, with the stages and the moves written out. That call is not
+#' a board: moments you add to it later move a card only where the change gives its `stage`.
 #'
 #' Each column (a row in portrait) is headed by the word of its status: the one `statuses` gives (see "Statuses" in
 #' [stage_map()]), or else the engine's own word, which for a status of your own is its id.

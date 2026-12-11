@@ -72,7 +72,8 @@ layout, may change. The list of layouts may grow. The relay layout is not availa
 error of class \code{stagemap_error_not_yet_available}.}
 
 \item{into}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
-whole number. It must be a card of the map. \code{NULL} for none.}
+whole number. In the levels layout it must be a card of the map; another layout leaves it out, with a warning of
+class \code{stagemap_warning_not_drawn}. \code{NULL} for none.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},

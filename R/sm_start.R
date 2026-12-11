@@ -124,11 +124,6 @@ widget_fold <- function(map, fold, stages, lanes, call) {
     return(map)
   }
   data <- sm_widget_data(map)
-  drawn_as <- support_drawn_as(data$options$layout %||% "grid", data$options$orientation)
-  if (identical(sm_support("options", "folded", drawn_as), "ignores")) {
-    warn_not_drawn(if (fold) "sm_fold()" else "sm_unfold()", drawn_as, call)
-    return(map)
-  }
   now <- widget_folded(data)
   change <- function(kind, table, ids) {
     all <- widget_ids(data, table)
@@ -138,6 +133,12 @@ widget_fold <- function(map, fold, stages, lanes, call) {
     I(all[all %in% kept])
   }
   folded <- list(stages = change("stage", "stages", stages), lanes = change("lane", "lanes", lanes))
+  # After the ids are checked, so a wrong one is an error in every layout.
+  drawn_as <- support_drawn_as(data$options$layout %||% "grid", data$options$orientation)
+  if (identical(sm_support("options", "folded", drawn_as), "ignores")) {
+    warn_not_drawn(if (fold) "sm_fold()" else "sm_unfold()", drawn_as, call)
+    return(map)
+  }
   changed <- widget_set_option(map, "folded", folded, call)
   # A stage or lane unfolded can bring a card back between a zone's cards.
   stage_map_check_data(sm_widget_data(changed), call)
