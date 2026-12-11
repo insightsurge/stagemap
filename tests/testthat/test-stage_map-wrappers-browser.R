@@ -30,6 +30,31 @@ describe("board_map() in a browser", {
     expect_lt(left("b"), left("a"))
     expect_identical(page$messages$seen, character())
   })
+
+  it("draws a card in its new status's column at the moment that changes it", {
+    cards <- data.frame(id = c("a", "b"), label = c("A", "B"), lane = "l", status = c("waiting", "active"))
+    map <- board_map(cards, columns = c("waiting", "active", "done"), element_id = "map") |>
+      add_moments(
+        data.frame(id = c("one", "two"), label = c("One", "Two")),
+        changes = data.frame(moment = "one", card = "a", status = "done")
+      ) |>
+      sm_moment("one")
+    page <- open_widget(map)
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 2")
+    left <- function(selector) {
+      page_js(page, sprintf("document.querySelector('#map %s').getBoundingClientRect().left", selector))
+    }
+    # The card that was waiting is now right of the active one, under the head of the done column.
+    wait_for_page(
+      page,
+      paste0(
+        "document.querySelector('#map [data-card=\"a\"]').getBoundingClientRect().left > ",
+        "document.querySelector('#map [data-card=\"b\"]').getBoundingClientRect().left"
+      )
+    )
+    expect_lt(abs(left("[data-card=\"a\"]") - left("[data-stage=\"done\"]")), 120)
+    expect_identical(page$messages$seen, character())
+  })
 })
 
 # --- The wrapper maps in a Shiny app (tests/testthat/apps/stage-map-wrappers/) ---------------------------------

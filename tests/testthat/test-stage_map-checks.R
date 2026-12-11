@@ -22,7 +22,11 @@ describe("the join checks", {
   })
 
   it("lists every join problem in one error", {
-    error <- data_error(slim(cards = data.frame(id = "a", label = "A", stage = "x", lane = "y"), into = "q"))
+    error <- data_error(slim(
+      cards = data.frame(id = "a", label = "A", stage = "x", lane = "y"),
+      layout = "levels",
+      into = "q"
+    ))
     for (path in c("cards$stage", "cards$lane", "into")) {
       expect_match(conditionMessage(error), path, fixed = TRUE)
     }
@@ -120,7 +124,7 @@ describe("the join checks", {
   })
 
   it("refuses a target that is not a card, and a start variant that is not one of the variants", {
-    error <- data_error(slim(into = "zz"))
+    error <- data_error(slim(into = "zz", layout = "levels"))
     expect_match(conditionMessage(error), "into", fixed = TRUE)
     expect_match(conditionMessage(error), "\"zz\"", fixed = TRUE)
     expect_no_error(slim(into = "a", layout = "levels"))

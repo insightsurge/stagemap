@@ -2,7 +2,7 @@
 % Please edit documentation in R/map_theme.R
 \name{map_theme}
 \alias{map_theme}
-\title{Set a map's colours and font}
+\title{Set a map's colours, fonts and corner radius}
 \usage{
 map_theme(
   preset = NULL,
@@ -12,6 +12,8 @@ map_theme(
   fg = NULL,
   font = NULL,
   heading_font = NULL,
+  mono_font = NULL,
+  radius = NULL,
   roles = NULL
 )
 }
@@ -35,18 +37,24 @@ page's font.}
 \item{heading_font}{The name of one font family for the map's title and stage headers, written like \code{font}. \code{NULL},
 the default, uses \code{font}.}
 
+\item{mono_font}{The name of one font family for the map's fixed-width text (the code of a snippet and the small
+numbers beside names), written like \code{font}. \code{NULL}, the default, keeps the page's.}
+
+\item{radius}{The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
+square corners. No shape is drawn rounder than half its height. \code{NULL}, the default, keeps the map's own.}
+
 \item{roles}{Single colours, as a named list: each name is a colour role (\code{good} or \code{card_line}; \verb{_} and \code{-} both
 work; the names are listed above) and each value is one colour for light and dark, or a character vector
 \code{c(light = , dark = )} with a colour for each mode. \code{NULL}, the default, sets none.}
 }
 \value{
 A list of class \code{stagemap_theme}, with the colours as lower-case six-digit hex codes. It prints as the
-colours and font it sets.
+colours, fonts and radius it sets.
 }
 \description{
-\code{map_theme()} gives a stage map its own colours and font. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to any function
-that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}). Without a theme, a map follows the colours of the page
-it is drawn on.
+\code{map_theme()} gives a stage map its own colours, fonts and corner radius. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to
+any function that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}). Without a theme, a map follows the colours
+of the page it is drawn on.
 }
 \details{
 Three colours are enough: from \code{accent}, \code{bg} and \code{fg} the engine works out every other colour of the map (its
@@ -74,9 +82,9 @@ accent fill).
 \code{mark_muted}, \code{accent}, \code{accent_soft}, \code{accent_line} and \code{focus} (the focus ring).
 }
 
-A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
-the CSS variable \code{--stagemap-stage-map-card-radius} to a length in the page's CSS, with the \code{class} argument of
-\code{\link[=stage_map]{stage_map()}} to give it to one map.
+A name not in this list is an error that suggests the closest name. The corner radius is not a colour: set it with
+\code{radius}. For one part of the map alone, set its CSS variable, such as \code{--stagemap-stage-map-chip-radius}, in the
+page's CSS, with the \code{class} argument of \code{\link[=stage_map]{stage_map()}} to give it to one map.
 
 To theme every map of a document or an app, set the option once: \code{options(stagemap.theme = map_theme(...))}. A
 map's own \verb{theme =} wins over it, and \code{theme = NULL} follows the page again. In a Shiny app the option holds for

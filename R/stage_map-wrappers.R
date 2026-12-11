@@ -49,9 +49,9 @@ check_map_dots <- function(dots, why, call) {
 #'
 #' @inheritParams stage_map
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `options`, `theme` or `class`.
-#'   `layout` is set by this function. Portrait (see [map_options()]) is not drawn on levels yet: it stops with an error
-#'   of class `stagemap_error_not_yet_available`. A value with no name, a name [stage_map()] does not take, a name given
-#'   twice and `layout` are errors of class `stagemap_error_dots`.
+#'   `layout` is set by this function. Portrait (see [map_options()]) is not drawn on levels: a map that asks for it is
+#'   drawn in landscape, with a warning of class `stagemap_warning_not_drawn`. A value with no name, a name
+#'   [stage_map()] does not take, a name given twice and `layout` are errors of class `stagemap_error_dots`.
 #' @param into The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 #'   has no default and must be named.
 #' @returns The widget [stage_map()] returns. A call without `into` is an error of class `stagemap_error_data`.
@@ -101,9 +101,9 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
 #'   days given, not every day between them. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `theme` or `class`. `layout` and
 #'   `into` cannot be given: this function sets the layout, and the dates layout flows into no card.
-#'   Portrait (see [map_options()]) is not drawn on dates yet: it stops with an error of class
-#'   `stagemap_error_not_yet_available`. A value with no name,
-#'   a name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
+#'   Portrait (see [map_options()]) is not drawn on dates: a map that asks for it is drawn in landscape, with a warning
+#'   of class `stagemap_warning_not_drawn`. A value with no name, a name [stage_map()] does not take and a name given
+#'   twice are errors too, all of class `stagemap_error_dots`.
 #' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column (or with one
 #'   that holds only `NA`), a `date` column that is neither `Date` nor text, a row with no day or with a day the
 #'   calendar lacks (such as `"2026-02-30"`), a day given twice and rows out of date order are errors of class
@@ -230,10 +230,13 @@ date_map_day_problems <- function(date) {
 #'
 #' `r lifecycle::badge("experimental")` `board_map()` draws a board: the stages of the map are the statuses, so each
 #' card sits in the column of its `status`, or in its row in portrait (see [map_options()]). It returns the widget
-#' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it. The stages are made once, from
-#' the cards as given: a status that changes later, at a moment of [add_moments()], does not move the card unless the
-#' moment gives its `stage` too (the status id). [sm_code()] writes the map back as a [stage_map()] call, with the
-#' stages written out.
+#' [stage_map()] returns, so every `add_*()` function and every Shiny verb works on it.
+#'
+#' A moment of [add_moments()] that changes a card's status moves the card to that status's column, unless the change
+#' gives its own `stage`. The columns are made once, from the cards as given, so name in `columns` every status a card
+#' takes at a later moment: a change to a status with no column is an error of class `stagemap_error_data`.
+#' [sm_code()] writes the map back as a [stage_map()] call, with the stages and the moves written out. That call is not
+#' a board: moments you add to it later move a card only where the change gives its `stage`.
 #'
 #' Each column (a row in portrait) is headed by the word of its status: the one `statuses` gives (see "Statuses" in
 #' [stage_map()]), or else the engine's own word, which for a status of your own is its id.
@@ -308,7 +311,56 @@ board_map <- function(cards, ..., column_names = NULL, lanes = NULL, columns = N
   cards$stage <- found
   stages <- data.frame(id = columns, label = board_map_words(columns, statuses))
   rest <- column_names[intersect("statuses", names(column_names))]
-  with_caller_call(stage_map(cards, stages, lanes, ..., column_names = rest), call)
+  map <- with_caller_call(stage_map(cards, stages, lanes, ..., column_names = rest), call)
+  # Kept so that add_moments() moves a card to the column of its new status.
+  map$stagemap$keep$board <- TRUE
+  map
+}
+
+# `changes` of add_moments() on a board, with the `stage` of every row that gives a status and no stage set to that
+# status's column, so the card moves there. A status the board has no column for gets no stage (see
+# board_map_check_moves()); a table with no such row is returned as it is.
+board_map_moves <- function(changes, map_data) {
+  checkmate::assert_data_frame(changes)
+  checkmate::assert_list(map_data, names = "named")
+  status <- changes[["status"]]
+  if (is.null(status)) {
+    return(changes)
+  }
+  status <- as_text(status)
+  stage <- if (is.null(changes[["stage"]])) rep(NA_character_, nrow(changes)) else as_text(changes[["stage"]])
+  move <- !is.na(status) & status %in% as_text(map_data$stages$id) & (is.na(stage) | is_blank_text(stage))
+  if (any(move)) {
+    stage[move] <- status[move]
+    changes$stage <- stage
+  }
+  changes
+}
+
+# Refuses `changes` of a board that give a card a status the board has no column for, after board_map_moves() and the
+# checks of the changes themselves, so an unknown status is reported as such first.
+board_map_check_moves <- function(changes, call) {
+  checkmate::assert_data_frame(changes)
+  checkmate::assert_environment(call)
+  status <- changes[["status"]]
+  if (is.null(status)) {
+    return(invisible(NULL))
+  }
+  status <- as_text(status)
+  stage <- if (is.null(changes[["stage"]])) rep(NA_character_, nrow(changes)) else as_text(changes[["stage"]])
+  lost <- unique(status[!is.na(status) & !is_blank_text(status) & (is.na(stage) | is_blank_text(stage))])
+  if (length(lost) > 0L) {
+    sm_abort(
+      c(
+        "The board has no column for a status the changes give.",
+        "x" = cli_escape(cli::format_inline("No column for {.val {lost}}.")),
+        "i" = "Name every status a card can take in {.arg columns} of {.fn board_map}."
+      ),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  invisible(NULL)
 }
 
 # The cards named for a message: their ids, or their row numbers when the table has no id column.

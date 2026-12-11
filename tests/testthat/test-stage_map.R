@@ -31,12 +31,12 @@ describe("stage_map() arguments", {
   it("refuses a target that is blank text, and takes whole numbers of any size", {
     expect_error(slim(into = "   "), "into")
     expect_error(slim(into = 1.5e-3), "into")
-    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), into = 3e9)
+    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), layout = "levels", into = 3e9)
     expect_identical(data_of(big)$options$into, "3000000000")
   })
 
   it("takes a target given as a whole number, and sends it as text like any id", {
-    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), into = 7)
+    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), layout = "levels", into = 7)
     expect_identical(data_of(map)$options$into, "7")
   })
 
@@ -88,18 +88,6 @@ describe("stage_map() arguments", {
   it("refuses an orientation that is not one of its names", {
     for (value in list("sideways", c("landscape", "portrait"), NA_character_, TRUE)) {
       expect_error(do.call(slim, list(orientation = value)[1]), "orientation")
-    }
-  })
-
-  it("stops for portrait on the levels and dates layouts, which only grid maps draw so far", {
-    for (layout in c("levels", "dates")) {
-      error <- expect_error(
-        slim(layout = layout, orientation = "portrait"),
-        class = "stagemap_error_not_yet_available"
-      )
-      expect_match(conditionMessage(error), "orientation = \"portrait\"", fixed = TRUE)
-      expect_match(conditionMessage(error), layout, fixed = TRUE)
-      expect_match(conditionMessage(error), "Only grid maps draw portrait so far.", fixed = TRUE)
     }
   })
 

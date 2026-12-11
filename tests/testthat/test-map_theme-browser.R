@@ -158,6 +158,23 @@ describe("map_theme() in a browser", {
     expect_false(page_js(page, "document.querySelector('style[data-stagemap-look-css]') !== null"))
   })
 
+  it("takes the corner radius and the fixed-width font of the theme", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+    days <- data.frame(id = "s", label = "S", date = "2026-03-02")
+    radius_of <- "document.querySelector('#map [data-card] .v-sm-card').getAttribute('rx')"
+    page <- open_widget(stage_map(themed_cards, theme = map_theme(radius = 3), element_id = "map"))
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    expect_identical(page_js(page, radius_of), "3")
+    # The number beside a lane's name is fixed-width text.
+    page <- open_widget(date_map(cards, days, theme = map_theme(mono_font = "Courier New"), element_id = "map"))
+    wait_for_page(page, "document.querySelector('#map .v-sm-num') !== null")
+    expect_match(
+      page_js(page, "getComputedStyle(document.querySelector('#map .v-sm-num')).fontFamily"),
+      "Courier New",
+      fixed = TRUE
+    )
+  })
+
   it("takes the corner radius of cards from the page's CSS, given to one map by its class", {
     # Given a page whose CSS sets the radius for a class, and a map with that class
     widget <- stage_map(themed_cards, class = "square", element_id = "map") |>

@@ -31,12 +31,14 @@ and the pill that stands for the fold shows it.
 }
 \details{
 \code{stages = TRUE} folds or unfolds every stage and \code{lanes = TRUE} every lane, without naming them. Each id sends one
-command, and \code{TRUE} one command for all of that kind. The \code{"levels"} and \code{"dates"} layouts have no folds: there, and
-for an id the map does not have, the page writes a warning to the browser's console and changes nothing.
+command, and \code{TRUE} one command for all of that kind. The \code{"levels"} and \code{"dates"} layouts have no folds: on a proxy,
+there and for an id the map does not have, the page writes a warning to the browser's console and changes nothing.
 
 Given a \code{\link[=stage_map]{stage_map()}} widget, \code{sm_fold()} and \code{sm_unfold()} set what is folded at the first draw: they start from
 the \code{folded} column of \code{stages} and \code{lanes}, or from an earlier call, add or take away, and check the ids against
-the map, so an id it has not got is an error of class \code{stagemap_error_id}.
+the map, so an id it has not got is an error of class \code{stagemap_error_id}. A levels or dates map is returned as it
+is, with a warning of class \code{stagemap_warning_not_drawn}. \code{sm_unfold()} that draws a card again between a zone's
+cards is an error of class \code{stagemap_error_data} (see \code{\link[=add_zones]{add_zones()}}).
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

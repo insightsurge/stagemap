@@ -355,7 +355,7 @@ describe("orientation across map functions in a browser", {
     expect_identical(portrait$arrow_trace, c("k2", "k3", "k2", "k5", "k2"))
   })
 
-  it("refuses portrait for layouts that do not draw both ways", {
+  it("warns of portrait for layouts that do not draw both ways, and draws them in landscape", {
     cards <- data.frame(
       id = c("a", "b"),
       label = c("Mill grain", "Bake loaf"),
@@ -374,8 +374,9 @@ describe("orientation across map functions in a browser", {
       function() stage_map(cards, layout = "levels", into = "b", options = map_options(orientation = "portrait")),
       function() stage_map(cards, days, layout = "dates", options = map_options(orientation = "portrait"))
     )) {
-      err <- expect_error(call(), class = "stagemap_error_not_yet_available")
-      expect_match(conditionMessage(err), "portrait", fixed = TRUE)
+      warning <- expect_warning(map <- call(), class = "stagemap_warning_not_drawn")
+      expect_identical(warning$not_drawn, "map_options(orientation =)")
+      expect_identical(sm_widget_data(map)$options$orientation, "landscape")
     }
   })
 })

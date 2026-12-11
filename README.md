@@ -152,7 +152,7 @@ A week before a review, a programmer is asked which study requirements have no t
 | Job | Functions |
 | --- | --- |
 | Draw | `stage_map()`, `level_map()` (experimental), `date_map()` (experimental), `board_map()` (experimental), `add_links()`, `add_zones()`, `add_moments()`, `add_variants()` (experimental) |
-| Theme | `map_theme()`: a map's colours and font, as `theme =` on any map, or once with `options(stagemap.theme = )` |
+| Theme | `map_theme()`: a map's colours, fonts and corner radius, as `theme =` on any map, or once with `options(stagemap.theme = )` |
 | Switches | `map_options()`: how a map looks and behaves (orientation, motion, legend, density and more), as `options =` on any map, or once with `options(stagemap.options = )` |
 | Ask | `sm_trace()`, `sm_unlinked()`, `sm_path()`, `sm_check()`, `sm_compare()`, `summary()` |
 | Read back | `sm_tables()` (the tables a map holds), `sm_code()` (the R code that builds it) |
@@ -163,7 +163,7 @@ Read the [Get started](https://insightsurge.github.io/stagemap/articles/stagemap
 
 ## Status
 
-Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `level_map()`, `date_map()`, `board_map()`, `add_variants()`, the `"levels"` and `"dates"` layouts with `into`, the `focus_column` argument of `stage_map()`, the `flow`, `density` and `full_screen` switches of `map_options()`, `sm_focus()`, `sm_fold()`, `sm_unfold()`, `sm_moment()`, `sm_variant()`, `sm_show()`, `sm_hide()`, `sm_enable()`, `sm_disable()`, the `focus`, `folded`, `full_screen` and `paused` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. The package does not write static images; [the scope page](https://github.com/insightsurge/stagemap/blob/main/docs/scope.md) lists what is planned and not built.
+Early development; `stagemap` is the working name, and the package is not on CRAN. Experimental: `level_map()`, `date_map()`, `board_map()`, `add_variants()`, the `"levels"` and `"dates"` layouts with `into`, the `focus_column` argument of `stage_map()`, the `flow`, `density`, `full_screen` and `routing` switches of `map_options()`, `sm_focus()`, `sm_fold()`, `sm_unfold()`, `sm_moment()`, `sm_variant()`, `sm_show()`, `sm_hide()`, `sm_enable()`, `sm_disable()`, the `focus`, `folded`, `full_screen` and `paused` fields of `input$<id>_state`, and the `input$<id>_hovered` Shiny input. The rest is meant to stay, but names and arguments can still change before the first release. The package does not write static images; [the scope page](https://github.com/insightsurge/stagemap/blob/main/docs/scope.md) lists what is planned and not built.
 
 The coverage badge counts the R code the tests run. The JavaScript engine that draws the maps in the browser is tested there and is not part of that figure.
 

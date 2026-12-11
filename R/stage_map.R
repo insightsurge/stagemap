@@ -49,9 +49,9 @@
 #'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
 #'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`), `shade` (`TRUE`
 #'   draws a soft background down the stage's column; left out, it is `r sm_default("stages", "shade")`).
-#' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
-#'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
-#'   `r sm_default("lanes", "folded")`).
+#' * `lanes`: `id*`, `label*`, `tone`, `text` (no layout draws it yet), `height` (the height in pixels of the
+#'   lane; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin
+#'   row; left out, it is `r sm_default("lanes", "folded")`).
 #'
 #' The column that the `focus_column` argument of [stage_map()] names is sent too, from `cards` and, when they have it
 #' and the name is not reserved in `links` (see below), from the links of [add_links()]. It holds text or numbers; `NA`
@@ -115,6 +115,8 @@
 #' of a selected stage. Whatever lets go of a selected card on view, such as Escape or [sm_hide()], also lets go of one
 #' that a fold or a moment has taken from view.
 #'
+#' @eval support_help_section()
+#'
 #' @section Scrolling and moving:
 #' Stage headings and lane names stay in view while the reader scrolls the map, but only when the map sits in a box
 #' that scrolls itself; a page that scrolls as a whole does not keep them in view. In the layout that stacks stage by
@@ -166,7 +168,8 @@
 #'   layout, may change. The list of layouts may grow. The relay layout is not available yet: `"relay"` stops with an
 #'   error of class `stagemap_error_not_yet_available`.
 #' @param into `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
-#'   whole number. It must be a card of the map. `NULL` for none.
+#'   whole number. In the levels layout it must be a card of the map; another layout leaves it out, with a warning of
+#'   class `stagemap_warning_not_drawn`. `NULL` for none.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
 #'   `label`, `tone`, `appearance` and `icon`, one row per status. A data frame row with a built-in id restyles that
@@ -185,16 +188,18 @@
 #'   server.
 #' @param options The switches for how the map looks and behaves, from [map_options()]: its orientation, motion,
 #'   legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
-#'   does, the player and the panels. `NULL`, the default, sets none: each switch then comes from the option
+#'   does, the player, the panels and how links are routed. `NULL`, the default, sets none: each switch then comes from
+#'   the option
 #'   `stagemap.options` when it sets it, else takes its default (see [map_options()]). A value made otherwise is an
 #'   error of class `stagemap_error_options`.
-#' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
-#'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
-#'   `NULL`, the map follows the colours and font of the page.
+#' @param theme The map's colours, fonts and corner radius, from [map_theme()]. The default takes the option
+#'   `stagemap.theme`, so a theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no
+#'   option set, and with `NULL`, the map follows the colours and font of the page and keeps its own corners.
 #' @param class CSS class names for the widget's outer box, as a character vector or text separated by white space.
 #'   `NULL`, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a `div`; to set
 #'   the engine's variables, name the drawing inside the box, as in
-#'   `.move-map [data-stagemap-visual] { --stagemap-stage-map-card-radius: 0px; }` for square corners. What
+#'   `.move-map [data-stagemap-visual] { --stagemap-stage-map-chip-radius: 0px; }` for square status chips (the corners
+#'   of the whole map are `radius` of [map_theme()]). What
 #'   [map_theme()] sets, through `theme` or the option `stagemap.theme`, wins over such a rule for the same variables,
 #'   such as `--stagemap-font-body` when the theme names a `font`. Repeated names are dropped. A value that is empty or
 #'   only white space is an error of class `stagemap_error_arg`.
@@ -270,13 +275,17 @@ stage_map <- function(
   check_dots(...)
   call <- rlang::current_env()
   # The switches: this map's `options` over the option `stagemap.options`, switch by switch, then the defaults.
-  switches <- map_options_merge(options, getOption("stagemap.options"), call)$values
+  merged <- map_options_merge(options, getOption("stagemap.options"), call)
+  stage_map_check_available(list(layout = layout), call)
+  # What this layout does not draw is put back to its default, so it is not sent.
+  taken <- support_settings(merged, layout, into, call)
+  switches <- taken$values
+  into <- taken$into
   orientation <- switches$orientation
   # The widget keeps NULL for "auto", the player that comes with moments, as add_moments() reads it.
   player <- if (!identical(switches$player, "auto")) switches$player
   panels <- switches$panels
   cell_columns <- switches$cell_columns
-  stage_map_check_available(list(layout = layout, orientation = orientation), call)
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
   renamed <- apply_column_names(own, column_names, call)
   cards <- renamed$cards
@@ -316,6 +325,8 @@ stage_map <- function(
     density = switches$density,
     full_screen = switches$full_screen,
     outside_click = switches$outside_click,
+    # Sent only when set: "auto" is the engine's own default.
+    routing = if (!identical(switches$routing, "auto")) switches$routing,
     hosted = if (length(hosted) > 0L) hosted
   )
   data <- list(
@@ -340,6 +351,7 @@ stage_map <- function(
   given <- list(cards = cards, stages = stages, lanes = lanes, statuses = rows)
   inform_reserved_columns(given, focus_column)
   inform_unsent_columns(given, focus_column)
+  inform_not_drawn(given, sent)
   widget
 }
 
@@ -384,14 +396,6 @@ stage_map_check_available <- function(given, call) {
       }
       abort_not_yet_available(feature, call)
     }
-  }
-  # Both are known values here; the layout alone says whether the map can be drawn in portrait.
-  if (identical(given$orientation, "portrait") && !identical(given$layout, "grid")) {
-    abort_not_yet_available(
-      cli::format_inline("{.code orientation = \"portrait\"} on the {.val {given$layout}} layout"),
-      call,
-      hint = "Only grid maps draw portrait so far."
-    )
   }
   invisible(NULL)
 }

@@ -72,6 +72,8 @@ stays hidden until a moment shows it, and its fold stays shut. A card that the d
 taken only while a moment shows it, and is let go of when the moment is left.
 \item \code{sm_highlight()} keeps the cards in \code{ids} and the links between them clear and fades the rest.
 \item \code{sm_show()} and \code{sm_hide()} show a card again and hide it.
+On a widget, \code{sm_show()} of a card that then stands between a zone's cards is an error of class
+\code{stagemap_error_data} (see \code{\link[=add_zones]{add_zones()}}).
 \item \code{sm_enable()} and \code{sm_disable()} take a card out of use and put it back. A disabled card is greyed
 out, the reader cannot select it, and the map shows the \code{reason}.
 }

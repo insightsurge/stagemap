@@ -486,6 +486,18 @@ describe("rc_inspector_ui()", {
     expect_no_match(ui("1:title", "submission"), "Only the levels layout uses this", fixed = TRUE)
   })
 
+  it("says a setting only the grid draws changes nothing off the grid", {
+    written <- function(parts) {
+      parts$args$routing <- "auto"
+      parts
+    }
+    expect_match(
+      ui("1:routing", "validation", written),
+      "Only the grid layout draws this, and the layout is levels, so the map does not change.",
+      fixed = TRUE
+    )
+  })
+
   it("says portrait is not offered off the grid, naming the layout", {
     written <- list(orientation = "landscape")
     expect_match(ui("1:orientation", "validation", written), "the layout is levels, so portrait is not offered")

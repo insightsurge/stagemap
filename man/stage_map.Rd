@@ -72,7 +72,8 @@ layout, may change. The list of layouts may grow. The relay layout is not availa
 error of class \code{stagemap_error_not_yet_available}.}
 
 \item{into}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
-whole number. It must be a card of the map. \code{NULL} for none.}
+whole number. In the levels layout it must be a card of the map; another layout leaves it out, with a warning of
+class \code{stagemap_warning_not_drawn}. \code{NULL} for none.}
 
 \item{statuses}{Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 vector giving your word for a built-in status, such as \code{c(done = "Pass")}, or a data frame with the columns \verb{id*},
@@ -94,18 +95,20 @@ server.}
 
 \item{options}{The switches for how the map looks and behaves, from \code{\link[=map_options]{map_options()}}: its orientation, motion,
 legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
-does, the player and the panels. \code{NULL}, the default, sets none: each switch then comes from the option
+does, the player, the panels and how links are routed. \code{NULL}, the default, sets none: each switch then comes from
+the option
 \code{stagemap.options} when it sets it, else takes its default (see \code{\link[=map_options]{map_options()}}). A value made otherwise is an
 error of class \code{stagemap_error_options}.}
 
-\item{theme}{The map's colours and font, from \code{\link[=map_theme]{map_theme()}}. The default takes the option \code{stagemap.theme}, so a
-theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no option set, and with
-\code{NULL}, the map follows the colours and font of the page.}
+\item{theme}{The map's colours, fonts and corner radius, from \code{\link[=map_theme]{map_theme()}}. The default takes the option
+\code{stagemap.theme}, so a theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no
+option set, and with \code{NULL}, the map follows the colours and font of the page and keeps its own corners.}
 
 \item{class}{CSS class names for the widget's outer box, as a character vector or text separated by white space.
 \code{NULL}, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set
 the engine's variables, name the drawing inside the box, as in
-\verb{.move-map [data-stagemap-visual] \{ --stagemap-stage-map-card-radius: 0px; \}} for square corners. What
+\verb{.move-map [data-stagemap-visual] \{ --stagemap-stage-map-chip-radius: 0px; \}} for square status chips (the corners
+of the whole map are \code{radius} of \code{\link[=map_theme]{map_theme()}}). What
 \code{\link[=map_theme]{map_theme()}} sets, through \code{theme} or the option \code{stagemap.theme}, wins over such a rule for the same variables,
 such as \code{--stagemap-font-body} when the theme names a \code{font}. Repeated names are dropped. A value that is empty or
 only white space is an error of class \code{stagemap_error_arg}.}
@@ -174,9 +177,9 @@ such as \code{"3, 5-7"}), \code{width} (the width in
 pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts
 the stage folded to counts of its cards; left out, it is \code{FALSE}), \code{shade} (\code{TRUE}
 draws a soft background down the stage's column; left out, it is \code{FALSE}).
-\item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
-chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
-\code{FALSE}).
+\item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text} (no layout draws it yet), \code{height} (the height in pixels of the
+lane; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin
+row; left out, it is \code{FALSE}).
 }
 
 The column that the \code{focus_column} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when they have it
@@ -245,6 +248,64 @@ is out of view, the details panel stays on it, with a line that says where it is
 of \code{\link[=add_moments]{add_moments()}} that hides, moves or restyles a selected card keeps it selected too, but moving the player lets go
 of a selected stage. Whatever lets go of a selected card on view, such as Escape or \code{\link[=sm_hide]{sm_hide()}}, also lets go of one
 that a fold or a moment has taken from view.
+}
+
+\section{What each layout draws}{
+
+A layout leaves some settings and columns out. In this table "yes" means it is drawn in the picture, "in words" that it shows only in the details, a panel or the text for screen readers, and "no" that the layout does not use it. A setting given to a map that does not use it warns with class \code{stagemap_warning_not_drawn} and is left out; the same setting from \code{options(stagemap.options = )} is left out without a word; a column is named in a message of class \code{stagemap_message_not_drawn}. Whatever is not listed is drawn by every layout.\tabular{lllll}{
+   Setting or column \tab Grid \tab Portrait grid \tab Levels \tab Dates \cr
+   \code{into} \tab no \tab no \tab yes \tab no \cr
+   \code{alt} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{map_options(orientation =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(cell_columns =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(bundle_links =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(flow =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(density =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(routing =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{sm_fold()}, \code{sm_unfold()} \tab yes \tab yes \tab no \tab no \cr
+   \code{cards$subtitle} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{cards$text} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{cards$zone} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{cards$milestone} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{cards$reason} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{cards$list_items} \tab no \tab no \tab no \tab no \cr
+   \code{stages$overline} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$subtitle} \tab yes \tab yes \tab no \tab yes \cr
+   \code{stages$date} \tab no \tab no \tab no \tab yes \cr
+   \code{stages$flag} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{stages$tone} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{stages$shade} \tab yes \tab yes \tab no \tab no \cr
+   \code{stages$snippet_title} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$snippet} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$snippet_lines} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$width} \tab yes \tab no \tab no \tab no \cr
+   \code{stages$folded} \tab yes \tab yes \tab no \tab no \cr
+   \code{lanes$text} \tab no \tab no \tab no \tab no \cr
+   \code{lanes$height} \tab yes \tab no \tab no \tab no \cr
+   \code{lanes$folded} \tab yes \tab yes \tab no \tab no \cr
+   \code{links$from} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$to} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$kind} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$label} \tab yes \tab yes \tab in words \tab in words \cr
+   \code{links$text} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{links$variants} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{links$item} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{kinds$label} \tab yes \tab yes \tab yes \tab in words \cr
+   \code{kinds$line} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$end} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$tone} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$quiet} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$colour_from} \tab yes \tab yes \tab yes \tab no \cr
+   \code{kinds$effect} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{kinds$strong} \tab yes \tab yes \tab yes \tab no \cr
+   \code{zones$label} \tab yes \tab yes \tab in words \tab yes \cr
+   \code{zones$text} \tab yes \tab yes \tab no \tab yes \cr
+   \code{zones$tone} \tab yes \tab yes \tab no \tab yes \cr
+   \code{moments$overline} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet_title} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet} \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet_lines} \tab in words \tab in words \tab in words \tab in words \cr
+}
 }
 
 \section{Scrolling and moving}{

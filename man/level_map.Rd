@@ -22,9 +22,9 @@ choose lanes that follow the links (a topic or a place), not lanes that most lin
 card with its \code{subtitle} column instead.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{options}, \code{theme} or \code{class}.
-\code{layout} is set by this function. Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on levels yet: it stops with an error
-of class \code{stagemap_error_not_yet_available}. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take, a name given
-twice and \code{layout} are errors of class \code{stagemap_error_dots}.}
+\code{layout} is set by this function. Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on levels: a map that asks for it is
+drawn in landscape, with a warning of class \code{stagemap_warning_not_drawn}. A value with no name, a name
+\code{\link[=stage_map]{stage_map()}} does not take, a name given twice and \code{layout} are errors of class \code{stagemap_error_dots}.}
 
 \item{column_names}{Your own column names, so a table can keep them: a list named by table (\code{"cards"}, \code{"stages"},
 \code{"lanes"} or \code{"statuses"}), each item a character vector whose names are the map's columns (see "Columns") and

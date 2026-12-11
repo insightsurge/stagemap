@@ -206,6 +206,10 @@
       {
         "name": "panels",
         "default": "NULL"
+      },
+      {
+        "name": "routing",
+        "default": "NULL"
       }
     ],
     "map_theme": [
@@ -235,6 +239,14 @@
       },
       {
         "name": "heading_font",
+        "default": "NULL"
+      },
+      {
+        "name": "mono_font",
+        "default": "NULL"
+      },
+      {
+        "name": "radius",
         "default": "NULL"
       },
       {
@@ -724,6 +736,14 @@
         "compact",
         "comfortable",
         "fit"
+      ],
+      "may_grow": true
+    },
+    "map_options(routing)": {
+      "values": [
+        "auto",
+        "fine",
+        "fast"
       ],
       "may_grow": true
     },

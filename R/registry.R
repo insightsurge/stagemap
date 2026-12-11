@@ -46,6 +46,7 @@ sm_value_lists <- function() {
     ),
     list(
       "map_options(density)" = options$density$values,
+      "map_options(routing)" = options$routing$values,
       "map_options(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "sm_check(checks)" = check_names,
@@ -106,9 +107,20 @@ argument_draws <- list(
     full_screen = TRUE,
     outside_click = FALSE,
     player = TRUE,
-    panels = TRUE
+    panels = TRUE,
+    routing = TRUE
   ),
-  map_theme = c(preset = TRUE, accent = TRUE, bg = TRUE, fg = TRUE, font = TRUE, heading_font = TRUE, roles = TRUE)
+  map_theme = c(
+    preset = TRUE,
+    accent = TRUE,
+    bg = TRUE,
+    fg = TRUE,
+    font = TRUE,
+    heading_font = TRUE,
+    mono_font = TRUE,
+    radius = TRUE,
+    roles = TRUE
+  )
 )
 
 # The arguments of `argument_draws` as a data frame with a row each: `fn`, `argument`, `draws`, and `may_grow`, which

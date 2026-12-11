@@ -4,7 +4,8 @@
 #' Set how a stage map looks and behaves
 #'
 #' `map_options()` gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-#' merged links, flowing dots, density, full screen button, what a click outside does, the player and the panels. Give
+#' merged links, flowing dots, density, full screen button, what a click outside does, the player, the panels and how
+#' links are routed. Give
 #' it to [stage_map()] as `options`, or to every map at once with `options(stagemap.options = map_options(...))`.
 #'
 #' Every argument is `NULL` by default, which means not set: a switch the map's `options` leaves out comes from the
@@ -12,14 +13,16 @@
 #' so a document can set the motion of every map and one map its own legend. The wrappers [level_map()], [date_map()]
 #' and [board_map()] take `options` too.
 #'
-#' Some switches mean something only in some layouts (each says which): the others ignore them.
+#' Some switches mean something only in some layouts (each says which, and "What each layout draws" in [stage_map()]
+#' has the table). A switch given to a map whose layout does not use it is left out with a warning of class
+#' `stagemap_warning_not_drawn`; set for every map through `stagemap.options`, it is left out without a word.
 #'
 #' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in a switch's name an
 #'   error of class `stagemap_error_dots`.
 #' @param orientation Which way the stages run. `"landscape"`, the default, draws the stages as columns from left to
 #'   right and the lanes as rows. `"portrait"` draws the stages as rows from top to bottom and the lanes as columns,
-#'   with the text upright. Only the `"grid"` layout draws portrait so far: `"portrait"` with the `"levels"` or
-#'   `"dates"` layout stops with an error of class `stagemap_error_not_yet_available`. A box under 500 pixels wide
+#'   with the text upright. Only the `"grid"` layout draws portrait: the others are drawn in landscape, with the warning
+#'   above where the map itself asks for portrait. A box under 500 pixels wide
 #'   keeps the stacked drawing, stage by stage. A portrait map reads no stage `width` and no lane `height`, and says so
 #'   in a note above the picture. One wider than its box scrolls sideways inside it. What stays in view and what the map
 #'   scrolls to differ in portrait (see "Scrolling and moving" in [stage_map()]). The list of values may grow.
@@ -70,6 +73,11 @@
 #'   three, for a page that shows them itself or none at all.
 #' @param summary `TRUE` shows a row of summary tiles above the map: the number of cards, the first and last stage,
 #'   and the lanes. `FALSE`, the default, shows none.
+#' @param routing `r lifecycle::badge("experimental")` How a grid routes its links, one of the values the engine lists:
+#'   `"fine"` takes each around the cards, `"fast"` draws each straight to its end, so it may cross cards, and `"auto"`,
+#'   the default, is fine until the map has very many links and rows of cards, then fast, with a note above the picture.
+#'   Only the `"grid"` layout uses it, and a box under 500 pixels wide ignores it. Fine routing is slow on a very large
+#'   map. The list of values may grow.
 #' @returns A list of class `stagemap_options` holding the switches set, as given; it prints as one line for each. A
 #'   value a switch does not take is an error: checkmate's for the wrong type, and of class
 #'   `stagemap_error_not_yet_available` for a value the map cannot draw yet.
@@ -110,7 +118,8 @@ map_options <- function(
   full_screen = NULL,
   outside_click = NULL,
   player = NULL,
-  panels = NULL
+  panels = NULL,
+  routing = NULL
 ) {
   check_dots(...)
   checkmate::assert_choice(orientation, stage_map_choices$orientation, null.ok = TRUE)
@@ -137,8 +146,9 @@ map_options <- function(
     .var.name = "player (TRUE, FALSE or \"auto\")"
   )
   checkmate::assert_flag(panels, null.ok = TRUE)
+  checkmate::assert_choice(routing, sm_spec()$fields$options$fields$routing$values, null.ok = TRUE)
   call <- rlang::current_env()
-  # A value the map cannot draw yet, in any layout; portrait off the grid is checked by stage_map(), which knows it.
+  # A value the map cannot draw yet, in any layout. What one layout does not draw is for stage_map(), which knows it.
   stage_map_check_available(
     drop_nulls(list(motion = motion, bundle_links = bundle_links, flow = flow)),
     call
@@ -155,7 +165,8 @@ map_options <- function(
     full_screen = full_screen,
     outside_click = outside_click,
     player = player,
-    panels = panels
+    panels = panels,
+    routing = routing
   )
   structure(drop_nulls(given), class = "stagemap_options")
 }
@@ -174,7 +185,8 @@ map_option_defaults <- list(
   full_screen = FALSE,
   outside_click = "drop",
   player = "auto",
-  panels = TRUE
+  panels = TRUE,
+  routing = "auto"
 )
 
 # The switches of a map: `map` (stage_map()'s `options`) over `global` (the option `stagemap.options`), switch by

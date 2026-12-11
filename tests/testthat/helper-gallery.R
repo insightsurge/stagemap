@@ -369,6 +369,10 @@ gallery_cases <- function() {
     })
   }
 
+  for (val in value_lists[["map_options(routing)"]]$values) {
+    add_full(paste0("map_options-routing-", val), "map_options", "routing", val, routing = val)
+  }
+
   # Remaining stage_map() draw-changing arguments
   add_full("stage_map-title-null", "stage_map", "title", "NULL", title = NULL, check = function(s, m) {
     if (!identical(s$label, "Stage map")) sprintf("expected label 'Stage map', got '%s'", s$label)
@@ -752,6 +756,16 @@ gallery_cases <- function() {
   )
 
   # map_theme() arguments
+  add_full("map_theme-mono_font-null", "map_theme", "mono_font", "NULL", theme = stagemap::map_theme())
+  add_full(
+    "map_theme-mono_font-set",
+    "map_theme",
+    "mono_font",
+    "Courier New",
+    theme = stagemap::map_theme(mono_font = "Courier New")
+  )
+  add_full("map_theme-radius-null", "map_theme", "radius", "NULL", theme = stagemap::map_theme())
+  add_full("map_theme-radius-set", "map_theme", "radius", "0", theme = stagemap::map_theme(radius = 0))
   add_full(
     "map_theme-preset-null",
     "map_theme",
