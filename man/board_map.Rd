@@ -35,12 +35,14 @@ that name them.
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{board_map()} draws a board: the stages of the map are the statuses, so each
 card sits in the column of its \code{status}, or in its row in portrait (see \code{\link[=map_options]{map_options()}}). It returns the widget
-\code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function and every Shiny verb works on it. The stages are made once, from
-the cards as given: a status that changes later, at a moment of \code{\link[=add_moments]{add_moments()}}, does not move the card unless the
-moment gives its \code{stage} too (the status id). \code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the
-stages written out.
+\code{\link[=stage_map]{stage_map()}} returns, so every \verb{add_*()} function and every Shiny verb works on it.
 }
 \details{
+A moment of \code{\link[=add_moments]{add_moments()}} that changes a card's status moves the card to that status's column, unless the change
+gives its own \code{stage}. The columns are made once, from the cards as given, so name in \code{columns} every status a card
+takes at a later moment: a change to a status with no column is an error of class \code{stagemap_error_data}.
+\code{\link[=sm_code]{sm_code()}} writes the map back as a \code{\link[=stage_map]{stage_map()}} call, with the stages and the moves written out.
+
 Each column (a row in portrait) is headed by the word of its status: the one \code{statuses} gives (see "Statuses" in
 \code{\link[=stage_map]{stage_map()}}), or else the engine's own word, which for a status of your own is its id.
 }

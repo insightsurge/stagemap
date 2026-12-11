@@ -27,6 +27,13 @@ class \code{stagemap_error_data} that name the ids.
 Draws a labelled outline around a group of cards, such as "On loan". A card joins a zone through its \code{zone}
 column. The map shows the zone notes beside the picture unless \code{\link[=map_options]{map_options()}} has \code{panels = FALSE}.
 }
+\details{
+In a grid, one outline cannot step over a card: where a lane has a card that is not in the zone in a stage between
+two of the zone's cards, the call is an error of class \code{stagemap_error_data}. Only cards that are sure to be drawn
+count: not a hidden card, one in a stage or lane that starts folded, or one that belongs to some variants only.
+Where the drawing still cannot make one outline (several lanes, a fold, a variant, a moment), it draws several,
+each with the zone's name.
+}
 \section{Columns}{
 
 Required columns are marked with an asterisk.

@@ -144,13 +144,58 @@ stage_map_option_problems <- function(data) {
   c(one("into", "cards"), one("variant", "variants"), one("moment", "moments"))
 }
 
+# The zones the engine refuses, by its own rule: in a grid, a zone whose cards in one lane have between them, in stage
+# order, a card that is not in the zone. Only cards sure to be drawn count, on both sides: not a hidden card, one in a
+# stage or lane the map starts folded, or one that belongs to some variants only. Never the order inside a cell. NULL
+# when there are none, and in the other layouts.
+stage_map_zone_problems <- function(data) {
+  checkmate::assert_list(data, names = "named")
+  cards <- data$cards
+  if (!is.data.frame(data$zones) || !identical(data$options$layout %||% "grid", "grid") || is.null(cards$zone)) {
+    return(NULL)
+  }
+  given <- function(x) if (is.list(x)) lengths(x) > 0L else !is.na(x) & !is_blank_text(x)
+  stages <- as_text(data$stages$id)
+  # The map's start: the `folded` option where it is set, else the rows' own `folded`.
+  shut <- widget_folded(data)
+  stage <- as_text(cards$stage)
+  lane <- as_text(cards$lane)
+  zone <- as_text(cards$zone)
+  sure <- stage %in% stages & !is.na(lane) & !stage %in% shut$stages & !lane %in% shut$lanes
+  if (!is.null(cards$hidden)) {
+    sure <- sure & !as.logical(cards$hidden) %in% TRUE
+  }
+  if (!is.null(cards$variants)) {
+    sure <- sure & !given(cards$variants)
+  }
+  at <- match(stage, stages)
+  found <- lapply(as_text(data$zones$id), function(id) {
+    mine <- sure & !is.na(zone) & zone == id
+    lapply(unique(lane[mine]), function(row) {
+      ends <- range(at[mine & lane == row])
+      between <- which(sure & !mine & lane == row & at > ends[[1L]] & at < ends[[2L]])
+      if (length(between) > 0L) {
+        check_lines(
+          paste(
+            cli::format_inline("The zone {.val {id}} skips over a stage: in the lane {.val {row}}"),
+            cli::format_inline("its cards are in the stages {.val {stages[ends]}},"),
+            cli::format_inline("and the card {.val {as_text(cards$id)[[between[[1L]]]]}} between them is not in it.")
+          ),
+          "Add that card to the zone, move it, or make two zones."
+        )
+      }
+    })
+  })
+  unlist(unname(unlist(found, recursive = FALSE)))
+}
+
 # Refuses a map whose tables give an id twice or whose ids do not join, in one error of class `stagemap_error_data`
 # that lists every problem. `data` is the map's R data. Callers: stage_map() and every layer function, with `call`
 # the function the user called.
 stage_map_check_data <- function(data, call) {
   checkmate::assert_list(data, names = "named")
   checkmate::assert_environment(call)
-  problems <- c(stage_map_duplicate_problems(data), stage_map_join_problems(data))
+  problems <- c(stage_map_duplicate_problems(data), stage_map_join_problems(data), stage_map_zone_problems(data))
   if (length(problems) > 0L) {
     sm_abort(
       c("The tables of the map do not agree.", problems),

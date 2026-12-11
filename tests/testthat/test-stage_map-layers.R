@@ -566,3 +566,55 @@ describe("what a map sends (a guard)", {
     expect_identical(sm_tables(map)$cards$own_note, rep("kept in R", 3))
   })
 })
+
+describe("add_zones() and a zone that skips a stage", {
+  # Three cards in a row of one lane; the zone holds the outer two.
+  row <- function(...) {
+    cards <- data.frame(
+      id = c("a", "b", "c"),
+      label = c("A", "B", "C"),
+      stage = c("s1", "s2", "s3"),
+      lane = "l",
+      zone = c("z", NA, "z")
+    )
+    transform(cards, ...)
+  }
+  zone <- data.frame(id = "z", label = "Z")
+
+  it("is refused, naming the zone, the lane, the stages and the card between", {
+    error <- expect_error(add_zones(stage_map(row()), zone), class = "stagemap_error_data")
+    expect_match(
+      conditionMessage(error),
+      "The zone \"z\" skips over a stage: in the lane \"l\" its cards are in the stages \"s1\" and \"s3\",",
+      fixed = TRUE
+    )
+    expect_match(conditionMessage(error), "the card \"b\" between them is not in it", fixed = TRUE)
+    expect_identical(error$call[[1]], quote(add_zones))
+  })
+
+  it("is taken when the stage between holds no card, or the card is in another lane", {
+    expect_no_error(add_zones(stage_map(row(lane = c("l", "m", "l"))), zone))
+    stages <- data.frame(id = c("s1", "s2", "s3"), label = c("1", "2", "3"))
+    expect_no_error(add_zones(stage_map(row()[c(1L, 3L), ], stages), zone))
+  })
+
+  it("is taken when the card between is not sure to be drawn", {
+    expect_no_error(add_zones(stage_map(row(hidden = c(FALSE, TRUE, FALSE))), zone))
+    expect_no_error(add_zones(stage_map(row(variants = c(NA, "v", NA))), zone))
+    stages <- data.frame(id = c("s1", "s2", "s3"), label = c("1", "2", "3"), folded = c(FALSE, TRUE, FALSE))
+    expect_no_error(add_zones(stage_map(row(), stages), zone))
+  })
+
+  it("is refused when showing or unfolding brings the card back between", {
+    hidden <- add_zones(stage_map(row(hidden = c(FALSE, TRUE, FALSE))), zone)
+    expect_error(sm_show(hidden, "b"), class = "stagemap_error_data")
+    stages <- data.frame(id = c("s1", "s2", "s3"), label = c("1", "2", "3"), folded = c(FALSE, TRUE, FALSE))
+    folded <- add_zones(stage_map(row(), stages), zone)
+    expect_error(sm_unfold(folded, stages = "s2"), class = "stagemap_error_data")
+  })
+
+  it("is not asked of the other layouts, which box a zone their own way", {
+    days <- data.frame(id = c("s1", "s2", "s3"), label = c("1", "2", "3"), date = sprintf("2026-03-0%d", 2:4))
+    expect_no_error(add_zones(date_map(row(), days), zone))
+  })
+})

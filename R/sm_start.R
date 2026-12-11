@@ -138,7 +138,10 @@ widget_fold <- function(map, fold, stages, lanes, call) {
     I(all[all %in% kept])
   }
   folded <- list(stages = change("stage", "stages", stages), lanes = change("lane", "lanes", lanes))
-  widget_set_option(map, "folded", folded, call)
+  changed <- widget_set_option(map, "folded", folded, call)
+  # A stage or lane unfolded can bring a card back between a zone's cards.
+  stage_map_check_data(sm_widget_data(changed), call)
+  changed
 }
 
 # sm_show(), sm_hide(), sm_enable() and sm_disable() on a widget: sets the cards' `hidden` or `disabled` column (and
@@ -175,6 +178,8 @@ widget_cards <- function(map, ids, column, value, reason, call) {
     cards$reason[rows] <- reason
   }
   data$cards <- cards
+  # A card shown again can stand between a zone's cards.
+  stage_map_check_data(data, call)
   sm_rebuild(map, data, call = call)
 }
 

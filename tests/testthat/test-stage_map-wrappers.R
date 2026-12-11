@@ -467,3 +467,57 @@ describe("orientation on level_map(), date_map() and board_map()", {
     expect_error(date_map(cards, stages, options = map_options(orientation = "sideways")), "orientation")
   })
 })
+
+describe("add_moments() on a board", {
+  cards <- data.frame(id = c("a", "b"), label = c("A", "B"), lane = "l", status = c("waiting", "active"))
+  moments <- data.frame(id = c("one", "two"), label = c("One", "Two"))
+  board <- function() board_map(cards, columns = c("waiting", "active", "done"))
+  changes_of <- function(map) sm_tables(map)$changes
+
+  it("moves a card to the column of the status a moment gives it", {
+    map <- add_moments(board(), moments, changes = data.frame(moment = "one", card = "a", status = "done"))
+    expect_identical(changes_of(map)$stage, "done")
+    expect_identical(sm_widget_data(map)$changes$stage, "done")
+  })
+
+  it("keeps a stage the change gives, and gives none to a change without a status", {
+    changes <- data.frame(
+      moment = c("one", "two", "two"),
+      card = c("a", "a", "b"),
+      status = c("done", NA, "done"),
+      stage = c("waiting", NA, NA)
+    )
+    map <- add_moments(board(), moments, changes = changes)
+    expect_identical(changes_of(map)$stage, c("waiting", NA, "done"))
+    hidden <- add_moments(board(), moments, changes = data.frame(moment = "one", card = "a", hidden = TRUE))
+    expect_null(changes_of(hidden)$stage)
+  })
+
+  it("moves the card after other layers too, and not on a map that is not a board", {
+    map <- board() |>
+      add_links(data.frame(from = "a", to = "b")) |>
+      add_moments(moments, changes = data.frame(moment = "one", card = "a", status = "done"))
+    expect_identical(changes_of(map)$stage, "done")
+    grid <- stage_map(transform(cards, stage = "s")) |>
+      add_moments(moments, changes = data.frame(moment = "one", card = "a", status = "done"))
+    expect_null(changes_of(grid)$stage)
+  })
+
+  it("refuses a status the board has no column for, and an unknown one as unknown", {
+    error <- expect_error(
+      add_moments(board(), moments, changes = data.frame(moment = "one", card = "a", status = "failed")),
+      class = "stagemap_error_data"
+    )
+    expect_match(conditionMessage(error), "No column for \"failed\".", fixed = TRUE)
+    expect_identical(error$call[[1]], quote(add_moments))
+    expect_error(
+      add_moments(board(), moments, changes = data.frame(moment = "one", card = "a", status = "lost")),
+      "not known"
+    )
+  })
+
+  it("writes the move in its code, which builds the same map", {
+    map <- add_moments(board(), moments, changes = data.frame(moment = "one", card = "a", status = "done"))
+    expect_identical(changes_of(run_code(sm_code(map))), changes_of(map))
+  })
+})
