@@ -990,7 +990,7 @@ recipe_logistics <- function() {
     tables = list(
       cards = recipe_table(
         "
-id|label|sub|stage|lane|status|zone|milestone
+id|label|subtitle|stage|lane|status|zone|milestone
 o_place|Order placed|Five items|order|cust|done||TRUE
 o_split|Split over two warehouses||order|east|done||
 o_inv|Issue the invoice|Broker|order|customs|done||
@@ -1113,7 +1113,7 @@ recipe_manufacturing <- function() {
     tables = list(
       cards = recipe_table(
         "
-id|label|sub|stage|lane|status|zone|milestone
+id|label|subtitle|stage|lane|status|zone|milestone
 d_req|Write the requirements|Quality|req|qual|done||
 d_case|Design the case||design|mech|done||
 ca_hinge|Corrective action: new hinge||design|mech|waiting||
@@ -1226,7 +1226,7 @@ recipe_scheduler <- function() {
     tables = list(
       cards = recipe_table(
         "
-id|label|stage|lane|status|text|milestone|zone|sub
+id|label|stage|lane|status|text|milestone|zone|subtitle
 interviews|Customer interviews|disc|prod|done|Twelve calls with people who use it every day.|||Ana
 survey|Usage survey|disc|prod|done||||Ana
 bench|Market scan|disc|prod|done||||Ana
@@ -1507,7 +1507,7 @@ recipe_learn_data <- function() {
       ),
       stage = c("collect", "collect", "test", "test", "test", "test", "test", "report", "report", "report"),
       lane = c("lab", "office", "office", "lab", "lab", "clinic", "clinic", "clinic", "clinic", "office"),
-      sub = c("Ana", "Ana", "Ben", "Cho", "Cho", "Dev", "Dev", "Dev", "Eli", "Ben"),
+      subtitle = c("Ana", "Ana", "Ben", "Cho", "Cho", "Dev", "Dev", "Dev", "Eli", "Ben"),
       text = c(
         "Two tests, *blood count* and **glucose**.",
         NA,
@@ -1665,9 +1665,9 @@ recipe_learn_steps <- function() {
     ),
     list(
       title = "A lab sample: more on a card",
-      about = "A card can have a sub line, a text read as Markdown, a tone and a milestone.",
+      about = "A card can have a subtitle line, a text read as Markdown, a tone and a milestone.",
       tables = c(
-        list(cards = pick("cards", c("id", "label", "stage", "lane", "sub", "text", "tone", "milestone"))),
+        list(cards = pick("cards", c("id", "label", "stage", "lane", "subtitle", "text", "tone", "milestone"))),
         basics
       ),
       args = title

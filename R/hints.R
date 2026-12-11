@@ -152,6 +152,7 @@ column_rename_hint <- function(data, fields) {
 # The columns the map once read under another name, by table: each old name, named by itself, gives the new one. An
 # old column is named in the unsent-column message with its new name (see inform_unsent_columns()).
 renamed_columns <- list(
+  cards = c(sub = "subtitle"),
   stages = c(kicker = "overline", file = "snippet_title", code = "snippet", code_lines = "snippet_lines"),
   moments = c(kicker = "overline", file = "snippet_title", code = "snippet", code_lines = "snippet_lines"),
   links = c(step = "moment"),

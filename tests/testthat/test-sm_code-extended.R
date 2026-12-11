@@ -105,13 +105,13 @@ describe("sm_code() on many maps", {
       label = c("A", "B"),
       stage = "s",
       lane = "l",
-      sub = NA,
+      subtitle = NA,
       `owner name` = c("Ann", "Bo"),
       check.names = FALSE
     )
     map <- stage_map(cards)
     code <- expect_code_rebuilds(map, exact = FALSE)
-    expect_identical(names(sm_tables(run_code(code))$cards), setdiff(names(cards), "sub"))
+    expect_identical(names(sm_tables(run_code(code))$cards), setdiff(names(cards), "subtitle"))
   })
 
   it("rebuilds I() and list columns with letters beyond ASCII, in a C locale", {

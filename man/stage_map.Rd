@@ -38,7 +38,7 @@ a label that differs from the id, or to check the spelling.}
 takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
 choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
-card with its \code{sub} column instead.}
+card with its \code{subtitle} column instead.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 error that names it.}
@@ -157,7 +157,7 @@ id in a required column is an error of class \code{stagemap_error_data} that nam
 
 Required columns are marked with an asterisk.
 \itemize{
-\item \code{cards}: \verb{id*}, \verb{label*}, \verb{stage*}, \verb{lane*}, \code{sub} (a second line, such as a person), \code{status} (the id of a
+\item \code{cards}: \verb{id*}, \verb{label*}, \verb{stage*}, \verb{lane*}, \code{subtitle} (a second line, such as a person), \code{status} (the id of a
 status: one of the five built-in ones, \code{"done"}, \code{"active"}, \code{"waiting"}, \code{"failed"} and \code{"skipped"}, or an id
 you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's details), \code{zone} (a zone id, see \code{\link[=add_zones]{add_zones()}}),
 \code{milestone} (\code{TRUE} to draw the card as a milestone; left out, it is \code{FALSE}),

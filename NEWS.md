@@ -97,3 +97,5 @@
 * `sm_select()` takes `stage` and `link`, to select a stage (alone or beside cards) or a link (#255).
 * On a widget, `sm_select()` lets go for a pick record of nothing picked (`cleared`, as `input$<id>_pick` gives a let-go), `sm_hide()` and `sm_disable()` let go of the card they take, `sm_fold()` and `sm_unfold()` with nothing named change nothing, and `sm_focus(values =)` with no column to look in warns and changes nothing, as on the page (#255).
 * Breaking: `stage_map(layout = "levels")` and `stage_map(layout = "dates")` check what `level_map()` and `date_map()` check, and stop with an error of class `stagemap_error_data` where the map cannot be drawn: without `into`, and without `stages` that give a day in each row, in date order (#255).
+* Breaking: the second line of a card is the column `subtitle` of `cards` (it was `sub`) (#257).
+* The drawing engine is updated. A grid map with very many links draws them straight, with a note above the picture, instead of routing each around the cards, and the screen-reader summary of a levels or dates map says how many links are not drawn there (#257).

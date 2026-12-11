@@ -1159,7 +1159,7 @@ rc_card_ui <- function(id, parts, drawing) {
     Stage = named("stage", "stages"),
     Lane = named("lane", "lanes"),
     Status = if (!is.null(card$status) && !is.na(card$status)) as.character(card$status),
-    Detail = if (!is.null(card$sub) && !is.na(card$sub)) as.character(card$sub)
+    Detail = if (!is.null(card$subtitle) && !is.na(card$subtitle)) as.character(card$subtitle)
   )
   facts <- Filter(Negate(is.null), facts)
   tagList(

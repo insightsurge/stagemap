@@ -506,7 +506,7 @@ describe("the stagemap.pick input type", {
       links = list(),
       from = "b",
       label = "Card A",
-      still = list(kind = "stage", id = "s", ids = list("s"), details = list(title = "S")),
+      still = list(kind = "stage", id = NULL, ids = list(), stage = "s", details = list(title = "S")),
       by = "reader",
       details = list(title = "A"),
       about = NULL,
@@ -588,10 +588,10 @@ describe("the stagemap.pick input type", {
       still(kind = "card", id = "b", ids = list("a", "b")),
       list(kind = "card", id = "b", ids = c("a", "b"), items = character(), links = character(), stage = NULL)
     )
-    # For a stage that stays the engine puts its id in ids too: whatever is there, it is not a card id
-    for (ids in list(list(), list("s"))) {
+    # The engine sends a stage that stays no id and no ids; whatever the page sends there, neither is a card id
+    for (id in list(NULL, "s")) {
       expect_identical(
-        still(kind = "stage", id = "s", ids = ids),
+        still(kind = "stage", id = id, ids = as.list(id), stage = "s"),
         list(kind = "stage", id = NULL, ids = character(), items = character(), links = character(), stage = "s")
       )
     }
@@ -620,7 +620,7 @@ describe("the stagemap.pick input type", {
     expect_true(sm_pick_value(list(kind = "link", ids = list(), links = list()), NULL, "p")$cleared)
     expect_false(sm_pick_value(list(kind = "stage", stage = "s"), NULL, "p")$cleared)
     expect_false(sm_pick_value(list(kind = "item", ids = list("a"), items = list("p1")), NULL, "p")$cleared)
-    kept <- sm_pick_value(list(kind = "card", ids = list(), still = list(kind = "stage", id = "s")), NULL, "p")
+    kept <- sm_pick_value(list(kind = "card", ids = list(), still = list(kind = "stage", stage = "s")), NULL, "p")
     expect_false(kept$cleared)
   })
 

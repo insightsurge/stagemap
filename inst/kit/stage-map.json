@@ -27,12 +27,25 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "Build"
+          "example": "Build",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "overline": {
           "type": "string",
           "required": false,
-          "example": "Day 2"
+          "example": "Day 2",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "subtitle": {
           "type": "string",
@@ -50,17 +63,36 @@
         "text": {
           "type": "markdown",
           "required": false,
-          "example": "Five pieces of work run side by side."
+          "example": "Five pieces of work run side by side.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "date": {
           "type": "date",
           "required": false,
-          "example": "2026-03-03"
+          "example": "2026-03-03",
+          "layouts": {
+            "grid": "ignores",
+            "levels": "ignores",
+            "dates": "draws",
+            "relay": "ignores"
+          }
         },
         "flag": {
           "type": "string",
           "required": false,
-          "example": "Stuck"
+          "example": "Stuck",
+          "layouts": {
+            "grid": "draws",
+            "levels": "describes",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "tone": {
           "type": "enum",
@@ -77,7 +109,14 @@
             "pink",
             "gold",
             "grey"
-          ]
+          ],
+          "layouts": {
+            "grid": "draws",
+            "levels": "describes",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "ignores"
+          }
         },
         "shade": {
           "type": "boolean",
@@ -95,24 +134,54 @@
         "snippet_title": {
           "type": "string",
           "required": false,
-          "example": "NEWS.md"
+          "example": "NEWS.md",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "snippet": {
           "type": "string",
           "required": false,
-          "example": "# 2.0.0\n\n- The parser reads files with empty rows."
+          "example": "# 2.0.0\n\n- The parser reads files with empty rows.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "snippet_lines": {
           "type": "string",
           "required": false,
           "example": "3, 5-7",
-          "description": "The lines of the snippet to mark, such as \"3, 5-7\"."
+          "description": "The lines of the snippet to mark, such as \"3, 5-7\".",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "width": {
           "type": "number",
           "required": false,
           "example": 180,
-          "description": "The width in pixels of each card column of this stage, leaving the gutter for the links out: with `cell_columns` above 1 every column of the stage is this wide, so a card is as wide as asked whatever the number of columns. Left out or null: auto (the stage takes its share of the box, at least the density's card width). A number under 100 is drawn at 100, with a note above the picture; a value that is not a number is reported by `validate()`. A stage with a width keeps it whatever the box is, and a map wider than its box scrolls. Ignored under 500 px, in the levels and dates layouts, and by `fit` (the stage's own width wins). Not read in portrait (`orientation`): a note above the picture says so."
+          "description": "The width in pixels of each card column of this stage, leaving the gutter for the links out: with `cell_columns` above 1 every column of the stage is this wide, so a card is as wide as asked whatever the number of columns. Left out or null: auto (the stage takes its share of the box, at least the density's card width). A number under 100 is drawn at 100 (in the relay, under 56 at 56), with a note above the picture; a value that is not a number is reported by `validate()`. A stage with a width keeps it whatever the box is, and a map wider than its box scrolls (the relay shrinks it with the other columns in a box too narrow for them, down to the narrowest relay card). Ignored under 500 px, in the levels and dates layouts, and by `fit` (the stage's own width wins). Not read in portrait (`orientation`): a note above the picture says so.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "draws",
+            "portrait": "ignores",
+            "list": "ignores",
+            "stacked": "ignores"
+          }
         },
         "folded": {
           "type": "boolean",
@@ -143,7 +212,13 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "Core"
+          "example": "Core",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "ignores"
+          }
         },
         "tone": {
           "type": "enum",
@@ -160,24 +235,51 @@
             "pink",
             "gold",
             "grey"
-          ]
+          ],
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "ignores"
+          }
         },
         "text": {
           "type": "markdown",
           "required": false,
-          "example": "The package code."
+          "example": "The package code.",
+          "layouts": {
+            "grid": "ignores",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "ignores"
+          },
+          "description": "Words about the lane (markdown). No layout shows them yet."
         },
         "height": {
           "type": "number",
           "required": false,
           "example": 220,
-          "description": "The height in pixels of this lane's band. Its cards grow to fill it: each is as tall as the lane allows for its rows of cards, less the room the links need above, below and between rows, and never shorter than the density's card; the text stays at the top of the card and the status at its foot. Left out or null: auto. A number under 60 is drawn at 60, with a note above the picture; a lane is never shorter than its cards need, so a smaller number is the cards' height. A value that is not a number is reported by `validate()`. Ignored under 500 px and in the levels and dates layouts. Not read in portrait (`orientation`): a note above the picture says so."
+          "description": "The height in pixels of this lane's band. Its cards grow to fill it: each is as tall as the lane allows for its rows of cards, less the room the links need above, below and between rows, and never shorter than the density's card; the text stays at the top of the card and the status at its foot. Left out or null: auto. A number under 60 is drawn at 60, with a note above the picture; a lane is never shorter than its cards need, so a smaller number is the cards' height. A value that is not a number is reported by `validate()`. Ignored under 500 px and in the levels and dates layouts. Not read in portrait (`orientation`): a note above the picture says so.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "ignores",
+            "portrait": "ignores",
+            "stacked": "ignores"
+          }
         },
         "folded": {
           "type": "boolean",
           "required": false,
           "default": false,
-          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns; unlabelled merged fold links of 2 or more show a bare count badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts. A picked card inside the fold stays picked and no stagemap:select is sent: its pill is ringed, says \"1 picked inside\" (shorter, such as \"all 3 picked\", or the ring alone, where a status chip would be lost) and lists it first, marked \"(picked)\" (the details list the first 12 cards, every picked card besides, then \"n more\", and the first 12 links inside, then \"n more\"; the accessible name lists all), and while the lead card is folded away the details panel rests on it, with a line saying where it is folded."
+          "description": "Starts the lane folded: one thin row (28 px, whatever the lane's `height` says) with one pill for each stage that has cards in this lane, each saying how many cards and how they stand (\"4 cards: 3 done, 1 failed\", with the status glyphs and words; when chips overflow, less severe chips drop first so the worst status stays visible, \"+n\" counts the cards left out, and a thin pill drops the card words before its worst chip). One pill for each stage, not one across the lane, so the pills stay in their stage's column and the links keep running through the gaps between columns; unlabelled merged fold links of 2 or more show a bare count badge where room is free (falling back to a dot), and links with both ends in the fold are kept on the pill they leave from and counted as \"N links inside\" (in its accessible name, \"Inside\" details row, and on the pill if it fits). Left out, null or false: open. The reader's fold and unfold buttons, a click on a pill and the `fold` and `unfold` commands change it; new data changes a lane only when its `folded` value changed from the data's last word. Ignored in the levels and dates layouts. A picked card inside the fold stays picked and no stagemap:select is sent: its pill is ringed, says \"1 picked inside\" (shorter, such as \"all 3 picked\", or the ring alone, where a status chip would be lost) and lists it first, marked \"(picked)\" (the details list the first 12 cards, every picked card besides, then \"n more\", and the first 12 links inside, then \"n more\"; the accessible name lists all), and while the lead card is folded away the details panel rests on it, with a line saying where it is folded.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "ignores"
+          }
         }
       }
     },
@@ -194,12 +296,25 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "Parser rewrite"
+          "example": "Parser rewrite",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "stage": {
           "type": "id",
           "required": true,
-          "example": "build"
+          "example": "build",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "lane": {
           "type": "id",
@@ -207,17 +322,36 @@
           "required_unless": {
             "layout": "relay"
           },
-          "example": "core"
+          "example": "core",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "ignores"
+          }
         },
-        "sub": {
+        "subtitle": {
           "type": "string",
           "required": false,
-          "example": "Contributor"
+          "example": "Contributor",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "describes",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "status": {
           "type": "id",
           "required": false,
-          "example": "done"
+          "example": "done",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "tone": {
           "type": "enum",
@@ -234,12 +368,25 @@
             "pink",
             "gold",
             "grey"
-          ]
+          ],
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "text": {
           "type": "markdown",
           "required": false,
-          "example": "The data reader is rewritten so empty rows no longer stop it."
+          "example": "The data reader is rewritten so empty rows no longer stop it.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes"
+          }
         },
         "zone": {
           "type": "id",
@@ -248,37 +395,69 @@
           "description": "The zone the card is in: the cards of a zone are drawn inside one labelled outline, and kept together inside a cell. In the grid the data is refused when, in one lane, a card that is not in the zone sits in a stage between two stages of the zone's cards (only cards sure to be drawn count, on both sides: not a hidden card, a card in a stage or lane the data starts folded, or a card with its own `variants`); where the drawing still cannot make one outline without covering another card (several lanes, a fold, a variant, a moment) it draws several, each with the zone's name, cut only where such a card stands between. The dates box the zone's cards inside each day under its name; the relay draws one outline round each run of the zone's cards down a stage column; the levels and the relay's list draw none (a card's details still say its zone).",
           "layouts": {
             "grid": "draws",
-            "portrait": "draws",
-            "levels": "ignores",
+            "levels": "describes",
             "dates": "draws",
             "relay": "draws",
-            "list": "ignores"
+            "list": "describes"
           }
         },
         "milestone": {
           "type": "boolean",
           "required": false,
-          "default": false
+          "default": false,
+          "layouts": {
+            "grid": "draws",
+            "levels": "describes",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "variants": {
           "type": "string",
           "required": false,
-          "example": "full, patch"
+          "example": "full, patch",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "hidden": {
           "type": "boolean",
           "required": false,
-          "default": false
+          "default": false,
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "disabled": {
           "type": "boolean",
           "required": false,
-          "default": false
+          "default": false,
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "reason": {
           "type": "string",
           "required": false,
-          "example": "Waits for the review"
+          "example": "Waits for the review",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "list_items": {
           "type": "enum",
@@ -289,7 +468,13 @@
             false
           ],
           "example": "aligned",
-          "description": "Relay only. Whether this card lists its items, one row each, over the option `card_items`: true or false, or \"aligned\" (each row sits on its item's row of the map; a line that only passes the card's column then runs behind the card). Left out or blank: as `card_items` says. A card with no item lists nothing."
+          "description": "Relay only. Whether this card lists its items, one row each, over the option `card_items`: true or false, or \"aligned\" (each row sits on its item's row of the map; a line that only passes the card's column then runs behind the card). Left out or blank: as `card_items` says. A card with no item lists nothing.",
+          "layouts": {
+            "grid": "ignores",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "appearance": {
           "type": "words",
@@ -318,46 +503,94 @@
         "from": {
           "type": "id",
           "required": true,
-          "example": "parser"
+          "example": "parser",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "to": {
           "type": "id",
           "required": true,
-          "example": "parser-review"
+          "example": "parser-review",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "kind": {
           "type": "id",
           "required": false,
-          "example": "built"
+          "example": "built",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "label": {
           "type": "string",
           "required": false,
           "description": "The words on the link. Blank text is kept as it is: \"\" is a real empty label, not a label left out (the one field where blank is not left out).",
-          "example": "3 systems"
+          "example": "3 systems",
+          "layouts": {
+            "grid": "draws",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "text": {
           "type": "markdown",
           "required": false,
           "description": "The words in the link's details when it is picked, in the same markdown as a card's `text`.",
-          "example": "Agreed in the review meeting."
+          "example": "Agreed in the review meeting.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes"
+          }
         },
         "moment": {
-          "type": "scalar",
+          "type": "id",
           "required": false,
           "example": "sent-back",
-          "description": "Id of the moment in `moments` when this link happens. Left out or blank for an item's link, it takes the moment of that item's previous link row (or before any moment if none)."
+          "description": "Id of the moment in `moments` when this link happens. Left out or blank for an item's link, it takes the moment of that item's previous link row (or before any moment if none).",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "variants": {
           "type": "string",
           "required": false,
-          "example": "full"
+          "example": "full",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "item": {
           "type": "id",
           "required": false,
           "example": "T14.1.1",
-          "description": "Id of the item travelling along this link (matching `items` when given, or ordered by first use across all links). Left out or blank when the link carries no item."
+          "description": "Id of the item travelling along this link (matching `items` when given, or ordered by first use across all links). Left out or blank when the link carries no item.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         }
       }
     },
@@ -370,48 +603,97 @@
           "type": "id",
           "required": true,
           "example": "T14.1.1",
-          "description": "The item that made the stay (an id in `items`, or one a link names when there is no `items` list); as text or a number."
+          "description": "The item that made the stay (an id in `items`, or one a link names when there is no `items` list); as text or a number.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "card": {
           "type": "id",
           "required": true,
-          "example": "parser-review"
+          "example": "parser-review",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "moment": {
-          "type": "scalar",
+          "type": "id",
           "required": false,
           "example": "sent-back",
-          "description": "Id of the moment in `moments` where the stay starts; with no `moments`, the id of a stage. Left out or blank: before any moment (null in the `stays` answer)."
+          "description": "Id of the moment in `moments` where the stay starts; with no `moments`, the id of a stage. Left out or blank: before any moment (null in the `stays` answer).",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "until_moment": {
-          "type": "scalar",
+          "type": "id",
           "required": false,
           "example": "sent-back",
-          "description": "Id of the moment where the stay ends (of a stage with no `moments`): the item is there from `moment` up to, not including, this one. Left out or blank: the stay is still open."
+          "description": "Id of the moment where the stay ends (of a stage with no `moments`): the item is there from `moment` up to, not including, this one. Left out or blank: the stay is still open.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "start": {
           "type": "scalar",
           "required": false,
           "example": "2026-03-02 08:20",
-          "description": "When the stay began: any text, a number or a date, shown as given and never parsed or used for order."
+          "description": "When the stay began: any text, a number or a date, shown as given and never parsed or used for order.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes"
+          }
         },
         "end": {
           "type": "scalar",
           "required": false,
           "example": "2026-03-02 09:05",
-          "description": "When the stay ended: shown as given, never parsed."
+          "description": "When the stay ended: shown as given, never parsed.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes"
+          }
         },
         "note": {
-          "type": "string",
+          "type": "scalar",
           "required": false,
           "example": "waiting",
-          "description": "A short note on the item during the stay, shown as given: in its details, and right-aligned in its row on a card that lists its items, where the notes of its stays at that card that have begun by the moment shown (all of them at Start) are joined with \" · \" in their order."
+          "description": "A short note on the item during the stay, shown as given (text, a number or a date): in its details, and right-aligned in its row on a card that lists its items, where the notes of its stays at that card that have begun by the moment shown (all of them at Start) are joined with \" · \" in their order.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "status": {
           "type": "id",
           "required": false,
           "example": "done",
-          "description": "A status the item has at this card from this stay's `moment` on: it wins over the item's `status` in the item's row there."
+          "description": "A status the item has at this card from this stay's `moment` on: it wins over the item's `status` in the item's row there.",
+          "layouts": {
+            "grid": "ignores",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "tone": {
           "type": "enum",
@@ -430,7 +712,14 @@
             "grey"
           ],
           "example": "warn",
-          "description": "Colours the note (`state`) in the item's row. The words carry the meaning."
+          "description": "Colours the note in the item's row. The words carry the meaning.",
+          "layouts": {
+            "grid": "ignores",
+            "levels": "ignores",
+            "dates": "ignores",
+            "relay": "draws",
+            "list": "ignores"
+          }
         }
       }
     },
@@ -446,7 +735,13 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "merged"
+          "example": "merged",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "describes",
+            "relay": "draws"
+          }
         },
         "line": {
           "type": "enum",
@@ -458,7 +753,13 @@
             "dashdot",
             "double"
           ],
-          "description": "Left out: the first line style, in the order solid, dashed, dotted, dashdot, double, that no other kind with the same `end` mark has, so kinds are never told apart by colour alone (a link with no kind is the solid arrow; every link of the data counts, shown or hidden). With every style taken, solid."
+          "description": "Left out: the first line style, in the order solid, dashed, dotted, dashdot, double, that no other kind with the same `end` mark has, so kinds are never told apart by colour alone (a link with no kind is the solid arrow; every link of the data counts, shown or hidden). With every style taken, solid.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "end": {
           "type": "enum",
@@ -468,7 +769,13 @@
             "ring",
             "cross",
             "none"
-          ]
+          ],
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "tone": {
           "type": "enum",
@@ -485,12 +792,24 @@
             "pink",
             "gold",
             "grey"
-          ]
+          ],
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "quiet": {
           "type": "boolean",
           "required": false,
-          "default": false
+          "default": false,
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "colour_from": {
           "type": "enum",
@@ -499,7 +818,13 @@
             "from",
             "to"
           ],
-          "description": "Take the link's colour from its start (from) or end (to) card's tone (or its lane's tone, else the kind's own tone); the dash and end mark stay the kind's. Left out for the kind's own colour."
+          "description": "Take the link's colour from its start (from) or end (to) card's tone (or its lane's tone, else the kind's own tone); the dash and end mark stay the kind's. Left out for the kind's own colour.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "ignores",
+            "relay": "draws"
+          }
         },
         "effect": {
           "type": "enum",
@@ -513,7 +838,13 @@
             "end",
             "reopen"
           ],
-          "description": "What a link of this kind does to an item's stays (changes no drawing). \"move\" (the default, also when left out, null or blank, or on a link with no kind) closes an open stay at the start card (or adds an implied stay if the item has not been there) and opens one at the end card if it has none open; \"back\" and \"reopen\" act as \"move\"; \"note\" and \"stay\" open and close nothing and record a note on the start card's open stay (else the end card's, else with seq null); \"end\" acts as \"move\" and then closes every open stay of the item, marking the one at the end card as ended."
+          "description": "What a link of this kind does to an item's stays (changes no drawing). \"move\" (the default, also when left out, null or blank, or on a link with no kind) closes an open stay at the start card (or adds an implied stay if the item has not been there) and opens one at the end card if it has none open; \"back\" and \"reopen\" act as \"move\"; \"note\" and \"stay\" open and close nothing and record a note on the start card's open stay (else the end card's, else with seq null); \"end\" acts as \"move\" and then closes every open stay of the item, marking the one at the end card as ended.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes"
+          }
         },
         "strong": {
           "type": "boolean",
@@ -524,8 +855,7 @@
             "grid": "draws",
             "levels": "draws",
             "dates": "ignores",
-            "relay": "draws",
-            "list": "ignores"
+            "relay": "draws"
           }
         }
       }
@@ -542,7 +872,13 @@
         "label": {
           "type": "string",
           "required": false,
-          "example": "Blocked"
+          "example": "Blocked",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "tone": {
           "type": "enum",
@@ -560,19 +896,37 @@
             "gold",
             "grey"
           ],
-          "example": "bad"
+          "example": "bad",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "icon": {
           "type": "icon",
           "required": false,
           "example": "lock",
-          "description": "A status with no icon of its own takes a mark of its own, in the order of such statuses (dot, square, triangle, diamond, filled then hollow), and says its word under the name on a dates chip. A status word wraps and the card or row grows; it is not cut. The status \"active\" is coloured by the role \"active\": the accent never colours a status."
+          "description": "A status with no icon of its own takes a mark of its own, in the order of such statuses (dot, square, triangle, diamond, filled then hollow), and says its word under the name on a dates chip. A status word wraps and the card or row grows; it is not cut. The status \"active\" is coloured by the role \"active\": the accent never colours a status.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "appearance": {
           "type": "words",
           "required": false,
           "example": "dashed strikethrough",
-          "description": "How cards of this status are drawn. Words from \"plain\", \"tint\" (a wash in the status's colour), \"dashed\" (a dashed edge), \"strikethrough\" (the name struck) and \"fill\" (a wash in the card's own tone), separated by spaces; \"plain\" stands alone. A list of the words is read too."
+          "description": "How cards of this status are drawn. Words from \"plain\", \"tint\" (a wash in the status's colour), \"dashed\" (a dashed edge), \"strikethrough\" (the name struck) and \"fill\" (a wash in the card's own tone), separated by spaces; \"plain\" stands alone. A list of the words is read too.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         }
       }
     },
@@ -588,13 +942,26 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "Agreed on day one"
+          "example": "Agreed on day one",
+          "layouts": {
+            "grid": "draws",
+            "levels": "describes",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "describes"
+          }
         },
         "text": {
           "type": "markdown",
           "required": false,
           "example": "Nothing is built before this is settled",
-          "inline": true
+          "inline": true,
+          "layouts": {
+            "grid": "draws",
+            "levels": "ignores",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "tone": {
           "type": "enum",
@@ -611,7 +978,14 @@
             "pink",
             "gold",
             "grey"
-          ]
+          ],
+          "layouts": {
+            "grid": "draws",
+            "levels": "ignores",
+            "dates": "draws",
+            "relay": "draws",
+            "list": "ignores"
+          }
         }
       }
     },
@@ -627,38 +1001,84 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "The scales go back"
+          "example": "The scales go back",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "overline": {
           "type": "string",
           "required": false,
-          "example": "Day 3"
+          "example": "Day 3",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "text": {
           "type": "markdown",
           "required": false,
-          "example": "One colour ramp fails the contrast check, so the scales go back to Build."
+          "example": "One colour ramp fails the contrast check, so the scales go back to Build.",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "stage": {
           "type": "id",
           "required": false,
-          "example": "review"
+          "example": "review",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "snippet_title": {
           "type": "string",
           "required": false,
-          "example": "NEWS.md"
+          "example": "NEWS.md",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "snippet": {
           "type": "string",
           "required": false,
-          "example": "# 2.0.0\n\n- The parser reads files with empty rows."
+          "example": "# 2.0.0\n\n- The parser reads files with empty rows.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         },
         "snippet_lines": {
           "type": "string",
           "required": false,
           "example": "3, 5-7",
-          "description": "The lines of the snippet to mark, such as \"3, 5-7\"."
+          "description": "The lines of the snippet to mark, such as \"3, 5-7\".",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "ignores"
+          }
         }
       }
     },
@@ -669,26 +1089,56 @@
         "moment": {
           "type": "id",
           "required": true,
-          "example": "sent-back"
+          "example": "sent-back",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "card": {
           "type": "id",
           "required": true,
-          "example": "scales-review"
+          "example": "scales-review",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "status": {
           "type": "id",
           "required": false,
-          "example": "active"
+          "example": "active",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         },
         "stage": {
           "type": "id",
           "required": false,
-          "example": "build"
+          "example": "build",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "ignores"
+          }
         },
         "hidden": {
           "type": "boolean",
-          "required": false
+          "required": false,
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         }
       }
     },
@@ -704,7 +1154,13 @@
         "label": {
           "type": "string",
           "required": true,
-          "example": "Full release"
+          "example": "Full release",
+          "layouts": {
+            "grid": "draws",
+            "levels": "draws",
+            "dates": "draws",
+            "relay": "draws"
+          }
         }
       }
     },
@@ -720,23 +1176,49 @@
         "label": {
           "type": "string",
           "required": false,
-          "example": "Demographics table"
+          "example": "Demographics table",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "draws"
+          }
         },
         "group": {
           "type": "string",
           "required": false,
-          "example": "Baseline"
+          "example": "Baseline",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes",
+            "list": "draws"
+          }
         },
         "text": {
           "type": "markdown",
           "required": false,
-          "example": "Matched at the first QC."
+          "example": "Matched at the first QC.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "describes"
+          }
         },
         "status": {
           "type": "id",
           "required": false,
           "example": "active",
-          "description": "A status (one of the five, or an id in `statuses`): its icon starts the item's row in a card that lists its items, and its word is in that card's accessible name and in the narrow list. A stay's `status` wins over it."
+          "description": "A status (one of the five, or an id in `statuses`): its icon starts the item's row in a card that lists its items, and its word is in that card's accessible name and in the narrow list. A stay's `status` wins over it.",
+          "layouts": {
+            "grid": "describes",
+            "levels": "describes",
+            "dates": "describes",
+            "relay": "draws"
+          }
         }
       }
     }
@@ -761,26 +1243,50 @@
       "title": {
         "type": "string",
         "required": false,
-        "example": "Release 2.0, from plan to tag"
+        "example": "Release 2.0, from plan to tag",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "subtitle": {
         "type": "markdown",
         "required": false,
         "example": "Dots move one moment at a time; timing is illustrative, not elapsed work.",
         "inline": true,
-        "description": "One line of words under the title (inline markdown). It belongs to the title: `hosted` with \"title\" leaves both out."
+        "description": "One line of words under the title (inline markdown). It belongs to the title: `hosted` with \"title\" leaves both out.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "alt": {
         "type": "string",
         "required": false,
         "example": "Release 2.0 stage map",
-        "description": "The map's name for a screen reader. Left out: the title (with the subtitle, when `hosted` takes the title away), else \"Stage map\"."
+        "description": "The map's name for a screen reader. Left out: the title (with the subtitle, when `hosted` takes the title away), else \"Stage map\".",
+        "layouts": {
+          "grid": "describes",
+          "levels": "describes",
+          "dates": "describes",
+          "relay": "describes"
+        }
       },
       "intro": {
         "type": "markdown",
         "required": false,
         "example": "Press Play to start, or choose a moment in the list to jump there.",
-        "inline": true
+        "inline": true,
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "motion": {
         "type": "enum",
@@ -790,13 +1296,27 @@
           "off"
         ],
         "default": "on",
-        "description": "\"on\" (the default): moments send travelling dots and cards glide; \"off\": nothing moves: moments change at once, no flow dots, no fades and no smooth scroll. Reduced motion is honoured either way."
+        "description": "\"on\" (the default): moments send travelling dots and cards glide; \"off\": nothing moves: moments change at once, no flow dots, no fades and no smooth scroll. Reduced motion is honoured either way.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws",
+          "list": "ignores"
+        }
       },
       "motion_speed": {
         "type": "scalar",
         "required": false,
         "example": "fast",
-        "description": "How fast the map moves, over the page's own setting: \"off\", \"fast\", \"normal\", \"slow\", or a number that multiplies every duration (1.5 is slower, 0 is off, at most 5). Left out or blank: the page's setting. A reader who asks for reduced motion still gets none."
+        "description": "How fast the map moves, over the page's own setting: \"off\", \"fast\", \"normal\", \"slow\", or a number that multiplies every duration (1.5 is slower, 0 is off, at most 5). Left out or blank: the page's setting. A reader who asks for reduced motion still gets none.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws",
+          "list": "ignores"
+        }
       },
       "motion_type": {
         "type": "enum",
@@ -807,7 +1327,14 @@
           "spring",
           "fade"
         ],
-        "description": "The kind of movement, over the page's own setting. Left out or blank: the page's setting."
+        "description": "The kind of movement, over the page's own setting. Left out or blank: the page's setting.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws",
+          "list": "ignores"
+        }
       },
       "into": {
         "type": "id",
@@ -825,9 +1352,15 @@
         "type": "id",
         "required": false,
         "example": "full",
-        "description": "The id of the variant to start on (an id in `variants`; a problem when there is no such list). A variant keeps the cards and links whose `variants` name it, and every row with none. Left out: the first variant. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing."
+        "description": "The id of the variant to start on (an id in `variants`; a problem when there is no such list). A variant keeps the cards and links whose `variants` name it, and every row with none. Left out: the first variant. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
-      "statuses": {
+      "status_labels": {
         "type": "object",
         "required": false,
         "fields": {
@@ -861,18 +1394,36 @@
             "example": "Skipped",
             "default": "skipped"
           }
+        },
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
         }
       },
       "legend": {
         "type": "boolean",
         "required": false,
         "default": true,
-        "description": "Draws the legend (default true). With it, each link kind and each status is a button that keeps only its links, or its cards, clear and fades the rest, with nothing moving; a quiet kind stays words. A \"Show all\" button appears while anything is chosen. false hides the legend; the `focus` command still works."
+        "description": "Draws the legend (default true). With it, each link kind and each status is a button that keeps only its links, or its cards, clear and fades the rest, with nothing moving; a quiet kind stays words. A \"Show all\" button appears while anything is chosen. false hides the legend; the `focus` command still works.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "summary": {
         "type": "boolean",
         "required": false,
-        "default": false
+        "default": false,
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "cell_columns": {
         "type": "scalar",
@@ -913,11 +1464,9 @@
         "description": "false (the default): a picked card lights its own links and the cards they join. true: it lights its whole chain, every link and card before it and after it, however far (not the other links of the cards on the way). Hovering or focusing a card that is not picked still lights its neighbours only. Several picked cards light all their chains. The relay and its list ignore it: a card there lights its items' chains already.",
         "layouts": {
           "grid": "draws",
-          "portrait": "draws",
           "levels": "draws",
           "dates": "draws",
-          "relay": "ignores",
-          "list": "ignores"
+          "relay": "ignores"
         }
       },
       "full_screen": {
@@ -925,7 +1474,13 @@
         "required": false,
         "example": true,
         "default": false,
-        "description": "Shows a Full screen button in the map's head. It puts the map over the whole window, draws it again at that size (the details panel and the stage panel come along) and takes the page behind out of reach: Tab stays inside the map, and Escape lets go of a card's details first, then the chosen stage, then full screen (in the relay's list, which has no stage heads to see, the pick and then full screen: the chosen stage is kept). Closing draws the map at its own size again and puts the focus back on the button. Announced as stagemap:open and stagemap:close (kind full_screen); `state` answers full_screen."
+        "description": "Shows a Full screen button in the map's head. It puts the map over the whole window, draws it again at that size (the details panel and the stage panel come along) and takes the page behind out of reach: Tab stays inside the map, and Escape lets go of a card's details first, then the chosen stage, then full screen (in the relay's list, which has no stage heads to see, the pick and then full screen: the chosen stage is kept). Closing draws the map at its own size again and puts the focus back on the button. Announced as stagemap:open and stagemap:close (kind full_screen); `state` answers full_screen.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "flow": {
         "type": "enum",
@@ -936,7 +1491,15 @@
         ],
         "example": "on",
         "default": "off",
-        "description": "\"on\" runs the dots; \"off\" is the default. Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid and relay layouts (the relay from kit 0.62.0): none in the levels, dates and stacked layouts and the relay's list (a box under 500 px), with `motion` \"off\", or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on (in the relay, every link of that card's items), and the links of the moment while the moments play. A link that fades (the focus, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the moments' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`."
+        "description": "\"on\" runs the dots; \"off\" is the default. Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid and relay layouts (the relay from kit 0.62.0): none in the levels, dates and stacked layouts and the relay's list (a box under 500 px), with `motion` \"off\", or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on (in the relay, every link of that card's items), and the links of the moment while the moments play. A link that fades (the focus, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the moments' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "ignores",
+          "dates": "ignores",
+          "relay": "draws",
+          "stacked": "ignores",
+          "list": "ignores"
+        }
       },
       "density": {
         "type": "enum",
@@ -949,7 +1512,14 @@
         ],
         "default": "auto",
         "example": "compact",
-        "description": "How much room the grid takes. \"auto\" (the default) has 64 px cards with 16 px between two stacked in one cell. A link arrives at a card by its left or right side, and stacked cards are joined along their sides; the gap between stacked cards is the same all over the map and grows with the busiest one, to 22 px. \"compact\" has shorter cards (50 px instead of 64) with their label on one line ending in \"…\" (all of it in the details and the accessible name), cards at least 132 px wide instead of 150 and a smaller gap between cards, to fit a big map in a box. \"comfortable\" has taller cards (76 px), cards at least 176 px wide and more room for the links. \"fit\" makes each stage as wide as its longest card label needs, estimated from a table of letter widths (nothing is read from the page, so every reader gets the same widths), from 120 px to 260 px a card column (a longer label wraps to two lines, then \"…\"); its stages keep that width and do not stretch to the box, so a map in a wide box leaves room at the right, and a stage's own `width` wins over it. `size` reports what the density needs. Under 500 px the density changes the cards' height and the gap between them (labels keep their three lines); the levels and dates layouts ignore it. A word that is not one of these four is reported by `validate()`."
+        "description": "How much room the grid takes. \"auto\" (the default) has 64 px cards with 16 px between two stacked in one cell. A link arrives at a card by its left or right side, and stacked cards are joined along their sides; the gap between stacked cards is the same all over the map and grows with the busiest one, to 22 px. \"compact\" has shorter cards (50 px instead of 64) with their label on one line ending in \"…\" (all of it in the details and the accessible name), cards at least 132 px wide instead of 150 and a smaller gap between cards, to fit a big map in a box. \"comfortable\" has taller cards (76 px), cards at least 176 px wide and more room for the links. \"fit\" makes each stage as wide as its longest card label needs, estimated from a table of letter widths (nothing is read from the page, so every reader gets the same widths), from 120 px to 260 px a card column (a longer label wraps, to five lines, then \"…\"; the card's status and subtitle are counted too); its stages keep that width and do not stretch to the box, so a map in a wide box leaves room at the right, and a stage's own `width` wins over it. `size` reports what the density needs. Under 500 px the density changes the cards' height and the gap between them (labels keep their three lines); the levels and dates layouts ignore it. A word that is not one of these four is reported by `validate()`.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "ignores",
+          "dates": "ignores",
+          "relay": "draws",
+          "list": "ignores"
+        }
       },
       "orientation": {
         "type": "enum",
@@ -980,7 +1550,13 @@
           "zones"
         ],
         "default": [],
-        "description": "The parts of the map the host shows itself, so the map leaves them out: \"title\" (the title and the subtitle), \"details\" (the details under the picture), \"stage\" (the side panel for the chosen stage), \"moments\" (the moment player, its buttons and caption; the map still shows the moment the `moment` command or option sets) and \"zones\" (the zone words under the picture). Left out or empty: the map shows all of them. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing."
+        "description": "The parts of the map the host shows itself, so the map leaves them out: \"title\" (the title and the subtitle), \"details\" (the details under the picture), \"stage\" (the side panel for the chosen stage), \"moments\" (the moment player, its buttons and caption; the map still shows the moment the `moment` command or option sets) and \"zones\" (the zone words under the picture). Left out or empty: the map shows all of them. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "outside_click": {
         "type": "enum",
@@ -990,7 +1566,13 @@
           "keep"
         ],
         "default": "drop",
-        "description": "What a click outside the visual does with a picked card or a chosen stage: \"drop\" lets go of it, \"keep\" changes nothing. A click on a control of the host page is not a click outside, so a host's button can act on what is picked: a click on a `button`, `a`, `input`, `select`, `textarea`, `label`, `[role=button]` or `[contenteditable]` element, or on anything inside one, keeps the pick with either setting (a host that wants it gone sends `select` with null). A second click, Escape and empty space in the visual let go either way. Using the moment player is neither: it keeps what is picked. Pressing a stage head keeps the pick too; pressing the chosen head again lets go of both. In the relay's list a click outside lets go of the pick alone: the chosen stage stays."
+        "description": "What a click outside the visual does with a picked card or a chosen stage: \"drop\" lets go of it, \"keep\" changes nothing. A click on a control of the host page is not a click outside, so a host's button can act on what is picked: a click on a `button`, `a`, `input`, `select`, `textarea`, `label`, `[role=button]` or `[contenteditable]` element, or on anything inside one, keeps the pick with either setting (a host that wants it gone sends `select` with null). A second click, Escape and empty space in the visual let go either way. Using the moment player is neither: it keeps what is picked. Pressing a stage head keeps the pick too; pressing the chosen head again lets go of both. In the relay's list a click outside lets go of the pick alone: the chosen stage stays.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "highlight": {
         "type": "object",
@@ -1022,13 +1604,25 @@
             ]
           }
         },
-        "description": "Cards (ids) and the links between them to keep clear from the first draw, with every other card and link faded, as a dimmed mark is (its words stay readable): a traced path. links left out lights every link between two of the cards; given (link ids), exactly those links, each between two of the cards. items (kit 0.62.0) also lights every link whose own item is listed, and its cards, so two items that share a from, a to and a kind stay apart; an item the map has not got is refused. A hidden card stays hidden. The highlight command overrides it. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing."
+        "description": "Cards (ids) and the links between them to keep clear from the first draw, with every other card and link faded, as a dimmed mark is (its words stay readable): a traced path. links left out lights every link between two of the cards; given (link ids), exactly those links, each between two of the cards. items (kit 0.62.0) also lights every link whose own item is listed, and its cards, so two items that share a from, a to and a kind stay apart; an item the map has not got is refused. A hidden card stays hidden. The highlight command overrides it. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "focus_column": {
         "type": "string",
         "required": false,
         "example": "owner",
-        "description": "The name of a data column to pick by, such as owner: the map reads that column on every card row and every link row (the column may be one the lists above do not name, so a wrapper sends that one extra column only; validate() does not report it). A picker after the legend lists the values found on the cards, in data order: buttons for up to 8 values, a list for more. Picking a value lights the cards that hold it and every link whose own row holds it or, when the link row has no such column, whose two cards both hold it; picking it again lets go. The picker is part of the focus (the `focus` command's `column` and `values`, the `stagemap:focus` event)."
+        "description": "The name of a data column to pick by, such as owner: the map reads that column on every card row and every link row (the column may be one the lists above do not name, so a wrapper sends that one extra column only; validate() does not report it). A picker after the legend lists the values found on the cards, in data order: buttons for up to 8 values, a list for more. Picking a value lights the cards that hold it and every link whose own row holds it or, when the link row has no such column, whose two cards both hold it; picking it again lets go. The picker is part of the focus (the `focus` command's `column` and `values`, the `stagemap:focus` event).",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "card_items": {
         "type": "boolean",
@@ -1047,7 +1641,14 @@
         "type": "integer",
         "required": false,
         "example": 4,
-        "description": "The most rows a card that lists its items draws, a whole number of 1 or more; the rest are one row, \"+n more\", where their links meet the card. Left out or blank: every item."
+        "description": "The most rows a card that lists its items draws, a whole number of 1 or more; the rest are one row, \"+n more\", where their links meet the card. Left out or blank: every item.",
+        "layouts": {
+          "grid": "ignores",
+          "levels": "ignores",
+          "dates": "ignores",
+          "relay": "draws",
+          "list": "ignores"
+        }
       },
       "selected": {
         "type": "json",
@@ -1055,13 +1656,26 @@
         "example": [
           "scope"
         ],
-        "description": "The pick at the first draw, and again when the value changes (in facts.md, a json block): a list of card ids (one alone a list of one), or the pick record `{ kind, id, ids, items, links, stage }` as `state` answers it and `stagemap:select` says it, so a saved view comes back whole (a bundle cannot be picked this way; a `stage` beside a pick chooses that stage). Announced by \"data\". An id the data has not is noted above the picture. The last change wins: a command or a reader's act is kept until this option's own value changes, or it is taken away and given again."
+        "description": "The pick at the first draw, and again when the value changes (in facts.md, a json block): a list of card ids (one alone a list of one), or the pick record `{ kind, id, ids, items, links, stage }` as `state` answers it and `stagemap:select` says it, so a saved view comes back whole (a bundle cannot be picked this way; a `stage` beside a pick chooses that stage, and a `stage` of null lets go of the chosen one). Announced by \"data\". An id the data has not is noted above the picture. The last change wins: a command or a reader's act is kept until this option's own value changes, or it is taken away and given again.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "stage": {
         "type": "id",
         "required": false,
         "example": "scope",
-        "description": "The stage chosen at the first draw, and again when the value changes; a map with no stage panel chooses none. An id the data has not is noted above the picture. It wins over the `stage` of a `selected` record given with it."
+        "description": "The stage chosen at the first draw, and again when the value changes; a map with no stage panel chooses none. An id the data has not is noted above the picture. It wins over the `stage` of a `selected` record given with it.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws",
+          "list": "ignores"
+        }
       },
       "focus": {
         "type": "object",
@@ -1084,7 +1698,7 @@
           "column": {
             "type": "string",
             "required": false,
-            "example": "sub"
+            "example": "subtitle"
           },
           "values": {
             "type": "words",
@@ -1094,13 +1708,25 @@
             ]
           }
         },
-        "description": "What is in focus at the first draw, as the focus command takes it; a kind or status the data has not is noted. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing."
+        "description": "What is in focus at the first draw, as the focus command takes it; a kind or status the data has not is noted. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "moment": {
         "type": "id",
         "required": false,
         "example": "sent-back",
-        "description": "The moment shown at the first draw and again when the value changes (a stage's id when the data has no `moments`), announced as `stagemap:moment`; left out, Start. The map holds the moment by its id, so rows added around it leave it; new data without it goes to Start. An unknown id is noted. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing."
+        "description": "The moment shown at the first draw and again when the value changes (a stage's id when the data has no `moments`), announced as `stagemap:moment`; left out, Start. The map holds the moment by its id, so rows added around it leave it; new data without it goes to Start. An unknown id is noted. The last change wins: a command or a reader's act is kept until this option's own value changes; options that leave it out change nothing.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws"
+        }
       },
       "folded": {
         "type": "object",
@@ -1140,6 +1766,25 @@
           "levels": "ignores",
           "dates": "ignores",
           "relay": "ignores"
+        }
+      },
+      "routing": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "auto",
+          "fine",
+          "fast"
+        ],
+        "default": "auto",
+        "example": "fast",
+        "description": "How the grid routes its links. \"fine\" takes each around the cards; \"fast\" draws each straight to its end, so it may cross cards (a `bundle_links` trunk keeps its row). \"auto\" (the default) is fine up to a load of 15,000 (the links drawn times the rows of cards: in each lane, in portrait each stage, the rows of its fullest cell) and fast above it, with a note above the picture. The choice comes from the data alone. The fine routing's limit: a grid of 500 cards and 600 links takes about a minute. `state.routing` says which is in effect.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "ignores",
+          "dates": "ignores",
+          "relay": "ignores",
+          "stacked": "ignores"
         }
       },
       "tone_labels": {
@@ -1202,13 +1847,12 @@
             "example": "North"
           }
         },
-        "description": "The word each card colour stands for, in the legend, and in the details and accessible name of every card of that tone; the dates chips and the narrow list's lines also write it, the other layouts' cards do not yet. A word for each tone the cards use, shown as a key of the card colours in the legend, such as { \"blue\": \"North\", \"orange\": \"South\" }.",
+        "description": "The word each card colour stands for, in the legend, and in the details and accessible name of every card of that tone; and written on the card itself (a line of its own; in the levels not on the `into` box). A word for each tone the cards use, shown as a key of the card colours in the legend, such as { \"blue\": \"North\", \"orange\": \"South\" }.",
         "layouts": {
-          "grid": "ignores",
-          "levels": "ignores",
+          "grid": "draws",
+          "levels": "draws",
           "dates": "draws",
-          "relay": "ignores",
-          "list": "draws"
+          "relay": "draws"
         }
       }
     }
@@ -1274,7 +1918,7 @@
       },
       "required": false,
       "answer": "boolean",
-      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), one item (`kind: \"item\"`, or `items` alone: `{ items: [\"A\"] }`), one link (`kind: \"link\"`, or `links` alone: `{ links: [\"3\"] }`), or one stage (`kind: \"stage\"`, `stage` or `id`). It takes the pick record `{ kind, id, ids, items, links, stage }` that `state` answers, so a saved pick can be sent back (an item or a link may also be named by `id`; a `stage` beside a pick chooses it too, a `stage` of null leaves the chosen one). No data, or `kind: \"all\"`, lets go of everything. A card id picks the card at every width, in the relay's list too (also a card on no item). An item picks that item, announced with `kind: \"item\"`, `id` null, `ids` its cards and `items` the item, replacing a card pick (one type at a time); it never unfolds anything. A link picks that link, announced with `kind: \"link\"`, `id` null, `ids` its two cards, `items` its item (or none) and `links` the link, and it too never unfolds anything. A bundle (`kind: \"bundle\"`) cannot be picked by the host: it answers false with a console warning, because a bundle is how `bundle_links` and the folds draw several links; pick one link of it. A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got, for more than one item or link, for an item or a link it has not got, and for a call whose ids do not match its kind (`ids` and no `items` with `kind: \"item\"`, `items` and no `ids` with `kind: \"card\"`) or, with no `kind`, name more than one kind (`ids` with `items`, `items` with `links`), or any ids with `kind: \"all\"`; the pick held stays as it was. A pick is kept while its card is folded away or hidden by a moment, and `select` takes such a card too, so the ids `state` answers can be sent back."
+      "about": "Picks cards (`kind: \"card\"`, the default when ids are given: `ids` pins those cards and the last is the lead, unless `id` among them names the lead), one item (`kind: \"item\"`, or `items` alone: `{ items: [\"A\"] }`), one link (`kind: \"link\"`, or `links` alone: `{ links: [\"3\"] }`), or one stage (`kind: \"stage\"`, `stage` or `id`). It takes the pick record `{ kind, id, ids, items, links, stage }` that `state` answers, so a saved pick can be sent back (an item or a link may also be named by `id`; a `stage` beside a pick chooses it too, a `stage` of null leaves the chosen one). A map with no stage words has no stage panel: a stage alone is only scrolled to (answers true), and a `stage` beside a pick answers false. No data, or `kind: \"all\"`, lets go of everything. A card id picks the card at every width, in the relay's list too (also a card on no item). An item picks that item, announced with `kind: \"item\"`, `id` null, `ids` its cards and `items` the item, replacing a card pick (one type at a time); it never unfolds anything. A link picks that link, announced with `kind: \"link\"`, `id` null, `ids` its two cards, `items` its item (or none) and `links` the link, and it too never unfolds anything. A bundle (`kind: \"bundle\"`) cannot be picked by the host: it answers false with a console warning, because a bundle is how `bundle_links` and the folds draw several links; pick one link of it. A card inside a fold unfolds its stage and lane first (announced with `by: \"host\"`). Answers true (also when nothing changed), or false (with a console warning) for an id it has not got, for more than one item or link, for an item or a link it has not got, and for a call whose ids do not match its kind (`ids` and no `items` with `kind: \"item\"`, `items` and no `ids` with `kind: \"card\"`) or, with no `kind`, name more than one kind (`ids` with `items`, `items` with `links`), or any ids with `kind: \"all\"`; the pick held stays as it was. A pick is kept while its card is folded away or hidden by a moment, and `select` takes such a card too, so the ids `state` answers can be sent back."
     },
     "highlight": {
       "data": {
@@ -1406,7 +2050,7 @@
       },
       "required": false,
       "answer": "record",
-      "about": "Gives back what the part shows now, first the pick record: `kind` (\"card\", \"item\", \"link\" or \"bundle\" for what is picked, \"stage\" when only a stage is chosen, null when nothing is), `id` (the lead card of a card pick, else null), `ids` (the ids, as text, of every card picked, the lead last, an empty list when none; for a picked item its cards in the order of its stays, for a picked link or bundle its cards, at every width), `items` (the ids, as text, of the items behind the pick, as in `stagemap:select`; an empty list when none), `links` (the ids, as text, of the links behind a link or bundle pick, as in `stagemap:select`; an empty list when none), `stage` (the stage chosen, else null), `moment` (the id of the moment the player shows, a stage's id when the data has no `moments`, null at Start or with fewer than two moments), `variant` (the id of the variant shown, null with none), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlight` (`{ ids, links, items }`, the highlight as given, each a list of ids; empty lists when none), `focus` (`{ kinds, statuses, column, values }`, as the legend, the picker and the `focus` command left it; empty lists and `column: null` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`. In every layout `ids` includes a picked card kept in a fold or hidden by a moment."
+      "about": "Gives back what the part shows now, first the pick record: `kind` (\"card\", \"item\", \"link\" or \"bundle\" for what is picked, \"stage\" when only a stage is chosen, null when nothing is), `id` (the lead card of a card pick, else null), `ids` (the ids, as text, of every card picked, the lead last, an empty list when none; for a picked item its cards in the order of its stays, for a picked link or bundle its cards, at every width), `items` (the ids, as text, of the items behind the pick, as in `stagemap:select`; an empty list when none), `links` (the ids, as text, of the links behind a link or bundle pick, as in `stagemap:select`; an empty list when none), `stage` (the stage chosen, else null), `routing` (\"fine\" or \"fast\": the routing in effect; \"auto\" never appears here, and a layout that routes no grid says \"fine\"), `moment` (the id of the moment the player shows, a stage's id when the data has no `moments`, null at Start or with fewer than two moments), `variant` (the id of the variant shown, null with none), `full_screen` (true while the map is over the window, else false), `flow` (\"running\", \"paused\" or \"off\"; \"off\" when no dots are drawn), `highlight` (`{ ids, links, items }`, the highlight as given, each a list of ids; empty lists when none), `focus` (`{ kinds, statuses, column, values }`, as the legend, the picker and the `focus` command left it; empty lists and `column: null` when nothing is chosen), `folded` (`{ stages, lanes }`, the ids of the stages and lanes folded now, in the data's order; empty lists when none), `hidden` and `disabled` (lists of ids), and `host_changes`: one row per id the host changed, `{ id, hidden, disabled, reason, badge, badge_set }`. In every layout `ids` includes a picked card kept in a fold or hidden by a moment."
     },
     "focus": {
       "data": {
@@ -1587,7 +2231,7 @@
       "still": {
         "type": "json",
         "required": true,
-        "about": "When one kind was let go while the other stays picked, { kind, id, ids, items, links, details, stage } for what stays picked (items and links: as in this event, left out when a stage stays; stage: its id when a stage stays, with the same id in id and ids; null when cards stay); null otherwise."
+        "about": "When one kind was let go while the other stays picked, the pick record of what stays, as `state` answers it: { kind, id, ids, items, links, stage, details }. A stage that stays is { kind: \"stage\", id: null, ids: [], items: [], links: [], stage: its id }; cards, an item, a link or a bundle that stays have their own kind, ids, items and links, and stage null. `select` and `options.selected` take it as given. Null otherwise."
       },
       "by": {
         "type": "enum",
@@ -2117,7 +2761,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2129,7 +2779,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "inline"
+      "markdown": "inline",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2140,7 +2796,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "options",
@@ -2152,7 +2814,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "inline"
+      "markdown": "inline",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2166,7 +2834,14 @@
         "off"
       ],
       "required": false,
-      "default": "on"
+      "default": "on",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2177,7 +2852,14 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2193,7 +2875,14 @@
         "fade"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2221,22 +2910,34 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
-      "field": "statuses",
-      "r_name": "statuses",
+      "field": "status_labels",
+      "r_name": "status_labels",
       "segments": [],
       "kit_type": "object",
       "r_type": "list",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
-      "field": "statuses.done",
+      "field": "status_labels.done",
       "r_name": "done",
       "segments": [
         "object"
@@ -2249,7 +2950,7 @@
     },
     {
       "block": "options",
-      "field": "statuses.active",
+      "field": "status_labels.active",
       "r_name": "active",
       "segments": [
         "object"
@@ -2262,7 +2963,7 @@
     },
     {
       "block": "options",
-      "field": "statuses.waiting",
+      "field": "status_labels.waiting",
       "r_name": "waiting",
       "segments": [
         "object"
@@ -2275,7 +2976,7 @@
     },
     {
       "block": "options",
-      "field": "statuses.failed",
+      "field": "status_labels.failed",
       "r_name": "failed",
       "segments": [
         "object"
@@ -2288,7 +2989,7 @@
     },
     {
       "block": "options",
-      "field": "statuses.skipped",
+      "field": "status_labels.skipped",
       "r_name": "skipped",
       "segments": [
         "object"
@@ -2308,7 +3009,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": true
+      "default": true,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2319,7 +3026,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2372,11 +3085,9 @@
       "default": false,
       "layouts": {
         "grid": "draws",
-        "portrait": "draws",
         "levels": "draws",
         "dates": "draws",
-        "relay": "ignores",
-        "list": "ignores"
+        "relay": "ignores"
       }
     },
     {
@@ -2388,7 +3099,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2402,7 +3119,15 @@
         "on"
       ],
       "required": false,
-      "default": "off"
+      "default": "off",
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws",
+        "stacked": "ignores",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2418,7 +3143,14 @@
         "fit"
       ],
       "required": false,
-      "default": "auto"
+      "default": "auto",
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2456,7 +3188,13 @@
         "zones"
       ],
       "required": false,
-      "default": []
+      "default": [],
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2470,7 +3208,13 @@
         "keep"
       ],
       "required": false,
-      "default": "drop"
+      "default": "drop",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2481,7 +3225,13 @@
       "r_type": "list",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2531,7 +3281,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2559,7 +3315,14 @@
       "r_type": "integer",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "ignores",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2570,7 +3333,13 @@
       "r_type": "list",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2581,7 +3350,14 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "options",
@@ -2592,7 +3368,13 @@
       "r_type": "list",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2655,7 +3437,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "options",
@@ -2719,6 +3507,28 @@
     },
     {
       "block": "options",
+      "field": "routing",
+      "r_name": "routing",
+      "segments": [],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "auto",
+        "fine",
+        "fast"
+      ],
+      "required": false,
+      "default": "auto",
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "ignores",
+        "stacked": "ignores"
+      }
+    },
+    {
+      "block": "options",
       "field": "tone_labels",
       "r_name": "tone_labels",
       "segments": [],
@@ -2728,11 +3538,10 @@
       "required": false,
       "default": null,
       "layouts": {
-        "grid": "ignores",
-        "levels": "ignores",
+        "grid": "draws",
+        "levels": "draws",
         "dates": "draws",
-        "relay": "ignores",
-        "list": "draws"
+        "relay": "draws"
       }
     },
     {
@@ -2913,7 +3722,13 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -2926,7 +3741,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -2960,7 +3782,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "block"
+      "markdown": "block",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -2973,7 +3801,13 @@
       "r_type": "Date",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "ignores",
+        "levels": "ignores",
+        "dates": "draws",
+        "relay": "ignores"
+      }
     },
     {
       "block": "data",
@@ -2986,7 +3820,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "describes",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -3011,7 +3852,14 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "describes",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3044,7 +3892,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3057,7 +3912,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3070,7 +3932,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3083,7 +3952,16 @@
       "r_type": "double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws",
+        "portrait": "ignores",
+        "list": "ignores",
+        "stacked": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3142,7 +4020,13 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3167,7 +4051,13 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3181,7 +4071,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "block"
+      "markdown": "block",
+      "layouts": {
+        "grid": "ignores",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3194,7 +4090,15 @@
       "r_type": "double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "ignores",
+        "portrait": "ignores",
+        "stacked": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3207,7 +4111,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3244,7 +4154,13 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3257,7 +4173,14 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -3273,12 +4196,18 @@
       "default": null,
       "required_unless": {
         "layout": "relay"
+      },
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "ignores"
       }
     },
     {
       "block": "data",
-      "field": "cards.sub",
-      "r_name": "sub",
+      "field": "cards.subtitle",
+      "r_name": "subtitle",
       "segments": [
         "records"
       ],
@@ -3286,7 +4215,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "describes",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -3299,7 +4235,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3324,7 +4266,14 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -3338,7 +4287,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "block"
+      "markdown": "block",
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "data",
@@ -3354,11 +4309,10 @@
       "default": null,
       "layouts": {
         "grid": "draws",
-        "portrait": "draws",
-        "levels": "ignores",
+        "levels": "describes",
         "dates": "draws",
         "relay": "draws",
-        "list": "ignores"
+        "list": "describes"
       }
     },
     {
@@ -3372,7 +4326,14 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "describes",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -3385,7 +4346,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3398,7 +4365,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3411,7 +4384,14 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -3424,7 +4404,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3441,7 +4428,13 @@
         false
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "ignores",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3497,7 +4490,13 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3510,7 +4509,13 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3523,7 +4528,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3536,7 +4547,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3550,7 +4567,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "block"
+      "markdown": "block",
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "data",
@@ -3559,11 +4582,17 @@
       "segments": [
         "records"
       ],
-      "kit_type": "scalar",
+      "kit_type": "id",
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3576,7 +4605,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3589,7 +4624,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3613,7 +4654,13 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3626,7 +4673,13 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3635,11 +4688,17 @@
       "segments": [
         "records"
       ],
-      "kit_type": "scalar",
+      "kit_type": "id",
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3648,11 +4707,18 @@
       "segments": [
         "records"
       ],
-      "kit_type": "scalar",
+      "kit_type": "id",
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3665,7 +4731,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "data",
@@ -3678,7 +4750,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "data",
@@ -3687,11 +4765,17 @@
       "segments": [
         "records"
       ],
-      "kit_type": "string",
-      "r_type": "character",
+      "kit_type": "scalar",
+      "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3704,7 +4788,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "ignores",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3729,7 +4819,14 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "ignores",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -3766,7 +4863,13 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "describes",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3785,7 +4888,13 @@
         "double"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3803,7 +4912,13 @@
         "none"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3828,7 +4943,13 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3841,7 +4962,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": false
+      "default": false,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3857,7 +4984,13 @@
         "to"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "ignores",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3877,7 +5010,13 @@
         "reopen"
       ],
       "required": false,
-      "default": "move"
+      "default": "move",
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "data",
@@ -3895,8 +5034,7 @@
         "grid": "draws",
         "levels": "draws",
         "dates": "ignores",
-        "relay": "draws",
-        "list": "ignores"
+        "relay": "draws"
       }
     },
     {
@@ -3934,7 +5072,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3959,7 +5103,13 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3972,7 +5122,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -3985,7 +5141,13 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4022,7 +5184,14 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "describes",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "describes"
+      }
     },
     {
       "block": "data",
@@ -4036,7 +5205,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "inline"
+      "markdown": "inline",
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4061,7 +5236,14 @@
         "grey"
       ],
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "draws",
+        "relay": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4098,7 +5280,13 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4111,7 +5299,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4125,7 +5320,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "block"
+      "markdown": "block",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4138,7 +5339,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4151,7 +5358,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4164,7 +5378,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4177,7 +5398,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4201,7 +5429,13 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4214,7 +5448,13 @@
       "r_type": "character|double",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4227,7 +5467,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4240,7 +5486,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4253,7 +5505,13 @@
       "r_type": "logical",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4290,7 +5548,13 @@
       "r_type": "character",
       "values": null,
       "required": true,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws"
+      }
     },
     {
       "block": "data",
@@ -4327,7 +5591,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "draws"
+      }
     },
     {
       "block": "data",
@@ -4340,7 +5611,14 @@
       "r_type": "character",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes",
+        "list": "draws"
+      }
     },
     {
       "block": "data",
@@ -4354,7 +5632,13 @@
       "values": null,
       "required": false,
       "default": null,
-      "markdown": "block"
+      "markdown": "block",
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "describes"
+      }
     },
     {
       "block": "data",
@@ -4367,7 +5651,13 @@
       "r_type": "character|double",
       "values": null,
       "required": false,
-      "default": null
+      "default": null,
+      "layouts": {
+        "grid": "describes",
+        "levels": "describes",
+        "dates": "describes",
+        "relay": "draws"
+      }
     }
   ]
 }

@@ -224,3 +224,8 @@ An entry is a heading with the date and the reason, then one line for each thing
 - The values of `stage_map(flow)` are gone (removed or renamed).
 - The values of `stage_map(density)` are gone (removed or renamed).
 - The values of `stage_map(outside_click)` are gone (removed or renamed).
+
+## 2026-12-11: the engine names a card's second line subtitle (it was sub), and its option for your status words status_labels
+
+- The column `cards$sub` was in use and is now free (removed or renamed).
+- The column `cards$subtitle` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.

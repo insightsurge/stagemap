@@ -78,7 +78,7 @@ map_parts <- function(map, call = rlang::caller_env()) {
   # shape. `column_names` is not kept: the tables are held under the map's own names.
   elsewhere <- list(
     column_names = NULL,
-    statuses = if (is.character(options[["statuses"]])) options[["statuses"]],
+    statuses = if (is.character(options[["status_labels"]])) options[["status_labels"]],
     cell_columns = if (is.numeric(cell_columns)) as.numeric(cell_columns) else cell_columns,
     player = player %||% "auto",
     panels = panels,

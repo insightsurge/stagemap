@@ -28,14 +28,14 @@ describe("the data error", {
 describe("the warning about names the engine lacks", {
   it("names the dropped name and the valid ones", {
     data <- map_data()
-    data$options$statuses <- c(done = "Pass", bogus = "x")
+    data$options$status_labels <- c(done = "Pass", bogus = "x")
     expect_snapshot(invisible(sm_widget(data)))
   })
 
   it("names a misspelt option and says nothing of an extra column beside it", {
     data <- map_data()
     data$cards$n <- 1
-    data$options$statuses <- c(done = "Pass", bogus = "x")
+    data$options$status_labels <- c(done = "Pass", bogus = "x")
     expect_snapshot(invisible(sm_widget(data)))
   })
 })

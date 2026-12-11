@@ -207,9 +207,9 @@ describe("a column that is not sent", {
   })
 
   it("is named, with the column_names that sends it, when it is nearly a column the table lacks", {
-    out <- unsent(two(Status = "done", sub_ = "x"))
+    out <- unsent(two(Status = "done", subtitle_ = "x"))
     expect_length(out$messages, 1L)
-    expect_match(out$messages, "These columns of cards are not sent to the map: Status and sub_.", fixed = TRUE)
+    expect_match(out$messages, "These columns of cards are not sent to the map: Status and subtitle_.", fixed = TRUE)
     expect_match(out$messages, "Did you mean status? Rename Status", fixed = TRUE)
     expect_match(out$messages, "column_names = list(cards = c(status = \"Status\"))", fixed = TRUE)
   })
@@ -229,6 +229,13 @@ describe("a column that is not sent", {
     expect_match(out$messages[[1]], "This column of links is not sent to the map: Label.", fixed = TRUE)
     expect_match(out$messages[[2]], "of kinds is not sent", fixed = TRUE)
     expect_length(unsent(add_zones(out$value, data.frame(id = "z", label = "Z", owner = "x")))$messages, 0L)
+  })
+
+  it("is named with its new name when it is a card's old sub column", {
+    out <- unsent(two(sub = "Ana"))
+    expect_length(out$messages, 1L)
+    expect_match(out$messages, "The map reads sub as subtitle now.", fixed = TRUE)
+    expect_null(data_of(out$value)$cards[[1]]$subtitle)
   })
 
   it("is named whatever it is called in changes, which only changes cards", {

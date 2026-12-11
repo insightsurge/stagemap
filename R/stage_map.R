@@ -32,7 +32,7 @@
 #' @section Columns:
 #' Required columns are marked with an asterisk.
 #'
-#' * `cards`: `id*`, `label*`, `stage*`, `lane*`, `sub` (a second line, such as a person), `status` (the id of a
+#' * `cards`: `id*`, `label*`, `stage*`, `lane*`, `subtitle` (a second line, such as a person), `status` (the id of a
 #'   status: one of the five built-in ones, `"done"`, `"active"`, `"waiting"`, `"failed"` and `"skipped"`, or an id
 #'   you add with `statuses`), `tone`, `text` (shown in the card's details), `zone` (a zone id, see [add_zones()]),
 #'   `milestone` (`TRUE` to draw the card as a milestone; left out, it is `r sm_default("cards", "milestone")`),
@@ -139,7 +139,7 @@
 #'   takes the lanes from the `lane` column of `cards`, in the same way as `stages`; give the table for another order,
 #'   for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
 #'   choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
-#'   card with its `sub` column instead.
+#'   card with its `subtitle` column instead.
 #' @param ... Must stay empty. It makes every argument after it a named argument, and a typo in an option's name an
 #'   error that names it.
 #' @param column_names Your own column names, so a table can keep them: a list named by table (`"cards"`, `"stages"`,
@@ -305,7 +305,7 @@ stage_map <- function(
     alt = alt,
     motion = switches$motion,
     into = into,
-    statuses = if (is.character(statuses)) statuses,
+    status_labels = if (is.character(statuses)) statuses,
     legend = switches$legend,
     # Sent only when on: off is the engine's own default, so a map that turns it off sends what one that does not sends.
     summary = if (isTRUE(switches$summary)) TRUE,
@@ -573,10 +573,10 @@ stage_map_show_player <- function(x, call) {
   sm_rebuild(x, data, call = call)
 }
 
-# The status ids a map knows: the five the engine builds in (the keys of the `statuses` option) and the ids of the
+# The status ids a map knows: the five the engine builds in (the keys of the `status_labels` option) and the ids of the
 # `statuses` data frame, when the map has one. `data` is the map's R data.
 stage_map_status_ids <- function(data) {
-  built_in <- names(sm_spec()$fields$options$fields$statuses$fields)
+  built_in <- names(sm_spec()$fields$options$fields$status_labels$fields)
   unique(c(built_in, if (is.data.frame(data$statuses)) as_text(data$statuses$id)))
 }
 
@@ -607,7 +607,7 @@ stage_map_status_problems <- function(found, field, data) {
 stage_map_check_blank_labels <- function(data, call) {
   checkmate::assert_list(data, names = "named")
   checkmate::assert_environment(call)
-  words <- data$options$statuses
+  words <- data$options$status_labels
   labels <- if (is.character(words)) {
     stats::setNames(words, names(words))
   } else if (is.data.frame(data$statuses) && !is.null(data$statuses[["label"]])) {

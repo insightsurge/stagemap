@@ -89,11 +89,11 @@ describe("sm_add_data() with the stage map's own fields", {
 describe("sm_add_data() and the options", {
   it("warns once about a name the engine lacks inside the options it adds", {
     warning <- expect_warning(
-      sm_add_data(sm_widget(map_data()), list(), options = list(statuses = list(done = "P", bogus = "x"))),
+      sm_add_data(sm_widget(map_data()), list(), options = list(status_labels = list(done = "P", bogus = "x"))),
       class = "stagemap_warning_unused_columns"
     )
-    expect_identical(warning$dropped, list("options$statuses" = "bogus"))
-    expect_match(conditionMessage(warning), "Dropped `bogus` from `options$statuses`", fixed = TRUE)
+    expect_identical(warning$dropped, list("options$status_labels" = "bogus"))
+    expect_match(conditionMessage(warning), "Dropped `bogus` from `options$status_labels`", fixed = TRUE)
   })
 
   it("adds to a widget whose options were given as a named vector, and keeps both", {
