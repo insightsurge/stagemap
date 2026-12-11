@@ -10488,6 +10488,23 @@
         return grew;
       }
 
+      function countDemand(m, counts, out) {
+        let grew = false;
+        for (const { spot: [sx], box, blockers } of counts) {
+          const i = m.stages.findIndex((s, k) => k > 0 && sx >= m.stages[k - 1].xr - 6 && sx <= s.xl + 6);
+          if (i <= 0) continue;
+          const cur = m.stages[i].xl - m.stages[i - 1].xr;
+          const overX = d3.max(blockers, (o) => Math.min(box[2], o[2]) - Math.max(box[0], o[0]));
+          const need = cur + Math.ceil(overX + 4);
+          if (need > (out.gutters.get(i) ?? cur)) {
+            out.gutters.set(i, need);
+            out.grew = true;
+            grew = true;
+          }
+        }
+        return grew;
+      }
+
       const PILL_AGAIN = 3;
       function routeGrid(m, width, P = profileOf(m), F = frameOf(m, P, width)) {
         m.routing = routingOf(m);
@@ -10514,8 +10531,10 @@
             zoneList = m.zones.filter((k) => m.nodes.some((n) => n.zone === k)).map((z) => [z, zoneBoxes(z, m.nodes, F, P)]);
             const failed = placeLabels(m, paths, F, zoneList, P);
             labeled = true;
-            if (failed.length && pass < 3 && (!pillPasses || failed.length <= PILL_AGAIN)) {
-              if (pillDemand(m, failed, more, P, F)) {
+            const asks = failed.length + failed.counts.length;
+            if (asks && pass < 3 && (!pillPasses || asks <= PILL_AGAIN)) {
+              const pillGrew = pillDemand(m, failed, more, P, F);
+              if (countDemand(m, failed.counts, more) || pillGrew) {
                 labeled = false;
                 pillPasses++;
               }
@@ -10640,6 +10659,7 @@
           return sum;
         };
         const failed = [];
+        failed.counts = [];
         m.links.forEach((l, i) => {
           if (!l.label || l.offLine) return;
           const path = paths[i];
@@ -10805,7 +10825,13 @@
         for (const { path, own, word, w, h, box } of crowded) {
           const spot = stemSpot(path, own, box, (s) => over(hitBox(s, w, h), hits) === 0);
           if (spot) put(path, spot, word, w, h, box);
-          else bare.push({ path, own });
+          else {
+            bare.push({ path, own });
+            const target = hitBox(path.mark, w, h);
+            const pills = boxes.filter((o) => o.isPill && over(target, [o]) > 0);
+            const rest = boxes.filter((o) => !o.isPill);
+            if (pills.length && over(box(path.mark), rest) === 0 && over(box(path.mark), marks) === 0 && !hitsLink(box(path.mark), own)) failed.counts.push({ spot: path.mark, box: target, blockers: pills });
+          }
         }
         const DOT_OVER = 6;
         const cardsBy = [0, DOT_OVER].map((into) => m.nodes.map((n) => [n.x + into, n.y + into, n.x + n.w - into, n.y + n.h - into]));
