@@ -47,6 +47,7 @@ sm_value_lists <- function() {
     list(
       "map_options(density)" = options$density$values,
       "map_options(routing)" = options$routing$values,
+      "map_options(card_order)" = options$card_order$values,
       "map_options(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "sm_check(checks)" = check_names,
@@ -101,6 +102,7 @@ argument_draws <- list(
     legend = TRUE,
     summary = TRUE,
     cell_columns = TRUE,
+    card_order = TRUE,
     bundle_links = TRUE,
     flow = TRUE,
     density = TRUE,

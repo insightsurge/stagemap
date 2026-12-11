@@ -45,6 +45,7 @@ kit_relied_on <- list(
     "status_labels",
     "legend",
     "cell_columns",
+    "card_order",
     "bundle_links",
     "highlight",
     "outside_click",

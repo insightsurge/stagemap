@@ -373,6 +373,10 @@ gallery_cases <- function() {
     add_full(paste0("map_options-routing-", val), "map_options", "routing", val, routing = val)
   }
 
+  for (val in value_lists[["map_options(card_order)"]]$values) {
+    add_full(paste0("map_options-card_order-", val), "map_options", "card_order", val, card_order = val)
+  }
+
   # Remaining stage_map() draw-changing arguments
   add_full("stage_map-title-null", "stage_map", "title", "NULL", title = NULL, check = function(s, m) {
     if (!identical(s$label, "Stage map")) sprintf("expected label 'Stage map', got '%s'", s$label)
@@ -903,7 +907,7 @@ gallery_cases <- function() {
   known_tones <- c("accent", "good", "warn", "bad", "muted", "orange", "blue", "violet", "pink", "gold", "grey")
   known_built_in <- c("done", "active", "waiting", "failed", "skipped")
   known_lines <- c("solid", "dashed", "dotted", "dashdot", "double")
-  known_ends <- c("arrow", "ring", "cross", "none")
+  known_ends <- c("arrow", "ring", "cross", "diamond", "bar", "tick", "none")
   known_colour_from <- c("from", "to")
   known_effects <- c("move", "back", "note", "stay", "end", "reopen")
   known_icons <- c(
@@ -1451,9 +1455,9 @@ gallery_missing <- function(cases) {
   covered_pairs <- unique(vapply(cases, function(c) sprintf("%s(%s)", c$fn, c$argument), ""))
   want_pairs <- sprintf("%s(%s)", draw_args$fn, draw_args$argument)
   missing_args <- setdiff(want_pairs, covered_pairs)
-  # cards$list_items is drawn by the relay layout only, which stage_map() does not draw yet; sm_check() draws nothing.
+  # cards$item_rows is drawn by the relay layout only, which stage_map() does not draw yet; sm_check() draws nothing.
   non_gallery_lists <- c(
-    "cards$list_items",
+    "cards$item_rows",
     "sm_check(checks)",
     "map_options(outside_click)",
     "sm_trace(direction)",
@@ -1540,6 +1544,17 @@ gallery_metrics_js <- "(() => {
       .sort((a, b) => a.d - b.d);
     return found.length ? found[0].id : '(no card)';
   };
+  // The end mark of a link, told by the shape the engine draws: a diamond is a path of the ring's class, and a bar and
+  // a tick are paths of the cross's class.
+  const endType = (g) => {
+    if (g.querySelector('.v-sm-arrow')) return 'arrow';
+    const ring = g.querySelector('.v-sm-ring');
+    if (ring) return ring.tagName === 'circle' ? 'ring' : 'diamond';
+    const cross = g.querySelector('.v-sm-cross');
+    if (!cross) return 'none';
+    const d = cross.getAttribute('d') || '';
+    return d.startsWith('M-1,-5') ? 'bar' : d.startsWith('M-4,0') ? 'tick' : 'cross';
+  };
   const links_meta = [...(drawing ? drawing.querySelectorAll('[data-part=\"link\"]') : [])]
     .filter((g) => !g.classList.contains('v-sm-trunk'))
     .map((g) => {
@@ -1552,7 +1567,7 @@ gallery_metrics_js <- "(() => {
         group_classes: [...g.classList],
         line_classes: path ? [...path.classList] : [],
         rail_count: g.querySelectorAll('path.v-sm-rail').length,
-        end_type: g.querySelector('.v-sm-arrow') ? 'arrow' : g.querySelector('.v-sm-ring') ? 'ring' : g.querySelector('.v-sm-cross') ? 'cross' : 'none'
+        end_type: endType(g)
       };
     });
   const icon_svg = {};

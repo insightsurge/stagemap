@@ -2582,6 +2582,10 @@ recipe_arg_notes <- function() {
     legend = list(kind = "flag", help = "Whether the legend is shown."),
     summary = list(kind = "flag", help = "Whether summary tiles above the map count its cards, stages and lanes."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
+    card_order = list(
+      kind = "choice",
+      help = "Whether cards move within a cell to cross fewer lines, or keep the table's order."
+    ),
     bundle_links = list(kind = "choice", help = "Whether links of one kind that leave a card share a trunk."),
     flow = list(kind = "choice", help = "Whether dots run along the links to show work going on."),
     focus_column = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
@@ -2650,7 +2654,7 @@ recipe_grid_only <- function(name) {
 }
 
 # The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
-# densities, routings and outside_click values it accepts, the recipe's cards for into, their columns for
+# densities, routings, card orders and outside_click values it accepts, the recipe's cards for into, their columns for
 # focus_column and its variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
@@ -2665,6 +2669,7 @@ recipe_arg_choices <- function(name, parts) {
     outside_click = options$outside_click$values,
     density = options$density$values,
     routing = options$routing$values,
+    card_order = options$card_order$values,
     # The dates layout needs a day for each stage: a recipe whose stages have none is not offered it.
     layout = Filter(
       function(layout) recipe_can_lay_out(parts, layout),

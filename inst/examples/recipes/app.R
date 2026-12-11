@@ -153,6 +153,7 @@ rc_effects <- c(
   legend = "Shows or hides the legend above the cards.",
   summary = "Shows or hides the tiles that count the cards, stages and lanes above the map.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
+  card_order = "Lets the grid move cards within a cell to cross fewer lines, or keeps the order of the table's rows.",
   bundle_links = "Draws links that leave one card as one shared line, or each on its own.",
   flow = "Starts or stops the dots that run along the links.",
   focus_column = "Lists a column's values after the legend, to pick cards by.",

@@ -229,3 +229,9 @@ An entry is a heading with the date and the reason, then one line for each thing
 
 - The column `cards$sub` was in use and is now free (removed or renamed).
 - The column `cards$subtitle` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+
+## 2026-12-12: The cards column list_items is now item_rows; the old name is not kept.
+
+- The values of `cards$list_items` are gone (removed or renamed).
+- The column `cards$list_items` was in use and is now free (removed or renamed).
+- The column `cards$item_rows` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.

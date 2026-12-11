@@ -417,3 +417,45 @@ describe("stage_map(class = ) in a browser", {
     expect_false("draft-map" %in% classes)
   })
 })
+
+describe("map_options(card_order =) in a browser", {
+  # Two stages, one lane: the rows give a and b, then x and y, and the links a-y and b-x cross in that order.
+  crossing_map <- function(order) {
+    stage_map(
+      data.frame(
+        id = c("a", "b", "x", "y"),
+        label = c("A", "B", "X", "Y"),
+        stage = c("s1", "s1", "s2", "s2"),
+        lane = "l"
+      ),
+      data.frame(id = c("s1", "s2"), label = c("One", "Two")),
+      data.frame(id = "l", label = "Lane"),
+      element_id = "map",
+      options = map_options(card_order = order)
+    ) |>
+      add_links(data.frame(from = c("a", "b"), to = c("y", "x")))
+  }
+  # The cards of the map, top to bottom within each stage column: the ids, joined by commas, one text per stage.
+  down_each_stage <- function(page) {
+    page_js(
+      page,
+      "(() => {
+        const cards = [...document.querySelectorAll('#map [data-card]')].map((el) => {
+          const box = el.getBoundingClientRect();
+          return { id: el.getAttribute('data-card'), left: Math.round(box.left), top: box.top };
+        });
+        const lefts = [...new Set(cards.map((c) => c.left))].sort((p, q) => p - q);
+        return lefts.map((left) => cards.filter((c) => c.left === left).sort((p, q) => p.top - q.top)
+          .map((c) => c.id).join(','));
+      })()"
+    )
+  }
+
+  it("keeps the table's order with \"data\" and untangles the crossing lines with \"auto\"", {
+    kept <- down_each_stage(open_map(crossing_map("data")))
+    expect_identical(unlist(kept), c("a,b", "x,y"))
+    untangled <- unlist(down_each_stage(open_map(crossing_map("auto"))))
+    expect_false(identical(untangled, c("a,b", "x,y")))
+    expect_setequal(strsplit(paste(untangled, collapse = ","), ",")[[1]], c("a", "b", "x", "y"))
+  })
+})

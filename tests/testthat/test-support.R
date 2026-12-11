@@ -150,9 +150,9 @@ describe("a column the map's layout does not draw", {
   it("says nothing for blanks or FALSE, or for the column focus_column names", {
     lanes <- data.frame(id = "l", label = "L", height = NA, folded = FALSE)
     expect_no_message(level_map(two_cards, lanes = lanes, into = "b"))
-    cards <- transform(two_cards, list_items = "aligned")
+    cards <- transform(two_cards, item_rows = "aligned")
     expect_message(stage_map(cards), class = "stagemap_message_not_drawn")
-    expect_no_message(stage_map(cards, focus_column = "list_items"))
+    expect_no_message(stage_map(cards, focus_column = "item_rows"))
   })
 
   it("is named by the layer that adds it", {
@@ -166,6 +166,50 @@ describe("a column the map's layout does not draw", {
       class = "stagemap_message_not_drawn"
     )
     expect_identical(message$not_drawn, "kinds$line")
+  })
+})
+
+describe("map_options(card_order =)", {
+  it("is read by layout: the grid and the relay draw it, levels and dates ignore it", {
+    expect_identical(sm_support("options", "card_order", "grid"), "draws")
+    expect_identical(sm_support("options", "card_order", "portrait"), "draws")
+    expect_identical(sm_support("options", "card_order", "relay"), "draws")
+    expect_identical(sm_support("options", "card_order", "levels"), "ignores")
+    expect_identical(sm_support("options", "card_order", "dates"), "ignores")
+  })
+
+  it("is sent when it is not the engine's own default, and written back", {
+    expect_null(sent(stage_map(two_cards))$card_order)
+    expect_null(sent(stage_map(two_cards, options = map_options(card_order = "auto")))$card_order)
+    map <- stage_map(two_cards, options = map_options(card_order = "data"))
+    expect_identical(sent(map)$card_order, "data")
+    expect_match(paste(sm_code(map), collapse = "\n"), "map_options(card_order = \"data\")", fixed = TRUE)
+    expect_identical(sent(run_code(sm_code(map))), sent(map))
+    expect_identical(map_parts(map)$args$card_order, "data")
+  })
+
+  it("comes from the option stagemap.options when the map sets none", {
+    withr::local_options(stagemap.options = map_options(card_order = "data"))
+    expect_identical(sent(stage_map(two_cards))$card_order, "data")
+    expect_null(sent(stage_map(two_cards, options = map_options(card_order = "auto")))$card_order)
+  })
+
+  it("warns for a levels map that is given it, and says nothing for the global option", {
+    result <- said(level_map(two_cards, into = "b", options = map_options(card_order = "data")))
+    warning <- result$conditions[[1]]
+    expect_s3_class(warning, "stagemap_warning_not_drawn")
+    expect_identical(warning$not_drawn, "map_options(card_order =)")
+    expect_null(sent(result$value)$card_order)
+    withr::local_options(stagemap.options = map_options(card_order = "data"))
+    expect_no_warning(date_map(two_cards, days))
+  })
+
+  it("takes only the engine's values, checked here before the engine sees them", {
+    expect_error(map_options(card_order = "date"), "card_order")
+    expect_error(map_options(card_order = 1), "card_order")
+    expect_error(map_options(card_order = c("auto", "data")), "card_order")
+    expect_error(map_options(card_order = NA_character_), "card_order")
+    expect_identical(map_options(card_order = "data")$card_order, "data")
   })
 })
 
