@@ -26,6 +26,12 @@ describe("map_options()", {
     expect_error(map_options(outside_click = "never"), "outside_click")
     expect_error(map_options(player = "no"), "player")
     expect_error(map_options(panels = NA), "panels")
+    expect_error(map_options(item_rows = "yes"), "item_rows")
+    expect_error(map_options(item_rows = NA), "item_rows")
+    expect_error(map_options(item_rows_max = 0), "item_rows_max")
+    expect_error(map_options(item_rows_max = 2.5), "item_rows_max")
+    expect_error(map_options(item_rows_max = c(1, 2)), "item_rows_max")
+    expect_error(map_options(item_bands = "on"), "item_bands")
     expect_error(map_options(motion = "once"), class = "stagemap_error_not_yet_available")
     expect_error(map_options(colour = "red"), class = "stagemap_error_dots")
     expect_error(map_options("off"), class = "stagemap_error_dots")
@@ -113,5 +119,55 @@ describe("sm_code() and the session's option", {
   it("refuses a stagemap_options object holding a name map_options() does not take", {
     stale <- structure(list(unknown_switch = TRUE), class = "stagemap_options")
     expect_error(one_card(options = stale), "unknown_switch", class = "stagemap_error_options")
+  })
+})
+
+describe("map_options() and the relay's item rows", {
+  relay_cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"))
+
+  it("sends item_rows, item_rows_max and item_bands to a relay only when they are set", {
+    # Given a relay with none of them, and one with all three
+    plain <- sent(stage_map(relay_cards, layout = "relay"))
+    set <- sent(stage_map(
+      relay_cards,
+      layout = "relay",
+      options = map_options(item_rows = TRUE, item_rows_max = 2, item_bands = TRUE)
+    ))
+    # Then the plain one sends none, and the other sends each
+    expect_null(plain$item_rows)
+    expect_null(plain$item_rows_max)
+    expect_null(plain$item_bands)
+    expect_identical(
+      set[c("item_rows", "item_rows_max", "item_bands")],
+      list(item_rows = TRUE, item_rows_max = 2L, item_bands = TRUE)
+    )
+  })
+
+  it("leaves them out of a grid, with a warning when the map asks, and silently from stagemap.options", {
+    warning <- expect_warning(
+      map <- one_card(options = map_options(item_rows = TRUE, item_rows_max = 3, item_bands = TRUE)),
+      class = "stagemap_warning_not_drawn"
+    )
+    expect_identical(
+      warning$not_drawn,
+      c("map_options(item_rows =)", "map_options(item_rows_max =)", "map_options(item_bands =)")
+    )
+    expect_null(sent(map)$item_rows)
+    expect_null(sent(map)$item_rows_max)
+    withr::local_options(stagemap.options = map_options(item_rows = TRUE))
+    expect_no_warning(map <- one_card())
+    expect_null(sent(map)$item_rows)
+    # And a relay takes it from the option
+    expect_true(sent(stage_map(relay_cards, layout = "relay"))$item_rows)
+  })
+
+  it("are written back by sm_code() as map_options()", {
+    map <- relay_map(relay_cards, options = map_options(item_rows = TRUE, item_rows_max = 2, item_bands = TRUE))
+    code <- paste(sm_code(map), collapse = "\n")
+    expect_match(code, "item_rows = TRUE", fixed = TRUE)
+    expect_match(code, "item_rows_max = 2", fixed = TRUE)
+    expect_match(code, "item_bands = TRUE", fixed = TRUE)
+    rebuilt <- eval(parse(text = code), envir = new.env(parent = asNamespace("stagemap")))
+    expect_identical(sent(rebuilt), sent(map))
   })
 })

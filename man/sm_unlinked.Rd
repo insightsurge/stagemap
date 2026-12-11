@@ -35,8 +35,8 @@ default, is the variant the reader sees first: the one \code{\link[=sm_variant]{
 variants every card and link counts, and a \code{variant} there stops with \code{stagemap_error_id}.}
 }
 \value{
-A plain data frame with row names \code{1} to \code{n} and character columns \code{id}, \code{label}, \code{stage} and \code{lane}. With
-no matches, the data frame has zero rows and the same column types. A wrong \code{map} stops with
+A plain data frame with row names \code{1} to \code{n} and character columns \code{id}, \code{label}, \code{stage} and \code{lane} (\code{NA}
+on a relay map). With no matches, the data frame has zero rows and the same column types. A wrong \code{map} stops with
 \code{stagemap_error_widget}; an unknown stage, kind or variant stops with \code{stagemap_error_id}.
 }
 \description{

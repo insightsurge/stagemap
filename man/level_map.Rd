@@ -16,7 +16,8 @@ stage in \code{cards} is not caught, because it makes a stage of its own. Use a 
 a label that differs from the id, or to check the spelling.}
 
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
-takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
+takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages} (but in the relay layout, which has
+none); give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
 choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
 card with its \code{subtitle} column instead.}
@@ -65,6 +66,7 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
@@ -73,6 +75,7 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

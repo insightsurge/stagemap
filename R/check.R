@@ -26,11 +26,12 @@ check_names <- c("unlinked", "dead_end", "loop", "done_before_input")
 #'   `"done_before_input"`: by default the built-in `"done"` and `"skipped"`. A status of your own can be one (see the
 #'   `statuses` of [stage_map()]).
 #' @returns A plain data frame with row names `1` to `n`, one row for each card and check it fails, in the order of
-#'   `checks` and then of `cards`, with character columns `check`, `id`, `label`, `stage`, `lane` and `about` (the
-#'   finding in words, such as the card a loop leads through). A map with nothing to report gives zero rows and the
-#'   same column types. The checks that were not run are its attribute `"not_run"` (`character(0)` when all ran). A
-#'   wrong `map` stops with `stagemap_error_widget`; an unknown variant or status stops with `stagemap_error_id`; a
-#'   `checks` word it does not know, or an argument of the wrong type, stops with checkmate's error.
+#'   `checks` and then of `cards`, with character columns `check`, `id`, `label`, `stage`, `lane` (`NA` on a relay map)
+#'   and `about` (the finding in words, such as the card a loop leads through). A map with nothing to report gives zero
+#'   rows and the same column types. The checks that were not run are its attribute `"not_run"` (`character(0)` when all
+#'   ran). A wrong `map` stops with `stagemap_error_widget`; an unknown variant or status stops with
+#'   `stagemap_error_id`; a `checks` word it does not know, or an argument of the wrong type, stops with checkmate's
+#'   error.
 #' @family trace
 #' @examples
 #' # A kitchen: a dish is plated before its sauce is ready
@@ -184,10 +185,10 @@ check_done_before_input <- function(cards, walk, done) {
 #' @param ... Must stay empty. It makes every argument after it a named argument.
 #' @returns A list of two plain data frames, each with a character column `change`: `"added"` for what `to` has and
 #'   `from` has not, `"removed"` for what `from` has and `to` has not. `cards` has the columns `id`, `label`, `stage`,
-#'   `lane` and `change`, in the order of `cards`; `links` has `id` (the link's `id`, else its row number), `from`,
-#'   `to`, `kind` and `change`, in the order of the links. With no difference both have zero rows. A wrong `map` stops
-#'   with `stagemap_error_widget`, a variant the map does not have with `stagemap_error_id`, and a `from` or `to`
-#'   that is not one id with checkmate's error.
+#'   `lane` (`NA` on a relay map) and `change`, in the order of `cards`; `links` has `id` (the link's `id`, else its row
+#'   number), `from`, `to`, `kind` and `change`, in the order of the links. With no difference both have zero rows. A
+#'   wrong `map` stops with `stagemap_error_widget`, a variant the map does not have with `stagemap_error_id`, and a
+#'   `from` or `to` that is not one id with checkmate's error.
 #' @family trace
 #' @examples
 #' # A course: the short course drops a session and its homework
@@ -265,11 +266,11 @@ map_link_ids_of <- function(part, whole) {
 #' @param object A [stage_map()] widget.
 #' @param ... Must stay empty.
 #' @returns A list of class `stagemap_summary` with three named integer vectors: `tables` (the rows of `cards`,
-#'   `stages`, `lanes`, `links`, `kinds`, `zones`, `moments`, `changes`, `variants` and `statuses`; `0` for a table the
-#'   map has not got), `statuses` (the cards of each status: the statuses of the `statuses` table first, in its order,
-#'   then the built-in ones, then any other, and `"(none)"` last for cards with no status) and `checks` (the cards each
-#'   check names; `NA` for a check that was not run, which prints as "not run"). It prints as a few lines. A wrong
-#'   `object` stops with `stagemap_error_widget`.
+#'   `stages`, `lanes`, `links`, `kinds`, `zones`, `moments`, `changes`, `variants`, `statuses`, `items` and `stays`;
+#'   `0` for a table the map has not got), `statuses` (the cards of each status: the statuses of the `statuses` table
+#'   first, in its order, then the built-in ones, then any other, and `"(none)"` last for cards with no status) and
+#'   `checks` (the cards each check names; `NA` for a check that was not run, which prints as "not run"). It prints as a
+#'   few lines. A wrong `object` stops with `stagemap_error_widget`.
 #' @family trace
 #' @examples
 #' map <- stage_map(
@@ -304,7 +305,9 @@ summary.stagemap_widget <- function(object, ...) {
     "moments",
     "changes",
     "variants",
-    "statuses"
+    "statuses",
+    "items",
+    "stays"
   )]
   status <- if (is.null(data$cards[["status"]])) {
     rep(NA_character_, nrow(data$cards))

@@ -235,3 +235,13 @@ An entry is a heading with the date and the reason, then one line for each thing
 - The values of `cards$list_items` are gone (removed or renamed).
 - The column `cards$list_items` was in use and is now free (removed or renamed).
 - The column `cards$item_rows` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+
+## 2026-12-12: relay_map() and add_items(): stays becomes a table of add_items(), with its stay note named note, and the cards column actor is no longer reserved (#265)
+
+- The column `cards$actor` was reserved and is now free (removed or renamed).
+- The column `stays$state` was reserved and is now free (removed or renamed).
+- The column `stays$moment` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stays$until_moment` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stays$note` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stays$status` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+- The column `stays$tone` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.

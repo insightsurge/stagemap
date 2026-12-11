@@ -361,7 +361,8 @@ describe("stage_map(class = ) in a browser", {
     stage_map = function(class) stage_map(cards, class = class, element_id = "map"),
     board_map = function(class) board_map(cards, class = class, element_id = "map"),
     level_map = function(class) level_map(cards, into = "c", class = class, element_id = "map"),
-    date_map = function(class) date_map(cards, days, class = class, element_id = "map")
+    date_map = function(class) date_map(cards, days, class = class, element_id = "map"),
+    relay_map = function(class) relay_map(cards[names(cards) != "lane"], class = class, element_id = "map")
   )
 
   for (fn in names(classed_maps)) {

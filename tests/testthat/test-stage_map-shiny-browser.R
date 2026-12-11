@@ -605,9 +605,9 @@ describe("the demo app", {
     expect_identical(nrow(logs[logs$level %in% c("warning", "error") & logs$location == "chromote", ]), 0L)
   })
 
-  it("draws in the levels layout and the dates layout, and back to the grid", {
+  it("draws in the levels, dates and relay layouts, and back to the grid", {
     app <- demo()
-    for (layout in c("levels", "dates", "grid")) {
+    for (layout in c("levels", "dates", "relay", "grid")) {
       # Wait for the server's own render of the new layout: a new stamp, and the output no longer busy
       stamp <- app$get_js("Number(document.getElementById('shed').getAttribute('data-stagemap-stamp'))")
       app$set_inputs(layout = layout, wait_ = FALSE)

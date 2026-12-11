@@ -14,6 +14,7 @@ says what the package does, what is planned but not built, and what it leaves to
 | Board (experimental) | `board_map()`: one column for each status (a row in portrait) | Where each piece of work stands |
 | Levels (experimental) | `level_map()`: each lane a band flowing into one card | Workstreams that feed one release |
 | Dates (experimental) | `date_map()`: lanes by days, without links | A study's start-up over a few weeks |
+| Relay (experimental) | `relay_map()` with `add_items()`: items passing from card to card, one line for each pair of cards | Parcels between depots; garments through a laundry; repairs between benches |
 
 ## Questions answered in code
 

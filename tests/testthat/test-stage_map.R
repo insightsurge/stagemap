@@ -70,9 +70,45 @@ describe("stage_map() arguments", {
     }
   })
 
-  it("stops for the relay layout, which is not available yet", {
-    error <- expect_error(slim(layout = "relay"), class = "stagemap_error_not_yet_available")
-    expect_match(conditionMessage(error), "The relay layout is not available yet.", fixed = TRUE)
+  it("draws the relay layout with no lanes: it takes none from the cards and asks for none", {
+    # Given cards with no lane column
+    cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"))
+    map <- stage_map(cards, layout = "relay")
+    # Then the map is a relay with no lanes, and the cards need none
+    expect_identical(data_of(map)$options$layout, "relay")
+    expect_null(data_of(map)$lanes)
+    expect_null(sm_tables(map)$lanes)
+  })
+
+  it("leaves out the lanes given to a relay, with one warning that names them beside the other settings", {
+    # Given a relay with a lanes table and a grid-only switch
+    warning <- expect_warning(
+      map <- slim(layout = "relay", orientation = "portrait"),
+      class = "stagemap_warning_not_drawn"
+    )
+    # Then both are named in the one warning, and no lanes are sent
+    expect_identical(warning$not_drawn, c("map_options(orientation =)", "lanes"))
+    expect_null(data_of(map)$lanes)
+    # And a lane column on the cards is named in a message, not a warning
+    expect_message(
+      stage_map(data.frame(id = "a", label = "A", stage = "s", lane = "l"), layout = "relay"),
+      class = "stagemap_message_not_drawn"
+    )
+  })
+
+  it("sends bundle_links to a relay only when it is set, so a relay draws one line per pair by default", {
+    cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"))
+    expect_null(data_of(stage_map(cards, layout = "relay"))$options$bundle_links)
+    none <- stage_map(cards, layout = "relay", options = map_options(bundle_links = "none"))
+    expect_identical(data_of(none)$options$bundle_links, "none")
+    trunk <- stage_map(cards, layout = "relay", options = map_options(bundle_links = "trunk"))
+    expect_identical(data_of(trunk)$options$bundle_links, "trunk")
+    # Set for every map, it is set for the relay too
+    withr::local_options(stagemap.options = map_options(bundle_links = "none"))
+    expect_identical(data_of(stage_map(cards, layout = "relay"))$options$bundle_links, "none")
+    # The grid sends its default as before
+    withr::local_options(stagemap.options = NULL)
+    expect_identical(data_of(slim())$options$bundle_links, "none")
   })
 
   it("takes the orientations landscape, the default, and portrait, and sends each under the options", {
@@ -889,7 +925,7 @@ describe("the rule that every kind of map takes class", {
   it("gives every map-making export a class argument, its own or through ...", {
     exports <- getNamespaceExports("stagemap")
     makers <- exports[grepl("^[a-z]+_map$", exports)]
-    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map"))
+    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map", "relay_map"))
     for (fn in makers) {
       args <- names(formals(getExportedValue("stagemap", fn)))
       expect_true("class" %in% args || "..." %in% args, info = fn)
@@ -906,7 +942,8 @@ describe("the rule that every kind of map takes class", {
       stage_map = list(cards),
       board_map = list(cards),
       level_map = list(cards, into = "c"),
-      date_map = list(cards, days)
+      date_map = list(cards, days),
+      relay_map = list(cards[setdiff(names(cards), "lane")])
     )
     for (fn in makers) {
       map <- do.call(getExportedValue("stagemap", fn), c(args[[fn]], list(class = "release-map wide")))

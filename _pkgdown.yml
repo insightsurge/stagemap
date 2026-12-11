@@ -58,10 +58,12 @@ reference:
       - level_map
       - date_map
       - board_map
+      - relay_map
       - add_links
       - add_zones
       - add_moments
       - add_variants
+      - add_items
       - map_theme
       - map_options
       - sm_tables

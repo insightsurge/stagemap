@@ -521,3 +521,67 @@ describe("add_moments() on a board", {
     expect_identical(changes_of(run_code(sm_code(map))), changes_of(map))
   })
 })
+
+describe("relay_map()", {
+  # A post office: parcels pass from the counter to the sorting room, then to a van
+  post <- data.frame(
+    id = c("counter", "sort", "van"),
+    label = c("Counter", "Sorting room", "Van"),
+    stage = c("in", "sort", "out")
+  )
+
+  it("is stage_map() with the relay layout and no lanes", {
+    map <- relay_map(post, title = "T")
+    expect_s3_class(map, "stagemap_widget")
+    expect_identical(map$x$data, stage_map(post, title = "T", layout = "relay")$x$data)
+    expect_null(sm_tables(map)$lanes)
+  })
+
+  it("takes layers, and its code builds the same map", {
+    map <- relay_map(post) |>
+      add_links(data.frame(from = c("counter", "sort"), to = c("sort", "van"), item = "parcel")) |>
+      add_items(data.frame(id = "parcel", label = "Small parcel"))
+    code <- expect_code_rebuilds(map)
+    expect_match(paste(code, collapse = " "), "layout = \"relay\"", fixed = TRUE)
+    expect_match(paste(code, collapse = " "), "add_items(", fixed = TRUE)
+    expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
+  })
+
+  it("refuses lanes, layout and into, saying why, and names itself", {
+    error <- expect_error(relay_map(post, lanes = data.frame(id = "l", label = "L")), class = "stagemap_error_dots")
+    expect_match(conditionMessage(error), "a relay has no lanes", fixed = TRUE)
+    expect_identical(error$call[[1]], quote(relay_map))
+    expect_error(relay_map(post, layout = "grid"), "draws the relay layout", class = "stagemap_error_dots")
+    expect_error(relay_map(post, into = "van"), "flows into no card", class = "stagemap_error_dots")
+    expect_error(relay_map(post, NULL, "x"), "without a name", class = "stagemap_error_dots")
+    expect_error(relay_map(post, titel = "T"), "titel", class = "stagemap_error_dots")
+  })
+
+  it("names itself in an error of stage_map()", {
+    error <- expect_error(relay_map(post, stages = data.frame(id = "in", label = "In")), class = "stagemap_error_data")
+    expect_identical(error$call[[1]], quote(relay_map))
+  })
+
+  it("reads a card's item_rows as TRUE, FALSE or \"aligned\", from text or logicals, and refuses any other", {
+    cards <- cbind(post, item_rows = c("aligned", "TRUE", "FALSE"))
+    rows <- vapply(data_of(relay_map(cards))$cards, function(card) format(card$item_rows), "")
+    expect_identical(rows, c("aligned", "TRUE", "FALSE"))
+    expect_true(data_of(relay_map(cbind(post, item_rows = TRUE)))$cards[[1]]$item_rows)
+    error <- expect_error(relay_map(cbind(post, item_rows = "maybe")), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "\"aligned\", TRUE, FALSE", fixed = TRUE)
+  })
+
+  it("leaves out what only the grid draws, with one warning", {
+    warning <- expect_warning(
+      relay_map(post, options = map_options(cell_columns = 2, routing = "fast")),
+      class = "stagemap_warning_not_drawn"
+    )
+    expect_identical(warning$not_drawn, c("map_options(cell_columns =)", "map_options(routing =)"))
+  })
+
+  it("checks its tables", {
+    expect_error(relay_map("cards"), "cards")
+    expect_error(relay_map(post, stages = "s"), "stages")
+    expect_error(relay_map(post, column_names = "x"), "column_names")
+  })
+})

@@ -1,12 +1,11 @@
 # The reserved names of each table, those no function takes yet last.
 reserved <- list(
-  cards = c("actor", "planned_stage", "value"),
+  cards = c("planned_stage", "value"),
   stages = c("parent", "gate"),
   lanes = c("parent", "gate"),
   statuses = "severity",
   links = c("value", "group"),
-  groups = "need",
-  stays = c("item", "card", "start", "end", "state")
+  groups = "need"
 )
 
 # The messages of reserved columns that `expr` gives, and its value.
@@ -27,7 +26,7 @@ describe("the reserved column names", {
       expect_setequal(reserved_in(table), reserved[[table]])
     }
     expect_true(all(vapply(reserved_names, function(name) nzchar(name$feature), NA)))
-    expect_setequal(later_tables(), c("groups", "stays"))
+    expect_setequal(later_tables(), "groups")
     expect_identical(reserved_in("zones"), character())
   })
 
@@ -36,27 +35,35 @@ describe("the reserved column names", {
     expect_identical(
       help$taken,
       paste0(
-        "`cards` (`actor`, `planned_stage`, `value`), `stages` (`parent`, `gate`), `lanes` (`parent`, `gate`), ",
+        "`cards` (`planned_stage`, `value`), `stages` (`parent`, `gate`), `lanes` (`parent`, `gate`), ",
         "`statuses` (`severity`), `links` (`value`, `group`)"
       )
     )
-    expect_identical(help$later, "`stays` (`item`, `card`, `start`, `end`, `state`), `groups` (`need`)")
+    expect_identical(help$later, "`groups` (`need`)")
   })
 
   it("says so once for each table and name, and keeps the column in R without sending it", {
     # Given cards with two reserved names and a lane table with one of them
-    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x", value = 1:2, owner = "y")
+    cards <- data.frame(
+      id = c("a", "b"),
+      label = "A",
+      stage = "s",
+      lane = "l",
+      planned_stage = "x",
+      value = 1:2,
+      owner = "y"
+    )
     lanes <- data.frame(id = "l", label = "L", parent = "p")
     out <- reserved_messages(stage_map(cards, lanes = lanes))
     # Then there is one message for each, however many rows
     expect_length(out$messages, 3L)
-    expect_match(out$messages[[1]], "cards$actor", fixed = TRUE)
+    expect_match(out$messages[[1]], "cards$planned_stage", fixed = TRUE)
     expect_match(out$messages[[2]], "cards$value", fixed = TRUE)
     expect_match(out$messages[[3]], "lanes$parent", fixed = TRUE)
     # And none of them is sent, while the R data keeps them; another unknown column says nothing
     expect_identical(names(data_of(out$value)$cards[[1]]), c("id", "label", "stage", "lane"))
     expect_identical(names(data_of(out$value)$lanes[[1]]), c("id", "label"))
-    expect_identical(sm_tables(out$value)$cards$actor, c("x", "x"))
+    expect_identical(sm_tables(out$value)$cards$planned_stage, c("x", "x"))
   })
 
   it("leaves a name free in every table that does not reserve it, in a developer's own tables", {
@@ -101,7 +108,7 @@ describe("the reserved column names", {
   })
 
   it("gives a hint that works: focus_column for the cards, another name for the links, neither elsewhere", {
-    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
+    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", planned_stage = "x")
     expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `focus_column` to send it", fixed = TRUE)
     map <- suppressMessages(stage_map(cards))
     links <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", group = "x")))$messages
@@ -113,14 +120,14 @@ describe("the reserved column names", {
   })
 
   it("is a message of the package's class", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", actor = "x")
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", planned_stage = "x")
     expect_message(slim(cards = cards), class = "stagemap_message_reserved_column")
     expect_message(slim(cards = cards), class = "stagemap_message")
   })
 
   it("speaks of a layer's tables in the call that adds them, and of the cards no more", {
     map <- suppressMessages(
-      slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "g"))
+      slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", planned_stage = "g"))
     )
     links <- reserved_messages(add_links(
       map,
@@ -137,10 +144,12 @@ describe("the reserved column names", {
 
   it("keeps a reserved column out even when a later copy of the engine lists it", {
     fields <- sm_spec()$fields
-    fields$cards$fields$actor <- list(type = "string", required = FALSE)
+    fields$cards$fields$planned_stage <- list(type = "string", required = FALSE)
     local_spec(list(fields = fields))
-    out <- reserved_messages(slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", actor = "g")))
-    expect_null(data_of(out$value)$cards[[1]]$actor)
+    out <- reserved_messages(slim(
+      cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", planned_stage = "g")
+    ))
+    expect_null(data_of(out$value)$cards[[1]]$planned_stage)
   })
 
   it("sends the cards column that focus_column names, even one reserved in the cards, without a message", {
@@ -179,16 +188,19 @@ describe("the reserved column names", {
   })
 
   it("sends the focus_column column of the links where the name is free in them", {
-    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", actor = "x")
-    map <- stage_map(cards, focus_column = "actor")
-    out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", actor = "y")))
+    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", planned_stage = "x")
+    map <- stage_map(cards, focus_column = "planned_stage")
+    out <- reserved_messages(add_links(map, data.frame(from = "a", to = "b", planned_stage = "y")))
     expect_length(out$messages, 0L)
-    expect_identical(data_of(out$value)$links[[1]]$actor, "y")
+    expect_identical(data_of(out$value)$links[[1]]$planned_stage, "y")
   })
 
   it("says nothing of a column renamed away with column_names", {
-    cards <- data.frame(id = "a", actor = "A", stage = "s", lane = "l")
-    expect_length(reserved_messages(slim(cards = cards, column_names = list(cards = c(label = "actor"))))$messages, 0L)
+    cards <- data.frame(id = "a", planned_stage = "A", stage = "s", lane = "l")
+    expect_length(
+      reserved_messages(slim(cards = cards, column_names = list(cards = c(label = "planned_stage"))))$messages,
+      0L
+    )
   })
 
   it("checks the arguments of its helpers", {
@@ -239,7 +251,7 @@ describe("the registry's arguments", {
 describe("the registry's value lists", {
   it("holds the values stage_map() draws, and none it only names", {
     values <- lapply(sm_value_lists(), function(one) one$values)
-    expect_identical(values[["stage_map(layout)"]], c("grid", "levels", "dates"))
+    expect_identical(values[["stage_map(layout)"]], c("grid", "levels", "dates", "relay"))
     expect_identical(values[["map_options(orientation)"]], c("landscape", "portrait"))
     expect_true(sm_value_lists()[["map_options(orientation)"]]$may_grow)
     expect_identical(values[["map_options(motion)"]], c("on", "off"))
@@ -289,7 +301,8 @@ describe("the registry's columns", {
       expect_true(all(states[[table]] == "reserved"))
     }
     expect_identical(states$links[["item"]], "in use")
-    expect_identical(states$stays[["item"]], "reserved")
+    expect_identical(states$stays[["item"]], "in use")
+    expect_identical(states$items[["group"]], "in use")
     expect_identical(states$cards[["text"]], "in use")
     expect_identical(states$kinds[["end"]], "in use")
     expect_identical(states$kinds[["effect"]], "in use")
@@ -301,7 +314,7 @@ describe("the registry's columns", {
     expect_identical(unreserved_names(c("id", "gate"), "stages"), "id")
     expect_identical(unreserved_names(c("id", "group"), "links"), "id")
     expect_identical(unreserved_names(c("id", "gate"), "cards"), c("id", "gate"))
-    expect_error(used_columns("items"), "table")
+    expect_error(used_columns("groups"), "table")
   })
 })
 

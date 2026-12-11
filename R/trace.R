@@ -31,7 +31,8 @@
 #'   default, is the variant the reader sees first: the one [sm_variant()] set, else its first variant; on a map with no
 #'   variants every card and link counts, and a `variant` there stops with `stagemap_error_id`.
 #' @returns A plain data frame with row names `1` to `n` and columns:
-#'   * `id`, `label`, `stage`, `lane` (character): the card's id, label, stage id and lane id.
+#'   * `id`, `label`, `stage`, `lane` (character): the card's id, label, stage id and lane id (`NA` on a relay map,
+#'     which has no lanes).
 #'   * `direction` (character): `"start"` for a start card, `"downstream"`, `"upstream"`, or `"both"` when both walks
 #'     reach the card. Never `NA`.
 #'   * `distance` (integer): number of links from a start card (`0L` for start cards).
@@ -209,8 +210,8 @@ sm_trace <- function(
 #'   then a card linked to a card of its own stage counts as linked. `NULL`, the default, looks for any link.
 #' @param kinds Link kind ids to count, as text (a factor counts as text) or whole numbers (never `NA`, never blank).
 #'   `NULL`, the default, counts links of any kind. `character(0)` counts no links.
-#' @returns A plain data frame with row names `1` to `n` and character columns `id`, `label`, `stage` and `lane`. With
-#'   no matches, the data frame has zero rows and the same column types. A wrong `map` stops with
+#' @returns A plain data frame with row names `1` to `n` and character columns `id`, `label`, `stage` and `lane` (`NA`
+#'   on a relay map). With no matches, the data frame has zero rows and the same column types. A wrong `map` stops with
 #'   `stagemap_error_widget`; an unknown stage, kind or variant stops with `stagemap_error_id`.
 #' @family trace
 #' @examples
@@ -594,7 +595,8 @@ trace_walk <- function(start_idx, from_idx, to_idx, link_kinds, n_cards, max_dis
   list(distance = dist, through = through, kind = kind)
 }
 
-# Builds the four core character columns for `rows` of `cards` with row names 1 to n.
+# Builds the four core character columns for `rows` of `cards` with row names 1 to n. Cards with no `lane` column (a
+# relay's) have NA lanes.
 trace_cards_df <- function(cards, rows) {
   checkmate::assert_data_frame(cards)
   checkmate::assert_integerish(rows, lower = 1L, any.missing = FALSE)
@@ -603,7 +605,7 @@ trace_cards_df <- function(cards, rows) {
     id = as_text(cards$id[rows]),
     label = as_text(cards$label[rows]),
     stage = as_text(cards$stage[rows]),
-    lane = as_text(cards$lane[rows]),
+    lane = if (is.null(cards$lane)) rep(NA_character_, length(rows)) else as_text(cards$lane[rows]),
     stringsAsFactors = FALSE
   )
 }

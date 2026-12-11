@@ -297,7 +297,7 @@ describe("the rule that every kind of map is themeable", {
     exports <- getNamespaceExports("stagemap")
     # A maker is named <word>_map; sm_render() and sm_output() are the Shiny pair, not makers.
     makers <- exports[grepl("^[a-z]+_map$", exports)]
-    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map"))
+    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map", "relay_map"))
     for (fn in makers) {
       args <- names(formals(getExportedValue("stagemap", fn)))
       expect_true("theme" %in% args || "..." %in% args, info = fn)
@@ -306,6 +306,7 @@ describe("the rule that every kind of map is themeable", {
       stage_map = list(theme_cards),
       board_map = list(theme_cards),
       level_map = list(theme_cards, into = "c"),
+      relay_map = list(theme_cards[setdiff(names(theme_cards), "lane")]),
       date_map = list(
         theme_cards,
         data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))

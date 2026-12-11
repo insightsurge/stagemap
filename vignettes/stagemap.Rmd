@@ -159,7 +159,7 @@ stage_map(cards_review, stages, title = "Safety review") |>
 
 ## Boards, dates and levels
 
-Three experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status (a row in portrait). `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `into`.
+Four experimental functions draw other pictures from the same kind of tables, and each returns the widget `stage_map()` returns, so the pipe and Shiny work as above. `board_map()` makes one column for each status (a row in portrait). `date_map()` draws a table of lanes by days, from stages with a `date` column. `level_map()` draws each lane as a band flowing into the card `into`. `relay_map()` has no lanes: it draws the items of `add_items()` passing from card to card, with one line for each pair of cards.
 
 ```{r board}
 board_map(

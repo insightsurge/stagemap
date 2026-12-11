@@ -42,7 +42,8 @@ Required columns are marked with an asterisk.
 named by its row number), \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{text} (the words in the
 link's details when it is picked, Markdown as a card's \code{text}), \code{moment} (the id of the moment the link plays
 at, see \code{\link[=add_moments]{add_moments()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}), \code{item} (the id of the
-item that travels along the link; the relay layout reads it).
+item that travels along the link, see \code{\link[=add_items]{add_items()}}; on a map without items it is the item's name; the relay
+layout draws it).
 \item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dashdot"} or \code{"double"}), \code{end} (\code{"arrow"},
 \code{"ring"}, \code{"cross"}, \code{"diamond"}, \code{"bar"}, \code{"tick"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that
 kind faint until the reader hovers over, focuses or picks them, or a moment plays them; in print and in forced
@@ -51,8 +52,10 @@ otherwise crowd the picture. \code{colour_from} (\code{"from"} or \code{"to"}) c
 end card; left out, links take the colour of their kind. \code{effect} says what a link of the kind does for an item
 that travels along it: \code{"move"} (the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"note"}, \code{"stay"},
 \code{"end"} or \code{"reopen"}. As in the other columns that take a set of words, any other value is an error of class
-\code{stagemap_error_data}. It changes nothing in the picture yet. \code{strong} (\code{TRUE} draws the links of the kind with a
-heavier line, never a width that stands for a number; left out, it is \code{FALSE}).
+\code{stagemap_error_data}. Where an item's stays are worked out from its links (see \code{\link[=add_items]{add_items()}}), a link of kind
+\code{"note"} or \code{"stay"} leaves the item where it is, one of kind \code{"end"} ends its journey at the link's \code{to} card, and
+the others take it there; every layout shows the effect in words only. \code{strong} (\code{TRUE} draws the links of the kind
+with a heavier line, never a width that stands for a number; left out, it is \code{FALSE}).
 }
 
 In a column the map may leave out, a blank cell (\code{""} or only spaces) counts as left out, as \code{NA} does.
@@ -83,6 +86,7 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
@@ -91,6 +95,7 @@ Other stage map:
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

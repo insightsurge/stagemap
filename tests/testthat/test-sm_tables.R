@@ -77,7 +77,24 @@ describe("map_parts()", {
       setdiff(names(formals(stage_map)), c(names(given), "cards", "stages", "lanes", "...")),
       c("column_names", "layout", "into", "options")
     )
-    expect_identical(setdiff(names(map_option_defaults), names(given)), character())
+    # The relay's own switches come back from a relay.
+    relay_given <- list(layout = "relay", item_rows = TRUE, item_rows_max = 3, item_bands = TRUE)
+    cards <- data.frame(id = "a", label = "A", stage = "s")
+    relay <- map_parts(do.call(
+      stage_map,
+      c(
+        list(cards),
+        relay_given[1L],
+        list(
+          options = do.call(
+            map_options,
+            relay_given[-1L]
+          )
+        )
+      )
+    ))$args
+    expect_identical(relay[names(relay_given)], relay_given)
+    expect_identical(setdiff(names(map_option_defaults), c(names(given), names(relay_given))), character())
     expect_null(args$column_names)
     expect_identical(
       names(args),

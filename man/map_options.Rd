@@ -12,6 +12,9 @@ map_options(
   summary = NULL,
   cell_columns = NULL,
   card_order = NULL,
+  item_rows = NULL,
+  item_rows_max = NULL,
+  item_bands = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -68,11 +71,27 @@ follows the grid's order; the relay's narrow list keeps the table's order, and t
 ignore it. The engine would draw an unknown value as \code{"auto"} with a note, but the value is checked here first. The
 list of values may grow.}
 
-\item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
-as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the \code{"grid"}
-layout uses it, and a box under 500 pixels wide ignores it. \code{"pair"}, all links between the same two cards as one
-line with a count, is not available yet: it stops with an error of class \code{stagemap_error_not_yet_available}.}
+\item{item_rows}{\code{TRUE} lists on each card of a relay map the items that stay there (see \code{\link[=add_items]{add_items()}}), one row
+each, with the item's status and the \code{note} of its stay. \code{FALSE}, the default, draws the cards without them, so the
+first picture is one line for each pair of cards. A card's own \code{item_rows} column wins over this switch (see
+\code{\link[=relay_map]{relay_map()}}). Only the \code{"relay"} layout uses it.}
+
+\item{item_rows_max}{The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
+many and then "+n more". \code{NULL}, the default, lists them all. Only the \code{"relay"} layout uses it.}
+
+\item{item_bands}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} draws the items of one \code{group} (see \code{\link[=add_items]{add_items()}}) as a
+band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
+band, and an item with no group sits in none. \code{FALSE}, the default, draws no bands. Only the \code{"relay"} layout uses
+it.}
+
+\item{bundle_links}{How links that run between the same cards are drawn. In the grid, \code{"none"}, the default, draws
+every link on its own, and \code{"trunk"} draws the forward links of one card as a single trunk that splits next to the
+cards they reach, when three or more of them have the same kind and no label, and shows how many there are where
+the gap leaves room; other links are drawn as usual; a box under 500 pixels wide ignores it. A relay map left
+without it, or given \code{"trunk"}, draws one line for each pair of cards, with the number of links it stands for;
+\code{"none"} draws every link on its own there too. The \code{"levels"} and \code{"dates"} layouts ignore it. \code{"pair"}, all
+links between the same two cards as one line in the grid, is not available yet: it stops with an error of class
+\code{stagemap_error_not_yet_available}.}
 
 \item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
 the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
@@ -121,15 +140,15 @@ value a switch does not take is an error: checkmate's for the wrong type, and of
 }
 \description{
 \code{map_options()} gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-the order of the cards, merged links, flowing dots, density, full screen button, what a click outside does, the
-player, the panels and how links are routed. Give it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with
-\code{options(stagemap.options = map_options(...))}.
+the order of the cards, the items listed on relay cards, merged links, flowing dots, density, full screen button,
+what a click outside does, the player, the panels and how links are routed. Give it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or
+to every map at once with \code{options(stagemap.options = map_options(...))}.
 }
 \details{
 Every argument is \code{NULL} by default, which means not set: a switch the map's \code{options} leaves out comes from the
 option \code{stagemap.options}, and one neither sets takes the default named below. The two are merged switch by switch,
 so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}
-and \code{\link[=board_map]{board_map()}} take \code{options} too.
+\code{\link[=board_map]{board_map()}} and \code{\link[=relay_map]{relay_map()}} take \code{options} too.
 
 Some switches mean something only in some layouts (each says which, and "What each layout draws" in \code{\link[=stage_map]{stage_map()}}
 has the table). A switch given to a map whose layout does not use it is left out with a warning of class
@@ -161,6 +180,7 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
@@ -169,6 +189,7 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

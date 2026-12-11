@@ -110,4 +110,12 @@
 * The drawing engine is updated. Cards in the grid and in the relay are placed exactly, and a line meets a card's side by one rule, so the pictures change and the arguments do not (#263).
 * `map_options()` gains `card_order`: `"auto"`, the default, moves cards within a cell for fewer crossing lines, and `"data"` keeps the order of the table's rows. A portrait grid keeps the table's order under `"auto"`; the `"levels"` and `"dates"` layouts ignore it (#263).
 * The `end` of a link kind in `add_links()` also takes `"diamond"`, `"bar"` and `"tick"` (#263).
-* Breaking: the `cards` column `list_items` is now `item_rows`, with no alias. It is read by the relay layout, which `stage_map()` does not draw yet (#263).
+* Breaking: the `cards` column `list_items` is now `item_rows`, with no alias. It is read by the relay layout (#263).
+* *Experimental:* `relay_map()` draws items passing from card to card: cards in stage columns with no lanes, and one line for each pair of cards that items pass between, with the number of links it stands for. `stage_map(layout = "relay")` draws the same map; a `lanes` table given to it is left out with a warning (#265).
+* *Experimental:* `add_items()` adds items, the things that travel along links, and optionally their stays at cards. A link's `item` and the item, card, status and moments of a stay are checked against the map in either order of the calls; an item on no link and in no stay is named in a message. It works on any map; only the relay draws the items (#265).
+* *Experimental:* `map_options()` gains `item_rows`, which lists on each relay card the items that stay there, `item_rows_max`, and `item_bands`, which draws a band for each group of items. Only the relay layout uses them (#265).
+* `map_options(bundle_links =)` is sent to a relay map only when it is set, so a relay draws one line for each pair of cards unless it is `"none"` (#265).
+* `kinds$effect` in `add_links()` now says how a relay works out an item's stays from its links (#265).
+* `sm_trace()`, `sm_unlinked()`, `sm_path()`, `sm_check()` and `sm_compare()` give an `NA` lane for the cards of a relay map, and `summary()` counts the `items` and `stays` tables (#265).
+* The Shiny demo app draws the relay layout too, with the shed and its drawings as items (#265).
+* The cards column `actor` and the `stays` names `item`, `card`, `start`, `end` and `state` are no longer reserved: `stays` is a table of `add_items()`, whose stay note is `note` (#265).

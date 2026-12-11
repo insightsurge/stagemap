@@ -163,6 +163,11 @@ code_map_calls <- function(tables, args) {
   if (has("variants")) {
     calls <- c(calls, list(list(fn = "add_variants", args = list(table("variants")))))
   }
+  # After the moments, which the stays may name.
+  if (has("items")) {
+    items_args <- list(table("items"), stays = if (has("stays")) table("stays"))
+    calls <- c(calls, list(list(fn = "add_items", args = code_map_given(items_args, add_items))))
+  }
   calls <- c(calls, code_map_start_calls(tables, args))
   highlight <- args$highlight
   if (!is.null(highlight) && length(highlight$ids) > 0L) {

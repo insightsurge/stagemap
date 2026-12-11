@@ -14,11 +14,13 @@ stage_map_table_words <- list(
   kinds = list(row = "kind", given = "`kinds` of `add_links()`"),
   zones = list(row = "zone", given = "`zones` of `add_zones()`"),
   moments = list(row = "moment", given = "`moments` of `add_moments()`"),
-  variants = list(row = "variant", given = "`variants` of `add_variants()`")
+  variants = list(row = "variant", given = "`variants` of `add_variants()`"),
+  items = list(row = "item", given = "`items` of `add_items()`")
 )
 
 # The joins: a column of one table that holds ids of another table. `split` is for a column of ids separated by commas.
-# `changes` is checked by stage_map_check_changes(), with the moments it needs.
+# `changes` is checked by stage_map_check_changes(), with the moments it needs, and the moments of `stays` by
+# stage_map_stay_problems(), as they name stages on a map with no moments.
 stage_map_joins <- list(
   list(table = "cards", column = "stage", to = "stages"),
   list(table = "cards", column = "lane", to = "lanes"),
@@ -29,7 +31,10 @@ stage_map_joins <- list(
   list(table = "links", column = "kind", to = "kinds"),
   list(table = "links", column = "moment", to = "moments"),
   list(table = "links", column = "variants", to = "variants", split = TRUE),
-  list(table = "moments", column = "stage", to = "stages")
+  list(table = "moments", column = "stage", to = "stages"),
+  list(table = "links", column = "item", to = "items"),
+  list(table = "stays", column = "item", to = "items"),
+  list(table = "stays", column = "card", to = "cards")
 )
 
 # The ids a column holds, as text, with NA and blanks left out. The cells of a `split` column (ids separated by commas)
@@ -124,7 +129,7 @@ stage_map_join_problems <- function(data) {
       )
     )
   })
-  c(unlist(lines), stage_map_option_problems(data))
+  c(unlist(lines), stage_map_stay_problems(data), stage_map_option_problems(data))
 }
 
 # The problems with the options that name a row: `into` must be a card, `variant` a variant and `moment` a moment (when

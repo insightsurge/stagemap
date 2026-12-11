@@ -13,11 +13,11 @@
 }
 \value{
 A list of class \code{stagemap_summary} with three named integer vectors: \code{tables} (the rows of \code{cards},
-\code{stages}, \code{lanes}, \code{links}, \code{kinds}, \code{zones}, \code{moments}, \code{changes}, \code{variants} and \code{statuses}; \code{0} for a table the
-map has not got), \code{statuses} (the cards of each status: the statuses of the \code{statuses} table first, in its order,
-then the built-in ones, then any other, and \code{"(none)"} last for cards with no status) and \code{checks} (the cards each
-check names; \code{NA} for a check that was not run, which prints as "not run"). It prints as a few lines. A wrong
-\code{object} stops with \code{stagemap_error_widget}.
+\code{stages}, \code{lanes}, \code{links}, \code{kinds}, \code{zones}, \code{moments}, \code{changes}, \code{variants}, \code{statuses}, \code{items} and \code{stays};
+\code{0} for a table the map has not got), \code{statuses} (the cards of each status: the statuses of the \code{statuses} table
+first, in its order, then the built-in ones, then any other, and \code{"(none)"} last for cards with no status) and
+\code{checks} (the cards each check names; \code{NA} for a check that was not run, which prints as "not run"). It prints as a
+few lines. A wrong \code{object} stops with \code{stagemap_error_widget}.
 }
 \description{
 Counts what a map holds: the rows of each of its tables, the cards of each status, and the cards each check of

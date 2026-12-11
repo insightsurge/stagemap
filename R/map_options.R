@@ -4,14 +4,14 @@
 #' Set how a stage map looks and behaves
 #'
 #' `map_options()` gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-#' the order of the cards, merged links, flowing dots, density, full screen button, what a click outside does, the
-#' player, the panels and how links are routed. Give it to [stage_map()] as `options`, or to every map at once with
-#' `options(stagemap.options = map_options(...))`.
+#' the order of the cards, the items listed on relay cards, merged links, flowing dots, density, full screen button,
+#' what a click outside does, the player, the panels and how links are routed. Give it to [stage_map()] as `options`, or
+#' to every map at once with `options(stagemap.options = map_options(...))`.
 #'
 #' Every argument is `NULL` by default, which means not set: a switch the map's `options` leaves out comes from the
 #' option `stagemap.options`, and one neither sets takes the default named below. The two are merged switch by switch,
 #' so a document can set the motion of every map and one map its own legend. The wrappers [level_map()], [date_map()]
-#' and [board_map()] take `options` too.
+#' [board_map()] and [relay_map()] take `options` too.
 #'
 #' Some switches mean something only in some layouts (each says which, and "What each layout draws" in [stage_map()]
 #' has the table). A switch given to a map whose layout does not use it is left out with a warning of class
@@ -53,11 +53,24 @@
 #'   follows the grid's order; the relay's narrow list keeps the table's order, and the `"levels"` and `"dates"` layouts
 #'   ignore it. The engine would draw an unknown value as `"auto"` with a note, but the value is checked here first. The
 #'   list of values may grow.
-#' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
-#'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-#'   label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the `"grid"`
-#'   layout uses it, and a box under 500 pixels wide ignores it. `"pair"`, all links between the same two cards as one
-#'   line with a count, is not available yet: it stops with an error of class `stagemap_error_not_yet_available`.
+#' @param item_rows `TRUE` lists on each card of a relay map the items that stay there (see [add_items()]), one row
+#'   each, with the item's status and the `note` of its stay. `FALSE`, the default, draws the cards without them, so the
+#'   first picture is one line for each pair of cards. A card's own `item_rows` column wins over this switch (see
+#'   [relay_map()]). Only the `"relay"` layout uses it.
+#' @param item_rows_max The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
+#'   many and then "+n more". `NULL`, the default, lists them all. Only the `"relay"` layout uses it.
+#' @param item_bands `r lifecycle::badge("experimental")` `TRUE` draws the items of one `group` (see [add_items()]) as a
+#'   band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
+#'   band, and an item with no group sits in none. `FALSE`, the default, draws no bands. Only the `"relay"` layout uses
+#'   it.
+#' @param bundle_links How links that run between the same cards are drawn. In the grid, `"none"`, the default, draws
+#'   every link on its own, and `"trunk"` draws the forward links of one card as a single trunk that splits next to the
+#'   cards they reach, when three or more of them have the same kind and no label, and shows how many there are where
+#'   the gap leaves room; other links are drawn as usual; a box under 500 pixels wide ignores it. A relay map left
+#'   without it, or given `"trunk"`, draws one line for each pair of cards, with the number of links it stands for;
+#'   `"none"` draws every link on its own there too. The `"levels"` and `"dates"` layouts ignore it. `"pair"`, all
+#'   links between the same two cards as one line in the grid, is not available yet: it stops with an error of class
+#'   `stagemap_error_not_yet_available`.
 #' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
 #'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
@@ -128,6 +141,9 @@ map_options <- function(
   summary = NULL,
   cell_columns = NULL,
   card_order = NULL,
+  item_rows = NULL,
+  item_rows_max = NULL,
+  item_bands = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -149,6 +165,9 @@ map_options <- function(
     .var.name = "cell_columns (a whole number from 1 to 6, or \"auto\")"
   )
   checkmate::assert_choice(card_order, sm_spec()$fields$options$fields$card_order$values, null.ok = TRUE)
+  checkmate::assert_flag(item_rows, null.ok = TRUE)
+  checkmate::assert_count(item_rows_max, positive = TRUE, null.ok = TRUE)
+  checkmate::assert_flag(item_bands, null.ok = TRUE)
   checkmate::assert_choice(bundle_links, stage_map_choices$bundle_links, null.ok = TRUE)
   checkmate::assert_choice(flow, stage_map_choices$flow, null.ok = TRUE)
   checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values, null.ok = TRUE)
@@ -177,6 +196,9 @@ map_options <- function(
     summary = summary,
     cell_columns = cell_columns,
     card_order = card_order,
+    item_rows = item_rows,
+    item_rows_max = item_rows_max,
+    item_bands = item_bands,
     bundle_links = bundle_links,
     flow = flow,
     density = density,
@@ -198,6 +220,9 @@ map_option_defaults <- list(
   summary = NULL,
   cell_columns = 1,
   card_order = "auto",
+  item_rows = FALSE,
+  item_rows_max = NULL,
+  item_bands = FALSE,
   bundle_links = "none",
   flow = "off",
   density = "auto",

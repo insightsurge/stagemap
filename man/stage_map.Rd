@@ -35,7 +35,8 @@ stage in \code{cards} is not caught, because it makes a stage of its own. Use a 
 a label that differs from the id, or to check the spelling.}
 
 \item{lanes}{A data frame with one row per lane (a row of the picture; a column in portrait). See "Columns". \code{NULL}
-takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages}; give the table for another order,
+takes the lanes from the \code{lane} column of \code{cards}, in the same way as \code{stages} (but in the relay layout, which has
+none); give the table for another order,
 for a label that differs from the id, or to check the spelling. Links read best when they run along a lane, so
 choose lanes that follow the links (a topic or a place), not lanes that most links have to cross; show who owns a
 card with its \code{subtitle} column instead.}
@@ -60,16 +61,17 @@ drawn inline. \code{NULL} draws none.}
 \item{alt}{The map's name for screen readers, as one string, for a map whose picture says more than its title.
 \code{NULL} names it by its title, else "Stage map".}
 
-\item{layout}{\code{"grid"} (the default), \code{"levels"} or \code{"dates"}. The grid places cards by stage and lane (see
-\code{orientation} in \code{\link[=map_options]{map_options()}}); \code{"levels"} draws each lane as a band flowing into \code{into}; \code{"dates"} draws a
-table of lanes by stages with one stage per day and no links. Each layout checks what it needs, whichever function
-asks for it: \code{"levels"} needs \code{into}, and \code{"dates"} needs \code{stages} with a \code{date} column of \code{Date} values or text
-such as \code{"2026-03-02"}, a real day in each row, each day once and in date order. \code{\link[=level_map]{level_map()}} and \code{\link[=date_map]{date_map()}}
-are the short ways to these two, and \code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in
-portrait).
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The \code{"levels"} and \code{"dates"} layouts, and \code{into} that goes with the levels
-layout, may change. The list of layouts may grow. The relay layout is not available yet: \code{"relay"} stops with an
-error of class \code{stagemap_error_not_yet_available}.}
+\item{layout}{\code{"grid"} (the default), \code{"levels"}, \code{"dates"} or \code{"relay"}. The grid places cards by stage and lane
+(see \code{orientation} in \code{\link[=map_options]{map_options()}}); \code{"levels"} draws each lane as a band flowing into \code{into}; \code{"dates"} draws a
+table of lanes by stages with one stage per day and no links; \code{"relay"} draws cards in stage columns with no lanes,
+and the items of \code{\link[=add_items]{add_items()}} passing between them, with one line for each pair of cards. Each layout checks what
+it needs, whichever function asks for it: \code{"levels"} needs \code{into}, and \code{"dates"} needs \code{stages} with a \code{date}
+column of \code{Date} values or text such as \code{"2026-03-02"}, a real day in each row, each day once and in date order;
+\code{"relay"} takes no lanes, and a \code{lanes} table given to it is left out with a warning of class
+\code{stagemap_warning_not_drawn}. \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}} and \code{\link[=relay_map]{relay_map()}} are the short ways to these three, and
+\code{\link[=board_map]{board_map()}} makes a grid with a column for each status (a row in portrait). \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
+The \code{"levels"}, \code{"dates"} and \code{"relay"} layouts, and \code{into} that goes with the levels layout, may change. The list
+of layouts may grow.}
 
 \item{into}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} The id of the card the levels layout flows into, as text or a
 whole number. In the levels layout it must be a card of the map; another layout leaves it out, with a warning of
@@ -168,7 +170,8 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \code{\link[=add_variants]{add_variants()}}), \code{appearance} (how the card is drawn, over its status's \code{appearance}: words from \code{"plain"},
 \code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
 \code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{item_rows} (relay maps
-only, which \code{stage_map()} does not draw yet: whether the card lists its items, \code{TRUE}, \code{FALSE} or \code{"aligned"}).
+only: whether the card lists its items, \code{TRUE}, \code{FALSE} or \code{"aligned"}; see \code{\link[=relay_map]{relay_map()}}). A relay's cards need
+no \code{lane}.
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{subtitle} (a second line under the stage's name in its head; not drawn in
 the levels layout, which has no stage heads), \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a
 word shown on the stage's head, such as \code{"Stuck"}), \code{tone} (the flag's colour), \code{snippet_title}, \code{snippet} (a text
@@ -194,11 +197,11 @@ The \code{text} columns of \code{cards}, \code{stages}, \code{lanes}, \code{mome
 and \verb{[words](https://example.org)} draw as formatting. A zone's \code{text} is one line.
 
 Some column names are reserved, each only in certain tables, those of the \verb{add_*()} functions among them:
-\code{cards} (\code{actor}, \code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
+\code{cards} (\code{planned_stage}, \code{value}), \code{stages} (\code{parent}, \code{gate}), \code{lanes} (\code{parent}, \code{gate}), \code{statuses} (\code{severity}), \code{links} (\code{value}, \code{group}). In any other table such a name is free. A column with a reserved name stays in R and
 is not sent to the engine, and the call that gives the table says so once for each such column, in a message of class
 \code{stagemap_message_reserved_column} that says what the name is set aside for. \code{focus_column} sends the column it names
 from \code{cards} whatever its name; a links column of that name is sent only when the name is not reserved in \code{links}.
-Names are also reserved for tables that no function takes yet: \code{stays} (\code{item}, \code{card}, \code{start}, \code{end}, \code{state}), \code{groups} (\code{need}).
+Names are also reserved for tables that no function takes yet: \code{groups} (\code{need}).
 
 A \code{tone} is one of \code{"accent"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
 \code{"gold"} or \code{"grey"}.
@@ -252,60 +255,80 @@ that a fold or a moment has taken from view.
 
 \section{What each layout draws}{
 
-A layout leaves some settings and columns out. In this table "yes" means it is drawn in the picture, "in words" that it shows only in the details, a panel or the text for screen readers, and "no" that the layout does not use it. A setting given to a map that does not use it warns with class \code{stagemap_warning_not_drawn} and is left out; the same setting from \code{options(stagemap.options = )} is left out without a word; a column is named in a message of class \code{stagemap_message_not_drawn}. Whatever is not listed is drawn by every layout.\tabular{lllll}{
-   Setting or column \tab Grid \tab Portrait grid \tab Levels \tab Dates \cr
-   \code{into} \tab no \tab no \tab yes \tab no \cr
-   \code{alt} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{map_options(orientation =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{map_options(cell_columns =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{map_options(card_order =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{map_options(bundle_links =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{map_options(flow =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{map_options(density =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{map_options(routing =)} \tab yes \tab yes \tab no \tab no \cr
-   \code{sm_fold()}, \code{sm_unfold()} \tab yes \tab yes \tab no \tab no \cr
-   \code{cards$subtitle} \tab yes \tab yes \tab yes \tab in words \cr
-   \code{cards$text} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{cards$zone} \tab yes \tab yes \tab in words \tab yes \cr
-   \code{cards$milestone} \tab yes \tab yes \tab in words \tab yes \cr
-   \code{cards$reason} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{cards$item_rows} \tab no \tab no \tab no \tab no \cr
-   \code{stages$overline} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{stages$subtitle} \tab yes \tab yes \tab no \tab yes \cr
-   \code{stages$date} \tab no \tab no \tab no \tab yes \cr
-   \code{stages$flag} \tab yes \tab yes \tab in words \tab yes \cr
-   \code{stages$tone} \tab yes \tab yes \tab in words \tab yes \cr
-   \code{stages$shade} \tab yes \tab yes \tab no \tab no \cr
-   \code{stages$snippet_title} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{stages$snippet} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{stages$snippet_lines} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{stages$width} \tab yes \tab no \tab no \tab no \cr
-   \code{stages$folded} \tab yes \tab yes \tab no \tab no \cr
-   \code{lanes$text} \tab no \tab no \tab no \tab no \cr
-   \code{lanes$height} \tab yes \tab no \tab no \tab no \cr
-   \code{lanes$folded} \tab yes \tab yes \tab no \tab no \cr
-   \code{links$from} \tab yes \tab yes \tab yes \tab in words \cr
-   \code{links$to} \tab yes \tab yes \tab yes \tab in words \cr
-   \code{links$kind} \tab yes \tab yes \tab yes \tab in words \cr
-   \code{links$label} \tab yes \tab yes \tab in words \tab in words \cr
-   \code{links$text} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{links$variants} \tab yes \tab yes \tab yes \tab in words \cr
-   \code{links$item} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{kinds$label} \tab yes \tab yes \tab yes \tab in words \cr
-   \code{kinds$line} \tab yes \tab yes \tab yes \tab no \cr
-   \code{kinds$end} \tab yes \tab yes \tab yes \tab no \cr
-   \code{kinds$tone} \tab yes \tab yes \tab yes \tab no \cr
-   \code{kinds$quiet} \tab yes \tab yes \tab yes \tab no \cr
-   \code{kinds$colour_from} \tab yes \tab yes \tab yes \tab no \cr
-   \code{kinds$effect} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{kinds$strong} \tab yes \tab yes \tab yes \tab no \cr
-   \code{zones$label} \tab yes \tab yes \tab in words \tab yes \cr
-   \code{zones$text} \tab yes \tab yes \tab no \tab yes \cr
-   \code{zones$tone} \tab yes \tab yes \tab no \tab yes \cr
-   \code{moments$overline} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{moments$snippet_title} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{moments$snippet} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{moments$snippet_lines} \tab in words \tab in words \tab in words \tab in words \cr
+A layout leaves some settings and columns out. In this table "yes" means it is drawn in the picture, "in words" that it shows only in the details, a panel or the text for screen readers, and "no" that the layout does not use it. A setting given to a map that does not use it warns with class \code{stagemap_warning_not_drawn} and is left out; the same setting from \code{options(stagemap.options = )} is left out without a word; a column is named in a message of class \code{stagemap_message_not_drawn}. Whatever is not listed is drawn by every layout.\tabular{llllll}{
+   Setting or column \tab Grid \tab Portrait grid \tab Levels \tab Dates \tab Relay \cr
+   \code{into} \tab no \tab no \tab yes \tab no \tab no \cr
+   \code{alt} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{map_options(orientation =)} \tab yes \tab yes \tab no \tab no \tab no \cr
+   \code{map_options(cell_columns =)} \tab yes \tab yes \tab no \tab no \tab no \cr
+   \code{map_options(card_order =)} \tab yes \tab yes \tab no \tab no \tab yes \cr
+   \code{map_options(item_rows =)} \tab no \tab no \tab no \tab no \tab yes \cr
+   \code{map_options(item_rows_max =)} \tab no \tab no \tab no \tab no \tab yes \cr
+   \code{map_options(item_bands =)} \tab no \tab no \tab no \tab no \tab yes \cr
+   \code{map_options(bundle_links =)} \tab yes \tab yes \tab no \tab no \tab yes \cr
+   \code{map_options(flow =)} \tab yes \tab yes \tab no \tab no \tab yes \cr
+   \code{map_options(density =)} \tab yes \tab yes \tab no \tab no \tab yes \cr
+   \code{map_options(routing =)} \tab yes \tab yes \tab no \tab no \tab no \cr
+   \code{sm_fold()}, \code{sm_unfold()} \tab yes \tab yes \tab no \tab no \tab no \cr
+   \code{cards$lane} \tab yes \tab yes \tab yes \tab yes \tab no \cr
+   \code{cards$subtitle} \tab yes \tab yes \tab yes \tab in words \tab yes \cr
+   \code{cards$text} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{cards$zone} \tab yes \tab yes \tab in words \tab yes \tab yes \cr
+   \code{cards$milestone} \tab yes \tab yes \tab in words \tab yes \tab yes \cr
+   \code{cards$reason} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{cards$item_rows} \tab no \tab no \tab no \tab no \tab yes \cr
+   \code{stages$overline} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$subtitle} \tab yes \tab yes \tab no \tab yes \tab yes \cr
+   \code{stages$date} \tab no \tab no \tab no \tab yes \tab no \cr
+   \code{stages$flag} \tab yes \tab yes \tab in words \tab yes \tab yes \cr
+   \code{stages$tone} \tab yes \tab yes \tab in words \tab yes \tab yes \cr
+   \code{stages$shade} \tab yes \tab yes \tab no \tab no \tab yes \cr
+   \code{stages$snippet_title} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$snippet} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$snippet_lines} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stages$width} \tab yes \tab no \tab no \tab no \tab yes \cr
+   \code{stages$folded} \tab yes \tab yes \tab no \tab no \tab no \cr
+   \code{lanes$label} \tab yes \tab yes \tab yes \tab yes \tab no \cr
+   \code{lanes$tone} \tab yes \tab yes \tab yes \tab yes \tab no \cr
+   \code{lanes$text} \tab no \tab no \tab no \tab no \tab no \cr
+   \code{lanes$height} \tab yes \tab no \tab no \tab no \tab no \cr
+   \code{lanes$folded} \tab yes \tab yes \tab no \tab no \tab no \cr
+   \code{links$from} \tab yes \tab yes \tab yes \tab in words \tab yes \cr
+   \code{links$to} \tab yes \tab yes \tab yes \tab in words \tab yes \cr
+   \code{links$kind} \tab yes \tab yes \tab yes \tab in words \tab yes \cr
+   \code{links$label} \tab yes \tab yes \tab in words \tab in words \tab yes \cr
+   \code{links$text} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{links$variants} \tab yes \tab yes \tab yes \tab in words \tab yes \cr
+   \code{links$item} \tab in words \tab in words \tab in words \tab in words \tab yes \cr
+   \code{kinds$label} \tab yes \tab yes \tab yes \tab in words \tab yes \cr
+   \code{kinds$line} \tab yes \tab yes \tab yes \tab no \tab yes \cr
+   \code{kinds$end} \tab yes \tab yes \tab yes \tab no \tab yes \cr
+   \code{kinds$tone} \tab yes \tab yes \tab yes \tab no \tab yes \cr
+   \code{kinds$quiet} \tab yes \tab yes \tab yes \tab no \tab yes \cr
+   \code{kinds$colour_from} \tab yes \tab yes \tab yes \tab no \tab yes \cr
+   \code{kinds$effect} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{kinds$strong} \tab yes \tab yes \tab yes \tab no \tab yes \cr
+   \code{zones$label} \tab yes \tab yes \tab in words \tab yes \tab yes \cr
+   \code{zones$text} \tab yes \tab yes \tab no \tab yes \tab yes \cr
+   \code{zones$tone} \tab yes \tab yes \tab no \tab yes \tab yes \cr
+   \code{moments$overline} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet_title} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{moments$snippet_lines} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{changes$stage} \tab yes \tab yes \tab yes \tab yes \tab no \cr
+   \code{items$label} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{items$group} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{items$text} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{items$status} \tab in words \tab in words \tab in words \tab in words \tab yes \cr
+   \code{stays$item} \tab in words \tab in words \tab in words \tab in words \tab yes \cr
+   \code{stays$card} \tab in words \tab in words \tab in words \tab in words \tab yes \cr
+   \code{stays$moment} \tab in words \tab in words \tab in words \tab in words \tab yes \cr
+   \code{stays$until_moment} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stays$start} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stays$end} \tab in words \tab in words \tab in words \tab in words \tab in words \cr
+   \code{stays$note} \tab in words \tab in words \tab in words \tab in words \tab yes \cr
+   \code{stays$status} \tab no \tab no \tab no \tab no \tab yes \cr
+   \code{stays$tone} \tab no \tab no \tab no \tab no \tab yes \cr
 }
 }
 
@@ -349,6 +372,7 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
@@ -358,6 +382,7 @@ Other stage map:
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}}
 }
