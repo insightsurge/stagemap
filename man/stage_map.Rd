@@ -174,9 +174,9 @@ such as \code{"3, 5-7"}), \code{width} (the width in
 pixels of the stage's card columns; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts
 the stage folded to counts of its cards; left out, it is \code{FALSE}), \code{shade} (\code{TRUE}
 draws a soft background down the stage's column; left out, it is \code{FALSE}).
-\item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text}, \code{height} (the height in pixels of the lane; left out, the engine
-chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin row; left out, it is
-\code{FALSE}).
+\item \code{lanes}: \verb{id*}, \verb{label*}, \code{tone}, \code{text} (no layout draws it yet), \code{height} (the height in pixels of the
+lane; left out, the engine chooses; not read in portrait), \code{folded} (\code{TRUE} starts the lane folded to one thin
+row; left out, it is \code{FALSE}).
 }
 
 The column that the \code{focus_column} argument of \code{\link[=stage_map]{stage_map()}} names is sent too, from \code{cards} and, when they have it

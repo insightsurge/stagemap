@@ -352,7 +352,7 @@ describe("the learn-moment-by-moment recipes", {
   })
 
   it("adds the input its title names to the moment before", {
-    expect_true(all(c("overline", "date", "flag") %in% names(gallery$learn_2$parts$tables$stages)))
+    expect_true(all(c("overline", "text", "flag") %in% names(gallery$learn_2$parts$tables$stages)))
     expect_true(all(c("subtitle", "text", "tone", "milestone") %in% names(gallery$learn_3$parts$tables$cards)))
     expect_identical(gallery$learn_4$parts$tables$statuses$id, c("done", "blocked"))
     expect_true(all(c("links", "kinds") %in% names(gallery$learn_5$parts$tables)))

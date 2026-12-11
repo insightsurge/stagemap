@@ -49,9 +49,9 @@
 #'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
 #'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`), `shade` (`TRUE`
 #'   draws a soft background down the stage's column; left out, it is `r sm_default("stages", "shade")`).
-#' * `lanes`: `id*`, `label*`, `tone`, `text`, `height` (the height in pixels of the lane; left out, the engine
-#'   chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin row; left out, it is
-#'   `r sm_default("lanes", "folded")`).
+#' * `lanes`: `id*`, `label*`, `tone`, `text` (no layout draws it yet), `height` (the height in pixels of the
+#'   lane; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts the lane folded to one thin
+#'   row; left out, it is `r sm_default("lanes", "folded")`).
 #'
 #' The column that the `focus_column` argument of [stage_map()] names is sent too, from `cards` and, when they have it
 #' and the name is not reserved in `links` (see below), from the links of [add_links()]. It holds text or numbers; `NA`

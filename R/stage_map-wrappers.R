@@ -49,9 +49,9 @@ check_map_dots <- function(dots, why, call) {
 #'
 #' @inheritParams stage_map
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `options`, `theme` or `class`.
-#'   `layout` is set by this function. Portrait (see [map_options()]) is not drawn on levels yet: it stops with an error
-#'   of class `stagemap_error_not_yet_available`. A value with no name, a name [stage_map()] does not take, a name given
-#'   twice and `layout` are errors of class `stagemap_error_dots`.
+#'   `layout` is set by this function. Portrait (see [map_options()]) is not drawn on levels: a map that asks for it is
+#'   drawn in landscape, with a warning of class `stagemap_warning_not_drawn`. A value with no name, a name
+#'   [stage_map()] does not take, a name given twice and `layout` are errors of class `stagemap_error_dots`.
 #' @param into The id of the card the levels flow into, as text or a whole number. It must be a card of the map. It
 #'   has no default and must be named.
 #' @returns The widget [stage_map()] returns. A call without `into` is an error of class `stagemap_error_data`.
@@ -101,9 +101,9 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
 #'   days given, not every day between them. It has no default.
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `theme` or `class`. `layout` and
 #'   `into` cannot be given: this function sets the layout, and the dates layout flows into no card.
-#'   Portrait (see [map_options()]) is not drawn on dates yet: it stops with an error of class
-#'   `stagemap_error_not_yet_available`. A value with no name,
-#'   a name [stage_map()] does not take and a name given twice are errors too, all of class `stagemap_error_dots`.
+#'   Portrait (see [map_options()]) is not drawn on dates: a map that asks for it is drawn in landscape, with a warning
+#'   of class `stagemap_warning_not_drawn`. A value with no name, a name [stage_map()] does not take and a name given
+#'   twice are errors too, all of class `stagemap_error_dots`.
 #' @returns The widget [stage_map()] returns. A call without `stages`, `stages` without a `date` column (or with one
 #'   that holds only `NA`), a `date` column that is neither `Date` nor text, a row with no day or with a day the
 #'   calendar lacks (such as `"2026-02-30"`), a day given twice and rows out of date order are errors of class

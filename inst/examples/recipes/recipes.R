@@ -788,9 +788,7 @@ recipe_validation <- function() {
       ),
       zones = data.frame(
         id = "indep",
-        label = "Independent review",
-        text = "Someone other than the author reads these.",
-        tone = "orange"
+        label = "Independent review"
       ),
       moments = data.frame(
         id = c("v1", "v2", "v3", "v4", "v5"),
@@ -1291,25 +1289,25 @@ costs|Cost review|lrn|ops|waiting||||Ben
       ),
       stages = recipe_table(
         "
-id|label|overline|text|date
-disc|Discover|Month 1|Listen to customers and look at what they use.|2026-03-02
-def|Define|Month 1|Agree the goals, the scope and the risks.|2026-03-09
-des|Design|Month 2|Screens, interfaces and the data model.|2026-03-16
-bld|Build|Months 2 to 4|The features are written and tested as they go.|2026-03-23
-ver|Verify|Month 4|Testing, security and the pilot users.|2026-03-30
-stg|Stage|Month 5|A full rehearsal, and the go / no-go meeting.|2026-04-06
-lch|Launch|Month 5|The release goes out in stages.|2026-04-13
-lrn|Learn|Month 6|What the release did, and what comes next.|2026-04-20
+id|label|overline|text
+disc|Discover|Month 1|Listen to customers and look at what they use.
+def|Define|Month 1|Agree the goals, the scope and the risks.
+des|Design|Month 2|Screens, interfaces and the data model.
+bld|Build|Months 2 to 4|The features are written and tested as they go.
+ver|Verify|Month 4|Testing, security and the pilot users.
+stg|Stage|Month 5|A full rehearsal, and the go / no-go meeting.
+lch|Launch|Month 5|The release goes out in stages.
+lrn|Learn|Month 6|What the release did, and what comes next.
 "
       ),
       lanes = recipe_table(
         "
-id|label|text
-prod|Product|What to build, and for whom.
-dsn|Design|How it looks and reads.
-eng|Engineering|The code.
-qa|Quality|Tests and checks.
-ops|Operations|Servers, people and rollout.
+id|label
+prod|Product
+dsn|Design
+eng|Engineering
+qa|Quality
+ops|Operations
 "
       ),
       statuses = recipe_table(
@@ -1543,7 +1541,7 @@ recipe_learn_data <- function() {
     lanes = data.frame(
       id = c("lab", "office", "clinic"),
       label = c("Lab", "Office", "Clinic"),
-      text = c("Where the tests are run.", "Forms and records.", "Where the patient is seen.")
+      tone = c("accent", "violet", "orange")
     ),
     links = data.frame(
       from = c("choose", "form", "receive", "receive", "blood", "sugar", "label", "pack", "check", "send", "choose"),
@@ -1655,11 +1653,11 @@ recipe_learn_steps <- function() {
     ),
     list(
       title = "A lab sample: stages and lanes",
-      about = "Tables for stages and lanes give them labels and words of their own, such as a overline and a date.",
+      about = "Tables for stages and lanes give them labels and words of their own, such as an overline and a flag.",
       tables = list(
         cards = pick("cards", c("id", "label", "stage", "lane")),
-        stages = pick("stages", c("id", "label", "overline", "text", "date", "flag", "tone")),
-        lanes = pick("lanes", c("id", "label", "text"))
+        stages = pick("stages", c("id", "label", "overline", "text", "flag", "tone")),
+        lanes = pick("lanes", c("id", "label", "tone"))
       ),
       args = title
     ),
@@ -2525,17 +2523,21 @@ recipe_add_table <- function(parts, name) {
   recipe_set_table(parts, unname(recipe_optional_tables[name]), name, value)
 }
 
-# The starter of an optional table, made from the tables of `parts`. A stage or a lane table has a line of text for
-# each, so that the code writes it (a table of only the ids and labels the cards give is what stage_map() makes itself,
-# and is left out of the code). Kinds are the ones the links name; changes is one change, at the first moment.
+# The starter of an optional table, made from the tables of `parts`. A stage table has a line of text for each and a
+# lane table a tone, so that the code writes it (a table of only the ids and labels the cards give is what stage_map()
+# makes itself, and is left out of the code). Kinds are the ones the links name; changes is one change, at the first
+# moment.
 recipe_starter_table <- function(parts, name) {
   checkmate::assert_list(parts)
   checkmate::assert_choice(name, names(recipe_optional_tables))
   tables <- parts$tables
   if (name %in% c("stages", "lanes")) {
-    word <- if (identical(name, "stages")) "stage" else "lane"
-    ids <- ids_from_cards(tables$cards, word)$id
-    return(data.frame(id = ids, label = ids, text = sprintf("What happens in the %s %s.", ids, word)))
+    if (identical(name, "stages")) {
+      ids <- ids_from_cards(tables$cards, "stage")$id
+      return(data.frame(id = ids, label = ids, text = sprintf("What happens in the %s stage.", ids)))
+    }
+    ids <- ids_from_cards(tables$cards, "lane")$id
+    return(data.frame(id = ids, label = ids, tone = "accent"))
   }
   if (identical(name, "kinds")) {
     named <- unique(as.character(tables$links$kind[!is.na(tables$links$kind)]))
