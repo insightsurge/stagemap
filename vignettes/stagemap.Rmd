@@ -136,7 +136,7 @@ sm_highlight(map, ae_trace$id)
 
 ## Kinds of link and statuses
 
-`add_links()` accepts a `kinds` data frame with `id`, `label`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"`, or `"double"`), `end` (`"arrow"`, `"ring"`, `"cross"`, or `"none"`), `tone`, and `quiet`. Leaving `kinds = NULL` draws every link as a plain arrow.
+`add_links()` accepts a `kinds` data frame with `id`, `label`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"`, or `"double"`), `end` (`"arrow"`, `"ring"`, `"cross"`, `"diamond"`, `"bar"`, `"tick"`, or `"none"`), `tone`, and `quiet`. Leaving `kinds = NULL` draws every link as a plain arrow.
 
 Cards take one of five built-in `status` values: `"done"`, `"active"`, `"waiting"`, `"failed"`, and `"skipped"`. Pass `statuses` to `stage_map()` as a named character vector such as `c(done = "Pass", failed = "Not passed")` to relabel built-in statuses, or as a data frame with `id`, `label`, `tone`, and `icon` to restyle them or add your own.
 

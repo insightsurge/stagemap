@@ -520,11 +520,13 @@ describe("stage_map() defaults", {
       "legend",
       "summary",
       "cell_columns",
+      "card_order",
       "bundle_links",
       "flow",
       "density",
       "full_screen",
-      "outside_click"
+      "outside_click",
+      "routing"
     )) {
       default <- map_option_defaults[[name]] %||% FALSE
       expect_identical(as.character(default), as.character(options[[name]]$default), info = name)

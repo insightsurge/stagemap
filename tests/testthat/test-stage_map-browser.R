@@ -454,8 +454,12 @@ describe("map_options(card_order =) in a browser", {
   it("keeps the table's order with \"data\" and untangles the crossing lines with \"auto\"", {
     kept <- down_each_stage(open_map(crossing_map("data")))
     expect_identical(unlist(kept), c("a,b", "x,y"))
-    untangled <- unlist(down_each_stage(open_map(crossing_map("auto"))))
-    expect_false(identical(untangled, c("a,b", "x,y")))
-    expect_setequal(strsplit(paste(untangled, collapse = ","), ",")[[1]], c("a", "b", "x", "y"))
+    # The links are a-y and b-x: no line crosses when a is above b exactly where y is above x.
+    untangled <- strsplit(unlist(down_each_stage(open_map(crossing_map("auto")))), ",")
+    expect_setequal(unlist(untangled), c("a", "b", "x", "y"))
+    expect_identical(
+      match("a", untangled[[1]]) < match("b", untangled[[1]]),
+      match("y", untangled[[2]]) < match("x", untangled[[2]])
+    )
   })
 })
