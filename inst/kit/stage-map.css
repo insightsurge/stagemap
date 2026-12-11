@@ -1727,7 +1727,7 @@
   white-space: normal;
 }
 .v-sm .v-sm-dates th.v-sm-colhead .v-sm-head {
-  display: block;
+  display: grid;
   width: 100%;
 }
 .v-sm .v-sm-hwash {
