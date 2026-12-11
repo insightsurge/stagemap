@@ -1,11 +1,11 @@
 # The theme of a map: map_theme() makes one, theme_look() turns it into the look the engine takes. Callers: stage_map()
 # (its `theme` argument), map_parts() and the code writer, which write it back.
 
-#' Set a map's colours and font
+#' Set a map's colours, fonts and corner radius
 #'
-#' `map_theme()` gives a stage map its own colours and font. Pass it as `theme =` to [stage_map()] or to any function
-#' that ends in it ([board_map()], [level_map()], [date_map()]). Without a theme, a map follows the colours of the page
-#' it is drawn on.
+#' `map_theme()` gives a stage map its own colours, fonts and corner radius. Pass it as `theme =` to [stage_map()] or to
+#' any function that ends in it ([board_map()], [level_map()], [date_map()]). Without a theme, a map follows the colours
+#' of the page it is drawn on.
 #'
 #' Three colours are enough: from `accent`, `bg` and `fg` the engine works out every other colour of the map (its
 #' panels, lines, muted text, status colours and the colours of link kinds), for light and dark, and moves a derived
@@ -63,7 +63,7 @@
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
 #'   `c(light = , dark = )` with a colour for each mode. `NULL`, the default, sets none.
 #' @returns A list of class `stagemap_theme`, with the colours as lower-case six-digit hex codes. It prints as the
-#'   colours and font it sets.
+#'   colours, fonts and radius it sets.
 #' @family stage map
 #' @seealso [stage_map()], whose `theme` argument takes it.
 #' @examples

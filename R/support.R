@@ -78,7 +78,7 @@ warn_not_drawn <- function(dropped, drawn_as, call) {
   lines <- vapply(dropped, function(name) cli::format_inline("{.code {name}} is not drawn by "), "")
   sm_warn(
     c(
-      "Settings this map does not draw were left out.",
+      "Left out what this map does not draw.",
       stats::setNames(cli_escape(paste0(lines, where, ".")), rep("x", length(lines))),
       "i" = "The help of {.fn stage_map} lists what each layout draws."
     ),
@@ -147,7 +147,7 @@ support_help_rows <- function() {
   settings <- c(
     list(row("`into`", "options", "into"), row("`alt`", "options", "alt")),
     lapply(names(map_option_defaults), function(name) row(sprintf("`map_options(%s =)`", name), "options", name)),
-    list(row("`sm_fold()`", "options", "folded"))
+    list(row("`sm_fold()`, `sm_unfold()`", "options", "folded"))
   )
   columns <- unlist(
     lapply(map_table_names, function(table) {

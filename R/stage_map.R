@@ -188,16 +188,18 @@
 #'   server.
 #' @param options The switches for how the map looks and behaves, from [map_options()]: its orientation, motion,
 #'   legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
-#'   does, the player and the panels. `NULL`, the default, sets none: each switch then comes from the option
+#'   does, the player, the panels and how links are routed. `NULL`, the default, sets none: each switch then comes from
+#'   the option
 #'   `stagemap.options` when it sets it, else takes its default (see [map_options()]). A value made otherwise is an
 #'   error of class `stagemap_error_options`.
-#' @param theme The map's colours and font, from [map_theme()]. The default takes the option `stagemap.theme`, so a
-#'   theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no option set, and with
-#'   `NULL`, the map follows the colours and font of the page.
+#' @param theme The map's colours, fonts and corner radius, from [map_theme()]. The default takes the option
+#'   `stagemap.theme`, so a theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no
+#'   option set, and with `NULL`, the map follows the colours and font of the page and keeps its own corners.
 #' @param class CSS class names for the widget's outer box, as a character vector or text separated by white space.
 #'   `NULL`, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a `div`; to set
 #'   the engine's variables, name the drawing inside the box, as in
-#'   `.move-map [data-stagemap-visual] { --stagemap-stage-map-card-radius: 0px; }` for square corners. What
+#'   `.move-map [data-stagemap-visual] { --stagemap-stage-map-chip-radius: 0px; }` for square status chips (the corners
+#'   of the whole map are `radius` of [map_theme()]). What
 #'   [map_theme()] sets, through `theme` or the option `stagemap.theme`, wins over such a rule for the same variables,
 #'   such as `--stagemap-font-body` when the theme names a `font`. Repeated names are dropped. A value that is empty or
 #'   only white space is an error of class `stagemap_error_arg`.

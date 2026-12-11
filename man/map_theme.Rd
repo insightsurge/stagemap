@@ -2,7 +2,7 @@
 % Please edit documentation in R/map_theme.R
 \name{map_theme}
 \alias{map_theme}
-\title{Set a map's colours and font}
+\title{Set a map's colours, fonts and corner radius}
 \usage{
 map_theme(
   preset = NULL,
@@ -49,12 +49,12 @@ work; the names are listed above) and each value is one colour for light and dar
 }
 \value{
 A list of class \code{stagemap_theme}, with the colours as lower-case six-digit hex codes. It prints as the
-colours and font it sets.
+colours, fonts and radius it sets.
 }
 \description{
-\code{map_theme()} gives a stage map its own colours and font. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to any function
-that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}). Without a theme, a map follows the colours of the page
-it is drawn on.
+\code{map_theme()} gives a stage map its own colours, fonts and corner radius. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to
+any function that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}). Without a theme, a map follows the colours
+of the page it is drawn on.
 }
 \details{
 Three colours are enough: from \code{accent}, \code{bg} and \code{fg} the engine works out every other colour of the map (its

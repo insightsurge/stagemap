@@ -152,7 +152,7 @@ A week before a review, a programmer is asked which study requirements have no t
 | Job | Functions |
 | --- | --- |
 | Draw | `stage_map()`, `level_map()` (experimental), `date_map()` (experimental), `board_map()` (experimental), `add_links()`, `add_zones()`, `add_moments()`, `add_variants()` (experimental) |
-| Theme | `map_theme()`: a map's colours and font, as `theme =` on any map, or once with `options(stagemap.theme = )` |
+| Theme | `map_theme()`: a map's colours, fonts and corner radius, as `theme =` on any map, or once with `options(stagemap.theme = )` |
 | Switches | `map_options()`: how a map looks and behaves (orientation, motion, legend, density and more), as `options =` on any map, or once with `options(stagemap.options = )` |
 | Ask | `sm_trace()`, `sm_unlinked()`, `sm_path()`, `sm_check()`, `sm_compare()`, `summary()` |
 | Read back | `sm_tables()` (the tables a map holds), `sm_code()` (the R code that builds it) |

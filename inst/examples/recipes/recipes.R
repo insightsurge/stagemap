@@ -2601,7 +2601,7 @@ recipe_arg_notes <- function() {
     ),
     routing = list(kind = "choice", help = "How a grid routes its links: around the cards, or straight."),
     theme = kept(
-      "The map's colours and font, from map_theme().",
+      "The map's colours, fonts and corner radius, from map_theme().",
       "The app's map follows the app's own light and dark theme, so a theme is written as the recipe gives it."
     ),
     class = kept(
