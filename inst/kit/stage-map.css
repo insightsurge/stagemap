@@ -1651,6 +1651,8 @@
   font-size: var(--stagemap-text-body);
 }
 .v-sm .v-sm-bgroup {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--stagemap-muted);
   font-size: var(--stagemap-text-label);
 }
@@ -1843,6 +1845,8 @@
   }
 }
 .v-sm .v-sm-bnote {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--stagemap-muted);
   font-size: var(--stagemap-text-caption);
 }

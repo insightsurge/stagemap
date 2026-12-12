@@ -84,9 +84,10 @@ many and then "+n more". \code{NULL}, the default, lists them all. Only the \cod
 cards list their items (see \code{item_rows}).}
 
 \item{item_bands}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} draws the items of one \code{group} (see \code{\link[=add_items]{add_items()}}) as a
-band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
-band, and an item with no group sits in none. \code{FALSE}, the default, draws no bands. Only the \code{"relay"} layout uses
-it.}
+band across the relay, with the group's name. A card that items of several groups pass through, or that an item
+with a group and one with none pass through, may sit inside one band. An item with no group sits in none, and the
+order of the cards never moves one of its cards into a band. \code{FALSE}, the default, draws no bands. Only the
+\code{"relay"} layout uses it.}
 
 \item{tone_labels}{The word each card colour stands for, as a named character vector such as \code{c(blue = "North", orange = "South")}: names are tones (see "Columns" in \code{\link[=stage_map]{stage_map()}}), values the words. The map lists them as a key
 of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the

@@ -161,14 +161,14 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' reader picks or lets go of something, or new data changes the pick.
 #'
 #' The pick record, which `input$map_pick` and `input$map_state` both start with, is a list of `kind` (what is selected:
-#' `"card"`, `"stage"`, `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a
-#' fold stands for) or `"item"` (an item a link carries); in a pick also `"all"`, when a card and a stage are let go
-#' together; more values may be added later), `id` (the lead card of a card pick, the one whose details show, else
-#' `NULL`), `ids` (the cards selected: for a card pick the lead last, for a link its two cards, for a bundle or an item
-#' their cards), `items` (the ids of the items behind the pick), `links` (the ids of the selected links: a link's `id`
-#' in [add_links()], else its row number, or `"row:<n>"` while another link has that number as its `id`) and `stage`
-#' (the selected stage's id). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage pick has no `id`
-#' and no `ids`.
+#' `"card"`, `"stage"`, `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a fold
+#' stands for) or `"item"` (an item a link carries, or one that only `stays` rows place); in a pick also `"all"`, when a
+#' card and a stage are let go together; more values may be added later), `id` (the lead card of a card pick, the one
+#' whose details show, else `NULL`), `ids` (the cards selected: for a card pick the lead last, for a link its two cards,
+#' for a bundle or an item their cards), `items` (the ids of the items behind the pick), `links` (the ids of the
+#' selected links: a link's `id` in [add_links()], else its row number, or `"row:<n>"` while another link has that
+#' number as its `id`) and `stage` (the selected stage's id). `id` and `ids` hold card ids only and `stage` a stage id
+#' only, so a stage pick has no `id` and no `ids`.
 #'
 #' * `input$map_selected`: the `ids` of the pick record: the cards selected, as above. It changes when they change,
 #'   whether the reader, a verb or new data changed them, and it is `character(0)` while no card is selected. When the

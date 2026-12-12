@@ -58,10 +58,10 @@ of the page it is drawn on.
 }
 \details{
 Three colours are enough: from \code{accent}, \code{bg} and \code{fg} the engine works out every other colour of the map (its
-panels, lines, muted text, status colours and the colours of link kinds), for light and dark, and moves a derived
-colour until it reads on the surfaces it sits on. Give one, two or all three; a colour left out keeps the page's.
-\code{bg} and \code{fg} belong to the mode their lightness suits (a light \code{bg} to light mode), and the other mode takes their
-hue at its own lightness.
+panels, lines, muted text, status colours and the colours of link kinds; the first link colour follows the accent),
+for light and dark, and moves a derived colour until it reads on the surfaces it sits on. Give one, two or all
+three; a colour left out keeps the page's. \code{bg} and \code{fg} belong to the mode their lightness suits (a light \code{bg} to
+light mode), and the other mode takes their hue at its own lightness.
 
 \code{roles} sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
@@ -70,8 +70,10 @@ ratio and the colours, and the colour is kept. The names, with \verb{_} or \code
 \itemize{
 \item Statuses: \code{good} (done), \code{warn}, \code{bad} (failed), \code{info} (a blue the status \code{"active"} takes), and the soft fill
 behind the first three, \code{good_soft}, \code{warn_soft}, \code{bad_soft}.
-\item Links: \code{cat_1} to \code{cat_8}, the colours of the link kinds in order (the first follows \code{accent}); \code{seq_lo},
-\code{seq_hi}, \code{div_lo}, \code{div_mid} and \code{div_hi} for scales.
+\item Links: \code{cat_1} to \code{cat_8}, the colours of the link kinds in order. Only \code{cat_1} follows \code{accent}; \code{cat_2} to
+\code{cat_8} stay as the theme gives them, whatever the accent, and six of them are the named tones (\code{"orange"},
+\code{"blue"}, \code{"violet"}, \code{"pink"}, \code{"gold"} and \code{"grey"}), so a tone looks the same under every accent. Also
+\code{seq_lo}, \code{seq_hi}, \code{div_lo}, \code{div_mid} and \code{div_hi} for scales.
 \item Cards, the map's own: \code{card_fill} (the fill of cards and targets), \code{card_line} (a card's edge), \code{band} (a lane's
 band), \code{selected}, \code{hover}, \code{disabled}, \code{active} (the status \code{"active"}), \code{fg} (the map's words and lines) and
 \code{into} (the card the levels flow into). A \code{card_fill} must keep the
