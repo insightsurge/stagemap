@@ -80,7 +80,7 @@
 * A column the map reads under a new name (such as `kicker`, now `overline`, or a zone's `note`, now `text`) is named with its new name in the message about columns that are not sent (#247).
 * `sm_highlight(links =)` takes link ids, as `input$<id>_state$highlight$links` gives them: a link's `id`, else its row number, or `"row:<n>"` while another link has that number as its `id` (#247).
 * `add_links()` sends the columns `id` and `text` of `links`, which are no longer reserved, and `strong` of `kinds`; two links with one `id` are an error of class `stagemap_error_data` (#247).
-* The drawing engine is updated. The map reads the new columns `appearance` and `list_items` of `cards`, `appearance` of `statuses` and `subtitle` and `shade` of `stages`, and draws the status `"active"` in blue (#247).
+* The drawing engine is updated. The map reads the new columns `appearance` and `item_rows` of `cards`, `appearance` of `statuses` and `subtitle` and `shade` of `stages`, and draws the status `"active"` in blue (#247).
 * Breaking: `sm_unlinked()` replaces `sm_orphans()` and `sm_missing()`: `sm_unlinked(map)` lists the cards no link joins, and `sm_unlinked(map, stages =, linked_to =)` the cards of some stages with no direct link to others; with `linked_to` alone, every card but those of the `linked_to` stages. `kinds` and `variant` narrow the links and cards it counts (#250).
 * `sm_trace()` gains `statuses`, which keeps the start cards and the cards of those statuses (the walk does not change), and `variant` (#250).
 * `sm_path()` gives the cards of the shortest path, by links, from one card to another (#250).
