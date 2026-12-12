@@ -1,7 +1,7 @@
 {
   "engine": "0.62.0",
-  "commit": "527d158876bc0edfa870b87846ad452afded4cd1",
-  "date": "2026-12-12",
+  "commit": "2eb4cef7f7b2c3ab4a77f72847332ef9c3759b0e",
+  "date": "2026-12-13",
   "d3": "7.9.0",
   "files": [
     "LICENSE-d3",
@@ -17,9 +17,9 @@
     "LICENSE-lucide": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
     "d3.min.js": "8b56e04f36583949cb0832c5cb863785ad26d6b9d444068f069764ea154f379a",
     "stage-map.css": "cd096a1b626fbba06c4007bd9955f7e03449c1f5ce2d3eb5d6e2ebe4a46705ad",
-    "stage-map.js": "b9f4abb23f460b0afb3c773d34f7a8ab953f429a830ab828985ff20bbcac37d4",
+    "stage-map.js": "0848eb877bdb1615ef51fd9cbf697bb8f6476c10fc5e5de7ff25aa820df11085",
     "stage-map.json": "53bfea502a00a5fa982b44f7a7564883135b52c20f558d23c8abaffa0e32b583",
-    "stage-map.sha256": "19dd1555be0bb80008615cf5caacae157ec898f49fb79c64d794de6c895fcbe4"
+    "stage-map.sha256": "381ddead19256c422ad0042facd8027d91127050ab33cb5697073227a1ab4246"
   },
   "names": {
     "global": "stagemap",
