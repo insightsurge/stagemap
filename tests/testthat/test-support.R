@@ -199,14 +199,19 @@ describe("map_options(card_order =)", {
     expect_null(sent(stage_map(two_cards, options = map_options(card_order = "auto")))$card_order)
   })
 
-  it("warns for a levels map that is given it, and says nothing for the global option", {
-    result <- said(level_map(two_cards, into = "b", options = map_options(card_order = "data")))
-    warning <- result$conditions[[1]]
-    expect_s3_class(warning, "stagemap_warning_not_drawn")
-    expect_identical(warning$not_drawn, "map_options(card_order =)")
-    expect_null(sent(result$value)$card_order)
+  it("warns for a levels or dates map that is given it, and says nothing for the global option", {
+    levels <- said(level_map(two_cards, into = "b", options = map_options(card_order = "data")))
+    dates <- said(date_map(two_cards, days, options = map_options(card_order = "data")))
+    for (result in list(levels, dates)) {
+      warning <- result$conditions[[1]]
+      expect_s3_class(warning, "stagemap_warning_not_drawn")
+      expect_identical(warning$not_drawn, "map_options(card_order =)")
+      expect_null(sent(result$value)$card_order)
+    }
     withr::local_options(stagemap.options = map_options(card_order = "data"))
     expect_no_warning(date_map(two_cards, days))
+    expect_null(sent(date_map(two_cards, days))$card_order)
+    expect_null(sent(level_map(two_cards, into = "b"))$card_order)
   })
 
   it("takes only the engine's values, checked here before the engine sees them", {

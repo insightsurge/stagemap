@@ -45,19 +45,19 @@
 #'   the order of the card rows within each cell (the cards of a zone stay together, where its first card is), in the
 #'   relay each card's first item row, ties in card row order, and a card with no item last. Use `"data"` when the order
 #'   of the rows means something, such as a roster or a ranked list. The order is read from the data alone, so the same
-#'   data always draws the same picture: a Shiny update with the same tables does not reshuffle the cards. Where
-#'   `"auto"` helps it can draw a relay map taller; a few maps cross more lines with it than with `"data"`. In a
-#'   portrait grid `"auto"` keeps the table's order of pulling (each cell by the places of the cards its cards come
-#'   from), without a search, because the cards of a portrait cell stand side by side; `"data"` still draws the order of
-#'   the table. Only the `"grid"` and `"relay"` layouts use it, and the box under 500 pixels wide that stacks the grid
-#'   follows the grid's order; the relay's narrow list keeps the table's order, and the `"levels"` and `"dates"` layouts
-#'   ignore it. The engine would draw an unknown value as `"auto"` with a note, but the value is checked here first. The
-#'   list of values may grow.
+#'   data always draws the same picture: a Shiny update with the same tables does not reshuffle the cards. The search
+#'   finds a good order, not always the best one, and where `cell_columns` is above 1 the cards of a cell are ordered as
+#'   one list. Where `"auto"` helps it can draw a relay map taller; a few maps cross more lines with it than with
+#'   `"data"`. In a portrait grid `"auto"` keeps the table's order of pulling (each cell by the places of the cards its
+#'   cards come from), without a search, because the cards of a portrait cell stand side by side; `"data"` still draws
+#'   the order of the table. Only the `"grid"` and `"relay"` layouts use it, and the box under 500 pixels wide that
+#'   stacks the grid follows the grid's order; the relay's narrow list keeps the table's order, and the `"levels"` and
+#'   `"dates"` layouts ignore it. Any other value is an error. The list of values may grow.
 #' @param item_rows `TRUE` lists on each card of a relay map the items that stay there (see [add_items()]), one row
 #'   each, with the item's status and the `note` of its stay. `FALSE`, the default, draws the cards without them, so the
 #'   first picture is one line for each pair of cards. A card's own `item_rows` column wins over this switch (see
-#'   [relay_map()]). Only the `"relay"` layout uses it. A relay with no links lists no items on its cards, even with
-#'   `stays`.
+#'   [relay_map()]). A card lists the items of the links drawn to it, and an item with `stays` on the cards its stays
+#'   name, with or without links. Only the `"relay"` layout uses it.
 #' @param item_rows_max The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
 #'   many and then "+n more". `NULL`, the default, lists them all. Only the `"relay"` layout uses it, and only where
 #'   cards list their items (see `item_rows`).

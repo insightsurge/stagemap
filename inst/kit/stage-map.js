@@ -7860,12 +7860,8 @@
         }));
         const itemRows = itemRowsOf(d, links);
         const items = byId(itemRows.map((r) => ({ ...r, label: asText(r.label) || r.id, group: asText(r.group) || null })));
-        for (const n of nodes.values()) n.items = [];
-        for (const l of links) {
-          if (l.item === null || !items.has(l.item)) continue;
-          for (const n of [l.from, l.to]) if (n && !n.items.includes(l.item)) n.items.push(l.item);
-        }
-        for (const n of nodes.values()) n.items.sort((a, b) => items.get(a).i - items.get(b).i);
+        const stayCards = stayCardsOf(every);
+        holdItems([...nodes.values()], links, items, stayCards);
         const statusMap = new Map();
         const baseStatuses = STATUSES.map((id) => ({
           id,
@@ -7991,6 +7987,7 @@
           relay,
           items: [...items.values()],
           itemById: items,
+          stayCards,
           target: nodes.get(o.into) || null,
           variants: d.variants || [],
         };
@@ -8292,7 +8289,7 @@
             }
           }
         }
-        return { stays, notes, warnings, groups, momentIds };
+        return { stays, notes, warnings, groups, momentIds, tabled: tableBy };
       }
       const publicStays = ({ stays, momentIds }) =>
         stays.map((s) => ({
@@ -8313,6 +8310,27 @@
           status: s.status,
           tone: s.tone,
         }));
+      function stayCardsOf(data) {
+        const out = new Map();
+        if (!Array.isArray(data?.stays) || !data.stays.length) return out;
+        for (const [item, rows] of computeStays(data, null).tabled) out.set(item, new Set(rows.map((r) => r.card)));
+        return out;
+      }
+      function holdItems(nodes, links, itemById, stayCards) {
+        for (const n of nodes) Object.assign(n, { items: [], rowItems: [] });
+        for (const l of links) {
+          if (l.item === null || !itemById.has(l.item)) continue;
+          for (const n of [l.from, l.to]) {
+            if (n && !n.items.includes(l.item)) n.items.push(l.item);
+            if (n && !stayCards.has(l.item) && !n.rowItems.includes(l.item)) n.rowItems.push(l.item);
+          }
+        }
+        for (const [item, cards] of stayCards) {
+          if (!itemById.has(item)) continue;
+          for (const n of nodes) if (cards.has(n.id) && !n.rowItems.includes(item)) n.rowItems.push(item);
+        }
+        for (const n of nodes) for (const list of [n.items, n.rowItems]) list.sort((a, b) => itemById.get(a).i - itemById.get(b).i);
+      }
       function staysOf(data, variant) {
         const found = computeStays(data, variant);
         return { stays: publicStays(found), notes: found.notes, warnings: found.warnings };
@@ -11400,7 +11418,7 @@
       const ROW_EXTRA = 40;
       const ROW_INSET = 4;
       const listing = (m, n) => {
-        if (!m.relay || n.pill || !n.items.length) return null;
+        if (!m.relay || n.pill || !n.rowItems.length) return null;
         if (n.item_rows === 'aligned') return 'aligned';
         return n.item_rows === true || (n.item_rows !== false && m.o.item_rows === true) ? 'list' : null;
       };
@@ -11424,7 +11442,7 @@
         return { names, under: names.length, room, h: P.rows.row + (names.length + lines - 1) * P.rows.line };
       }
       function rowPlan(m, n, rowOf, P, wanted = null) {
-        const mine = n.items.filter((id) => rowOf.has(id)).sort((a, b) => rowOf.get(a) - rowOf.get(b));
+        const mine = n.rowItems.filter((id) => rowOf.has(id)).sort((a, b) => rowOf.get(a) - rowOf.get(b));
         const max = given(m.o, 'item_rows_max') ? Number(m.o.item_rows_max) : Number.POSITIVE_INFINITY;
         const shown = mine.slice(0, max);
         const ys = new Map();
@@ -11449,7 +11467,9 @@
       }
 
       function relayRows(m) {
-        const used = new Set((m.real ?? m).links.map((l) => l.item).filter((x) => x !== null));
+        const real = m.real ?? m;
+        const lists = m.o.item_rows === true || real.nodes.some((n) => n.item_rows === true || n.item_rows === 'aligned');
+        const used = new Set([...real.links.map((l) => l.item), ...(lists ? real.nodes.flatMap((n) => n.rowItems) : [])].filter((x) => x !== null));
         const rows = m.items.filter((it) => used.has(it.id));
         if (m.o.item_bands !== true) return rows;
         const first = new Map();
@@ -11629,7 +11649,7 @@
         const meet = (n, l) => {
           if (!n.plan) return n.h / 2;
           if (l.item !== null && n.plan.ys.has(l.item)) return n.plan.ys.get(l.item);
-          if (l.item !== null && n.items.includes(l.item) && n.plan.more !== null) return n.plan.more;
+          if (l.item !== null && n.rowItems.includes(l.item) && n.plan.more !== null) return n.plan.more;
           return n.plan.free + RELAY_PORT / 2;
         };
         const items = [];
@@ -11684,7 +11704,7 @@
             ties.push({ a: chain.at(-1), a_at: height / 2 - off.at(-1), b: axis, b_at: 0, weight: W.centre });
           }
         }
-        const foot = Math.max(top, ...m.nodes.map((n) => n.y + n.h));
+        const foot = Math.max(top, ...m.nodes.map((n) => n.y + n.h), ...[...holds].filter(([n, h]) => n.listed !== 'aligned' && h.max >= h.min).map(([n, h]) => h.max + n.h));
         const spec = { items, chains, ties, start: floor ?? top, end: foot, compact: W.compact };
         let got = placeKit.stagemapPlace.place(spec);
         if (got.error && holds.size) got = placeKit.stagemapPlace.place({ ...spec, items: items.map((it) => (it.min === undefined ? it : { ...it, min: Math.min(it.min, it.at), max: Math.max(it.max, it.at) })) });
@@ -12993,11 +13013,13 @@
         for (const n of m.nodes) {
           const mine = m.links.filter((l) => l.from === n || l.to === n);
           n.rows = [...new Set(mine.flatMap((l) => (l.of ?? [l]).map(row)).filter((r) => r !== null))].sort((a, b) => a - b);
+          const held = [...new Set((n.rowItems ?? []).map((id) => rowOf.get(id)).filter((r) => r !== undefined))].sort((a, b) => a - b);
           n.w = n.stage.cardW;
           Object.assign(n, { col: 0, row: 0, right: false });
           n.lines = fit(n.label, Math.max(8, Math.floor((n.w - padH) / perLetter(n))), D.lines);
           chipExtra(m, n, n.w, P);
-          n.listed = n.rows.length ? listing(m, n) : null;
+          n.listed = n.rows.length || held.length ? listing(m, n) : null;
+          if (n.listed) n.rows = held;
           n.bare = n.listed === 'aligned' && text(n.label).toLowerCase() === text(n.stage.label).toLowerCase() && !text(n.subtitle) && !n.toned.length;
           const wide = (line) => m.textWidth(line, 'v-sm-name');
           const fits = (room) => !m.textWidth || Math.max(0, ...String(n.label).split(/\s+/).filter(Boolean).map(wide)) <= room;
@@ -13697,12 +13719,7 @@
         const keep = (row) => !row.variants || several(row.variants).includes(id);
         m.nodes = m.nodes.filter((n) => (m.levels && n === m.target) || keep(n));
         m.links = m.links.filter((l) => keep(l) && m.nodes.includes(l.from) && m.nodes.includes(l.to));
-        for (const n of m.nodes) n.items = [];
-        for (const l of m.links) {
-          if (l.item === null || !m.itemById.has(l.item)) continue;
-          for (const n of [l.from, l.to]) if (!n.items.includes(l.item)) n.items.push(l.item);
-        }
-        for (const n of m.nodes) n.items.sort((a, b) => m.itemById.get(a).i - m.itemById.get(b).i);
+        holdItems(m.nodes, m.links, m.itemById, m.stayCards);
       }
 
       function layoutLevels(m, width, P = profileOf(m)) {
