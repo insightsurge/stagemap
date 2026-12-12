@@ -12232,6 +12232,7 @@
         };
         const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
         const has = (o, k) => isObj(o) && Object.hasOwn(o, k);
+        const blank = (x) => x === undefined || x === null || (typeof x === 'string' && x.trim() === '');
 
         function read(spec, notes) {
           if (!isObj(spec)) return { error: 'the spec is not an object' };
@@ -12241,12 +12242,13 @@
             notes.push('items is not an object: ignored');
           const seen = new Map();
           const layers = [];
-          spec.layers.forEach((list, li) => {
+          for (let li = 0; li < spec.layers.length; li++) {
+            const list = spec.layers[li];
             const layer = [];
             if (!Array.isArray(list)) {
               if (list !== null && list !== undefined) notes.push(`layer ${li} is not a list: taken as empty`);
               layers.push(layer);
-              return;
+              continue;
             }
             for (const raw of list) {
               const id = idOf(raw);
@@ -12262,6 +12264,8 @@
               const band =
                 it && it.band !== undefined && it.band !== null && String(it.band).trim() !== '' ? String(it.band) : '';
               const group = it && idOf(it.group) !== null ? idOf(it.group) : null;
+              if (it && !blank(it.group) && group === null)
+                notes.push(`item ${id}: group is not text or a number: taken as no group`);
               if (it && it.fixed !== undefined && it.fixed !== null && typeof it.fixed !== 'boolean')
                 notes.push(`item ${id}: fixed is not true or false: taken as false`);
               const node = {
@@ -12273,6 +12277,7 @@
                 group,
                 gkey: null,
                 fixed: it?.fixed === true,
+                frozen: false,
                 pos: 0,
                 start: 0,
                 left: [],
@@ -12282,7 +12287,7 @@
               layer.push(node);
             }
             layers.push(layer);
-          });
+          }
           for (const id of Object.keys(items))
             if (!seen.has(id)) notes.push(`items names ${id}, which is in no layer: ignored`);
           if (!seen.size) return { error: 'no layer holds an item' };
@@ -12315,6 +12320,8 @@
               const size = new Map();
               for (const n of run) if (n.group !== null) size.set(n.group, (size.get(n.group) ?? 0) + 1);
               for (const n of run) n.gkey = n.group !== null && size.get(n.group) > 1 ? `${band}\u0000${n.group}` : null;
+              const held = new Set(run.filter((n) => n.fixed && n.gkey !== null).map((n) => n.gkey));
+              for (const n of run) n.frozen = n.fixed || (n.gkey !== null && held.has(n.gkey));
               const done = new Set();
               for (const n of run) {
                 if (n.gkey === null) out.push(n);
@@ -12336,6 +12343,7 @@
 
           const links = [];
           const skipped = { unknown: 0, back: 0, same: 0, loop: 0, weight: 0, bad: 0 };
+          const badAt = { from_at: 0, to_at: 0 };
           const merged = new Map();
           for (const l of Array.isArray(spec.links) ? spec.links : []) {
             const a = isObj(l) ? seen.get(idOf(l.from)) : null;
@@ -12359,6 +12367,7 @@
               skipped[why]++;
               continue;
             }
+            for (const name of ['from_at', 'to_at']) if (!blank(l[name]) && num(l[name]) === null) badAt[name]++;
             const fa = num(l.from_at) ?? 0;
             const ta = num(l.to_at) ?? 0;
             const key = `${a.id}\u0000${b.id}\u0000${fa}\u0000${ta}`;
@@ -12376,6 +12385,8 @@
           if (skipped.loop) notes.push(`${skipped.loop} link(s) from an item to itself: skipped`);
           if (skipped.same) notes.push(`${skipped.same} link(s) within one layer: not counted`);
           if (skipped.back) notes.push(`${skipped.back} link(s) back to an earlier layer: not counted`);
+          for (const name of ['from_at', 'to_at'])
+            if (badAt[name]) notes.push(`${badAt[name]} link(s) with a ${name} that is not a number: 0 used`);
           if (skipped.weight) notes.push(`${skipped.weight} link(s) with a weight that is not a positive number: skipped`);
           return { layers, links };
         }
@@ -12403,6 +12414,7 @@
                     group: null,
                     gkey: null,
                     fixed: false,
+                    frozen: false,
                     pos: 0,
                     start: -1,
                     left: [],
@@ -12470,7 +12482,7 @@
           const v = L[k + 1];
           if (u.real && v.real) {
             if (u.bandNo !== v.bandNo) return false;
-            if (u.fixed || v.fixed) return false;
+            if (u.frozen || v.frozen) return false;
           }
           if (u.gkey !== v.gkey) {
             if (u.gkey !== null && k > 0 && L[k - 1].gkey === u.gkey) return false;
@@ -12514,12 +12526,19 @@
             return [(o.pos + 0.5) / size, s.w];
           });
           pts.sort((a, b) => a[0] - b[0]);
-          const total = pts.reduce((t, p) => t + p[1], 0);
+          let total = pts.reduce((t, p) => t + p[1], 0);
+          if (!Number.isFinite(total * 2)) {
+            for (const p of pts) p[1] = Math.min(p[1], Number.MAX_VALUE);
+            while (!Number.isFinite(total * 2)) {
+              for (const p of pts) p[1] /= 2;
+              total = pts.reduce((t, p) => t + p[1], 0);
+            }
+          }
           let run = 0;
           for (let i = 0; i < pts.length; i++) {
             run += pts[i][1];
             if (run * 2 > total) return pts[i][0];
-            if (run * 2 === total) return (pts[i][0] + pts[i + 1][0]) / 2;
+            if (run * 2 === total && i + 1 < pts.length) return (pts[i][0] + pts[i + 1][0]) / 2;
           }
           return pts[pts.length - 1][0];
         }
@@ -12708,18 +12727,24 @@
           return layers;
         }
 
+        const overflow = (notes, ...counts) => {
+          if (counts.some((c) => !Number.isFinite(c)))
+            notes.push('a link weight so large that sums overflow: crossings not counted');
+        };
+
         function order(spec) {
           const notes = [];
           try {
             const r = run(spec, notes);
             if (r.error) return { layers: [], crossings: 0, start: 0, moved: 0, sweeps: 0, notes, error: r.error };
             const layers = r.best.map((L) => L.map((n) => n.id));
+            overflow(notes, r.bestC, r.start);
             const moved = r.best.reduce((t, L) => t + L.filter((n, i) => n.start !== i).length, 0);
             return { layers, crossings: r.bestC, start: r.start, moved, sweeps: r.sweeps, notes };
           } catch (e) {
             notes.push(`internal error: ${e?.message}`);
             const layers = Array.isArray(spec?.layers)
-              ? spec.layers.map((L) => (Array.isArray(L) ? L.map(idOf).filter((x) => x !== null) : []))
+              ? Array.from(spec.layers, (L) => (Array.isArray(L) ? L.map(idOf).filter((x) => x !== null) : []))
               : [];
             return { layers, crossings: null, start: null, moved: 0, sweeps: 0, notes, error: 'internal error' };
           }
@@ -12731,13 +12756,12 @@
             const g = read(spec, notes);
             if (g.error) return { crossings: 0, notes, error: g.error };
             const stand = build(g);
-            return {
-              crossings: scored(
-                stand,
-                g.layers.map((L) => [...L]),
-              ).crossings,
-              notes,
-            };
+            const crossings = scored(
+              stand,
+              g.layers.map((L) => [...L]),
+            ).crossings;
+            overflow(notes, crossings);
+            return { crossings, notes };
           } catch (e) {
             notes.push(`internal error: ${e?.message}`);
             return { crossings: null, notes, error: 'internal error' };
@@ -12806,6 +12830,10 @@
           if (!left(spec.from)) {
             from = num(spec.from);
             if (from === null) notes.push('from is not a number: the free ends are centred');
+            else if (from < 0 || from > length) {
+              notes.push('from is outside the side: moved to its nearest end');
+              from = within(from, 0, length);
+            }
           }
           if (mode === 'slots' && (!left(spec.step) || !left(spec.pad) || from !== null))
             notes.push('step, pad and from are not used with slots');
@@ -12877,26 +12905,41 @@
           end.forEach((e, k) => {
             e.slot = within(slots - 1 - k, 0, slots - 1);
           });
-          const fits = list.length <= slots;
-          spread.forEach((e, k) => {
-            const even = Math.round(((k + 1) * (slots + 1)) / (spread.length + 1)) - 1;
-            const free = fits ? within(even, start.length + k, slots - end.length - spread.length + k) : even;
-            e.slot = within(free, 0, slots - 1);
-          });
+          const along = [...start, ...spread, ...[...end].reverse()];
+          if (list.length > slots && start.length + end.length <= slots) {
+            const room = slots - start.length - end.length;
+            spread.forEach((e, k) => {
+              e.slot = room > 0 ? start.length + Math.floor((k * room) / spread.length) : within(start.length, 0, slots - 1);
+            });
+          } else if (list.length > slots) {
+            along.forEach((e, k) => {
+              e.slot = Math.floor((k * slots) / along.length);
+            });
+          } else {
+            spread.forEach((e, k) => {
+              const even = Math.round(((k + 1) * (slots + 1)) / (spread.length + 1)) - 1;
+              e.slot = within(within(even, start.length + k, slots - end.length - spread.length + k), 0, slots - 1);
+            });
+          }
           for (const e of list) {
             e.at = place(e.slot);
             e.key = e.at;
           }
-          return [...start, ...spread, ...end];
+          return along;
         }
 
-        function bySteps(g) {
+        function bySteps(g, notes) {
           const { length, list, step, pad, from } = g;
           const sorted = [...list].sort(byToward);
           const free = sorted.filter((e) => e.at === null);
           const inner = Math.max(0, Math.min(length - 2 * pad, (free.length - 1) * step));
+          let reach = step;
+          if (from !== null && free.length && from + (free.length - 0.5) * step > length) {
+            reach = (length - from) / free.length;
+            notes.push(`free ends do not fit between from and the end of the side at step ${step}: step ${reach} used`);
+          }
           free.forEach((e, k) => {
-            if (from !== null) e.at = from + (k + 0.5) * step;
+            if (from !== null) e.at = from + (k + 0.5) * reach;
             else if (free.length <= 1) e.at = length / 2;
             else e.at = length / 2 - inner / 2 + (k * inner) / (free.length - 1);
           });
@@ -12909,7 +12952,7 @@
           const notes = [];
           try {
             const g = read(spec, notes);
-            const ruled = g.mode === 'slots' ? bySlots(g) : bySteps(g);
+            const ruled = g.mode === 'slots' ? bySlots(g) : bySteps(g, notes);
             const sorted = ruled
               .map((e, k) => [e, k])
               .sort((p, q) => p[0].at - q[0].at || p[1] - q[1])
