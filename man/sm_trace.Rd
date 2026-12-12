@@ -45,7 +45,8 @@ variants every card and link counts, and a \code{variant} there stops with \code
 \value{
 A plain data frame with row names \code{1} to \code{n} and columns:
 \itemize{
-\item \code{id}, \code{label}, \code{stage}, \code{lane} (character): the card's id, label, stage id and lane id.
+\item \code{id}, \code{label}, \code{stage}, \code{lane} (character): the card's id, label, stage id and lane id (\code{NA} on a relay map,
+which has no lanes).
 \item \code{direction} (character): \code{"start"} for a start card, \code{"downstream"}, \code{"upstream"}, or \code{"both"} when both walks
 reach the card. Never \code{NA}.
 \item \code{distance} (integer): number of links from a start card (\code{0L} for start cards).

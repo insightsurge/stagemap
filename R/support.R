@@ -30,14 +30,16 @@ support_map_words <- function(drawn_as) {
   if (drawn_as == "portrait") "a portrait map" else cli::format_inline("the {.val {drawn_as}} layout")
 }
 
-# The settings of a map as its layout takes them: `merged` is what map_options_merge() gave, `into` stage_map()'s
-# argument. A setting the layout ignores is put back to its default (and `into` to NULL), so it is not sent; where it
-# was given to this map, one warning of class `stagemap_warning_not_drawn` names each such setting. A value that is the
-# default anyway changes nothing and says nothing. A list of `values` and `into`. `call` is stage_map().
-support_settings <- function(merged, layout, into, call) {
+# The settings of a map as its layout takes them: `merged` is what map_options_merge() gave, `into` and `lanes`
+# stage_map()'s arguments. A setting the layout ignores is put back to its default (and `into` to NULL), so it is not
+# sent; where it was given to this map, one warning of class `stagemap_warning_not_drawn` names each such setting. A
+# value that is the default anyway changes nothing and says nothing. The relay has no lanes: a `lanes` table given to
+# it is named in the same warning (stage_map() leaves it out). A list of `values` and `into`. `call` is stage_map().
+support_settings <- function(merged, layout, into, call, lanes = NULL) {
   checkmate::assert_list(merged, names = "named")
   checkmate::assert_choice(layout, stage_map_choices$layout)
   checkmate::assert_environment(call)
+  checkmate::assert_data_frame(lanes, null.ok = TRUE)
   values <- merged$values
   # The orientation first: it says which column the other switches read.
   drawn_as <- layout
@@ -60,6 +62,9 @@ support_settings <- function(merged, layout, into, call) {
   if (!is.null(into) && ignored("into")) {
     dropped <- c(dropped, "into")
     into <- NULL
+  }
+  if (!is.null(lanes) && identical(layout, "relay")) {
+    dropped <- c(dropped, "lanes")
   }
   warn_not_drawn(dropped, drawn_as, call)
   list(values = values, into = into)

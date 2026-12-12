@@ -131,6 +131,7 @@ map
 \code{\link[=stage_map]{stage_map()}}, whose \code{theme} argument takes it.
 
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
@@ -139,6 +140,7 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

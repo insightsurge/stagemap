@@ -32,11 +32,12 @@ variants every card and link counts, and a \code{variant} there stops with \code
 }
 \value{
 A plain data frame with row names \code{1} to \code{n}, one row for each card and check it fails, in the order of
-\code{checks} and then of \code{cards}, with character columns \code{check}, \code{id}, \code{label}, \code{stage}, \code{lane} and \code{about} (the
-finding in words, such as the card a loop leads through). A map with nothing to report gives zero rows and the
-same column types. The checks that were not run are its attribute \code{"not_run"} (\code{character(0)} when all ran). A
-wrong \code{map} stops with \code{stagemap_error_widget}; an unknown variant or status stops with \code{stagemap_error_id}; a
-\code{checks} word it does not know, or an argument of the wrong type, stops with checkmate's error.
+\code{checks} and then of \code{cards}, with character columns \code{check}, \code{id}, \code{label}, \code{stage}, \code{lane} (\code{NA} on a relay map)
+and \code{about} (the finding in words, such as the card a loop leads through). A map with nothing to report gives zero
+rows and the same column types. The checks that were not run are its attribute \code{"not_run"} (\code{character(0)} when all
+ran). A wrong \code{map} stops with \code{stagemap_error_widget}; an unknown variant or status stops with
+\code{stagemap_error_id}; a \code{checks} word it does not know, or an argument of the wrong type, stops with checkmate's
+error.
 }
 \description{
 Looks through a map's cards and links for the gaps a reader would want to know of, and lists each card that has

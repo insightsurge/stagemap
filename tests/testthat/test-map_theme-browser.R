@@ -14,7 +14,8 @@ themed_maps <- list(
   stage_map = function(theme) stage_map(themed_cards, theme = theme, element_id = "map"),
   board_map = function(theme) board_map(themed_cards, theme = theme, element_id = "map"),
   level_map = function(theme) level_map(themed_cards, into = "c", theme = theme, element_id = "map"),
-  date_map = function(theme) date_map(themed_cards, themed_days, theme = theme, element_id = "map")
+  date_map = function(theme) date_map(themed_cards, themed_days, theme = theme, element_id = "map"),
+  relay_map = function(theme) relay_map(themed_cards[names(themed_cards) != "lane"], theme = theme, element_id = "map")
 )
 
 # What the map shows in the page, against what the engine works out for the theme's seeds in that mode: the roles whose

@@ -12,6 +12,11 @@ map_options(
   summary = NULL,
   cell_columns = NULL,
   card_order = NULL,
+  item_rows = NULL,
+  item_rows_max = NULL,
+  item_bands = NULL,
+  tone_labels = NULL,
+  tone_labels_at = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -54,22 +59,53 @@ back to one column in every lane.}
 
 \item{card_order}{The order of the cards down each stage column. \code{"auto"}, the default, starts from the order of
 the table's rows and moves a card only where that makes fewer lines cross. It counts the links that go to a later
-stage, not links back or links within a stage, and keeps lanes, zones and item bands together. \code{"data"} draws the
-order of the table whatever it crosses: in the grid, the order of the card rows within each cell, with the cards
-of a zone together where its first card is. Use \code{"data"} when the order of the rows means something, such as a
-roster or a ranked list. The order is read from the data alone, so the same data always draws the same picture: a
-Shiny update with the same tables does not reshuffle the cards. The search finds a good order, not always the best
-one, and where \code{cell_columns} is above 1 the cards of a cell are ordered as one list. In a portrait grid \code{"auto"}
-keeps the table's order of pulling (each cell by the places of the cards its cards come from), without a search,
-because the cards of a portrait cell stand side by side; \code{"data"} still draws the order of the table. The box under
-500 pixels wide that stacks the grid follows the grid's order. The \code{"levels"} and \code{"dates"} layouts ignore it. Any
-other value is an error. The list of values may grow.}
+stage, not links back or links within a stage, and keeps lanes, zones and item bands together. In a relay map, a
+card that lists its items keeps its place. \code{"data"} draws the order of the table, whatever it crosses: in the grid
+the order of the card rows within each cell (the cards of a zone stay together, where its first card is), in the
+relay each card's first item row, ties in card row order, and a card with no item last. Use \code{"data"} when the order
+of the rows means something, such as a roster or a ranked list. The order is read from the data alone, so the same
+data always draws the same picture: a Shiny update with the same tables does not reshuffle the cards. The search
+finds a good order, not always the best one, and where \code{cell_columns} is above 1 the cards of a cell are ordered as
+one list. Where \code{"auto"} helps it can draw a relay map taller; a few maps cross more lines with it than with
+\code{"data"}. In a portrait grid \code{"auto"} keeps the table's order of pulling (each cell by the places of the cards its
+cards come from), without a search, because the cards of a portrait cell stand side by side; \code{"data"} still draws
+the order of the table. Only the \code{"grid"} and \code{"relay"} layouts use it, and the box under 500 pixels wide that
+stacks the grid follows the grid's order; the relay's narrow list keeps the table's order, and the \code{"levels"} and
+\code{"dates"} layouts ignore it. Any other value is an error. The list of values may grow.}
 
-\item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
-as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
-label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the \code{"grid"}
-layout uses it, and a box under 500 pixels wide ignores it. \code{"pair"}, all links between the same two cards as one
-line with a count, is not available yet: it stops with an error of class \code{stagemap_error_not_yet_available}.}
+\item{item_rows}{\code{TRUE} lists on each card of a relay map the items that stay there (see \code{\link[=add_items]{add_items()}}), one row
+each, with the item's status and the \code{note} of its stay. \code{FALSE}, the default, draws the cards without them, so the
+first picture is one line for each pair of cards. A card's own \code{item_rows} column wins over this switch (see
+\code{\link[=relay_map]{relay_map()}}). A card lists the items of the links drawn to it, and an item with \code{stays} on the cards its stays
+name, with or without links. Only the \code{"relay"} layout uses it.}
+
+\item{item_rows_max}{The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
+many and then "+n more". \code{NULL}, the default, lists them all. Only the \code{"relay"} layout uses it, and only where
+cards list their items (see \code{item_rows}).}
+
+\item{item_bands}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} draws the items of one \code{group} (see \code{\link[=add_items]{add_items()}}) as a
+band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
+band, and an item with no group sits in none. \code{FALSE}, the default, draws no bands. Only the \code{"relay"} layout uses
+it.}
+
+\item{tone_labels}{The word each card colour stands for, as a named character vector such as \code{c(blue = "North", orange = "South")}: names are tones (see "Columns" in \code{\link[=stage_map]{stage_map()}}), values the words. The map lists them as a key
+of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the
+\code{into} box) and in their details and their names for screen readers. \code{NULL}, the default, gives no words. A name
+that is not a tone, a name given twice and a missing or empty word are errors. Every layout uses it.}
+
+\item{tone_labels_at}{Where the words of \code{tone_labels} show: \code{"cards"}, the default, on every toned card and in the
+key; \code{"key"} in the key alone, for a map whose cards already say their group in their own words. Either way a
+card's word stays in its details and its name for screen readers, so colour is never the only sign. Every layout
+uses it. The list of values may grow.}
+
+\item{bundle_links}{How links that run between the same cards are drawn. In the grid, \code{"none"}, the default, draws
+every link on its own, and \code{"trunk"} draws the forward links of one card as a single trunk that splits next to the
+cards they reach, when three or more of them have the same kind and no label, and shows how many there are where
+the gap leaves room; other links are drawn as usual; a box under 500 pixels wide ignores it. A relay map left
+without it, or given \code{"trunk"}, draws one line for each pair of cards, with the number of links it stands for;
+\code{"none"} draws every link on its own there too. The \code{"levels"} and \code{"dates"} layouts ignore it. \code{"pair"}, all
+links between the same two cards as one line in the grid, is not available yet: it stops with an error of class
+\code{stagemap_error_not_yet_available}.}
 
 \item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
 the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
@@ -118,15 +154,15 @@ value a switch does not take is an error: checkmate's for the wrong type, and of
 }
 \description{
 \code{map_options()} gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-the order of the cards, merged links, flowing dots, density, full screen button, what a click outside does, the
-player, the panels and how links are routed. Give it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with
-\code{options(stagemap.options = map_options(...))}.
+the order of the cards, the items listed on relay cards, the words for the card colours, merged links, flowing dots,
+density, full screen button, what a click outside does, the player, the panels and how links are routed. Give it to
+\code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with \code{options(stagemap.options = map_options(...))}.
 }
 \details{
 Every argument is \code{NULL} by default, which means not set: a switch the map's \code{options} leaves out comes from the
 option \code{stagemap.options}, and one neither sets takes the default named below. The two are merged switch by switch,
-so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}
-and \code{\link[=board_map]{board_map()}} take \code{options} too.
+so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}},
+\code{\link[=board_map]{board_map()}} and \code{\link[=relay_map]{relay_map()}} take \code{options} too.
 
 Some switches mean something only in some layouts (each says which, and "What each layout draws" in \code{\link[=stage_map]{stage_map()}}
 has the table). A switch given to a map whose layout does not use it is left out with a warning of class
@@ -158,6 +194,7 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
@@ -166,6 +203,7 @@ Other stage map:
 \code{\link[=date_map]{date_map()}},
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

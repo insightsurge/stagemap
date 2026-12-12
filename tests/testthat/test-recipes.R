@@ -49,11 +49,15 @@ span_text <- function(code) {
   vapply(code$spans, function(line) paste0(vapply(line, function(span) span$text, ""), collapse = ""), "")
 }
 
-# The arguments of stage_map() that the app sets itself.
+# The arguments of stage_map() that the app sets itself, and the relay's switches: the app offers no relay.
 kept_args <- c(
   "column_names",
   "statuses",
   "motion",
+  "item_rows",
+  "item_rows_max",
+  "item_bands",
+  "tone_labels",
   "outside_click",
   "player",
   "panels",

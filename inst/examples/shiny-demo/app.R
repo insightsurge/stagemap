@@ -38,7 +38,14 @@ lanes <- data.frame(id = c("design", "paper", "build"), label = c("Design", "Pap
 links <- data.frame(
   from = c("plan", "plan", "permit", "base", "frame", "roof", "paint", "inspect"),
   to = c("permit", "base", "base", "frame", "roof", "paint", "inspect", "handover"),
-  kind = c("hand", NA, "hand", NA, NA, NA, "check", "check")
+  kind = c("hand", NA, "hand", NA, NA, NA, "check", "check"),
+  # What travels along each link, which the relay layout draws
+  item = c("drawings", NA, "drawings", "shed", "shed", "shed", "shed", "shed")
+)
+items <- data.frame(
+  id = c("drawings", "shed"),
+  label = c("Shed drawings", "The shed"),
+  group = c("Paper", "Building")
 )
 kinds <- data.frame(
   id = c("hand", "check"),
@@ -55,9 +62,17 @@ zones <- data.frame(id = "signoff", label = "Needs sign-off", text = "Two people
 variants <- data.frame(id = c("full", "basic"), label = c("Full finish", "Basic finish"))
 
 # The map for a layout: the grid draws every kind of data; "levels" flows each lane into one card and has variants;
-# "dates" draws a table of lanes by stages, one stage a day.
+# "dates" draws a table of lanes by stages, one stage a day; "relay" has no lanes and lists on each card the items that
+# stay there.
 build_map <- function(layout) {
-  base <- if (identical(layout, "levels")) {
+  base <- if (identical(layout, "relay")) {
+    relay_map(
+      cards[setdiff(names(cards), "lane")],
+      stages[setdiff(names(stages), "date")],
+      title = "Garden shed",
+      options = map_options(outside_click = "keep", item_rows = TRUE)
+    )
+  } else if (identical(layout, "levels")) {
     stage_map(
       cards,
       stages,
@@ -82,6 +97,7 @@ build_map <- function(layout) {
     add_zones(zones) |>
     add_moments(moments, changes = changes) |>
     add_variants(variants) |>
+    add_items(items) |>
     sm_variant("full")
 }
 
@@ -104,7 +120,7 @@ ui <- fluidPage(
     sidebarPanel(
       width = 4,
       h4("Draw"),
-      selectInput("layout", "Layout", c("grid", "levels", "dates")),
+      selectInput("layout", "Layout", c("grid", "levels", "dates", "relay")),
       h4("Choose cards"),
       selectInput(
         "ids",

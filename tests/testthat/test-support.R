@@ -56,9 +56,14 @@ describe("the engine's table of what each layout draws", {
     section <- support_help_section()
     expect_identical(section[[1L]], "@section What each layout draws:")
     row <- function(name) grep(paste0("| `", name, "` |"), section, fixed = TRUE, value = TRUE)
-    # Grid, portrait grid, levels, dates, as the contract has them for the merged links.
-    expect_identical(row("map_options(bundle_links =)"), "| `map_options(bundle_links =)` | yes | yes | no | no |")
-    expect_identical(row("alt"), "| `alt` | in words | in words | in words | in words |")
+    # Grid, portrait grid, levels, dates, relay, as the contract has them for the merged links.
+    expect_identical(
+      row("map_options(bundle_links =)"),
+      "| `map_options(bundle_links =)` | yes | yes | no | no | yes |"
+    )
+    expect_identical(row("alt"), "| `alt` | in words | in words | in words | in words | in words |")
+    expect_identical(row("map_options(item_rows =)"), "| `map_options(item_rows =)` | no | no | no | no | yes |")
+    expect_identical(row("cards$lane"), "| `cards$lane` | yes | yes | yes | yes | no |")
     expect_length(row("map_options(legend =)"), 0L)
     expect_length(row("cards$label"), 0L)
   })

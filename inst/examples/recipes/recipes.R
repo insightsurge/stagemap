@@ -2604,6 +2604,26 @@ recipe_arg_notes <- function() {
       "The app draws the map with its panels, so this stays as the recipe writes it."
     ),
     routing = list(kind = "choice", help = "How a grid routes its links: around the cards, or straight."),
+    item_rows = kept(
+      "Whether the cards of a relay map list their items.",
+      "Only the relay layout reads it, and the app offers no relay."
+    ),
+    item_rows_max = kept(
+      "How many items a relay card lists before \"+n more\".",
+      "Only the relay layout reads it, and the app offers no relay."
+    ),
+    tone_labels = kept(
+      "The word each card colour stands for, shown as a key in the legend and on the cards.",
+      "The recipe's own words for its colours are written as they are, not edited here."
+    ),
+    tone_labels_at = list(
+      kind = "choice",
+      help = "Whether the colour words show on the cards and in the key, or in the key alone."
+    ),
+    item_bands = kept(
+      "Whether a relay map draws a band for each group of items.",
+      "Only the relay layout reads it, and the app offers no relay."
+    ),
     theme = kept(
       "The map's colours, fonts and corner radius, from map_theme().",
       "The app's map follows the app's own light and dark theme, so a theme is written as the recipe gives it."
@@ -2644,12 +2664,18 @@ recipe_can_lay_out <- function(parts, layout) {
     !inherits(try(stage_map_check_layout("dates", stages, NULL, rlang::current_env()), silent = TRUE), "try-error")
 }
 
-# TRUE when `name` is a switch of map_options() that the grid alone draws, as the engine's table says.
+# The layouts the app offers. The relay is left out: it draws items, which no recipe has yet, and no lanes, which every
+# recipe has.
+recipe_layouts <- c("grid", "levels", "dates")
+
+# TRUE when `name` is a switch of map_options() that, of the layouts the app offers, the grid alone draws, as the
+# engine's table says.
 recipe_grid_only <- function(name) {
   checkmate::assert_string(name, min.chars = 1L)
-  others <- setdiff(stage_map_choices$layout, c("grid", stage_map_later$layout))
+  others <- setdiff(recipe_layouts, "grid")
   name %in%
     names(map_option_defaults) &&
+    identical(sm_support("options", name, "grid"), "draws") &&
     all(vapply(others, function(layout) identical(sm_support("options", name, layout), "ignores"), logical(1)))
 }
 
@@ -2670,11 +2696,9 @@ recipe_arg_choices <- function(name, parts) {
     density = options$density$values,
     routing = options$routing$values,
     card_order = options$card_order$values,
+    tone_labels_at = options$tone_labels_at$values,
     # The dates layout needs a day for each stage: a recipe whose stages have none is not offered it.
-    layout = Filter(
-      function(layout) recipe_can_lay_out(parts, layout),
-      setdiff(stage_map_choices$layout, stage_map_later$layout)
-    ),
+    layout = Filter(function(layout) recipe_can_lay_out(parts, layout), recipe_layouts),
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
     orientation = stage_map_choices$orientation,

@@ -1,6 +1,6 @@
-# The maps with a function of their own: level_map() and date_map() choose a layout of stage_map(), and board_map()
-# makes the stages of a grid from the cards' statuses. Each ends in a call of stage_map(), so each gives the same
-# widget.
+# The maps with a function of their own: level_map(), date_map() and relay_map() choose a layout of stage_map(), and
+# board_map() makes the stages of a grid from the cards' statuses. Each ends in a call of stage_map(), so each gives the
+# same widget.
 
 # Refuses what the `...` of a wrapper cannot pass to stage_map(): a value with no name, a name stage_map() does not
 # take, a name given twice, and a name the wrapper sets itself or has no use for. `dots` is the list of what landed in
@@ -141,6 +141,74 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
   check_map_dots(list(...), why, call)
   # stage_map() checks what the dates layout needs, the days of `stages` among it; its errors name date_map().
   with_caller_call(stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "dates"), call)
+}
+
+#' Draw items passing from card to card
+#'
+#' `r lifecycle::badge("experimental")` `relay_map()` is [stage_map()] with the relay layout: cards in stage columns,
+#' with no lanes, and items (see [add_items()]) that pass from card to card along the links of [add_links()], such as
+#' parcels between depots or garments between the stations of a laundry. Links that join the same two cards are drawn
+#' as one line, with the number of links it stands for. It takes the same tables but `lanes`, and returns the same
+#' widget, so every `add_*()` function and every Shiny verb works on it. [sm_code()] writes the map back as
+#' `stage_map(layout = "relay", ...)`, which builds the same map.
+#'
+#' Cards need no `lane`: a `lane` column is not drawn, and the call says so in a message of class
+#' `stagemap_message_not_drawn`. A card can list the items that stay at it, one row each: switch that on for the whole
+#' map with `map_options(item_rows = TRUE)`, or card by card with the `item_rows` column of `cards`. That column holds
+#' `TRUE`, `FALSE` or `"aligned"` (each row level with its item's line); a column that holds `"aligned"` is text, and
+#' its `"TRUE"` and `"FALSE"` are read as `TRUE` and `FALSE`. Any other value is an error of class `stagemap_error_data`
+#' that lists the three. A card's own value wins over the switch. A stage's `date` and `folded` are not read, and a
+#' moment of [add_moments()] cannot move a card to another column. `map_options()` switches the grid alone uses, such as
+#' `orientation`, `cell_columns` and `routing`, are left out with a warning of class `stagemap_warning_not_drawn`, as
+#' "What each layout draws" in [stage_map()] lists. [sm_fold()] does not fold a relay.
+#'
+#' @inheritParams stage_map
+#' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `subtitle`, `statuses`, `options`,
+#'   `theme` or `class`. `lanes`, `layout` and `into` cannot be given: a relay has no lanes, this function sets the
+#'   layout, and the relay flows into no card. Those three, a value with no name, a name [stage_map()] does not take and
+#'   a name given twice are errors of class `stagemap_error_dots`.
+#' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"cards"`, `"stages"` or
+#'   `"statuses"`). `NULL`, the default, renames nothing.
+#' @returns The widget [stage_map()] returns. `lanes`, `layout`, `into`, a value with no name and a name [stage_map()]
+#'   does not take are errors of class `stagemap_error_dots`; a card's `item_rows` that is not `TRUE`, `FALSE` or
+#'   `"aligned"`, and the errors of [stage_map()], are of class `stagemap_error_data` and name `relay_map()`.
+#' @family stage map
+#' @examples
+#' # A laundry: shirts and a coat pass from the counter to washing or dry cleaning, then to pressing
+#' cards <- data.frame(
+#'   id = c("counter", "wash", "dry", "press", "rail"),
+#'   label = c("Counter", "Washing", "Dry cleaning", "Pressing", "Collection rail"),
+#'   stage = c("in", "clean", "clean", "finish", "out")
+#' )
+#' stages <- data.frame(
+#'   id = c("in", "clean", "finish", "out"),
+#'   label = c("Handed in", "Cleaned", "Finished", "Ready")
+#' )
+#' links <- data.frame(
+#'   item = c("shirt", "shirt", "shirt", "coat", "coat"),
+#'   from = c("counter", "wash", "press", "counter", "dry"),
+#'   to = c("wash", "press", "rail", "dry", "press")
+#' )
+#' map <- relay_map(cards, stages, title = "Today's laundry") |>
+#'   add_links(links) |>
+#'   add_items(data.frame(id = c("shirt", "coat"), label = c("White shirt", "Wool coat")))
+#' class(map)
+#' sm_code(map)
+#' @examplesIf interactive()
+#' map
+#' @export
+relay_map <- function(cards, stages = NULL, ..., column_names = NULL) {
+  call <- rlang::current_env()
+  checkmate::assert_data_frame(cards)
+  checkmate::assert_data_frame(stages, null.ok = TRUE)
+  checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
+  why <- c(
+    lanes = "a relay has no lanes",
+    layout = "this function draws the relay layout",
+    into = "the relay flows into no card"
+  )
+  check_map_dots(list(...), why, call)
+  with_caller_call(stage_map(cards, stages, ..., column_names = column_names, layout = "relay"), call)
 }
 
 # Refuses stages that the dates layout cannot lay out by day: they need a `date` column of `Date` values or text, with a

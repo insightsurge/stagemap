@@ -278,3 +278,24 @@ describe("summary() on an empty map and its statuses' order", {
     expect_error(summary.stagemap_widget(list()), "object", class = "stagemap_error_widget")
   })
 })
+
+describe("the checks and summary() of a relay map, which has no lanes", {
+  # A bakery: the shop's loaf is done before the oven has finished it
+  cards <- data.frame(
+    id = c("mix", "oven", "shop"),
+    label = c("Mixer", "Oven", "Shop"),
+    stage = c("a", "b", "c"),
+    status = c("done", "active", "done")
+  )
+  bakery <- relay_map(cards) |>
+    add_links(data.frame(from = c("mix", "oven"), to = c("oven", "shop"), item = "dough")) |>
+    add_items(data.frame(id = "dough", label = "Dough"))
+
+  it("check and count the cards with an NA lane", {
+    found <- sm_check(bakery, checks = "done_before_input")
+    expect_identical(found$id, "shop")
+    expect_identical(found$lane, NA_character_)
+    counted <- summary(bakery)$tables
+    expect_identical(counted[c("lanes", "items", "stays")], c(lanes = 0L, items = 1L, stays = 0L))
+  })
+})

@@ -17,10 +17,10 @@ blank). Both are needed.}
 \value{
 A list of two plain data frames, each with a character column \code{change}: \code{"added"} for what \code{to} has and
 \code{from} has not, \code{"removed"} for what \code{from} has and \code{to} has not. \code{cards} has the columns \code{id}, \code{label}, \code{stage},
-\code{lane} and \code{change}, in the order of \code{cards}; \code{links} has \code{id} (the link's \code{id}, else its row number), \code{from},
-\code{to}, \code{kind} and \code{change}, in the order of the links. With no difference both have zero rows. A wrong \code{map} stops
-with \code{stagemap_error_widget}, a variant the map does not have with \code{stagemap_error_id}, and a \code{from} or \code{to}
-that is not one id with checkmate's error.
+\code{lane} (\code{NA} on a relay map) and \code{change}, in the order of \code{cards}; \code{links} has \code{id} (the link's \code{id}, else its row
+number), \code{from}, \code{to}, \code{kind} and \code{change}, in the order of the links. With no difference both have zero rows. A
+wrong \code{map} stops with \code{stagemap_error_widget}, a variant the map does not have with \code{stagemap_error_id}, and a
+\code{from} or \code{to} that is not one id with checkmate's error.
 }
 \description{
 Lists the cards and links that one variant has and the other has not (see \code{\link[=add_variants]{add_variants()}}): what changes when the

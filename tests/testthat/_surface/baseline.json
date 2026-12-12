@@ -1,5 +1,27 @@
 {
   "functions": {
+    "add_items": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "items",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stays",
+        "default": "NULL"
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
     "add_links": [
       {
         "name": "map",
@@ -184,6 +206,26 @@
         "default": "NULL"
       },
       {
+        "name": "item_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "item_rows_max",
+        "default": "NULL"
+      },
+      {
+        "name": "item_bands",
+        "default": "NULL"
+      },
+      {
+        "name": "tone_labels",
+        "default": "NULL"
+      },
+      {
+        "name": "tone_labels_at",
+        "default": "NULL"
+      },
+      {
         "name": "bundle_links",
         "default": "NULL"
       },
@@ -255,6 +297,24 @@
       },
       {
         "name": "roles",
+        "default": "NULL"
+      }
+    ],
+    "relay_map": [
+      {
+        "name": "cards",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "column_names",
         "default": "NULL"
       }
     ],
@@ -702,7 +762,8 @@
       "values": [
         "grid",
         "levels",
-        "dates"
+        "dates",
+        "relay"
       ],
       "may_grow": true
     },
@@ -755,6 +816,13 @@
       "values": [
         "auto",
         "data"
+      ],
+      "may_grow": true
+    },
+    "map_options(tone_labels_at)": {
+      "values": [
+        "cards",
+        "key"
       ],
       "may_grow": true
     },
@@ -1037,6 +1105,22 @@
         "grey"
       ],
       "may_grow": true
+    },
+    "stays$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
     }
   },
   "columns": {
@@ -1057,7 +1141,6 @@
       "reason": "in use",
       "item_rows": "in use",
       "appearance": "in use",
-      "actor": "reserved",
       "planned_stage": "reserved",
       "value": "reserved"
     },
@@ -1148,12 +1231,23 @@
       "id": "in use",
       "label": "in use"
     },
+    "items": {
+      "id": "in use",
+      "label": "in use",
+      "group": "in use",
+      "text": "in use",
+      "status": "in use"
+    },
     "stays": {
-      "item": "reserved",
-      "card": "reserved",
-      "start": "reserved",
-      "end": "reserved",
-      "state": "reserved"
+      "item": "in use",
+      "card": "in use",
+      "moment": "in use",
+      "until_moment": "in use",
+      "start": "in use",
+      "end": "in use",
+      "note": "in use",
+      "status": "in use",
+      "tone": "in use"
     },
     "groups": {
       "need": "reserved"

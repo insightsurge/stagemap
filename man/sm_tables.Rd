@@ -20,10 +20,10 @@ change a table and build the map again.
 }
 \details{
 The list holds only the tables the map has, in the order \code{cards}, \code{stages}, \code{lanes}, \code{statuses}, \code{links}, \code{kinds},
-\code{zones}, \code{moments}, \code{changes} and \code{variants}. \code{stages} and \code{lanes} are always there: when \code{\link[=stage_map]{stage_map()}} was not given
-them, they are the tables it took from the cards. \code{statuses} is there only when it was given as a data frame; given
-as a named character vector, it is an argument, not a table. \code{\link[=sm_code]{sm_code()}} gives the code that builds the map
-again.
+\code{zones}, \code{moments}, \code{changes}, \code{variants}, \code{items} and \code{stays}. \code{stages} is always there, and so is \code{lanes} but on a
+relay map, which has none: when \code{\link[=stage_map]{stage_map()}} was not given them, they are the tables it took from the cards.
+\code{statuses} is there only when it was given as a data frame; given as a named character vector, it is an argument, not
+a table. \code{\link[=sm_code]{sm_code()}} gives the code that builds the map again.
 }
 \examples{
 # A beekeeper's year: the hive is checked in summer, the honey jarred in autumn
@@ -42,6 +42,7 @@ tables$stages
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
@@ -51,6 +52,7 @@ Other stage map:
 \code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=stage_map]{stage_map()}}
 }

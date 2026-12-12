@@ -16,7 +16,7 @@ stage_map_choices <- list(
 )
 
 # Those of `stage_map_choices` that the map cannot draw yet.
-stage_map_later <- list(layout = "relay", motion = "once", bundle_links = "pair", flow = c("once", "picked"))
+stage_map_later <- list(motion = "once", bundle_links = "pair", flow = c("once", "picked"))
 
 # The lists of values that stay as they are. Every other list may gain values.
 closed_value_lists <- c("sm_trace(direction)", "kinds$colour_from", "input$<id>_pick$by")
@@ -48,6 +48,7 @@ sm_value_lists <- function() {
       "map_options(density)" = options$density$values,
       "map_options(routing)" = options$routing$values,
       "map_options(card_order)" = options$card_order$values,
+      "map_options(tone_labels_at)" = options$tone_labels_at$values,
       "map_options(outside_click)" = options$outside_click$values,
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "sm_check(checks)" = check_names,
@@ -68,7 +69,20 @@ sm_value_lists <- function() {
 # --- Arguments ---------------------------------------------------------------------------------------------------
 
 # The arguments that take the map or a table of its data.
-table_arguments <- c("map", "cards", "stages", "lanes", "links", "kinds", "zones", "moments", "changes", "variants")
+table_arguments <- c(
+  "map",
+  "cards",
+  "stages",
+  "lanes",
+  "links",
+  "kinds",
+  "zones",
+  "moments",
+  "changes",
+  "variants",
+  "items",
+  "stays"
+)
 
 # For each argument of the functions that make, extend or theme a map, but for the tables and `...`: whether another
 # value changes the drawing.
@@ -90,12 +104,14 @@ argument_draws <- list(
     element_id = FALSE
   ),
   level_map = c(column_names = FALSE, into = TRUE),
+  relay_map = c(column_names = FALSE),
   date_map = c(column_names = FALSE),
   board_map = c(column_names = FALSE, columns = TRUE),
   add_links = c(column_names = FALSE),
   add_zones = c(column_names = FALSE),
   add_moments = c(intro = TRUE, column_names = FALSE),
   add_variants = c(column_names = FALSE),
+  add_items = c(column_names = FALSE),
   map_options = c(
     orientation = TRUE,
     motion = TRUE,
@@ -103,6 +119,11 @@ argument_draws <- list(
     summary = TRUE,
     cell_columns = TRUE,
     card_order = TRUE,
+    item_rows = TRUE,
+    item_rows_max = TRUE,
+    item_bands = TRUE,
+    tone_labels = TRUE,
+    tone_labels_at = TRUE,
     bundle_links = TRUE,
     flow = TRUE,
     density = TRUE,
@@ -144,19 +165,13 @@ sm_arguments <- function() {
 # will read it there. The map reads nothing from such a column yet, so it is not sent to the engine; in any other table
 # the name is free. A table that is not in `map_table_names` is one no function takes yet.
 reserved_names <- list(
-  actor = list(tables = "cards", feature = "the relay layout"),
   planned_stage = list(tables = "cards", feature = "plan against actual"),
   value = list(tables = c("cards", "links"), feature = "quantities on cards and links"),
   parent = list(tables = c("stages", "lanes"), feature = "nested stages and lanes"),
   gate = list(tables = c("stages", "lanes"), feature = "gates and queues"),
   severity = list(tables = "statuses", feature = "the worst status shown for a group of cards"),
-  item = list(tables = "stays", feature = "items that travel between cards"),
   group = list(tables = "links", feature = "branch groups of links"),
-  need = list(tables = "groups", feature = "how many branches of a group are needed"),
-  card = list(tables = "stays", feature = "items that travel between cards"),
-  start = list(tables = "stays", feature = "items that travel between cards"),
-  end = list(tables = "stays", feature = "items that travel between cards"),
-  state = list(tables = "stays", feature = "items that travel between cards")
+  need = list(tables = "groups", feature = "how many branches of a group are needed")
 )
 
 # The names reserved in the table `table`, in the order of `reserved_names`.

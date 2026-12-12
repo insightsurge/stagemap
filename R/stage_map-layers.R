@@ -62,7 +62,8 @@ none_if_empty <- function(x) {
 #'   named by its row number), `from*`, `to*` (card ids), `kind` (a `kinds` id), `label`, `text` (the words in the
 #'   link's details when it is picked, Markdown as a card's `text`), `moment` (the id of the moment the link plays
 #'   at, see [add_moments()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
-#'   item that travels along the link; the relay layout reads it).
+#'   item that travels along the link, see [add_items()]; on a map without items it is the item's name; the relay
+#'   layout draws it).
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
 #'   `"ring"`, `"cross"`, `"diamond"`, `"bar"`, `"tick"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that
 #'   kind faint until the reader hovers over, focuses or picks them, or a moment plays them; in print and in forced
@@ -71,8 +72,10 @@ none_if_empty <- function(x) {
 #'   end card; left out, links take the colour of their kind. `effect` says what a link of the kind does for an item
 #'   that travels along it: `"move"` (the default, also when left out, `NA` or blank), `"back"`, `"note"`, `"stay"`,
 #'   `"end"` or `"reopen"`. As in the other columns that take a set of words, any other value is an error of class
-#'   `stagemap_error_data`. It changes nothing in the picture yet. `strong` (`TRUE` draws the links of the kind with a
-#'   heavier line, never a width that stands for a number; left out, it is `r sm_default("kinds", "strong")`).
+#'   `stagemap_error_data`. Where an item's stays are worked out from its links (see [add_items()]), a link of kind
+#'   `"note"` or `"stay"` leaves the item where it is, one of kind `"end"` ends its journey at the link's `to` card, and
+#'   the others take it there; every layout shows the effect in words only. `strong` (`TRUE` draws the links of the kind
+#'   with a heavier line, never a width that stands for a number; left out, it is `r sm_default("kinds", "strong")`).
 #'
 #' In a column the map may leave out, a blank cell (`""` or only spaces) counts as left out, as `NA` does.
 #'
@@ -94,7 +97,8 @@ none_if_empty <- function(x) {
 #'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `moment` that
 #'   [add_moments()] has not given, and an id given twice in `links` or `kinds`, are errors of class
 #'   `stagemap_error_data` that name the ids. A `moment` or `variants` id is checked when the table it names arrives, in
-#'   either order.
+#'   either order. On a map with items (see [add_items()]), an `item` that is not in `items` is an error of the same
+#'   class, and the items on no link and in no stay are named in a message of class `stagemap_message_lone_item`.
 #' @family stage map
 #' @examples
 #' # A bike repair shop: the part is needed before the tyre is fitted
@@ -137,6 +141,9 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   added <- sm_add_data(map, list(links = links, kinds = kinds), call = call)
   # After the data's own checks, so a wrong type or a missing column comes first.
   stage_map_check_data(sm_widget_data(added), call)
+  if (!is.null(links)) {
+    items_inform_lone(sm_widget_data(added))
+  }
   added
 }
 

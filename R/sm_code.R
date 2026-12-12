@@ -163,6 +163,11 @@ code_map_calls <- function(tables, args) {
   if (has("variants")) {
     calls <- c(calls, list(list(fn = "add_variants", args = list(table("variants")))))
   }
+  # After the moments, which the stays may name.
+  if (has("items")) {
+    items_args <- list(table("items"), stays = if (has("stays")) table("stays"))
+    calls <- c(calls, list(list(fn = "add_items", args = code_map_given(items_args, add_items))))
+  }
   calls <- c(calls, code_map_start_calls(tables, args))
   highlight <- args$highlight
   if (!is.null(highlight) && length(highlight$ids) > 0L) {
@@ -252,8 +257,10 @@ code_map_switches <- function(args) {
     names(map_option_defaults),
     function(name) {
       default <- map_option_defaults[[name]]
-      # A switch the session's option sets is written at the map's value, its default when the map has none.
-      value <- args[[name]] %||% if (name %in% pinned) default %||% FALSE
+      # A switch the session's option sets is written at the map's value, its default when the map has none. Of the
+      # switches whose default is NULL, only `summary` has a value that says "off"; the others, left out by the map's
+      # layout, are not written (the layout ignores them wherever the code runs).
+      value <- args[[name]] %||% if (name %in% pinned) default %||% if (identical(name, "summary")) FALSE
       if (is.null(value)) {
         return(FALSE)
       }

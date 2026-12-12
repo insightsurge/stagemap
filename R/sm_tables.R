@@ -12,7 +12,9 @@ map_table_names <- c(
   "zones",
   "moments",
   "changes",
-  "variants"
+  "variants",
+  "items",
+  "stays"
 )
 
 #' The tables a stage map was built from
@@ -22,10 +24,10 @@ map_table_names <- c(
 #' change a table and build the map again.
 #'
 #' The list holds only the tables the map has, in the order `cards`, `stages`, `lanes`, `statuses`, `links`, `kinds`,
-#' `zones`, `moments`, `changes` and `variants`. `stages` and `lanes` are always there: when [stage_map()] was not given
-#' them, they are the tables it took from the cards. `statuses` is there only when it was given as a data frame; given
-#' as a named character vector, it is an argument, not a table. [sm_code()] gives the code that builds the map
-#' again.
+#' `zones`, `moments`, `changes`, `variants`, `items` and `stays`. `stages` is always there, and so is `lanes` but on a
+#' relay map, which has none: when [stage_map()] was not given them, they are the tables it took from the cards.
+#' `statuses` is there only when it was given as a data frame; given as a named character vector, it is an argument, not
+#' a table. [sm_code()] gives the code that builds the map again.
 #'
 #' @param map A [stage_map()] widget, with any layers added.
 #' @returns A named list of data frames. A `map` that is not a [stage_map()] widget, or a map whose `hosted` option no

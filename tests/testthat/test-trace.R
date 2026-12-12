@@ -868,3 +868,20 @@ describe("sm_path()", {
     expect_error(sm_path(list(), "a", "b"), class = "stagemap_error_widget")
   })
 })
+
+describe("the read functions on a relay map, which has no lanes", {
+  # A bakery: dough passes from the mixer to the oven to the shop
+  bakery <- relay_map(
+    data.frame(id = c("mix", "oven", "shop"), label = c("Mixer", "Oven", "Shop"), stage = c("a", "b", "c"))
+  ) |>
+    add_links(data.frame(from = c("mix", "oven"), to = c("oven", "shop"), item = "dough"))
+
+  it("give the cards with an NA lane", {
+    traced <- sm_trace(bakery, "mix")
+    expect_identical(traced$id, c("mix", "oven", "shop"))
+    expect_identical(traced$lane, rep(NA_character_, 3L))
+    expect_identical(sm_path(bakery, "mix", "shop")$lane, rep(NA_character_, 3L))
+    expect_identical(sm_unlinked(bakery)$lane, character())
+    expect_identical(sm_unlinked(bakery, stages = "c", linked_to = "a")$lane, NA_character_)
+  })
+})
