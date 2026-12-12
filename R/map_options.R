@@ -62,9 +62,10 @@
 #'   many and then "+n more". `NULL`, the default, lists them all. Only the `"relay"` layout uses it, and only where
 #'   cards list their items (see `item_rows`).
 #' @param item_bands `r lifecycle::badge("experimental")` `TRUE` draws the items of one `group` (see [add_items()]) as a
-#'   band across the relay, with the group's name. A card that items of several groups pass through may sit inside one
-#'   band, and an item with no group sits in none. `FALSE`, the default, draws no bands. Only the `"relay"` layout uses
-#'   it.
+#'   band across the relay, with the group's name. A card that items of several groups pass through, or that an item
+#'   with a group and one with none pass through, may sit inside one band. An item with no group sits in none, and the
+#'   order of the cards never moves one of its cards into a band. `FALSE`, the default, draws no bands. Only the
+#'   `"relay"` layout uses it.
 #' @param tone_labels The word each card colour stands for, as a named character vector such as `c(blue = "North",
 #'   orange = "South")`: names are tones (see "Columns" in [stage_map()]), values the words. The map lists them as a key
 #'   of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the

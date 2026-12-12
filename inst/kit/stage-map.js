@@ -428,6 +428,7 @@
     'accent-line': 'accent',
   };
   const OPTIONAL_ROLES = ['info'];
+  const OPTIONAL_DEFAULTS = { info: { light: '#2563a8', dark: '#74aef0' } };
   const NAME = /^[a-z][a-z0-9-]*$/;
   const COLOUR = /^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla|oklch|color-mix)\(.*\))$/;
 
@@ -1949,7 +1950,12 @@
       return null;
     }
     if (doc.querySelector(`style[data-stagemap-theme-css="${name}"]`)) return name;
-    const decl = (block, roles) => roles.map((r) => `--stagemap-${r}: ${block[r] ?? block[CHART_LEADERS[r]]};`).join(' ');
+    const decl = (block, roles) =>
+      roles
+        .map((r) => [r, block[r] ?? block[CHART_LEADERS[r]]])
+        .filter(([, v]) => v !== undefined)
+        .map(([r, v]) => `--stagemap-${r}: ${v};`)
+        .join(' ');
     const own = (mode) =>
       Object.entries(isObject(theme.visuals) ? theme.visuals : {})
         .flatMap(([v, modes]) =>
@@ -2683,6 +2689,10 @@
     const text = (v) => typeof v === 'string' && v.trim() !== '';
     const none = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
     const refuse = (key, why) => console.warn(`stagemap.ui.player: words.${key} ${why}; it is left out.`);
+    if (given != null && !isObject(given)) {
+      console.warn('stagemap.ui.player: words must be an object of text; the defaults are used.');
+      return out;
+    }
     for (const [key, value] of Object.entries(given ?? {})) {
       if (!Object.hasOwn(PLAYER_WORDS, key)) refuse(key, `is not one of ${Object.keys(PLAYER_WORDS).join(', ')}`);
       else if (none(value)) continue;
@@ -2713,9 +2723,10 @@
       interval = 2800,
       motion = true,
       words,
-      field = 'steps.text',
+      field: asked,
     },
   ) {
+    const field = typeof asked === 'string' && asked.trim() ? asked : 'steps.text';
     if (!ctx.state.player) ctx.state.player = { i: -1, playing: false };
     const place = ctx.state.player;
     const last = steps.length - 1;
@@ -3262,10 +3273,13 @@
       above?.addEventListener('keydown', used);
       setTimeout(() => above?.removeEventListener('keydown', used));
     };
+    const markBack = () => {
+      const was = ids ? ids.indexOf(place.detailBack) : (place.detailBack ?? -1);
+      return [current, lead(), was, tabStop()].find((j) => j >= 0 && j < marks.length);
+    };
     const panelKey = (e) => {
       if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229) return;
-      const was = ids ? ids.indexOf(place.detailBack) : (place.detailBack ?? -1);
-      const back = [current, lead(), was, tabStop()].find((j) => j >= 0 && j < marks.length);
+      const back = markBack();
       if (back === undefined) return;
       usedAbove(e);
       returning = true;
@@ -3299,7 +3313,7 @@
       panel.removeEventListener('focusin', panelIn);
       panel.removeEventListener('focusout', panelOut);
       panel.removeEventListener('keydown', panelKey);
-      const focused = marks.indexOf(document.activeElement);
+      const focused = marks.indexOf(doc.activeElement);
       place.detail = { focused, pinned, showing: current, byPointer, inPanel: keyboardInPanel() };
       if (ids) place.detail.ids = { focused: ids[focused], pinned: pinned.map((j) => ids[j]), showing: ids[current] };
       if (store) Object.assign(place.detail.ids, { pinned: [], held: place.detail.ids.pinned });
@@ -3336,8 +3350,8 @@
     if (back?.inPanel) {
       queueMicrotask(() => {
         if (!live || doc.activeElement !== doc.body) return;
-        const to = ids ? ids.indexOf(place.detailBack) : (place.detailBack ?? -1);
-        if (to >= 0 && to < marks.length) focusMark(to, { preventScroll: true });
+        const to = markBack();
+        if (to !== undefined) focusMark(to, { preventScroll: true });
       });
     }
     if (!store && back?.ids && back.ids.pinned.length !== pinned.length) announce('data');
@@ -5244,7 +5258,7 @@
       scope: el === el.ownerDocument.documentElement ? 'page' : 'root',
     };
   }
-  const COLOUR_RULES = {"rules":1,"numeric":{"channel":{"scale":255,"half":0.5},"srgb":{"to_linear_below":0.04045,"to_linear_slope":12.92,"offset":0.055,"gamma":2.4,"from_linear_below":0.0031308},"luminance":[0.2126,0.7152,0.0722],"flare":0.05,"oklab":{"rgb_to_lms":[[0.4122214708,0.5363325363,0.0514459929],[0.2119034982,0.6806995451,0.1073969566],[0.0883024619,0.2817188376,0.6299787005]],"lms_to_lab":[[0.2104542553,0.793617785,-0.0040720468],[1.9779984951,-2.428592205,0.4505937099],[0.0259040371,0.7827717662,-0.808675766]],"lab_to_lms":[[1,0.3963377774,0.2158037573],[1,-0.1055613458,-0.0638541728],[1,-0.0894841775,-1.291485548]],"lms_to_rgb":[[4.0767416621,-3.3077115913,0.2309699292],[-1.2684380046,2.6097574011,-0.3413193965],[-0.0041960863,-0.7034186147,1.707614701]]},"machado":{"protan":[[0.152286,1.052583,-0.204868],[0.114503,0.786281,0.099216],[-0.003882,-0.048116,1.051998]],"deutan":[[0.367322,0.860646,-0.227968],[0.280085,0.672501,0.047413],[-0.01182,0.04294,0.968881]]},"l_step":0.005,"halvings":16,"hueless_chroma":0.0005,"ratio_cut":1e-09,"ratio_scale":100,"distance_scale":100,"search_ends":{"lighter":"#ffffff","darker":"#000000"},"notes":"A channel is floor(v * 255 + 0.5) after v is held to 0..1. The lightness search moves in l_step and tests the rounded hex. A colour is brought into sRGB by `halvings` halvings of chroma. A colour under hueless_chroma has chroma 0 and hue 0. A shown ratio is floor(r * 100 + ratio_cut) / 100; a pair passes when r >= need on the uncut ratio."},"guards":{"grey_accent":{"chroma_under":0.03},"surface_room":{"light":{"lightness_at_least":0.79},"dark":{"lightness_at_most":0.4}},"surface_chroma_most":0.04,"status_angle":20,"chart":{"band":{"light":[0.43,0.77],"dark":[0.48,0.67]},"apart_normal":15,"apart_colour_blind":8,"chroma_least":0.1,"apart_slots":2,"companion":{"hue":250,"chroma":0.13,"band_share":0.5}}},"colour_defaults":{"about":"The stand-in persona's own settings for the rules (section 3 of the API note: a persona's surface steps and tints). Each is a number or { light, dark }. A persona's own `colour` block, once themes have one, replaces them by name. They were measured on the default theme: seeding its own page, ink and accent gives back its surfaces within a step or two.","panel_step":{"light":0.023,"dark":0.044},"panel_chroma":{"light":1.0,"dark":1.3},"soft_step":{"light":-0.014,"dark":0.083},"soft_chroma":{"light":2.0,"dark":1.6},"line_step":{"light":-0.075,"dark":0.13},"line_chroma":{"light":3.0,"dark":1.5},"line_strong_step":{"light":-0.125,"dark":0.2},"line_strong_chroma":{"light":4.0,"dark":1.9},"muted_step":{"light":0.25,"dark":-0.195},"mark_muted_step":{"light":0.337,"dark":-0.227},"chart_led_by_accent":true},"pairs":{"sets":{"surface":["page","panel","panel-soft","card","sidebar","drawer","popup"],"chart_surface":["panel","card"],"tone":["good","warn","bad"],"series":["cat-1","cat-2","cat-3","cat-4","cat-5","cat-6","cat-7","cat-8"],"word_colour":["accent-ink","good","warn","bad","info","muted","cat-1","cat-2","cat-3","cat-4","cat-5","cat-6","cat-7","cat-8"]},"mixes":{"word":{"colour":"$role","with":"ink","share":0.7},"chip_soft":{"colour":"$role","with":"panel","share":0.16,"label":"its soft fill"},"solid_rest":{"colour":"accent","with":"ink","share":0.92,"label":"the button at rest"},"solid_hover":{"colour":"accent","with":"ink","share":0.68,"token":"button-solid-hover-bg","label":"the button on hover"},"soft_fill":{"colour":"$role","with":"panel","share":{"light":0.16,"dark":0.24}}},"groups":{"text":{"need":4.5,"kind":"text","rows":[{"role":["ink","muted","accent-ink"],"on":"@surface"},{"role":"accent-ink","on":"accent-soft"},{"role":"@tone","on":"$role-soft"}]},"label":{"need":4.5,"kind":"text","rows":[{"role":"on-accent","on":"accent"},{"role":"on-accent","on_mix":"solid_rest"}]},"label_hover":{"need":4.5,"kind":"text","rows":[{"role":"on-accent","on_mix":"solid_hover"}]},"words":{"need":4.5,"kind":"text","waivable":"words","rows":[{"role":"@word_colour","mix":"word","on":"@surface"},{"role":"@word_colour","mix":"word","on_mix":"chip_soft"}]},"marks":{"need":3,"kind":"mark","rows":[{"role":["focus","accent-line","mark-muted"],"on":"@surface"},{"role":"@tone","on":"@chart_surface"}]},"fill_mark":{"need":3,"kind":"mark","report":false,"rows":[{"role":"accent","on":"@surface"}]},"chart":{"need":3,"kind":"chart","rows":[{"role":"@series","on":"@chart_surface"}]},"chosen":{"need":4.5,"kind":"text","part":"the sidebar's chosen item","rows":[{"role":"ink","on":"accent-soft","part_role":"words"},{"role":"accent-ink","on":["accent-soft","sidebar"],"need":3,"kind":"mark","part_role":"bar"}]}}},"roles":[{"role":"page","family":"background","from":{"seed":"background"}},{"role":"panel","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"panel_step"}},"C":{"mul":{"setting":"panel_chroma"}}}},{"role":"panel-soft","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"soft_step"}},"C":{"mul":{"setting":"soft_chroma"}}}},{"role":"card","family":"background","pick":["panel"]},{"role":"sidebar","family":"background","pick":["panel-soft"]},{"role":"drawer","family":"background","pick":["panel"]},{"role":"popup","family":"background","pick":{"light":["panel"],"dark":["panel-soft"]}},{"role":"div-mid","family":"chart","pick":["panel-soft"],"follows":["background"]},{"role":"line","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"line_step"}},"C":{"mul":{"setting":"line_chroma"}}}},{"role":"line-strong","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"line_strong_step"}},"C":{"mul":{"setting":"line_strong_chroma"}}}},{"role":"ink","family":"foreground","from":{"seed":"foreground"},"ensure":["text"],"settle":["chosen"],"rule":"text_shifted"},{"role":"muted","family":"foreground","from":"ink","set":{"L":{"add":{"setting":"muted_step"}}},"ensure":["text","words"],"rule":"text_shifted"},{"role":"mark-muted","family":"foreground","from":"ink","set":{"L":{"add":{"setting":"mark_muted_step"}}},"ensure":["marks"],"rule":"text_shifted"},{"role":"backdrop","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"shadow-1","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"shadow-2","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"shadow-3","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"accent","family":"accent","from":{"seed":"accent"},"ensure":{"light":["label"],"dark":["fill_mark","label"]},"rule":{"light":"fill_stepped","dark":"fill_lifted"}},{"role":"accent-soft","family":"accent","from":"accent","mix":"soft_fill","follows":["accent","background"]},{"role":"accent-ink","family":"accent","from":{"seed":"accent"},"ensure":["text","words"],"rule":"text_shifted"},{"role":"accent-line","family":"accent","pick":["accent","accent-ink"],"ensure":["marks"],"rule":"fill_edged"},{"role":"focus","family":"accent","pick":["accent","accent-ink"],"ensure":["marks"]},{"role":"on-accent","family":"accent","pick":["#ffffff","light.ink","#000000"],"ensure":["label","label_hover"],"rule":"label_picked","turn":{"role":"button-solid-hover-bg","ensure":["label_hover"],"rule":"hover_turned"}},{"role":"cat-1","family":"chart","from":{"seed":"accent"},"follows":["accent"],"band":true,"when":"chart_led_by_accent","ensure":["chart","words"],"rule":"series_refit"},{"role":"seq-hi","family":"chart","pick":["cat-1"],"follows":["accent"]},{"role":"seq-lo","family":"chart","pick":["accent-soft"],"follows":["accent","background"]},{"role":"good","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"warn","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"bad","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"info","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"good-soft","family":"status","from":"good","mix":"soft_fill","follows":["background"]},{"role":"warn-soft","family":"status","from":"warn","mix":"soft_fill","follows":["background"]},{"role":"bad-soft","family":"status","from":"bad","mix":"soft_fill","follows":["background"]},{"role":"cat-2","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-3","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-4","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-5","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-6","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-7","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-8","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"div-lo","family":"chart","pick":["cat-3"],"follows":["accent","background"]},{"role":"div-hi","family":"chart","pick":["cat-2"],"follows":["accent","background"]}],"procedures":{"about":"Steps that are code in every runtime, not row data. Each names the change rule it records, and its numbers live here or in guards.","seeds":{"unset":"seed_unset","one_colour":"other_mode","foreground_reference":{"light":"#ffffff","dark":"#000000"}},"background":{"moved":"background_moved"},"ink":{"settle_passes":4},"hover":{"step":0.08,"dark_label_below":0.179,"dark_label_direction":1,"light_label_direction":-1},"series":{"companion":"series_companion","skipped":"series_skipped","accent_near_tone":"near_status"},"followers":{"accent-ink":"accent","accent-line":"accent"}},"change_rules":{"text_shifted":{"what":"a text colour went darker (light) or lighter (dark) at the same hue until it held its floor","note":"{role} moved from {asked} to {got} to reach its floor on the surfaces it sits on."},"fill_edged":{"what":"the typed accent stays on fills; where it is too faint against a surface, accent-line takes the text colour","note":"The accent fill {asked} is too faint against a surface, so its edge takes {got}."},"fill_lifted":{"what":"an accent too dark for the dark page was lifted there","note":"The accent {asked} was lifted to {got} so that it stays visible on the dark surfaces and carries a readable label."},"fill_stepped":{"what":"a light-mode accent fill moved a few steps so that a label reads on both the fill and the resting button","note":"The accent {asked} moved to {got} so that a label reads on both the fill and the resting button."},"label_picked":{"what":"on-accent is white, then the page ink, then black: the first that holds its floor on the fill, at rest and on hover","note":"The words on the accent are {got}, the first candidate that reads on the fill and the button."},"hover_turned":{"what":"the solid button's hover fill stepped away from the label, because the usual darker hover would not hold its floor","note":"The button's usual hover {asked} would not hold the text floor under the label, so the hover fill is {got}."},"series_companion":{"what":"a grey accent: chart series 2 took a companion hue, not a second grey","note":"The accent is grey, so {role} takes the companion hue {got} instead of a second grey."},"series_skipped":{"what":"a persona's chart colour sat too close to the accent-led cat-1 and moved back; the next one took its slot","note":"Chart colour {asked} sat too close to the lead chart colour, so {role} now holds {got}."},"near_status":{"what":"the accent's hue sits near a status hue: nothing moved; noted, because status is told by shape and word","note":"The accent's hue ({hue}) is near {tone} ({tone_hue}); nothing moved, because status is told by shape and word."},"wash_words":{"what":"words on a soft fill use the ink or the tone's word mix, never the muted ink step; no colour moves for it","note":"Words on a soft fill use the ink or the tone's word mix, never the muted ink step."},"tone_refit":{"what":"a status tone moved in lightness to hold its floor on the surfaces it sits on","note":"{role} moved from {asked} to {got} to hold its floor on these surfaces."},"series_refit":{"what":"a chart colour moved in lightness to hold its floor on the surfaces it sits on","note":"{role} moved from {asked} to {got} to hold its floor on these surfaces."},"background_moved":{"what":"a background was moved to the nearest lightness at which every surface of the mode leaves room for text","note":"The background {asked} left no room for text in the {mode} mode, so the page uses {got}."},"other_mode":{"what":"a background or foreground given as one colour belongs to the mode its lightness suits; the other mode keeps the persona's lightness and takes the seed's hue","note":"The {seed} was given as one colour, so the {mode} mode keeps the persona's lightness and takes its hue: {got}."},"seed_unset":{"what":"a host variable the page does not define, with no fallback: the persona's own seed is used","note":"The host variable {asked} has no fallback, so the persona's own {seed} {got} is used."},"seed_flattened":{"what":"a host variable's colour had alpha and was laid over the colour behind (the kit reads a host page; Python never does)","note":"The host variable {asked} had alpha, so it was laid over the colour behind it and is {got}."}}};
+  const COLOUR_RULES = {"rules":2,"numeric":{"channel":{"scale":255,"half":0.5},"srgb":{"to_linear_below":0.04045,"to_linear_slope":12.92,"offset":0.055,"gamma":2.4,"from_linear_below":0.0031308},"luminance":[0.2126,0.7152,0.0722],"flare":0.05,"oklab":{"rgb_to_lms":[[0.4122214708,0.5363325363,0.0514459929],[0.2119034982,0.6806995451,0.1073969566],[0.0883024619,0.2817188376,0.6299787005]],"lms_to_lab":[[0.2104542553,0.793617785,-0.0040720468],[1.9779984951,-2.428592205,0.4505937099],[0.0259040371,0.7827717662,-0.808675766]],"lab_to_lms":[[1,0.3963377774,0.2158037573],[1,-0.1055613458,-0.0638541728],[1,-0.0894841775,-1.291485548]],"lms_to_rgb":[[4.0767416621,-3.3077115913,0.2309699292],[-1.2684380046,2.6097574011,-0.3413193965],[-0.0041960863,-0.7034186147,1.707614701]]},"machado":{"protan":[[0.152286,1.052583,-0.204868],[0.114503,0.786281,0.099216],[-0.003882,-0.048116,1.051998]],"deutan":[[0.367322,0.860646,-0.227968],[0.280085,0.672501,0.047413],[-0.01182,0.04294,0.968881]]},"l_step":0.005,"halvings":16,"hueless_chroma":0.0005,"ratio_cut":1e-09,"ratio_scale":100,"distance_scale":100,"search_ends":{"lighter":"#ffffff","darker":"#000000"},"notes":"A channel is floor(v * 255 + 0.5) after v is held to 0..1. The lightness search moves in l_step and tests the rounded hex. A colour is brought into sRGB by `halvings` halvings of chroma. A colour under hueless_chroma has chroma 0 and hue 0. A shown ratio is floor(r * 100 + ratio_cut) / 100; a pair passes when r >= need on the uncut ratio."},"guards":{"grey_accent":{"chroma_under":0.03},"surface_room":{"light":{"lightness_at_least":0.79},"dark":{"lightness_at_most":0.4}},"surface_chroma_most":0.04,"status_angle":20,"chart":{"band":{"light":[0.43,0.77],"dark":[0.48,0.67]},"apart_normal":15,"apart_colour_blind":8,"chroma_least":0.1}},"colour_defaults":{"about":"The stand-in persona's own settings for the rules (section 3 of the API note: a persona's surface steps and tints). Each is a number or { light, dark }. A persona's own `colour` block, once themes have one, replaces them by name. They were measured on the default theme: seeding its own page, ink and accent gives back its surfaces within a step or two.","panel_step":{"light":0.023,"dark":0.044},"panel_chroma":{"light":1.0,"dark":1.3},"soft_step":{"light":-0.014,"dark":0.083},"soft_chroma":{"light":2.0,"dark":1.6},"line_step":{"light":-0.075,"dark":0.13},"line_chroma":{"light":3.0,"dark":1.5},"line_strong_step":{"light":-0.125,"dark":0.2},"line_strong_chroma":{"light":4.0,"dark":1.9},"muted_step":{"light":0.25,"dark":-0.195},"mark_muted_step":{"light":0.337,"dark":-0.227},"chart_led_by_accent":true},"pairs":{"sets":{"surface":["page","panel","panel-soft","card","sidebar","drawer","popup"],"chart_surface":["panel","card"],"tone":["good","warn","bad"],"series":["cat-1","cat-2","cat-3","cat-4","cat-5","cat-6","cat-7","cat-8"],"word_colour":["accent-ink","good","warn","bad","info","muted","cat-1","cat-2","cat-3","cat-4","cat-5","cat-6","cat-7","cat-8"]},"mixes":{"word":{"colour":"$role","with":"ink","share":0.7},"chip_soft":{"colour":"$role","with":"panel","share":0.16,"label":"its soft fill"},"solid_rest":{"colour":"accent","with":"ink","share":0.92,"label":"the button at rest"},"solid_hover":{"colour":"accent","with":"ink","share":0.68,"token":"button-solid-hover-bg","label":"the button on hover"},"soft_fill":{"colour":"$role","with":"panel","share":{"light":0.16,"dark":0.24}}},"groups":{"text":{"need":4.5,"kind":"text","rows":[{"role":["ink","muted","accent-ink"],"on":"@surface"},{"role":"accent-ink","on":"accent-soft"},{"role":"@tone","on":"$role-soft"}]},"label":{"need":4.5,"kind":"text","rows":[{"role":"on-accent","on":"accent"},{"role":"on-accent","on_mix":"solid_rest"}]},"label_hover":{"need":4.5,"kind":"text","rows":[{"role":"on-accent","on_mix":"solid_hover"}]},"words":{"need":4.5,"kind":"text","waivable":"words","rows":[{"role":"@word_colour","mix":"word","on":"@surface"},{"role":"@word_colour","mix":"word","on_mix":"chip_soft"}]},"marks":{"need":3,"kind":"mark","rows":[{"role":["focus","accent-line","mark-muted"],"on":"@surface"},{"role":"@tone","on":"@chart_surface"},{"role":"info","on":"@chart_surface"}]},"fill_mark":{"need":3,"kind":"mark","report":false,"rows":[{"role":"accent","on":"@surface"}]},"chart":{"need":3,"kind":"chart","rows":[{"role":"@series","on":"@chart_surface"}]},"chosen":{"need":4.5,"kind":"text","part":"the sidebar's chosen item","rows":[{"role":"ink","on":"accent-soft","part_role":"words"},{"role":"accent-ink","on":["accent-soft","sidebar"],"need":3,"kind":"mark","part_role":"bar"}]}}},"roles":[{"role":"page","family":"background","from":{"seed":"background"}},{"role":"panel","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"panel_step"}},"C":{"mul":{"setting":"panel_chroma"}}}},{"role":"panel-soft","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"soft_step"}},"C":{"mul":{"setting":"soft_chroma"}}}},{"role":"card","family":"background","pick":["panel"]},{"role":"sidebar","family":"background","pick":["panel-soft"]},{"role":"drawer","family":"background","pick":["panel"]},{"role":"popup","family":"background","pick":{"light":["panel"],"dark":["panel-soft"]}},{"role":"div-mid","family":"chart","pick":["panel-soft"],"follows":["background"]},{"role":"line","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"line_step"}},"C":{"mul":{"setting":"line_chroma"}}}},{"role":"line-strong","family":"background","from":{"seed":"background"},"set":{"L":{"add":{"setting":"line_strong_step"}},"C":{"mul":{"setting":"line_strong_chroma"}}}},{"role":"ink","family":"foreground","from":{"seed":"foreground"},"ensure":["text"],"settle":["chosen"],"rule":"text_shifted"},{"role":"muted","family":"foreground","from":"ink","set":{"L":{"add":{"setting":"muted_step"}}},"ensure":["text","words"],"rule":"text_shifted"},{"role":"mark-muted","family":"foreground","from":"ink","set":{"L":{"add":{"setting":"mark_muted_step"}}},"ensure":["marks"],"rule":"text_shifted"},{"role":"backdrop","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"shadow-1","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"shadow-2","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"shadow-3","family":"background","follows":["background","foreground"],"rgba":{"light":"ink","dark":"#000000"}},{"role":"accent","family":"accent","from":{"seed":"accent"},"ensure":{"light":["label"],"dark":["fill_mark","label"]},"rule":{"light":"fill_stepped","dark":"fill_lifted"}},{"role":"accent-soft","family":"accent","from":"accent","mix":"soft_fill","follows":["accent","background"]},{"role":"accent-ink","family":"accent","from":{"seed":"accent"},"ensure":["text","words"],"rule":"text_shifted"},{"role":"accent-line","family":"accent","pick":["accent","accent-ink"],"ensure":["marks"],"rule":"fill_edged"},{"role":"focus","family":"accent","pick":["accent","accent-ink"],"ensure":["marks"]},{"role":"on-accent","family":"accent","pick":["#ffffff","light.ink","#000000"],"ensure":["label","label_hover"],"rule":"label_picked","turn":{"role":"button-solid-hover-bg","ensure":["label_hover"],"rule":"hover_turned"}},{"role":"cat-1","family":"chart","from":{"seed":"accent"},"follows":["accent"],"band":true,"when":"chart_led_by_accent","ensure":["chart","words"],"rule":"series_refit"},{"role":"seq-hi","family":"chart","pick":["cat-1"],"follows":["accent"]},{"role":"seq-lo","family":"chart","pick":["accent-soft"],"follows":["accent","background"]},{"role":"good","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"warn","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"bad","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"info","family":"status","ensure":["text","marks","words"],"rule":"tone_refit"},{"role":"good-soft","family":"status","from":"good","mix":"soft_fill","follows":["background"]},{"role":"warn-soft","family":"status","from":"warn","mix":"soft_fill","follows":["background"]},{"role":"bad-soft","family":"status","from":"bad","mix":"soft_fill","follows":["background"]},{"role":"cat-2","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-3","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-4","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-5","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-6","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-7","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"cat-8","family":"chart","ensure":["chart","words"],"rule":"series_refit"},{"role":"div-lo","family":"chart","pick":["cat-3"],"follows":["background"]},{"role":"div-hi","family":"chart","pick":["cat-2"],"follows":["background"]}],"procedures":{"about":"Steps that are code in every runtime, not row data. Each names the change rule it records, and its numbers live here or in guards.","seeds":{"unset":"seed_unset","one_colour":"other_mode","foreground_reference":{"light":"#ffffff","dark":"#000000"}},"background":{"moved":"background_moved"},"ink":{"settle_passes":4},"hover":{"step":0.08,"dark_label_below":0.179,"dark_label_direction":1,"light_label_direction":-1},"series":{"accent_near_tone":"near_status"},"followers":{"accent-ink":"accent","accent-line":"accent"}},"change_rules":{"text_shifted":{"what":"a text colour went darker (light) or lighter (dark) at the same hue until it held its floor","note":"{role} moved from {asked} to {got} to reach its floor on the surfaces it sits on."},"fill_edged":{"what":"the typed accent stays on fills; where it is too faint against a surface, accent-line takes the text colour","note":"The accent fill {asked} is too faint against a surface, so its edge takes {got}."},"fill_lifted":{"what":"an accent too dark for the dark page was lifted there","note":"The accent {asked} was lifted to {got} so that it stays visible on the dark surfaces and carries a readable label."},"fill_stepped":{"what":"a light-mode accent fill moved a few steps so that a label reads on both the fill and the resting button","note":"The accent {asked} moved to {got} so that a label reads on both the fill and the resting button."},"label_picked":{"what":"on-accent is white, then the page ink, then black: the first that holds its floor on the fill, at rest and on hover","note":"The words on the accent are {got}, the first candidate that reads on the fill and the button."},"hover_turned":{"what":"the solid button's hover fill stepped away from the label, because the usual darker hover would not hold its floor","note":"The button's usual hover {asked} would not hold the text floor under the label, so the hover fill is {got}."},"near_status":{"what":"the accent's hue sits near a status hue: nothing moved; noted, because status is told by shape and word","note":"The accent's hue ({hue}) is near {tone} ({tone_hue}); nothing moved, because status is told by shape and word."},"wash_words":{"what":"words on a soft fill use the ink or the tone's word mix, never the muted ink step; no colour moves for it","note":"Words on a soft fill use the ink or the tone's word mix, never the muted ink step."},"tone_refit":{"what":"a status tone moved in lightness to hold its floor on the surfaces it sits on","note":"{role} moved from {asked} to {got} to hold its floor on these surfaces."},"series_refit":{"what":"a chart colour moved in lightness to hold its floor on the surfaces it sits on","note":"{role} moved from {asked} to {got} to hold its floor on these surfaces."},"background_moved":{"what":"a background was moved to the nearest lightness at which every surface of the mode leaves room for text","note":"The background {asked} left no room for text in the {mode} mode, so the page uses {got}."},"other_mode":{"what":"a background or foreground given as one colour belongs to the mode its lightness suits; the other mode keeps the persona's lightness and takes the seed's hue","note":"The {seed} was given as one colour, so the {mode} mode keeps the persona's lightness and takes its hue: {got}."},"seed_unset":{"what":"a host variable the page does not define, with no fallback: the persona's own seed is used","note":"The host variable {asked} has no fallback, so the persona's own {seed} {got} is used."},"seed_flattened":{"what":"a host variable's colour had alpha and was laid over the colour behind (the kit reads a host page; Python never does)","note":"The host variable {asked} had alpha, so it was laid over the colour behind it and is {got}."}}};
   const colourRules = () => COLOUR_RULES;
   let colourEngine = null;
   const engineOf = () => {
@@ -5319,16 +5333,6 @@
         v = linRgb(L, lo, H);
       }
       return toHex(v.map((x) => srgbOut(Math.min(1, Math.max(0, x)))));
-    };
-    const seen = (h, kind) => {
-      let rgb = lin(h);
-      if (kind) rgb = matrix(NUM.machado[kind], rgb).map((x) => Math.max(0, Math.min(1, x)));
-      return oklab(rgb);
-    };
-    const delta = (a, b, kind) => {
-      const p = seen(a, kind);
-      const q = seen(b, kind);
-      return NUM.distance_scale * Math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2);
     };
     const hueGap = (a, b) => {
       const d = Math.abs(a - b) % 360;
@@ -5864,65 +5868,15 @@
 
       palette(mode) {
         const v = this.v[mode];
+        const seeded = this.activeSeeds(mode);
+        if (!seeded.background && !seeded.foreground) return;
         const lead = this.lead();
         const slots = RULES.roles.filter((r) => r.family === 'chart' && 'ensure' in r && r !== lead);
-        const names = slots.map((r) => r.role);
-        const led = this.active(lead, mode);
-        const grey = led && oklch(this.askedAccent[mode])[1] < GUARDS.grey_accent.chroma_under;
-        if (led) {
-          const [lo, hi] = GUARDS.chart.band[mode];
-          const c1 = v[lead.role];
-          const chart = GUARDS.chart;
-          const pool = names.map((n) => this.origin[mode][n]);
-          const kept = [];
-          if (grey) {
-            let comp = fromLch(
-              lo + (hi - lo) * chart.companion.band_share,
-              chart.companion.chroma,
-              chart.companion.hue,
-            );
-            comp = this.ensure(slots[0], mode, comp);
-            kept.push(comp);
-            this.note(PROC.series.companion, names[0], mode, this.origin[mode][names[0]], comp);
-            this.derived[mode].add(names[0]);
-            if (this.hostSeed.accent) this.hostDerived[mode].add(names[0]);
-          }
-          const apart = (a, b) =>
-            delta(a, b) >= chart.apart_normal &&
-            Math.min(...Object.keys(NUM.machado).map((k) => delta(a, b, k))) >= chart.apart_colour_blind;
-          const back = [];
-          for (const c of [...pool]) {
-            if (kept.length >= chart.apart_slots) break;
-            pool.splice(pool.indexOf(c), 1);
-            if (apart(c, c1) && kept.every((k) => apart(c, k))) kept.push(c);
-            else back.push(c);
-          }
-          const order = [...kept, ...pool, ...back];
-          order.slice(0, names.length).forEach((c, i) => {
-            v[names[i]] = c;
-            if (own(this.origin[mode], names[i]) && c !== this.origin[mode][names[i]]) {
-              this.derived[mode].add(names[i]);
-              if (this.hostSeed.accent) this.hostDerived[mode].add(names[i]);
-            }
-          });
-          for (const c of back) {
-            const slot = names[names.map((n) => this.origin[mode][n]).indexOf(c)];
-            this.note(PROC.series.skipped, slot, mode, c, v[slot]);
-          }
-        }
         for (const row of slots) {
           const start = v[row.role];
           const got = this.ensure(row, mode, start);
           v[row.role] = got;
-          this.moved(
-            row.rule,
-            row.role,
-            mode,
-            start,
-            got,
-            undefined,
-            this.hostSeed.background[mode] || (led && this.hostSeed.accent),
-          );
+          this.moved(row.rule, row.role, mode, start, got, undefined, this.hostSeed.background[mode]);
         }
       }
 
@@ -6414,6 +6368,8 @@
           }
           const c = parseColour(text);
           if (c && c.alpha === 1) base[mode][role] = hex(c.rgb);
+          else if (OPTIONAL_ROLES.includes(role))
+            base[mode][role] = OPTIONAL_DEFAULTS[role][mode];
           else missing ??= role;
         }
         probe.remove();
@@ -7103,6 +7059,8 @@
         pickLink: 'Pick link {from} to {to}',
         pickLinkLabelled: 'Pick link {from} to {to}, {label}',
         pickBundle: 'Pick the bundle of {n} links',
+        pickPair: 'Pick {n} links, {from} to {to}',
+        pickPairKind: 'Pick {n} links, {from} to {to}, {kind}',
         pickLinksOf: 'Pick a link of this card:',
         pickCardsOfLink: 'Pick a card of this link:',
         pickItemOfLink: 'Pick the item of this link:',
@@ -7394,6 +7352,10 @@
             'stays|moment',
             `"stays": a "moment" or "until_moment" that is no id in "${util.rows(d.moments).length ? 'moments' : 'stages'}" leaves its stay out: ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? sayWord('stayWarnMore', { n: lost.length - 3 }) : ''}.`,
           );
+
+        const stayGroups = computeStays(d, null).groups;
+        for (const kind of ['tableItem', 'tableCard', 'tableOrder'])
+          if (stayGroups.get(kind)?.length) note(`stays|${kind}`, stayWarningLines(new Map([[kind, stayGroups.get(kind)]])).join(' '));
 
         const showable = (v) => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) || v instanceof Date;
         const unshown = rows.stays.flatMap(([row, n]) => ['note', 'start', 'end'].filter((key) => given(row, key) && !showable(row[key])).map((key) => `row ${n} ("${key}")`));
@@ -7861,7 +7823,7 @@
         const itemRows = itemRowsOf(d, links);
         const items = byId(itemRows.map((r) => ({ ...r, label: asText(r.label) || r.id, group: asText(r.group) || null })));
         const stayCards = stayCardsOf(every);
-        holdItems([...nodes.values()], links, items, stayCards);
+        holdItems([...nodes.values()], links, items, stayCards, relay && listsItems({ o, nodes: [...nodes.values()] }));
         const statusMap = new Map();
         const baseStatuses = STATUSES.map((id) => ({
           id,
@@ -8316,8 +8278,9 @@
         for (const [item, rows] of computeStays(data, null).tabled) out.set(item, new Set(rows.map((r) => r.card)));
         return out;
       }
-      function holdItems(nodes, links, itemById, stayCards) {
+      function holdItems(nodes, links, itemById, stayCards, byStays = false) {
         for (const n of nodes) Object.assign(n, { items: [], rowItems: [] });
+        const linked = new Set(links.map((l) => l.item));
         for (const l of links) {
           if (l.item === null || !itemById.has(l.item)) continue;
           for (const n of [l.from, l.to]) {
@@ -8327,7 +8290,11 @@
         }
         for (const [item, cards] of stayCards) {
           if (!itemById.has(item)) continue;
-          for (const n of nodes) if (cards.has(n.id) && !n.rowItems.includes(item)) n.rowItems.push(item);
+          for (const n of nodes) {
+            if (!cards.has(n.id)) continue;
+            if (!n.rowItems.includes(item)) n.rowItems.push(item);
+            if (byStays && !linked.has(item) && !n.items.includes(item)) n.items.push(item);
+          }
         }
         for (const n of nodes) for (const list of [n.items, n.rowItems]) list.sort((a, b) => itemById.get(a).i - itemById.get(b).i);
       }
@@ -11035,7 +11002,11 @@
 
       function pickTarget(l, trunk) {
         const members = trunk ? trunk.links.flatMap((k) => k.of ?? [k]) : (l.of ?? [l]);
-        if (members.length > 1) return { key: bundleKey(trunk ? 'trunk' : l.pair ? 'pair' : 'fold', members.map((k) => k.lid)), name: sayWord('pickBundle', { n: members.length }) };
+        if (members.length > 1) {
+          const key = bundleKey(trunk ? 'trunk' : l.pair ? 'pair' : 'fold', members.map((k) => k.lid));
+          if (!trunk && l.pair) return { key, name: sayWord(l.kind.id ? 'pickPairKind' : 'pickPair', { n: members.length, from: l.from.label, to: l.to.label, kind: l.kind.label }) };
+          return { key, name: sayWord('pickBundle', { n: members.length }) };
+        }
         return { key: linkKey(members[0].lid), name: linkName(members[0]) };
       }
 
@@ -11466,9 +11437,10 @@
         return { ys, rows, more, free, hidden, count: mine.length, h: y + footH(n, P) + 4 };
       }
 
+      const listsItems = (m) => m.o.item_rows === true || (m.real ?? m).nodes.some((n) => n.item_rows === true || n.item_rows === 'aligned');
       function relayRows(m) {
         const real = m.real ?? m;
-        const lists = m.o.item_rows === true || real.nodes.some((n) => n.item_rows === true || n.item_rows === 'aligned');
+        const lists = listsItems(m);
         const used = new Set([...real.links.map((l) => l.item), ...(lists ? real.nodes.flatMap((n) => n.rowItems) : [])].filter((x) => x !== null));
         const rows = m.items.filter((it) => used.has(it.id));
         if (m.o.item_bands !== true) return rows;
@@ -11598,7 +11570,8 @@
         const holds = new Map();
         const bandOf = new Map(bands.map((b) => [b.label, b]));
         for (const n of m.nodes) {
-          const groups = [...new Set(n.rows.map((r) => groupOfRow[r]).filter(Boolean))];
+          if (!n.rows.length || !n.rows.every((r) => groupOfRow[r])) continue;
+          const groups = [...new Set(n.rows.map((r) => groupOfRow[r]))];
           if (groups.length !== 1) continue;
           const b = bandOf.get(groups[0]);
           holds.set(n, { min: b.y0 + b.head, max: b.y1 - n.h - R.cardGap });
@@ -12967,7 +12940,7 @@
           const back = (l) => (relayBack(l) && l.lane >= 0 ? -1e6 + l.lane : 0);
           const left = m.links.filter((l) => (l.to === n && relayForward(l)) || (l.from === n && relayBack(l)));
           const right = m.links.filter((l) => (l.from === n && relayForward(l)) || (l.to === n && l.side === 'right') || (sameStage(l, n) && !l.upright));
-          const rowAt = (l) => (n.plan && l.item !== null && rowOf.has(l.item) ? (n.plan.ys.get(l.item) ?? n.plan.more) : null);
+          const rowAt = (l) => (n.plan && l.item !== null && rowOf.has(l.item) && n.rowItems.includes(l.item) ? (n.plan.ys.get(l.item) ?? n.plan.more) : null);
           const meet = (side) => {
             const one = !n.plan && n.rows.length <= 1 && !Rd.packSingle;
             const ends = [...side.entries()]
@@ -13022,7 +12995,7 @@
           if (n.listed) n.rows = held;
           n.bare = n.listed === 'aligned' && text(n.label).toLowerCase() === text(n.stage.label).toLowerCase() && !text(n.subtitle) && !n.toned.length;
           const wide = (line) => m.textWidth(line, 'v-sm-name');
-          const fits = (room) => !m.textWidth || Math.max(0, ...String(n.label).split(/\s+/).filter(Boolean).map(wide)) <= room;
+          const fits = (room) => !m.textWidth || Math.max(0, ...piecesOf(n.label).map((p) => wide(p.piece))) <= room;
           let beside = n.listed ? 28 : 0;
           n.dy = 0;
           if (beside && !fits(n.w - padH - beside * P.zoomSmall) && fits(n.w - padH)) {
@@ -13048,7 +13021,7 @@
             }
           }
           if (n.bare) Object.assign(n, { lines: [], dy: 0 });
-          const noRow = (l) => l.item === null || !rowOf.has(l.item);
+          const noRow = (l) => l.item === null || !rowOf.has(l.item) || !n.rowItems.includes(l.item);
           const side = (left) => m.links.filter((l) => noRow(l) && (left ? (l.to === n && relayForward(l)) || (l.from === n && relayBack(l)) : (l.from === n && relayForward(l)) || (l.to === n && relayBack(l)) || sameStage(l, n))).length;
           n.loose = n.listed ? Math.max(side(true), side(false)) : 0;
           n.plan = n.listed ? rowPlan(m, n, rowOf, P) : null;
@@ -13062,7 +13035,9 @@
         let top = lanes + 12 + (zoned ? P.gaps.zoneRoom : 0) + oy + above;
         const { rowY, bottom: foot, bands, holds, floor } = relayRowYs(m, rows, top, D, Rd, R, P, W);
         const start = m.stages.map((s) => m.nodes.filter((n) => n.stage === s).sort((a, b) => (a.rows[0] ?? Number.POSITIVE_INFINITY) - (b.rows[0] ?? Number.POSITIVE_INFINITY) || a.i - b.i));
-        const bandOf = (n) => (!n.rows.length ? 'foot' : `band${bands.filter((b) => b.r0 <= n.rows[0]).length}`);
+        const grouped = m.o.item_bands === true;
+        const rowBand = (r) => `${grouped && text(rows[r].group) ? 'band' : 'loose'}${bands.filter((b) => b.r0 <= r).length}`;
+        const bandOf = (n) => (!n.rows.length ? 'foot' : rowBand(n.rows[0]));
         const ranks = columnOrder(
           m,
           start,
@@ -13072,7 +13047,7 @@
             const r = l.item === null ? -1 : [...n.plan.ys.keys()].indexOf(l.item);
             return r >= 0 ? r : n.plan.ys.size;
           },
-          [...d3.range(bands.length + 1).map((k) => `band${k}`), 'foot'],
+          [...new Set([...rows.keys()].map(rowBand)), 'foot'],
         );
         for (const s of m.stages) relayPlaceColumn(m, s, rowY, foot, rowOf, floor ?? top, R, P, ranks);
         relayPlace(m, top, R, P, holds, floor);
@@ -13351,16 +13326,14 @@
             const st = m.statusLookup.get(n.status);
             const word = st?.label || m.word(n.status);
             const say = n.say?.length ? n.say : [word];
-            const bare = m.relay && say.length === 1 && cellsOf(word) * P.rows.chipChar + 26 > n.w - (P.pad.chip + P.pad.right);
             const extra = (say.length - 1) * P.rows.chip;
-            const cw = bare ? 17 : say.length > 1 ? n.w - (P.pad.chip + P.pad.right) : cellsOf(word) * P.rows.chipChar + 26;
+            const cw = say.length > 1 ? n.w - (P.pad.chip + P.pad.right) : cellsOf(word) * P.rows.chipChar + 26;
             const chip = c.append('g').attr('class', statusLook(st)).attr('data-part', 'chip');
             chip.append('rect').attr('class', 'sm-chip-bg').attr('x', n.x + P.pad.chip).attr('y', cy - extra).attr('width', cw).attr('height', P.rows.chipBox + extra).attr('rx', rxOf(m, 'chip'));
-            drawGlyph(chip, st, bare ? n.x + P.pad.chip + 8.5 : n.x + P.pad.chip + 10, cy - extra + P.rows.chipBox / 2);
-            if (!bare)
-              say.forEach((line, k) => {
-                chip.append('text').attr('class', 'sm-chip-txt').attr('x', n.x + P.pad.chip + 18).attr('y', cy - extra + 12.2 * P.zoomSmall + k * P.rows.chip).text(line);
-              });
+            drawGlyph(chip, st, n.x + P.pad.chip + 10, cy - extra + P.rows.chipBox / 2);
+            say.forEach((line, k) => {
+              chip.append('text').attr('class', 'sm-chip-txt').attr('x', n.x + P.pad.chip + 18).attr('y', cy - extra + 12.2 * P.zoomSmall + k * P.rows.chip).text(line);
+            });
             left = n.x + P.pad.chip + cw + 8;
           }
           const room = Math.floor((n.x + n.w - P.pad.who - left) / P.letters.flatSmall);
@@ -13377,11 +13350,10 @@
         if (m.relay) {
           const room = cardW - P.pad.left - P.pad.right - 13;
           const wide = m.textWidth ? (t) => m.textWidth(t, 'sm-chip-txt') : (t) => cellsOf(t) * P.rows.chipChar;
-          n.statusBare = word.split(/\s+/).some((x) => wide(x) > room);
+          n.statusBare = piecesOf(word).some((p) => wide(p.piece) > room);
           return n.statusBare ? [word] : wrapTo(word, room, wide);
         }
-        const markOnly = m.relay && cardW < P.sizes.relayLabelCard;
-        return markOnly || cellsOf(word) * P.rows.chipChar <= room ? [word] : whole(word, Math.floor(room / P.rows.chipWrap));
+        return cellsOf(word) * P.rows.chipChar <= room ? [word] : whole(word, Math.floor(room / P.rows.chipWrap));
       }
       const toneLines = (m, n, cardW, P) => (!n.pill && toneOnCards(m) && toneWord(m, n) ? whole(toneWord(m, n), Math.floor((cardW - P.pad.left - P.pad.right) / P.letters.flatSmall)) : []);
       const LINE_GAP = 10;
@@ -13406,8 +13378,7 @@
         let left = P.pad.left;
         if (n.status) {
           const word = m.statusLookup.get(n.status)?.label || m.word(n.status);
-          const bare = m.relay && n.say.length === 1 && cellsOf(word) * P.rows.chipChar + 26 > cardW - (P.pad.chip + P.pad.right);
-          left = P.pad.chip + (bare ? 17 : n.say.length > 1 ? cardW - (P.pad.chip + P.pad.right) : cellsOf(word) * P.rows.chipChar + 26) + 8;
+          left = P.pad.chip + (n.say.length > 1 ? cardW - (P.pad.chip + P.pad.right) : cellsOf(word) * P.rows.chipChar + 26) + 8;
         }
         return cellsOf(n.subtitle) <= Math.floor((cardW - P.pad.who - left) / P.letters.flatSmall) ? [] : fit(n.subtitle, Math.floor((cardW - P.pad.left - P.pad.right) / P.letters.flatSmall), SUB_LINES);
       }
@@ -13444,7 +13415,9 @@
             label.append('tspan').attr('x', n.x + P.pad.left + 13 + inset).attr('y', n.y + y + 4 * P.zoomSmall + k * P.rows.line).text(words);
           });
           row.append('text').attr('class', 'v-sm-rownote').attr('x', alone ? mid : right).attr('y', n.y + y + 4 * P.zoomSmall + under * P.rows.line).attr('text-anchor', alone ? 'middle' : 'end').attr('data-room', room);
-          row.append('rect').attr('class', 'v-sm-rowhit').attr('data-mark', itemKey(id)).attr('rx', rxOf(m, 'chip')).attr('x', n.x).attr('y', n.y + top).attr('width', n.w).attr('height', h);
+          if (m.canItem?.(id) !== false) {
+            row.append('rect').attr('class', 'v-sm-rowhit').attr('data-mark', itemKey(id)).attr('rx', rxOf(m, 'chip')).attr('x', n.x).attr('y', n.y + top).attr('width', n.w).attr('height', h);
+          }
         }
         if (more !== null) {
           line(more - P.rows.row / 2);
@@ -13481,12 +13454,24 @@
       const PANEL_W = 320;
 
       function relayBlocks(m) {
+        const lists = listsItems(m);
         return relayRows(m).map((it) => {
-          const links = m.links.filter((l) => l.item === it.id);
+          const own = m.links.filter((l) => l.item === it.id);
           const steps = [];
-          for (const l of links) {
-            if (steps.at(-1)?.card !== l.from) steps.push({ card: l.from, link: null });
-            steps.push({ card: l.to, link: l });
+          const links = [];
+          if (lists && m.stayCards?.has(it.id)) {
+            const at = [...m.stayCards.get(it.id)].map((id) => m.nodes.find((n) => n.id === id)).filter(Boolean);
+            at.forEach((card, k) => {
+              const link = k ? own.find((l) => l.from === at[k - 1] && l.to === card) ?? null : null;
+              if (link) links.push(link);
+              steps.push({ card, link });
+            });
+          } else {
+            links.push(...own);
+            for (const l of own) {
+              if (steps.at(-1)?.card !== l.from) steps.push({ card: l.from, link: null });
+              steps.push({ card: l.to, link: l });
+            }
           }
           const cards = [...new Set(steps.map((s) => s.card))];
           return { id: it.id, label: it.label, group: it.group, text: text(it.text) || null, block: true, pill: false, items: [it.id], links, steps, cards, rows: [] };
@@ -13536,7 +13521,11 @@
               how.append(tag('span', 'v-sm-barrow', '↓'));
               const words = linkWords(s.link);
               if (words) how.append(tag('span', 'v-sm-bwords', words));
-              if (pairOf.has(s.link)) how.append(tag('span', 'v-sm-bcount', sayWord('badgeCount', { n: pairOf.get(s.link) })));
+              if (pairOf.has(s.link)) {
+                const count = how.appendChild(tag('span', 'v-sm-bcount', sayWord('badgeCount', { n: pairOf.get(s.link) })));
+                count.setAttribute('aria-hidden', 'true');
+                how.append(tag('span', 'sm-sr', sayWord('links', { n: pairOf.get(s.link) })));
+              }
               b.rows.push({ el: how, link: s.link });
             }
             const li = ol.appendChild(cardLine(s.card));
@@ -13719,7 +13708,7 @@
         const keep = (row) => !row.variants || several(row.variants).includes(id);
         m.nodes = m.nodes.filter((n) => (m.levels && n === m.target) || keep(n));
         m.links = m.links.filter((l) => keep(l) && m.nodes.includes(l.from) && m.nodes.includes(l.to));
-        holdItems(m.nodes, m.links, m.itemById, m.stayCards);
+        holdItems(m.nodes, m.links, m.itemById, m.stayCards, m.relay && listsItems(m));
       }
 
       function layoutLevels(m, width, P = profileOf(m)) {
@@ -15790,7 +15779,10 @@
           const itemsAt = new Map();
           const tabled = Array.isArray(source.stays) && source.stays.length > 0;
           const linkStays = computeStays(tabled ? { ...source, stays: null } : source, given.variant).stays;
-          for (const v of linkStays) {
+          const timed = tabled ? computeStays(source, given.variant).stays : linkStays;
+          const linkedItems = new Set(given.links.map((l) => l.item));
+          const visits = given.relay && listsItems(given) && tabled ? [...linkStays, ...timed.filter((v) => !linkedItems.has(v.item))] : linkStays;
+          for (const v of visits) {
             const n = byKey.get(cardKey(v.card));
             if (!n || n.hidden) continue;
             if (!cardsAt.has(v.item)) cardsAt.set(v.item, []);
@@ -15802,7 +15794,6 @@
             const seen = cardsAt.get(id) ?? [];
             return [...seen, ...(blocks.get(id)?.cards ?? []).map((n) => String(n.id)).filter((c) => !seen.includes(c))];
           };
-          const timed = tabled ? computeStays(source, given.variant).stays : linkStays;
           const staysOfItem = new Map();
           for (const v of timed) {
             if (!staysOfItem.has(v.item)) staysOfItem.set(v.item, []);
@@ -16175,7 +16166,10 @@
           const blocks = new Map(relayBlocks(m).map((b) => [b.id, b]));
           const across = (key) => {
             if (typeof key !== 'string' || !key.startsWith(other)) return key;
-            if (!asList) return blocks.has(itemOfKey(key)) ? cardKey(leadCard(blocks.get(itemOfKey(key))).id) : null;
+            if (!asList) {
+              const lead = blocks.has(itemOfKey(key)) ? leadCard(blocks.get(itemOfKey(key))) : undefined;
+              return lead ? cardKey(lead.id) : null;
+            }
             const items = m.nodes.find((n) => cardKey(n.id) === key)?.items ?? [];
             const picked = cardPick.value !== null && isItemKey(cardPick.value) ? itemOfKey(cardPick.value) : null;
             const item = items.includes(picked) && blocks.has(picked) ? picked : items.find((id) => blocks.has(id));
@@ -16209,7 +16203,10 @@
           l.flow = m.flow ? { k: i, el: null } : null;
         });
         ctx.root.classList.toggle('v-sm-flowfew', m.flow && m.links.length > FLOW_ALL);
-        if (m.relay) m.rowAt = picks.rowAt;
+        if (m.relay) {
+          m.rowAt = picks.rowAt;
+          m.canItem = (id) => pickNow.ok.has(itemKey(id));
+        }
         const { names, svg, cards, heads } = drawing(ctx, m, Math.max(MIN_ROOM, room), P);
         const routed = drawing === drawGrid && m.routing === 'fast' ? 'fast' : 'fine';
         m.drawNote = routed === 'fast' && m.o.routing !== 'fast' ? sayWord('routedFast', { n: m.links.length }) : null;
@@ -16224,7 +16221,7 @@
           const again = [...svg.node().querySelectorAll('.v-sm-linkpick')].find((el) => el.dataset.mark === heldMark);
           const ids = (linksOfKey(heldMark) ?? []).map(String);
           const first = again ? null : (m.real ?? m).links.find((l) => ids.includes(String(l.lid)));
-          const near = first && svg.node().querySelector(asList ? `[data-item="${CSS.escape(String(first.item))}"]` : `[data-card="${CSS.escape(String(first.from.id))}"]`);
+          const near = first && (svg.node().querySelector(asList ? `[data-item="${CSS.escape(String(first.item))}"]` : `[data-card="${CSS.escape(String(first.from.id))}"]`) ?? (asList ? svg.node().querySelector('.v-sm-block') : null));
           if (again) again.focus({ preventScroll: true });
           else if (near) queueMicrotask(() => ctx.root.contains(ctx.root.ownerDocument.activeElement) || near.isConnected === false || near.focus({ preventScroll: true }));
         }
