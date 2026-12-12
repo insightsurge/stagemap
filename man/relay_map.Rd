@@ -42,10 +42,11 @@ Cards need no \code{lane}: a \code{lane} column is not drawn, and the call says 
 map with \code{map_options(item_rows = TRUE)}, or card by card with the \code{item_rows} column of \code{cards}. That column holds
 \code{TRUE}, \code{FALSE} or \code{"aligned"} (each row level with its item's line); a column that holds \code{"aligned"} is text, and
 its \code{"TRUE"} and \code{"FALSE"} are read as \code{TRUE} and \code{FALSE}. Any other value is an error of class \code{stagemap_error_data}
-that lists the three. A card's own value wins over the switch. A stage's \code{date} and \code{folded} are not read, and a
-moment of \code{\link[=add_moments]{add_moments()}} cannot move a card to another column. \code{map_options()} switches the grid alone uses, such as
-\code{orientation}, \code{cell_columns} and \code{routing}, are left out with a warning of class \code{stagemap_warning_not_drawn}, as
-"What each layout draws" in \code{\link[=stage_map]{stage_map()}} lists. \code{\link[=sm_fold]{sm_fold()}} does not fold a relay.
+that lists the three. A card's own value wins over the switch. A press on an item's row picks that item, and pointing
+at it lights the item's chain across the stages until the pointer leaves, without picking it. A stage's \code{date} and
+\code{folded} are not read, and a moment of \code{\link[=add_moments]{add_moments()}} cannot move a card to another column. \code{map_options()} switches
+the grid alone uses, such as \code{orientation}, \code{cell_columns} and \code{routing}, are left out with a warning of class
+\code{stagemap_warning_not_drawn}, as "What each layout draws" in \code{\link[=stage_map]{stage_map()}} lists. \code{\link[=sm_fold]{sm_fold()}} does not fold a relay.
 }
 \examples{
 # A laundry: shirts and a coat pass from the counter to washing or dry cleaning, then to pressing

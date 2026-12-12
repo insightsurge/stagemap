@@ -162,7 +162,8 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #'
 #' The pick record, which `input$map_pick` and `input$map_state` both start with, is a list of `kind` (what is selected:
 #' `"card"`, `"stage"`, `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a fold
-#' stands for) or `"item"` (an item a link carries, or one that only `stays` rows place); in a pick also `"all"`, when a
+#' stands for) or `"item"` (an item a link carries, or one that only `stays` rows place; a press on its row on a relay
+#' card picks it, and pointing at the row only lights its chain, with no pick); in a pick also `"all"`, when a
 #' card and a stage are let go together; more values may be added later), `id` (the lead card of a card pick, the one
 #' whose details show, else `NULL`), `ids` (the cards selected: for a card pick the lead last, for a link its two cards,
 #' for a bundle or an item their cards), `items` (the ids of the items behind the pick), `links` (the ids of the
