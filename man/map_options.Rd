@@ -77,7 +77,10 @@ stacks the grid follows the grid's order; the relay's narrow list keeps the tabl
 each, with the item's status and the \code{note} of its stay. \code{FALSE}, the default, draws the cards without them, so the
 first picture is one line for each pair of cards. A card's own \code{item_rows} column wins over this switch (see
 \code{\link[=relay_map]{relay_map()}}). A card lists the items of the links drawn to it, and an item with \code{stays} on the cards its stays
-name, with or without links. Only the \code{"relay"} layout uses it.}
+name, with or without links. A press on a row picks that item. Pointing at a row with a mouse or a pen lights that
+item's whole chain across the stages, with the other items faded, until the pointer leaves; it is a look, not a
+pick, so it sends no input, leaves a pick in place and does not change the details panel. A touch screen has no
+hover. Only the \code{"relay"} layout uses it.}
 
 \item{item_rows_max}{The most item rows a card lists, as a whole number of 1 or more; a card with more lists that
 many and then "+n more". \code{NULL}, the default, lists them all. Only the \code{"relay"} layout uses it, and only where

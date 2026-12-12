@@ -72,7 +72,8 @@ reader picks or lets go of something, or new data changes the pick.
 
 The pick record, which \code{input$map_pick} and \code{input$map_state} both start with, is a list of \code{kind} (what is selected:
 \code{"card"}, \code{"stage"}, \code{"link"} (one link, from its label or a card's details), \code{"bundle"} (the links a trunk or a fold
-stands for) or \code{"item"} (an item a link carries, or one that only \code{stays} rows place); in a pick also \code{"all"}, when a
+stands for) or \code{"item"} (an item a link carries, or one that only \code{stays} rows place; a press on its row on a relay
+card picks it, and pointing at the row only lights its chain, with no pick); in a pick also \code{"all"}, when a
 card and a stage are let go together; more values may be added later), \code{id} (the lead card of a card pick, the one
 whose details show, else \code{NULL}), \code{ids} (the cards selected: for a card pick the lead last, for a link its two cards,
 for a bundle or an item their cards), \code{items} (the ids of the items behind the pick), \code{links} (the ids of the

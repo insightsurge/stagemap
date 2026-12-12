@@ -157,10 +157,11 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
 #' map with `map_options(item_rows = TRUE)`, or card by card with the `item_rows` column of `cards`. That column holds
 #' `TRUE`, `FALSE` or `"aligned"` (each row level with its item's line); a column that holds `"aligned"` is text, and
 #' its `"TRUE"` and `"FALSE"` are read as `TRUE` and `FALSE`. Any other value is an error of class `stagemap_error_data`
-#' that lists the three. A card's own value wins over the switch. A stage's `date` and `folded` are not read, and a
-#' moment of [add_moments()] cannot move a card to another column. `map_options()` switches the grid alone uses, such as
-#' `orientation`, `cell_columns` and `routing`, are left out with a warning of class `stagemap_warning_not_drawn`, as
-#' "What each layout draws" in [stage_map()] lists. [sm_fold()] does not fold a relay.
+#' that lists the three. A card's own value wins over the switch. A press on an item's row picks that item, and pointing
+#' at it lights the item's chain across the stages until the pointer leaves, without picking it. A stage's `date` and
+#' `folded` are not read, and a moment of [add_moments()] cannot move a card to another column. `map_options()` switches
+#' the grid alone uses, such as `orientation`, `cell_columns` and `routing`, are left out with a warning of class
+#' `stagemap_warning_not_drawn`, as "What each layout draws" in [stage_map()] lists. [sm_fold()] does not fold a relay.
 #'
 #' @inheritParams stage_map
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `subtitle`, `statuses`, `options`,

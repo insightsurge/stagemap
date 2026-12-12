@@ -15020,6 +15020,10 @@
         return { kind: rest.slice(0, at), ids: JSON.parse(rest.slice(at + 1)) };
       };
       const linksOfKey = (key) => (key === null ? null : isLinkKey(key) ? [linkOfKey(key)] : isBundleKey(key) ? bundleOfKey(key).ids : null);
+      const pairItemsOf = (m, key, linkIds) => {
+        const items = isBundleKey(key) && bundleOfKey(key).kind === 'pair' ? new Set((m.real ?? m).links.filter((l) => linkIds.has(l.lid) && l.item !== null).map((l) => l.item)) : null;
+        return items?.size ? items : null;
+      };
       const linkWith = (key, l) => sayWord(asText(l.label) ? `${key}Labelled` : key, { from: l.from.label, to: l.to.label, label: asText(l.label) });
       const linkPhrase = (l) => linkWith('linkPhrase', l);
       const linkName = (l) => linkWith('pickLink', l);
@@ -16193,8 +16197,7 @@
           pairView(m);
           if (m.real) filtering(m);
         }
-        const pairItems = m.linkPick && isBundleKey(pickLead) && bundleOfKey(pickLead).kind === 'pair' ? new Set((m.real ?? m).links.filter((l) => m.linkPick.has(l.lid) && l.item !== null).map((l) => l.item)) : null;
-        m.pairItems = pairItems?.size ? pairItems : null;
+        m.pairItems = m.linkPick ? pairItemsOf(m, pickLead, m.linkPick) : null;
         pickNow.drawn = new Set(asList ? relayBlocks(m).map((b) => itemKey(b.id)) : m.nodes.filter((n) => !n.pill).map((n) => cardKey(n.id)));
         pickNow.held = heldOf(cardPick.values);
         m.pick = new Set(cardPick.values.filter((k) => isCardKey(k) && !pickNow.drawn.has(k)).map(cardOfKey));
@@ -16329,10 +16332,30 @@
           const s = m.player ? m.steps[ctx.state.player?.i ?? -1] : null;
           return s ? { id: s.stage ? s.stage.id : null, entry: stepEntry(s) } : null;
         };
+        let glimpse = null;
         const refresh = () => {
+          if (!glimpse) return paint(false);
+          const kept = [m.itemPick, m.linkPick, m.pairItems];
+          [m.itemPick, m.linkPick, m.pairItems] = [glimpse.item, glimpse.links, glimpse.pair];
+          try {
+            paint(true);
+          } finally {
+            [m.itemPick, m.linkPick, m.pairItems] = kept;
+          }
+        };
+        let rowsOf = null;
+        let rowsLit = [];
+        const lightRows = (id) => {
+          rowsOf ??= d3.group(svg.node().querySelectorAll('.v-sm-row'), (el) => el.dataset.row);
+          const now = id === null ? [] : (rowsOf.get(String(id)) ?? []);
+          for (const el of rowsLit) if (!now.includes(el)) el.classList.remove('v-sm-rowon');
+          for (const el of now) el.classList.add('v-sm-rowon');
+          rowsLit = now;
+        };
+        const paint = (looking) => {
           const on = shown ?? restCard;
           const stage = m.panel && !asList ? (stagePick.value ?? resting()?.id ?? null) : null;
-          const own = !on && (m.itemPick || m.linkPick) ? true : false;
+          const own = Boolean(looking || (!on && (m.itemPick || m.linkPick)));
           const active = Boolean(on) || own;
           const picked = !m.relay && m.o.light_chain === true ? cardPick.values.filter(isCardKey).map(cardOfKey) : [];
           const onPicked = Boolean(on) && (on.pill ? holdsPick(m, on) : picked.includes(String(on.id)));
@@ -16380,7 +16403,24 @@
             this.classList.toggle('v-sm-near', holds || (dim ? clear : active && beside));
             this.classList.toggle('v-sm-dim', !holds && n !== on && ((dim && !clear) || ((Boolean(restCard) || own) && !beside)));
           });
+          if (m.relay) lightRows(m.itemPick);
           flowSync(ctx, m);
+        };
+        const looksAt = { pointer: null, mark: null, button: null };
+        let seenKey = null;
+        const seeing = (key) => {
+          if (!m.relay || asList || !key) return null;
+          if (isItemKey(key)) return { item: itemOfKey(key), links: null, pair: null };
+          const ids = linksOfKey(key);
+          return ids ? { item: null, links: new Set(ids), pair: pairItemsOf(m, key, new Set(ids)) } : null;
+        };
+        const lookFrom = (source, key) => {
+          looksAt[source] = key;
+          const next = looksAt.pointer ?? looksAt.mark ?? looksAt.button;
+          if (next === seenKey) return;
+          seenKey = next;
+          glimpse = seeing(next);
+          refresh();
         };
         ctx.outside(said.hold);
         let headClick = null;
@@ -16512,6 +16552,7 @@
             if (again) again.focus({ preventScroll: true });
             else settlePanelFocus();
           }
+          if (looksAt.button !== null && !panel.contains(doc.activeElement)) lookFrom('button', null);
         };
         const settlePanelFocus = () => {
           ctx.state.panelFocus = false;
@@ -16802,6 +16843,27 @@
           },
           true,
         );
+        svg.node().addEventListener('pointerover', (e) => {
+          if (e.pointerType === 'touch') return;
+          lookFrom('pointer', e.target.closest?.('.v-sm-rowhit, .v-sm-linkpick')?.dataset.mark ?? null);
+        });
+        svg.node().addEventListener('pointerleave', () => lookFrom('pointer', null));
+        svg.node().addEventListener('focusin', (e) => {
+          const el = e.target.closest?.('.v-sm-linkpick');
+          if (el && keyed(el)) lookFrom('mark', el.dataset.mark);
+        });
+        svg.node().addEventListener('focusout', () => lookFrom('mark', null));
+        const lookAtButton = (e) => {
+          const el = e.target.closest?.('.v-sm-pickbtn');
+          if (el && keyed(el)) lookFrom('button', el.dataset.pick);
+        };
+        const lookAwayFromButton = () => lookFrom('button', null);
+        panelEl.addEventListener('focusin', lookAtButton);
+        panelEl.addEventListener('focusout', lookAwayFromButton);
+        ctx.cleanup(() => {
+          panelEl.removeEventListener('focusin', lookAtButton);
+          panelEl.removeEventListener('focusout', lookAwayFromButton);
+        });
         for (const el of cards.nodes()) {
           const n = d3.select(el).datum();
           if (!n.pill) continue;
