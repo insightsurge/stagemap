@@ -87,8 +87,10 @@ ratio and the colours, and the colour is kept. The names, with \verb{_} or \code
 \item Statuses: \code{good} (done), \code{warn}, \code{bad} (failed), \code{info} (a blue the status \code{"active"} takes), and the soft fill
 behind the first three, \code{good_soft}, \code{warn_soft}, \code{bad_soft}.
 \item Links: \code{cat_1} to \code{cat_8}, the colours of the link kinds in order. Only \code{cat_1} follows \code{accent}; \code{cat_2} to
-\code{cat_8} stay as the theme gives them, whatever the accent, and six of them are the named tones (\code{"orange"},
-\code{"blue"}, \code{"violet"}, \code{"pink"}, \code{"gold"} and \code{"grey"}), so a tone looks the same under every accent. Also
+\code{cat_8} stay as the theme gives them under any \code{accent}, and six of them are the named tones (\code{"orange"},
+\code{"blue"}, \code{"violet"}, \code{"pink"}, \code{"gold"} and \code{"grey"}), so a tone looks the same under every accent. If \code{bg} or
+\code{fg} is also set, a tone may move a little in lightness, never in hue, to keep its contrast. The accent can
+equal a tone's colour: the key's word and the card's mark still tell them apart. Also
 \code{seq_lo}, \code{seq_hi}, \code{div_lo}, \code{div_mid} and \code{div_hi} for scales.
 \item Cards, the map's own: \code{card_fill} (the fill of cards and targets), \code{card_line} (a card's edge), \code{band} (a lane's
 band), \code{selected}, \code{hover}, \code{disabled}, \code{active} (the status \code{"active"}), \code{fg} (the map's words and lines) and

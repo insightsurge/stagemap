@@ -29,8 +29,10 @@
 #' * Statuses: `good` (done), `warn`, `bad` (failed), `info` (a blue the status `"active"` takes), and the soft fill
 #'   behind the first three, `good_soft`, `warn_soft`, `bad_soft`.
 #' * Links: `cat_1` to `cat_8`, the colours of the link kinds in order. Only `cat_1` follows `accent`; `cat_2` to
-#'   `cat_8` stay as the theme gives them, whatever the accent, and six of them are the named tones (`"orange"`,
-#'   `"blue"`, `"violet"`, `"pink"`, `"gold"` and `"grey"`), so a tone looks the same under every accent. Also
+#'   `cat_8` stay as the theme gives them under any `accent`, and six of them are the named tones (`"orange"`,
+#'   `"blue"`, `"violet"`, `"pink"`, `"gold"` and `"grey"`), so a tone looks the same under every accent. If `bg` or
+#'   `fg` is also set, a tone may move a little in lightness, never in hue, to keep its contrast. The accent can
+#'   equal a tone's colour: the key's word and the card's mark still tell them apart. Also
 #'   `seq_lo`, `seq_hi`, `div_lo`, `div_mid` and `div_hi` for scales.
 #' * Cards, the map's own: `card_fill` (the fill of cards and targets), `card_line` (a card's edge), `band` (a lane's
 #'   band), `selected`, `hover`, `disabled`, `active` (the status `"active"`), `fg` (the map's words and lines) and
