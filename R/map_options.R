@@ -4,9 +4,9 @@
 #' Set how a stage map looks and behaves
 #'
 #' `map_options()` gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-#' merged links, flowing dots, density, full screen button, what a click outside does, the player, the panels and how
-#' links are routed. Give
-#' it to [stage_map()] as `options`, or to every map at once with `options(stagemap.options = map_options(...))`.
+#' the order of the cards, merged links, flowing dots, density, full screen button, what a click outside does, the
+#' player, the panels and how links are routed. Give it to [stage_map()] as `options`, or to every map at once with
+#' `options(stagemap.options = map_options(...))`.
 #'
 #' Every argument is `NULL` by default, which means not set: a switch the map's `options` leaves out comes from the
 #' option `stagemap.options`, and one neither sets takes the default named below. The two are merged switch by switch,
@@ -38,6 +38,18 @@
 #'   pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
 #'   fit the box, `"auto"` takes columns away, a lane at a time, until they do or every lane has one, and a number falls
 #'   back to one column in every lane.
+#' @param card_order The order of the cards down each stage column. `"auto"`, the default, starts from the order of
+#'   the table's rows and moves a card only where that makes fewer lines cross. It counts the links that go to a later
+#'   stage, not links back or links within a stage, and keeps lanes, zones and item bands together. `"data"` draws the
+#'   order of the table whatever it crosses: in the grid, the order of the card rows within each cell, with the cards
+#'   of a zone together where its first card is. Use `"data"` when the order of the rows means something, such as a
+#'   roster or a ranked list. The order is read from the data alone, so the same data always draws the same picture: a
+#'   Shiny update with the same tables does not reshuffle the cards. The search finds a good order, not always the best
+#'   one, and where `cell_columns` is above 1 the cards of a cell are ordered as one list. In a portrait grid `"auto"`
+#'   keeps the table's order of pulling (each cell by the places of the cards its cards come from), without a search,
+#'   because the cards of a portrait cell stand side by side; `"data"` still draws the order of the table. The box under
+#'   500 pixels wide that stacks the grid follows the grid's order. The `"levels"` and `"dates"` layouts ignore it. Any
+#'   other value is an error. The list of values may grow.
 #' @param bundle_links `"none"`, the default, draws every link on its own. `"trunk"` draws the forward links of one card
 #'   as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
 #'   label, and shows how many there are where the gap leaves room; other links are drawn as usual. Only the `"grid"`
@@ -112,6 +124,7 @@ map_options <- function(
   legend = NULL,
   summary = NULL,
   cell_columns = NULL,
+  card_order = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -132,6 +145,7 @@ map_options <- function(
     checkmate::check_choice(cell_columns, "auto"),
     .var.name = "cell_columns (a whole number from 1 to 6, or \"auto\")"
   )
+  checkmate::assert_choice(card_order, sm_spec()$fields$options$fields$card_order$values, null.ok = TRUE)
   checkmate::assert_choice(bundle_links, stage_map_choices$bundle_links, null.ok = TRUE)
   checkmate::assert_choice(flow, stage_map_choices$flow, null.ok = TRUE)
   checkmate::assert_choice(density, sm_spec()$fields$options$fields$density$values, null.ok = TRUE)
@@ -159,6 +173,7 @@ map_options <- function(
     legend = legend,
     summary = summary,
     cell_columns = cell_columns,
+    card_order = card_order,
     bundle_links = bundle_links,
     flow = flow,
     density = density,
@@ -179,6 +194,7 @@ map_option_defaults <- list(
   legend = TRUE,
   summary = NULL,
   cell_columns = 1,
+  card_order = "auto",
   bundle_links = "none",
   flow = "off",
   density = "auto",

@@ -49,6 +49,7 @@ describe("map_parts()", {
       legend = FALSE,
       summary = TRUE,
       cell_columns = 3,
+      card_order = "data",
       bundle_links = "trunk",
       flow = "on",
       focus_column = "label",

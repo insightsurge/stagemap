@@ -180,6 +180,10 @@
         "default": "NULL"
       },
       {
+        "name": "card_order",
+        "default": "NULL"
+      },
+      {
         "name": "bundle_links",
         "default": "NULL"
       },
@@ -747,6 +751,13 @@
       ],
       "may_grow": true
     },
+    "map_options(card_order)": {
+      "values": [
+        "auto",
+        "data"
+      ],
+      "may_grow": true
+    },
     "map_options(outside_click)": {
       "values": [
         "drop",
@@ -899,7 +910,7 @@
       ],
       "may_grow": true
     },
-    "cards$list_items": {
+    "cards$item_rows": {
       "values": [
         "aligned",
         "TRUE",
@@ -970,6 +981,9 @@
         "arrow",
         "ring",
         "cross",
+        "diamond",
+        "bar",
+        "tick",
         "none"
       ],
       "may_grow": true
@@ -1041,7 +1055,7 @@
       "hidden": "in use",
       "disabled": "in use",
       "reason": "in use",
-      "list_items": "in use",
+      "item_rows": "in use",
       "appearance": "in use",
       "actor": "reserved",
       "planned_stage": "reserved",

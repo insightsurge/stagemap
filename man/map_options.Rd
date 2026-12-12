@@ -11,6 +11,7 @@ map_options(
   legend = NULL,
   summary = NULL,
   cell_columns = NULL,
+  card_order = NULL,
   bundle_links = NULL,
   flow = NULL,
   density = NULL,
@@ -50,6 +51,19 @@ stage with several columns is wider than the others. Only the \code{"grid"} layo
 pixels wide, which stacks stage by stage, ignores it. In portrait it is a lane that widens: when the lanes do not
 fit the box, \code{"auto"} takes columns away, a lane at a time, until they do or every lane has one, and a number falls
 back to one column in every lane.}
+
+\item{card_order}{The order of the cards down each stage column. \code{"auto"}, the default, starts from the order of
+the table's rows and moves a card only where that makes fewer lines cross. It counts the links that go to a later
+stage, not links back or links within a stage, and keeps lanes, zones and item bands together. \code{"data"} draws the
+order of the table whatever it crosses: in the grid, the order of the card rows within each cell, with the cards
+of a zone together where its first card is. Use \code{"data"} when the order of the rows means something, such as a
+roster or a ranked list. The order is read from the data alone, so the same data always draws the same picture: a
+Shiny update with the same tables does not reshuffle the cards. The search finds a good order, not always the best
+one, and where \code{cell_columns} is above 1 the cards of a cell are ordered as one list. In a portrait grid \code{"auto"}
+keeps the table's order of pulling (each cell by the places of the cards its cards come from), without a search,
+because the cards of a portrait cell stand side by side; \code{"data"} still draws the order of the table. The box under
+500 pixels wide that stacks the grid follows the grid's order. The \code{"levels"} and \code{"dates"} layouts ignore it. Any
+other value is an error. The list of values may grow.}
 
 \item{bundle_links}{\code{"none"}, the default, draws every link on its own. \code{"trunk"} draws the forward links of one card
 as a single trunk that splits next to the cards they reach, when three or more of them have the same kind and no
@@ -104,9 +118,9 @@ value a switch does not take is an error: checkmate's for the wrong type, and of
 }
 \description{
 \code{map_options()} gathers the switches of a map: which way it runs, its motion, legend, summary tiles, cell columns,
-merged links, flowing dots, density, full screen button, what a click outside does, the player, the panels and how
-links are routed. Give
-it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with \code{options(stagemap.options = map_options(...))}.
+the order of the cards, merged links, flowing dots, density, full screen button, what a click outside does, the
+player, the panels and how links are routed. Give it to \code{\link[=stage_map]{stage_map()}} as \code{options}, or to every map at once with
+\code{options(stagemap.options = map_options(...))}.
 }
 \details{
 Every argument is \code{NULL} by default, which means not set: a switch the map's \code{options} leaves out comes from the

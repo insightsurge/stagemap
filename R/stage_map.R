@@ -39,7 +39,7 @@
 #'   `variants` (variant ids separated by commas, such as `"full, short"`; left out, the card is in every variant; see
 #'   [add_variants()]), `appearance` (how the card is drawn, over its status's `appearance`: words from `"plain"`,
 #'   `"tint"` (a wash in the status's colour), `"dashed"` (a dashed edge), `"strikethrough"` (the name struck) and
-#'   `"fill"` (a wash in the card's own tone), separated by spaces; `"plain"` stands alone), `list_items` (relay maps
+#'   `"fill"` (a wash in the card's own tone), separated by spaces; `"plain"` stands alone), `item_rows` (relay maps
 #'   only, which `stage_map()` does not draw yet: whether the card lists its items, `TRUE`, `FALSE` or `"aligned"`).
 #' * `stages`: `id*`, `label*`, `overline`, `subtitle` (a second line under the stage's name in its head; not drawn in
 #'   the levels layout, which has no stage heads), `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a
@@ -319,6 +319,8 @@ stage_map <- function(
     # Sent only when on: off is the engine's own default, so a map that turns it off sends what one that does not sends.
     summary = if (isTRUE(switches$summary)) TRUE,
     cell_columns = if (is.numeric(cell_columns)) as.integer(cell_columns) else cell_columns,
+    # Sent only when set: "auto" is the engine's own default.
+    card_order = if (!identical(switches$card_order, "auto")) switches$card_order,
     bundle_links = switches$bundle_links,
     flow = switches$flow,
     focus_column = focus_column,

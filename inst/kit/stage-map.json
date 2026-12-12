@@ -339,7 +339,7 @@
             "levels": "draws",
             "dates": "describes",
             "relay": "draws",
-            "list": "describes"
+            "list": "draws"
           }
         },
         "status": {
@@ -459,7 +459,7 @@
             "list": "ignores"
           }
         },
-        "list_items": {
+        "item_rows": {
           "type": "enum",
           "required": false,
           "values": [
@@ -468,7 +468,7 @@
             false
           ],
           "example": "aligned",
-          "description": "Relay only. Whether this card lists its items, one row each, over the option `card_items`: true or false, or \"aligned\" (each row sits on its item's row of the map; a line that only passes the card's column then runs behind the card). Left out or blank: as `card_items` says. A card with no item lists nothing.",
+          "description": "Relay only. Whether this card lists its items, one row each, over the option `item_rows`: true or false, or \"aligned\" (each row sits on its item's row of the map; a line that only passes the card's column then runs behind the card). Left out or blank: as `item_rows` says. A card with no item lists nothing.",
           "layouts": {
             "grid": "ignores",
             "levels": "ignores",
@@ -597,7 +597,7 @@
     "stays": {
       "type": "list",
       "required": false,
-      "description": "The optional table of stays: one row per stay, in the order the item made them (row order gives `seq`, from 1, for each item). An item with a row here has the table as its whole history; `links[].item` then only says which drawn links belong to it (for lighting its chain), and no note or implied stay is made for it. An item with no row here still has its stays worked out from its links. A row naming an item the map has not got, a card the data has not got, a `moment` or `until_moment` that is no id in `moments` (in `stages` when the data has no `moments`; this one is also noted above the picture), or an `until_moment` that comes before its `moment` is skipped, with one console warning for each kind (from the `stays` command). A row at a card the current variant leaves out is not a stay. Only a relay card that lists its items draws from it (`note`, `status` and `tone` in the item's row). It also feeds the `stays` command, an item's details (its stays, in order) and a card's panel (\"Here now\"). A pick does not read it: the cards of an item pick and the items of a card pick still come from the links.",
+      "description": "The optional table of stays: one row per stay, in the order the item made them (row order gives `seq`, from 1, for each item). An item with a row here has the table as its whole history; `links[].item` then only says which drawn links belong to it (for lighting its chain), and no note or implied stay is made for it. An item with no row here still has its stays worked out from its links. A row naming an item the map has not got, a card the data has not got, a `moment` or `until_moment` that is no id in `moments` (in `stages` when the data has no `moments`; this one is also noted above the picture), or an `until_moment` that comes before its `moment` is skipped, with one console warning for each kind (from the `stays` command). A row at a card the current variant leaves out is not a stay. Only a relay card that lists its items draws from it (`note`, `status` and `tone` in the item's row): such a card lists an item with a row here, and no other card does, with or without links; a link carrying the item still draws its line. It also feeds the `stays` command, an item's details (its stays, in order) and a card's panel (\"Here now\"). A pick does not read it: the cards of an item pick and the items of a card pick still come from the links.",
       "fields": {
         "item": {
           "type": "id",
@@ -768,8 +768,12 @@
             "arrow",
             "ring",
             "cross",
+            "diamond",
+            "bar",
+            "tick",
             "none"
           ],
+          "description": "The mark at the link's end, in the link's colour, also in the key: \"arrow\", \"ring\" (hollow), \"cross\" (a hand-over that was dropped), \"diamond\" (hollow), \"bar\" (across the line), \"tick\" (upright, whatever way the line comes in) or \"none\".",
           "layouts": {
             "grid": "draws",
             "levels": "draws",
@@ -1447,13 +1451,14 @@
         ],
         "example": "trunk",
         "default": "none",
-        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only), showing one bare count badge (the total links, including any merged fold links) at its hand-over mark where room is free, else further back on the shared line towards the card, and falling back to a dot when neither has room (the dot picks the bundle as a badge does; where a dot's 24 px target cannot be kept clear of other marks' targets and at most 6 px over a card's edge, no dot is drawn and the trunk's links are picked from its cards' details, one at a time). In the relay \"trunk\" is not drawn; one line for each pair of cards, with a count, comes with the relay look (today one line for each link).",
+        "description": "\"none\" (the default): every link on its own. \"trunk\": the forward links of one card that share a kind, carry no label and number at least 3 run as one trunk that splits next to the targets (the grid only), showing one bare count badge (the total links, including any merged fold links) at its hand-over mark where room is free, else further back on the shared line towards the card (where a link label's pill lies on that mark, the gap between the two stages grows so the count has its place there), and falling back to a dot when neither has room (the dot picks the bundle as a badge does; where a dot's 24 px target cannot be kept clear of other marks' targets and at most 6 px over a card's edge, no dot is drawn and the trunk's links are picked from its cards' details, one at a time). In the relay, left out (or \"trunk\") draws the links of one kind from one card to another as one line with a count badge in mid line (a pair line), unless a card at either end lists its items (each item meets its own row) or the link is a loop; the badge stays when the labels leave the lines, is a tab stop that picks the pair as kind \"bundle\", and the pick lights every chain of its items; the line carries one moving dot per item (6 at most); the list under 500 px shows the count on each step of a pair. \"none\" draws one line per link there too.",
         "layouts": {
           "grid": "draws",
           "levels": "ignores",
           "dates": "ignores",
-          "relay": "ignores",
-          "stacked": "ignores"
+          "relay": "draws",
+          "stacked": "ignores",
+          "list": "draws"
         }
       },
       "light_chain": {
@@ -1491,7 +1496,7 @@
         ],
         "example": "on",
         "default": "off",
-        "description": "\"on\" runs the dots; \"off\" is the default. Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid and relay layouts (the relay from kit 0.62.0): none in the levels, dates and stacked layouts and the relay's list (a box under 500 px), with `motion` \"off\", or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on (in the relay, every link of that card's items), and the links of the moment while the moments play. A link that fades (the focus, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the moments' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`.",
+        "description": "\"on\" runs the dots; \"off\" is the default. Runs a short capsule along every link, in the link's own colour with a halo in the panel's colour, to show a process that is going on. Grid and relay layouts (the relay from kit 0.62.0): none in the levels, dates and stacked layouts and the relay's list (a box under 500 px), with `motion` \"off\", or when the reader asks for reduced motion (also in print and forced colours). Up to 40 links every link has its dot; with more, only the links of the card the pointer, the focus or a pick is on (in the relay, every link of that card's items), and the links of the moment while the moments play. A relay pair line (`bundle_links`) carries one dot per item, evenly apart, 6 at most; the 40 counts lines as drawn. A link that fades (the focus, a highlight, a card's details) fades its dot with it. The phase of each dot comes from the link's place in the list, so the same data looks the same to every reader. A Pause animation button joins the map's head (in `.v-sm-actions`, found by `data-k=\"pause\"`) while dots are drawn; it pauses the dots and the moments' travelling dots, announces nothing, and its state survives a redraw. `state` answers `flow`: \"running\", \"paused\" or \"off\". The speed is the page's own: `--stagemap-motion-flow-speed` (px a second, default 60) times `--stagemap-motion-scale`.",
         "layouts": {
           "grid": "draws",
           "levels": "ignores",
@@ -1624,12 +1629,12 @@
           "relay": "draws"
         }
       },
-      "card_items": {
+      "item_rows": {
         "type": "boolean",
         "required": false,
         "example": true,
         "default": false,
-        "description": "Relay only. true: a card draws one row per item it holds (the items of its drawn links), under its name and a count; an item's links meet the card at its row, one line each; a press on a row picks that item (`kind: \"item\"`; a keyboard reader picks it from the card's details). false (the default): cards as before. A card's `list_items` wins over it. Under 500 px the relay is its list, which names an item's status and note on each card that lists its items.",
+        "description": "Relay only. true: a card draws one row per item it holds (the items of its drawn links; for an item with `stays` rows, the cards those rows name, with or without links), under its name and a count; an item's links meet the card at its row, one line each; a press on a row picks that item (`kind: \"item\"`; a keyboard reader picks it from the card's details). false (the default): cards as before. A card's `item_rows` wins over it. Under 500 px the relay is its list, which names an item's status and note on each card that lists its items.",
         "layouts": {
           "grid": "ignores",
           "levels": "ignores",
@@ -1637,7 +1642,7 @@
           "relay": "draws"
         }
       },
-      "card_items_max": {
+      "item_rows_max": {
         "type": "integer",
         "required": false,
         "example": 4,
@@ -1760,12 +1765,13 @@
         "required": false,
         "default": false,
         "example": true,
-        "description": "Relay: true is to draw `items[].group` as labelled bands across the columns. Checked now; drawn with the relay look.",
+        "description": "Relay: true draws `items[].group` as labelled bands across every column (the rows of one group together, in item order, the groups in the order they first come; the group's name in the band's top, wrapped to the narrowest column; a gap between bands), and as a heading over each group's blocks in the list under 500 px. A band is as tall as its own cards need, a card whose items are all of one group stays inside its band, and no card starts above the first band's name. A card of several groups sits where its lines put it, which may be inside one band (experimental). Items with no group sit in no band.",
         "layouts": {
           "grid": "ignores",
           "levels": "ignores",
           "dates": "ignores",
-          "relay": "ignores"
+          "relay": "draws",
+          "list": "draws"
         }
       },
       "routing": {
@@ -1853,6 +1859,44 @@
           "levels": "draws",
           "dates": "draws",
           "relay": "draws"
+        }
+      },
+      "tone_labels_at": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "cards",
+          "key"
+        ],
+        "example": "key",
+        "default": "cards",
+        "description": "Where the words of `tone_labels` show. \"cards\" (the default): on every toned card, and in the key. \"key\": in the key alone, for a map whose cards already say their group in their own words. Colour is never the only sign either way: a card's word stays in its details and its accessible name.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "draws",
+          "dates": "draws",
+          "relay": "draws",
+          "stacked": "draws",
+          "list": "draws"
+        }
+      },
+      "card_order": {
+        "type": "enum",
+        "required": false,
+        "values": [
+          "auto",
+          "data"
+        ],
+        "default": "auto",
+        "example": "data",
+        "description": "The order of the cards down each stage column. \"auto\" (the default) starts from the author's order and moves a card only where that crosses fewer lines (links to a later stage are counted; links back and within a stage are not), keeping lanes, zones and item bands, and a relay card that lists its items (item_rows) in its place, since its rows anchor it. \"data\" draws the author's order. The author's order: in the grid, the order of the card rows within each cell (the cards of a zone together, where its first card is); in the relay, each card's first item row, ties in card row order, a card with no item last. In a portrait grid \"auto\" keeps the table's pull order: each cell by the places of the cards its cards come from, stage by stage, with no search (a portrait cell's cards stand side by side, which the search does not model). The order comes from the data alone, so the same data always draws the same picture; the stacked list under 500 px follows the grid's order. A blank value counts as left out; an unknown one is named in a note and drawn as \"auto\". Limit: the search finds a good order, not always the best; with cell_columns above 1 the cards of a cell are ordered as one list.",
+        "layouts": {
+          "grid": "draws",
+          "levels": "ignores",
+          "dates": "ignores",
+          "relay": "draws",
+          "stacked": "draws",
+          "list": "ignores"
         }
       }
     }
@@ -2181,7 +2225,7 @@
           "link",
           "bundle"
         ],
-        "about": "What changed selection: \"card\", \"stage\", \"item\" (an item picked: from a card's details, in the relay's list, or by the host's `select`), \"link\" (one link picked: from its label's pill, a card's details or `select`), \"bundle\" (several links picked at once: from the count badge of a trunk or of a line a fold draws once, or a pill of such a line), or \"all\" (when both a card and a stage were let go together). A let-go keeps the kind of what was let go. A bundle is the drawing of the option `bundle_links` and the folds, so the host cannot pick one."
+        "about": "What changed selection: \"card\", \"stage\", \"item\" (an item picked: from a card's details, in the relay's list, or by the host's `select`), \"link\" (one link picked: from its label's pill, a card's details or `select`), \"bundle\" (several links picked at once: from the count badge of a trunk, of a relay pair line or of a line a fold draws once, or a pill of such a line), or \"all\" (when both a card and a stage were let go together). A let-go keeps the kind of what was let go. A bundle is the drawing of the option `bundle_links` and the folds, so the host cannot pick one."
       },
       "id": {
         "type": "id",
@@ -3069,8 +3113,9 @@
         "grid": "draws",
         "levels": "ignores",
         "dates": "ignores",
-        "relay": "ignores",
-        "stacked": "ignores"
+        "relay": "draws",
+        "stacked": "ignores",
+        "list": "draws"
       }
     },
     {
@@ -3291,8 +3336,8 @@
     },
     {
       "block": "options",
-      "field": "card_items",
-      "r_name": "card_items",
+      "field": "item_rows",
+      "r_name": "item_rows",
       "segments": [],
       "kit_type": "boolean",
       "r_type": "logical",
@@ -3308,8 +3353,8 @@
     },
     {
       "block": "options",
-      "field": "card_items_max",
-      "r_name": "card_items_max",
+      "field": "item_rows_max",
+      "r_name": "item_rows_max",
       "segments": [],
       "kit_type": "integer",
       "r_type": "integer",
@@ -3502,7 +3547,8 @@
         "grid": "ignores",
         "levels": "ignores",
         "dates": "ignores",
-        "relay": "ignores"
+        "relay": "draws",
+        "list": "draws"
       }
     },
     {
@@ -3686,6 +3732,50 @@
       "values": null,
       "required": false,
       "default": null
+    },
+    {
+      "block": "options",
+      "field": "tone_labels_at",
+      "r_name": "tone_labels_at",
+      "segments": [],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "cards",
+        "key"
+      ],
+      "required": false,
+      "default": "cards",
+      "layouts": {
+        "grid": "draws",
+        "levels": "draws",
+        "dates": "draws",
+        "relay": "draws",
+        "stacked": "draws",
+        "list": "draws"
+      }
+    },
+    {
+      "block": "options",
+      "field": "card_order",
+      "r_name": "card_order",
+      "segments": [],
+      "kit_type": "enum",
+      "r_type": "character",
+      "values": [
+        "auto",
+        "data"
+      ],
+      "required": false,
+      "default": "auto",
+      "layouts": {
+        "grid": "draws",
+        "levels": "ignores",
+        "dates": "ignores",
+        "relay": "draws",
+        "stacked": "draws",
+        "list": "ignores"
+      }
     },
     {
       "block": "data",
@@ -4221,7 +4311,7 @@
         "levels": "draws",
         "dates": "describes",
         "relay": "draws",
-        "list": "describes"
+        "list": "draws"
       }
     },
     {
@@ -4415,8 +4505,8 @@
     },
     {
       "block": "data",
-      "field": "cards.list_items",
-      "r_name": "list_items",
+      "field": "cards.item_rows",
+      "r_name": "item_rows",
       "segments": [
         "records"
       ],
@@ -4909,6 +4999,9 @@
         "arrow",
         "ring",
         "cross",
+        "diamond",
+        "bar",
+        "tick",
         "none"
       ],
       "required": false,

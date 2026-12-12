@@ -167,7 +167,7 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \code{variants} (variant ids separated by commas, such as \code{"full, short"}; left out, the card is in every variant; see
 \code{\link[=add_variants]{add_variants()}}), \code{appearance} (how the card is drawn, over its status's \code{appearance}: words from \code{"plain"},
 \code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
-\code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{list_items} (relay maps
+\code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{item_rows} (relay maps
 only, which \code{stage_map()} does not draw yet: whether the card lists its items, \code{TRUE}, \code{FALSE} or \code{"aligned"}).
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{subtitle} (a second line under the stage's name in its head; not drawn in
 the levels layout, which has no stage heads), \code{text}, \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a
@@ -258,6 +258,7 @@ A layout leaves some settings and columns out. In this table "yes" means it is d
    \code{alt} \tab in words \tab in words \tab in words \tab in words \cr
    \code{map_options(orientation =)} \tab yes \tab yes \tab no \tab no \cr
    \code{map_options(cell_columns =)} \tab yes \tab yes \tab no \tab no \cr
+   \code{map_options(card_order =)} \tab yes \tab yes \tab no \tab no \cr
    \code{map_options(bundle_links =)} \tab yes \tab yes \tab no \tab no \cr
    \code{map_options(flow =)} \tab yes \tab yes \tab no \tab no \cr
    \code{map_options(density =)} \tab yes \tab yes \tab no \tab no \cr
@@ -268,7 +269,7 @@ A layout leaves some settings and columns out. In this table "yes" means it is d
    \code{cards$zone} \tab yes \tab yes \tab in words \tab yes \cr
    \code{cards$milestone} \tab yes \tab yes \tab in words \tab yes \cr
    \code{cards$reason} \tab in words \tab in words \tab in words \tab in words \cr
-   \code{cards$list_items} \tab no \tab no \tab no \tab no \cr
+   \code{cards$item_rows} \tab no \tab no \tab no \tab no \cr
    \code{stages$overline} \tab in words \tab in words \tab in words \tab in words \cr
    \code{stages$subtitle} \tab yes \tab yes \tab no \tab yes \cr
    \code{stages$date} \tab no \tab no \tab no \tab yes \cr

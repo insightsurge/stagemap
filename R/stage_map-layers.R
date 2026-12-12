@@ -64,15 +64,15 @@ none_if_empty <- function(x) {
 #'   at, see [add_moments()]), `variants` (variant ids separated by commas, see [add_variants()]), `item` (the id of the
 #'   item that travels along the link; the relay layout reads it).
 #' * `kinds`: `id*`, `label*`, `line` (`"solid"`, `"dashed"`, `"dotted"`, `"dashdot"` or `"double"`), `end` (`"arrow"`,
-#'   `"ring"`, `"cross"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that kind faint until the reader
-#'   hovers over, focuses or picks them, or a moment plays them; in print and in forced colours they are full strength;
-#'   left out, it is `r sm_default("kinds", "quiet")`). Use it for a kind that would otherwise crowd the picture.
-#'   `colour_from` (`"from"` or `"to"`) colours each link of the kind after its start or end card; left out, links take
-#'   the colour of their kind. `effect` says what a link of the kind does for an item that travels along it: `"move"`
-#'   (the default, also when left out, `NA` or blank), `"back"`, `"note"`, `"stay"`, `"end"` or `"reopen"`. As in the
-#'   other columns that take a set of words, any other value is an error of class `stagemap_error_data`. It changes
-#'   nothing in the picture yet. `strong` (`TRUE` draws the links of the kind with a heavier line, never a width that
-#'   stands for a number; left out, it is `r sm_default("kinds", "strong")`).
+#'   `"ring"`, `"cross"`, `"diamond"`, `"bar"`, `"tick"` or `"none"`), `tone`, `quiet` (`TRUE` draws the links of that
+#'   kind faint until the reader hovers over, focuses or picks them, or a moment plays them; in print and in forced
+#'   colours they are full strength; left out, it is `r sm_default("kinds", "quiet")`). Use it for a kind that would
+#'   otherwise crowd the picture. `colour_from` (`"from"` or `"to"`) colours each link of the kind after its start or
+#'   end card; left out, links take the colour of their kind. `effect` says what a link of the kind does for an item
+#'   that travels along it: `"move"` (the default, also when left out, `NA` or blank), `"back"`, `"note"`, `"stay"`,
+#'   `"end"` or `"reopen"`. As in the other columns that take a set of words, any other value is an error of class
+#'   `stagemap_error_data`. It changes nothing in the picture yet. `strong` (`TRUE` draws the links of the kind with a
+#'   heavier line, never a width that stands for a number; left out, it is `r sm_default("kinds", "strong")`).
 #'
 #' In a column the map may leave out, a blank cell (`""` or only spaces) counts as left out, as `NA` does.
 #'

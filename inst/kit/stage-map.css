@@ -1903,6 +1903,30 @@
 .v-sm .v-sm-bwords {
   min-width: 0;
 }
+
+.v-sm .v-sm-bsub {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--stagemap-muted);
+  font-size: var(--stagemap-text-caption);
+}
+.v-sm .v-sm-bcount {
+  padding: 0 var(--stagemap-space-1, 4px);
+  border: 1px solid var(--k, var(--stagemap-line));
+  border-radius: var(--v-sm-badge-radius, var(--stagemap-radius-pill));
+  color: var(--stagemap-ink);
+  font-size: var(--stagemap-text-caption);
+  font-weight: var(--stagemap-weight-label, 700);
+}
+.v-sm .v-sm-listband {
+  margin: var(--stagemap-gap-m, 12px) 0 0;
+  overflow-wrap: anywhere;
+  color: var(--stagemap-muted);
+  font-size: var(--stagemap-text-label);
+  font-weight: var(--stagemap-weight-label, 700);
+  letter-spacing: var(--stagemap-letterspacing-label, 0.05em);
+  text-transform: var(--stagemap-case-label, uppercase);
+}
 @media print {
   .v-sm .v-sm-listed .sm-detail:has(.sm-d-head) {
     position: static;
@@ -2725,6 +2749,14 @@
   fill: var(--stagemap-stage-map-band, var(--stagemap-panel-soft));
   stroke-width: var(--v-sm-band-stroke, 1);
 }
+
+.v-sm svg .v-sm-bandname {
+  fill: var(--stagemap-muted);
+  font-size: calc(var(--stagemap-text-label) * 0.875);
+  font-weight: var(--stagemap-weight-label, 700);
+  letter-spacing: var(--stagemap-letterspacing-label, 0.05em);
+  text-transform: var(--stagemap-case-label, uppercase);
+}
 .v-sm .v-sm-divider {
   stroke: var(--stagemap-line);
   stroke-width: var(--stagemap-line-width);
@@ -2776,6 +2808,15 @@
 }
 .v-sm .v-sm-badge .sm-chip-txt {
   fill: var(--stagemap-panel);
+}
+
+.v-sm .v-sm-pairbadge .sm-chip-bg {
+  fill: var(--stagemap-panel);
+  stroke: var(--k, var(--stagemap-muted));
+}
+.v-sm .v-sm-pairbadge .sm-chip-txt {
+  fill: var(--stagemap-ink);
+  font-weight: var(--stagemap-weight-label, 700);
 }
 .v-sm svg .v-sm-foldhead {
   font-size: var(--stagemap-text-label);
@@ -3115,6 +3156,19 @@
   }
   .v-sm .v-sm-badge .sm-chip-txt {
     fill: Canvas;
+  }
+  .v-sm .v-sm-pairbadge .sm-chip-bg {
+    fill: Canvas;
+  }
+  .v-sm .v-sm-itemband {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .v-sm svg .v-sm-bandname {
+    fill: CanvasText;
+  }
+  .v-sm .v-sm-pairbadge .sm-chip-txt {
+    fill: CanvasText;
   }
   .v-sm .v-sm-ring {
     fill: Canvas;

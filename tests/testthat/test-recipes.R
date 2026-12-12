@@ -712,6 +712,7 @@ describe("recipe_args()", {
     expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
     expect_identical(unname(kind[c("bundle_links", "flow", "focus_column", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
+    expect_identical(unname(kind[["card_order"]]), "choice")
     expect_identical(sort(names(kind)[kind == "kept"]), sort(kept_args))
   })
 
@@ -955,7 +956,7 @@ describe("recipe_set_arg()", {
     expect_identical(choices(sample), c("landscape", "portrait"))
     expect_identical(
       recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only],
-      c("orientation", "cell_columns", "bundle_links", "flow", "density", "routing")
+      c("orientation", "cell_columns", "card_order", "bundle_links", "flow", "density", "routing")
     )
     portrait <- recipes$recipe_set_arg(sample, "orientation", "portrait")
     for (layout in "levels") {

@@ -44,15 +44,15 @@ link's details when it is picked, Markdown as a card's \code{text}), \code{momen
 at, see \code{\link[=add_moments]{add_moments()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}), \code{item} (the id of the
 item that travels along the link; the relay layout reads it).
 \item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dashdot"} or \code{"double"}), \code{end} (\code{"arrow"},
-\code{"ring"}, \code{"cross"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that kind faint until the reader
-hovers over, focuses or picks them, or a moment plays them; in print and in forced colours they are full strength;
-left out, it is \code{FALSE}). Use it for a kind that would otherwise crowd the picture.
-\code{colour_from} (\code{"from"} or \code{"to"}) colours each link of the kind after its start or end card; left out, links take
-the colour of their kind. \code{effect} says what a link of the kind does for an item that travels along it: \code{"move"}
-(the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"note"}, \code{"stay"}, \code{"end"} or \code{"reopen"}. As in the
-other columns that take a set of words, any other value is an error of class \code{stagemap_error_data}. It changes
-nothing in the picture yet. \code{strong} (\code{TRUE} draws the links of the kind with a heavier line, never a width that
-stands for a number; left out, it is \code{FALSE}).
+\code{"ring"}, \code{"cross"}, \code{"diamond"}, \code{"bar"}, \code{"tick"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that
+kind faint until the reader hovers over, focuses or picks them, or a moment plays them; in print and in forced
+colours they are full strength; left out, it is \code{FALSE}). Use it for a kind that would
+otherwise crowd the picture. \code{colour_from} (\code{"from"} or \code{"to"}) colours each link of the kind after its start or
+end card; left out, links take the colour of their kind. \code{effect} says what a link of the kind does for an item
+that travels along it: \code{"move"} (the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"note"}, \code{"stay"},
+\code{"end"} or \code{"reopen"}. As in the other columns that take a set of words, any other value is an error of class
+\code{stagemap_error_data}. It changes nothing in the picture yet. \code{strong} (\code{TRUE} draws the links of the kind with a
+heavier line, never a width that stands for a number; left out, it is \code{FALSE}).
 }
 
 In a column the map may leave out, a blank cell (\code{""} or only spaces) counts as left out, as \code{NA} does.

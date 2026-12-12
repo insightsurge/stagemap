@@ -107,3 +107,7 @@
 * A moment that changes a card's status on a `board_map()` moves the card to that status's column (#259).
 * Breaking: on a `board_map()`, a moment's change to a status with no column is an error of class `stagemap_error_data`: name that status in `columns` (#259).
 * Breaking: `add_zones()`, and `sm_show()` and `sm_unfold()` on a map, refuse a zone with a card that is not in it between its cards, in one lane of a grid, as the map itself does, naming the zone, the lane and the card; a card counts as folded away only where the table's `folded` column folds it, not by `sm_fold()` (#259).
+* The drawing engine is updated: cards in a grid are placed so that fewer lines cross them, and a line meets a card's side by one rule, so grid maps draw differently (#263).
+* `map_options()` gains `card_order`: `"auto"`, the default, moves cards within a cell for fewer crossing lines, and `"data"` keeps the order of the table's rows. A portrait grid keeps the table's order under `"auto"`; the `"levels"` and `"dates"` layouts ignore it (#263).
+* The `end` of a link kind in `add_links()` also takes `"diamond"`, `"bar"` and `"tick"` (#263).
+* Breaking: the `cards` column `list_items` is now `item_rows`, with no alias. It is read by the relay layout, which `stage_map()` does not draw yet (#263).
