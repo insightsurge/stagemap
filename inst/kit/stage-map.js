@@ -5873,6 +5873,7 @@
         const lead = this.lead();
         const slots = RULES.roles.filter((r) => r.family === 'chart' && 'ensure' in r && r !== lead);
         for (const row of slots) {
+          if (!(row.role in v)) continue;
           const start = v[row.role];
           const got = this.ensure(row, mode, start);
           v[row.role] = got;
@@ -6892,6 +6893,7 @@
         const seen = new Set();
         const out = [];
         for (const l of links) {
+          if (!util.isObject(l)) continue;
           const id = rowId(l.item);
           if (id !== null && !seen.has(id)) {
             seen.add(id);
