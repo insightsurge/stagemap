@@ -17,7 +17,9 @@
 #' To keep a map in one mode whatever the page does, for a dark map on a light page, say, set `mode = "dark"` (or
 #' `"light"`): the seeds are then worked into that mode, in a Shiny app and outside it. In a Shiny app `bg` is a colour
 #' seed and does not decide the mode: a dark `bg` with the default `mode` still follows the page. Outside Shiny, a map
-#' with no `mode` is drawn in the mode its page asks for, and one with a dark `bg` is drawn dark; `mode` settles it.
+#' with the default `mode` is drawn light, unless the page's `<html>` element has the attribute
+#' `data-stagemap-mode="dark"` or `bg` is dark; the browser's colour scheme, the page's own background and a Bootstrap
+#' `data-bs-theme` do not change it. Set `mode` to settle it.
 #'
 #' `roles` sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 #' When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
@@ -68,15 +70,16 @@
 #' @param radius The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
 #'   square corners. No shape is drawn rounder than half its height. `NULL`, the default, keeps the map's own.
 #' @param mode Which light or dark mode the map draws in. `"page"`, the default, follows the page: in a Shiny app the
-#'   map changes with the page's light or dark switch, and outside Shiny it is drawn in the mode its page asks for (or
-#'   dark, when `bg` is dark). `"light"` or `"dark"` keeps that mode whatever the page or its dark switch does, in a
-#'   Shiny app and outside it, with the theme's `accent`, `bg`, `fg` and `roles` worked into that mode. One of the
-#'   three words.
+#'   map changes with the page's light or dark switch, and outside Shiny it is drawn light, or dark when the page's
+#'   `<html>` element has `data-stagemap-mode="dark"` or `bg` is dark. `"light"` or `"dark"` keeps that mode whatever
+#'   the page or its dark switch does, in a Shiny app and outside it, with the theme's `accent`, `bg`, `fg` and `roles`
+#'   worked into that mode. `NULL` is `"page"`, as `NULL` keeps the page's colours for the other arguments. One of the
+#'   three words, or `NULL`.
 #' @param roles Single colours, as a named list: each name is a colour role (`good` or `card_line`; `_` and `-` both
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
 #'   `c(light = , dark = )` with a colour for each mode. `NULL`, the default, sets none.
 #' @returns A list of class `stagemap_theme`, with the colours as lower-case six-digit hex codes. It prints as the
-#'   colours, fonts and radius it sets.
+#'   colours, fonts, radius and mode it sets.
 #' @family stage map
 #' @seealso [stage_map()], whose `theme` argument takes it.
 #' @examples
@@ -137,7 +140,8 @@ map_theme <- function(
   checkmate::assert_string(mono_font, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_number(radius, lower = 0, finite = TRUE, null.ok = TRUE)
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
-  if (identical(mode, c("page", "light", "dark"))) {
+  # Left out or NULL is the page's mode. The default is the list of words, so it is told from a vector given by hand.
+  if (missing(mode) || is.null(mode)) {
     mode <- "page"
   }
   checkmate::assert_choice(mode, c("page", "light", "dark"))

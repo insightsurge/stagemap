@@ -373,10 +373,14 @@ describe("map_theme(mode =)", {
     # The page's mode is no setting: the theme is the one map_theme() makes
     expect_identical(map_theme(mode = "page"), map_theme())
     expect_null(map_theme()$mode)
+    # NULL is the page's mode, as it is the page's colours for accent and bg
+    expect_identical(map_theme(mode = NULL), map_theme())
+    expect_identical(map_theme(accent = "#8a3b6b", mode = NULL), map_theme(accent = "#8a3b6b"))
     expect_error(map_theme(mode = "night"), "mode")
     expect_error(map_theme(mode = "Dark"), "mode")
     expect_error(map_theme(mode = c("light", "dark")), "mode")
-    expect_error(map_theme(mode = NULL), "mode")
+    # The whole default vector given by hand is not one of the words
+    expect_error(map_theme(mode = c("page", "light", "dark")), "mode")
     expect_error(map_theme(mode = NA_character_), "mode")
     expect_error(map_theme(mode = TRUE), "mode")
   })

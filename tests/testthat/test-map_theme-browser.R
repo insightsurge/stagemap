@@ -192,9 +192,10 @@ describe("map_theme(mode =) in a browser", {
   dark_page <- ".page-dark { background: #14161a; color: #eef0f3; }"
 
   # A map with a theme of one accent, on a page of the given look (`light` or `dark`), as it is drawn in a Shiny session
-  # (the page's mode is then "host") or outside one. Gives the mode the map shows and how light its page and card
-  # colours are, from 0 (black) to 1 (white).
-  draw_on <- function(mode, page_look, in_shiny, env = parent.frame()) {
+  # (the page's mode is then "host") or outside one. `html_mode`, when given, is set as the page's data-stagemap-mode.
+  # Gives the mode attribute the map's root carries (NULL when none) and how light its page and card colours are, from 0
+  # (black) to 1 (white).
+  draw_on <- function(mode, page_look, in_shiny, html_mode = NULL, env = parent.frame()) {
     widget <- stage_map(themed_cards, theme = map_theme(accent = "#8a3b6b", mode = mode), element_id = "map")
     if (in_shiny) {
       session <- shiny::MockShinySession$new()
@@ -203,15 +204,25 @@ describe("map_theme(mode =) in a browser", {
     widget <- htmlwidgets::prependContent(widget, htmltools::tags$style(paste(light_page, dark_page)))
     widget$sizingPolicy$knitr.figure <- FALSE
     page <- open_widget(widget, env = env)
-    page_js(page, sprintf("document.body.className = 'page-%s'", page_look))
     wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
-    # The map reads a host page's look when it is drawn, so draw it again on the page as it now is
+    page_js(page, sprintf("document.body.className = 'page-%s'", page_look))
+    if (!is.null(html_mode)) {
+      page_js(page, sprintf("document.documentElement.setAttribute('data-stagemap-mode', '%s')", html_mode))
+    }
+    # The map reads a host page's look when it is drawn, so draw it again on the page as it now is. A card drawn before
+    # is kept, and the wait is for the card of the new draw to be another node.
     page_js(
       page,
-      "(() => { const x = JSON.parse(document.querySelector('script[data-for=\\'map\\']').textContent).x;
-        HTMLWidgets.find('#map').renderValue(x); })()"
+      "(() => {
+        window.__before = document.querySelector('#map [data-card]');
+        const x = JSON.parse(document.querySelector('script[data-for=\\'map\\']').textContent).x;
+        HTMLWidgets.find('#map').renderValue(x);
+      })()"
     )
-    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    wait_for_page(
+      page,
+      "(() => { const card = document.querySelector('#map [data-card]'); return card !== null && card !== window.__before; })()"
+    )
     jsonlite::fromJSON(page_js(
       page,
       "(() => {
@@ -233,8 +244,10 @@ describe("map_theme(mode =) in a browser", {
   }
 
   it("keeps a dark map dark on a light page, in a Shiny session and outside it", {
-    skip_if_not_installed("shiny")
     for (in_shiny in c(FALSE, TRUE)) {
+      if (in_shiny) {
+        skip_if_not_installed("shiny")
+      }
       seen <- draw_on("dark", "light", in_shiny)
       expect_identical(seen$mode, "dark", info = in_shiny)
       expect_lt(seen$page, 0.3)
@@ -243,8 +256,10 @@ describe("map_theme(mode =) in a browser", {
   })
 
   it("keeps a light map light on a dark page, in a Shiny session and outside it", {
-    skip_if_not_installed("shiny")
     for (in_shiny in c(FALSE, TRUE)) {
+      if (in_shiny) {
+        skip_if_not_installed("shiny")
+      }
       seen <- draw_on("light", "dark", in_shiny)
       expect_identical(seen$mode, "light", info = in_shiny)
       expect_gt(seen$page, 0.7)
@@ -260,6 +275,22 @@ describe("map_theme(mode =) in a browser", {
     on_dark <- draw_on("page", "dark", TRUE)
     expect_identical(on_dark$mode, "dark")
     expect_lt(on_dark$page, 0.3)
+  })
+
+  it("draws light outside Shiny when the mode is page, whatever the page's background is, unless the page says dark", {
+    # The page's own background does not decide the mode outside Shiny
+    for (look in c("light", "dark")) {
+      seen <- draw_on("page", look, FALSE)
+      expect_null(seen$mode, info = look)
+      expect_gt(seen$page, 0.7)
+      expect_gt(seen$card, 0.7)
+    }
+    # The page's data-stagemap-mode on its html element does
+    seen <- draw_on("page", "light", FALSE, html_mode = "dark")
+    expect_lt(seen$page, 0.3)
+    expect_lt(seen$card, 0.3)
+    # And a fixed mode wins over it
+    expect_gt(draw_on("light", "light", FALSE, html_mode = "dark")$page, 0.7)
   })
 })
 

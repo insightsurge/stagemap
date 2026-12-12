@@ -49,14 +49,15 @@ work; the names are listed above) and each value is one colour for light and dar
 \code{c(light = , dark = )} with a colour for each mode. \code{NULL}, the default, sets none.}
 
 \item{mode}{Which light or dark mode the map draws in. \code{"page"}, the default, follows the page: in a Shiny app the
-map changes with the page's light or dark switch, and outside Shiny it is drawn in the mode its page asks for (or
-dark, when \code{bg} is dark). \code{"light"} or \code{"dark"} keeps that mode whatever the page or its dark switch does, in a
-Shiny app and outside it, with the theme's \code{accent}, \code{bg}, \code{fg} and \code{roles} worked into that mode. One of the
-three words.}
+map changes with the page's light or dark switch, and outside Shiny it is drawn light, or dark when the page's
+\verb{<html>} element has \code{data-stagemap-mode="dark"} or \code{bg} is dark. \code{"light"} or \code{"dark"} keeps that mode whatever
+the page or its dark switch does, in a Shiny app and outside it, with the theme's \code{accent}, \code{bg}, \code{fg} and \code{roles}
+worked into that mode. \code{NULL} is \code{"page"}, as \code{NULL} keeps the page's colours for the other arguments. One of the
+three words, or \code{NULL}.}
 }
 \value{
 A list of class \code{stagemap_theme}, with the colours as lower-case six-digit hex codes. It prints as the
-colours, fonts and radius it sets.
+colours, fonts, radius and mode it sets.
 }
 \description{
 \code{map_theme()} gives a stage map its own colours, fonts and corner radius. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to
@@ -74,7 +75,9 @@ A themed map follows the page's light or dark mode: in a Shiny app, it changes w
 To keep a map in one mode whatever the page does, for a dark map on a light page, say, set \code{mode = "dark"} (or
 \code{"light"}): the seeds are then worked into that mode, in a Shiny app and outside it. In a Shiny app \code{bg} is a colour
 seed and does not decide the mode: a dark \code{bg} with the default \code{mode} still follows the page. Outside Shiny, a map
-with no \code{mode} is drawn in the mode its page asks for, and one with a dark \code{bg} is drawn dark; \code{mode} settles it.
+with the default \code{mode} is drawn light, unless the page's \verb{<html>} element has the attribute
+\code{data-stagemap-mode="dark"} or \code{bg} is dark; the browser's colour scheme, the page's own background and a Bootstrap
+\code{data-bs-theme} do not change it. Set \code{mode} to settle it.
 
 \code{roles} sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
