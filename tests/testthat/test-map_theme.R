@@ -362,3 +362,95 @@ describe("map_theme(mono_font =, radius =)", {
     expect_error(map_theme(mono_font = "'Menlo'"), "without quotes", class = "stagemap_error_theme")
   })
 })
+
+describe("map_theme(mode =)", {
+  dark_theme <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", mode = "dark")
+
+  it("takes page, light or dark, with page as the default, and refuses another value", {
+    expect_identical(eval(formals(map_theme)$mode), c("page", "light", "dark"))
+    expect_identical(map_theme(mode = "dark")$mode, "dark")
+    expect_identical(map_theme(mode = "light")$mode, "light")
+    # The page's mode is no setting: the theme is the one map_theme() makes
+    expect_identical(map_theme(mode = "page"), map_theme())
+    expect_null(map_theme()$mode)
+    expect_error(map_theme(mode = "night"), "mode")
+    expect_error(map_theme(mode = "Dark"), "mode")
+    expect_error(map_theme(mode = c("light", "dark")), "mode")
+    expect_error(map_theme(mode = NULL), "mode")
+    expect_error(map_theme(mode = NA_character_), "mode")
+    expect_error(map_theme(mode = TRUE), "mode")
+  })
+
+  it("sends the look's mode only when it is light or dark, after the seeds", {
+    expect_null(theme_look(map_theme(accent = "#8a3b6b", mode = "page"))$mode)
+    expect_identical(theme_look(map_theme(mode = "dark")), list(mode = "dark"))
+    expect_identical(theme_look(map_theme(mode = "light"))$mode, "light")
+    expect_identical(theme_look(dark_theme())$seeds, theme_look(three_seeds())$seeds)
+    expect_identical(theme_look(dark_theme())$mode, "dark")
+  })
+
+  it("sends no mode outside Shiny for the page's mode, and the fixed mode for light or dark", {
+    expect_null(stage_map(theme_cards, theme = three_seeds())$x$look$mode)
+    expect_identical(stage_map(theme_cards, theme = dark_theme())$x$look$mode, "dark")
+    expect_identical(board_map(theme_cards, theme = map_theme(mode = "light"))$x$look, list(mode = "light"))
+  })
+
+  it("is kept in a Shiny session, where the page's mode becomes host", {
+    skip_if_not_installed("shiny")
+    session <- shiny::MockShinySession$new()
+    in_session <- function(widget) shiny::withReactiveDomain(session, sm_checked_widget(widget))
+    expect_identical(in_session(stage_map(theme_cards, theme = three_seeds()))$x$look$mode, "host")
+    expect_identical(in_session(stage_map(theme_cards, theme = map_theme(mode = "page")))$x$look, list(mode = "host"))
+    dark <- in_session(stage_map(theme_cards, theme = dark_theme()))
+    expect_identical(dark$x$look, theme_look(dark_theme()))
+    expect_identical(dark$x$look$mode, "dark")
+    light <- in_session(stage_map(theme_cards, theme = map_theme(accent = "#8a3b6b", mode = "light")))
+    expect_identical(light$x$look$mode, "light")
+    # Drawn again in the same session, it is still the same
+    expect_identical(in_session(dark)$x$look$mode, "dark")
+  })
+
+  it("comes from the option stagemap.theme, and a map's own theme wins over it", {
+    withr::local_options(stagemap.theme = map_theme(accent = "#006400", mode = "dark"))
+    expect_identical(stage_map(theme_cards)$x$look, list(seeds = list(accent = "#006400"), mode = "dark"))
+    expect_identical(board_map(theme_cards)$x$look$mode, "dark")
+    expect_identical(stage_map(theme_cards, theme = map_theme(mode = "light"))$x$look, list(mode = "light"))
+    # A theme of its own with the page's mode follows the page, not the option's mode
+    expect_null(stage_map(theme_cards, theme = map_theme(accent = "#b03a2e"))$x$look$mode)
+    expect_null(stage_map(theme_cards, theme = NULL)$x$look)
+  })
+
+  it("prints the mode it sets, and none for the page's", {
+    expect_identical(
+      format(map_theme(accent = "#b03a2e", mode = "dark")),
+      c("<stagemap_theme>", "  accent: #b03a2e", "  mode: dark")
+    )
+    expect_identical(format(map_theme(mode = "page")), c("<stagemap_theme>", "  (follows the page)"))
+  })
+
+  it("is written by sm_code(), and the code builds the same theme and look", {
+    theme <- map_theme(accent = "#b03a2e", roles = list(good = "#1a7f37"), mode = "dark")
+    map <- stage_map(theme_cards, theme = theme)
+    code <- expect_code_rebuilds(map)
+    expect_match(paste(code, collapse = "\n"), "mode = \"dark\"", fixed = TRUE)
+    rebuilt <- run_code(code)
+    expect_identical(map_parts(rebuilt)$args$theme, theme)
+    expect_identical(rebuilt$x$look, map$x$look)
+    only <- run_code(sm_code(stage_map(theme_cards, theme = map_theme(mode = "light"))))
+    expect_identical(only$x$look, list(mode = "light"))
+    # The page's mode is the default, so nothing is written for it
+    expect_no_match(
+      paste(sm_code(stage_map(theme_cards, theme = map_theme(accent = "#b03a2e", mode = "page"))), collapse = "\n"),
+      "mode",
+      fixed = TRUE
+    )
+  })
+
+  it("is in the registry as an argument that changes the drawing, with a list of values that may grow", {
+    arguments <- sm_arguments()
+    row <- arguments[arguments$fn == "map_theme" & arguments$argument == "mode", ]
+    expect_true(row$draws)
+    expect_true(row$may_grow)
+    expect_identical(sm_value_lists()[["map_theme(mode)"]]$values, c("page", "light", "dark"))
+  })
+})

@@ -186,3 +186,94 @@ describe("map_theme() in a browser", {
     expect_identical(page_js(page, "document.querySelector('#map [data-card] .v-sm-card').getAttribute('rx')"), "0")
   })
 })
+
+describe("map_theme(mode =) in a browser", {
+  light_page <- ".page-light { background: #ffffff; color: #1b1b1b; }"
+  dark_page <- ".page-dark { background: #14161a; color: #eef0f3; }"
+
+  # A map with a theme of one accent, on a page of the given look (`light` or `dark`), as it is drawn in a Shiny session
+  # (the page's mode is then "host") or outside one. Gives the mode the map shows and how light its page and card
+  # colours are, from 0 (black) to 1 (white).
+  draw_on <- function(mode, page_look, in_shiny, env = parent.frame()) {
+    widget <- stage_map(themed_cards, theme = map_theme(accent = "#8a3b6b", mode = mode), element_id = "map")
+    if (in_shiny) {
+      session <- shiny::MockShinySession$new()
+      widget <- shiny::withReactiveDomain(session, sm_checked_widget(widget))
+    }
+    widget <- htmlwidgets::prependContent(widget, htmltools::tags$style(paste(light_page, dark_page)))
+    widget$sizingPolicy$knitr.figure <- FALSE
+    page <- open_widget(widget, env = env)
+    page_js(page, sprintf("document.body.className = 'page-%s'", page_look))
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    # The map reads a host page's look when it is drawn, so draw it again on the page as it now is
+    page_js(
+      page,
+      "(() => { const x = JSON.parse(document.querySelector('script[data-for=\\'map\\']').textContent).x;
+        HTMLWidgets.find('#map').renderValue(x); })()"
+    )
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    jsonlite::fromJSON(page_js(
+      page,
+      "(() => {
+        const root = document.querySelector('#map > div');
+        const lightness = (token) => {
+          const probe = root.appendChild(document.createElement('span'));
+          probe.style.color = `var(${token})`;
+          const rgb = getComputedStyle(probe).color.match(/[\\d.]+/g).slice(0, 3).map(Number);
+          probe.remove();
+          return (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+        };
+        return JSON.stringify({
+          mode: root.getAttribute('data-stagemap-mode'),
+          page: lightness('--stagemap-page'),
+          card: lightness('--stagemap-card')
+        });
+      })()"
+    ))
+  }
+
+  it("keeps a dark map dark on a light page, in a Shiny session and outside it", {
+    skip_if_not_installed("shiny")
+    for (in_shiny in c(FALSE, TRUE)) {
+      seen <- draw_on("dark", "light", in_shiny)
+      expect_identical(seen$mode, "dark", info = in_shiny)
+      expect_lt(seen$page, 0.3)
+      expect_lt(seen$card, 0.3)
+    }
+  })
+
+  it("keeps a light map light on a dark page, in a Shiny session and outside it", {
+    skip_if_not_installed("shiny")
+    for (in_shiny in c(FALSE, TRUE)) {
+      seen <- draw_on("light", "dark", in_shiny)
+      expect_identical(seen$mode, "light", info = in_shiny)
+      expect_gt(seen$page, 0.7)
+      expect_gt(seen$card, 0.7)
+    }
+  })
+
+  it("follows the page in a Shiny session when the mode is page", {
+    skip_if_not_installed("shiny")
+    on_light <- draw_on("page", "light", TRUE)
+    expect_identical(on_light$mode, "light")
+    expect_gt(on_light$page, 0.7)
+    on_dark <- draw_on("page", "dark", TRUE)
+    expect_identical(on_dark$mode, "dark")
+    expect_lt(on_dark$page, 0.3)
+  })
+})
+
+describe("map_theme(mode =) outside Shiny, with a dark bg", {
+  mode_of <- function(theme) {
+    page <- open_widget(stage_map(themed_cards, theme = theme, element_id = "map"))
+    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
+    page_js(page, "document.querySelector('#map > div').getAttribute('data-stagemap-mode')")
+  }
+
+  it("draws dark with the page's mode, and keeps a light map light when mode says light", {
+    dark_bg <- list(bg = "#12161c", fg = "#e6e9ee")
+    expect_identical(mode_of(do.call(map_theme, dark_bg)), "dark")
+    expect_identical(mode_of(do.call(map_theme, c(dark_bg, list(mode = "light")))), "light")
+    expect_identical(mode_of(map_theme(accent = "#8a3b6b", mode = "dark")), "dark")
+  })
+})

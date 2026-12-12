@@ -358,7 +358,7 @@ code_map_node <- function(call, tables, variables, focus_column = NULL) {
 code_map_theme <- function(theme) {
   checkmate::assert_class(theme, "stagemap_theme")
   given <- unclass(theme)[intersect(
-    c("accent", "bg", "fg", "font", "heading_font", "mono_font", "radius", "roles"),
+    c("accent", "bg", "fg", "font", "heading_font", "mono_font", "radius", "roles", "mode"),
     names(theme)
   )]
   code_call("map_theme", lapply(given, code_value))

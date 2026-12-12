@@ -196,7 +196,9 @@
 #'   error of class `stagemap_error_options`.
 #' @param theme The map's colours, fonts and corner radius, from [map_theme()]. The default takes the option
 #'   `stagemap.theme`, so a theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no
-#'   option set, and with `NULL`, the map follows the colours and font of the page and keeps its own corners.
+#'   option set, and with `NULL`, the map follows the colours and font of the page and keeps its own corners. In a Shiny
+#'   app a map follows the page's light or dark mode, with or without a theme; `map_theme(mode = "dark")` or `"light"`
+#'   keeps the map in that mode whatever the page does.
 #' @param class CSS class names for the widget's outer box, as a character vector or text separated by white space.
 #'   `NULL`, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a `div`; to set
 #'   the engine's variables, name the drawing inside the box, as in

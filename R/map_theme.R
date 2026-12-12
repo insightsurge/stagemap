@@ -13,6 +13,12 @@
 #' three; a colour left out keeps the page's. `bg` and `fg` belong to the mode their lightness suits (a light `bg` to
 #' light mode), and the other mode takes their hue at its own lightness.
 #'
+#' A themed map follows the page's light or dark mode: in a Shiny app, it changes with the page's light or dark switch.
+#' To keep a map in one mode whatever the page does, for a dark map on a light page, say, set `mode = "dark"` (or
+#' `"light"`): the seeds are then worked into that mode, in a Shiny app and outside it. In a Shiny app `bg` is a colour
+#' seed and does not decide the mode: a dark `bg` with the default `mode` still follows the page. Outside Shiny, a map
+#' with no `mode` is drawn in the mode its page asks for, and one with a dark `bg` is drawn dark; `mode` settles it.
+#'
 #' `roles` sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 #' When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
 #' behind it (3:1 for a mark, 4.5:1 for words) gives one warning in the browser's console, with the role, the mode, the
@@ -61,6 +67,11 @@
 #'   numbers beside names), written like `font`. `NULL`, the default, keeps the page's.
 #' @param radius The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
 #'   square corners. No shape is drawn rounder than half its height. `NULL`, the default, keeps the map's own.
+#' @param mode Which light or dark mode the map draws in. `"page"`, the default, follows the page: in a Shiny app the
+#'   map changes with the page's light or dark switch, and outside Shiny it is drawn in the mode its page asks for (or
+#'   dark, when `bg` is dark). `"light"` or `"dark"` keeps that mode whatever the page or its dark switch does, in a
+#'   Shiny app and outside it, with the theme's `accent`, `bg`, `fg` and `roles` worked into that mode. One of the
+#'   three words.
 #' @param roles Single colours, as a named list: each name is a colour role (`good` or `card_line`; `_` and `-` both
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
 #'   `c(light = , dark = )` with a colour for each mode. `NULL`, the default, sets none.
@@ -93,6 +104,9 @@
 #'   )
 #' )
 #'
+#' # A dark map that stays dark on a light page, and in a Shiny app when the page switches to light
+#' map_theme(accent = "#4cc9f0", bg = "#101418", fg = "#e8eef2", mode = "dark")
+#'
 #' # Every map after this line takes the theme, until the option is set back.
 #' old <- options(stagemap.theme = map_theme(accent = "darkgreen"))
 #' map <- stage_map(cards)
@@ -110,7 +124,8 @@ map_theme <- function(
   heading_font = NULL,
   mono_font = NULL,
   radius = NULL,
-  roles = NULL
+  roles = NULL,
+  mode = c("page", "light", "dark")
 ) {
   checkmate::assert_string(preset, min.chars = 1L, null.ok = TRUE)
   check_dots(...)
@@ -122,6 +137,10 @@ map_theme <- function(
   checkmate::assert_string(mono_font, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_number(radius, lower = 0, finite = TRUE, null.ok = TRUE)
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
+  if (identical(mode, c("page", "light", "dark"))) {
+    mode <- "page"
+  }
+  checkmate::assert_choice(mode, c("page", "light", "dark"))
   call <- rlang::current_env()
   if (!is.null(preset)) {
     # A colour given first, by position, reads as a preset's name.
@@ -139,7 +158,9 @@ map_theme <- function(
     heading_font = theme_font(heading_font, "heading_font", call),
     mono_font = theme_font(mono_font, "mono_font", call),
     radius = radius,
-    roles = theme_roles(roles, call)
+    roles = theme_roles(roles, call),
+    # "page" is the absence of a mode, so map_theme(mode = "page") is the theme map_theme() makes.
+    mode = if (!identical(mode, "page")) mode
   )
   structure(drop_nulls(theme), class = "stagemap_theme")
 }
@@ -155,6 +176,7 @@ format.stagemap_theme <- function(x, ...) {
     if (!is.null(x$heading_font)) paste0("heading_font: ", x$heading_font),
     if (!is.null(x$mono_font)) paste0("mono_font: ", x$mono_font),
     if (!is.null(x$radius)) paste0("radius: ", x$radius),
+    if (!is.null(x$mode)) paste0("mode: ", x$mode),
     vapply(
       names(x$roles),
       function(role) {
@@ -280,8 +302,9 @@ theme_roles <- function(roles, call) {
 
 # The look the engine takes for the theme `theme` (a map_theme() list, or NULL for none): the three colours as its
 # seeds, the font for the body, the display font (or else the font) for display and title text, the fixed-width font,
-# the corner radius as the look's middle radius, and the roles as colours pinned in each mode. A theme that sets nothing
-# gives NULL, as no theme does: the map follows the page.
+# the corner radius as the look's middle radius, the roles as colours pinned in each mode, and a fixed light or dark
+# mode as the look's mode (a theme with the page's mode sends none, and a Shiny session then adds "host"; see
+# sm_checked_widget()). A theme that sets nothing gives NULL, as no theme does: the map follows the page.
 theme_look <- function(theme) {
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
   if (is.null(theme)) {
@@ -304,7 +327,8 @@ theme_look <- function(theme) {
     fonts = if (length(fonts) > 0L) fonts,
     base = base,
     light = mode_roles("light"),
-    dark = mode_roles("dark")
+    dark = mode_roles("dark"),
+    mode = theme$mode
   ))
   if (length(look) > 0L) look
 }
