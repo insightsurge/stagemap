@@ -8,7 +8,8 @@
 #' book or a garment at a laundry; a link of [add_links()] says which item travels along it in its `item` column. A stay
 #' is one spell of an item at a card. Without `stays`, an item's stays are worked out from its links, in their order
 #' (or by their `moment`), and the `effect` of their kind (see [add_links()]). An item with any row in `stays` takes its
-#' whole history from there instead.
+#' whole history from there instead: a card that lists its items lists it on the cards its stays name, with or without
+#' links, and on no other card, while its links still draw their lines.
 #'
 #' It works on any map. The [relay_map()] draws the items: each pair of cards that items pass between has one line, and
 #' with `map_options(item_rows = TRUE)` the cards list the items that stay at them. The other layouts show the items in

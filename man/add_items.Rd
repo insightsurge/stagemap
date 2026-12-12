@@ -37,7 +37,8 @@ of class \code{stagemap_warning_no_groups}.
 book or a garment at a laundry; a link of \code{\link[=add_links]{add_links()}} says which item travels along it in its \code{item} column. A stay
 is one spell of an item at a card. Without \code{stays}, an item's stays are worked out from its links, in their order
 (or by their \code{moment}), and the \code{effect} of their kind (see \code{\link[=add_links]{add_links()}}). An item with any row in \code{stays} takes its
-whole history from there instead.
+whole history from there instead: a card that lists its items lists it on the cards its stays name, with or without
+links, and on no other card, while its links still draw their lines.
 }
 \details{
 It works on any map. The \code{\link[=relay_map]{relay_map()}} draws the items: each pair of cards that items pass between has one line, and

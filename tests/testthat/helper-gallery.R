@@ -521,30 +521,23 @@ gallery_cases <- function() {
     })
   }
 
-  # stays$tone: one stay a tone, each with a note, on cards that list their items. A relay lists items only once it has
-  # links, so each item goes on to one last card.
+  # stays$tone: one stay a tone, each with a note, on cards that list their items. Stays alone list the items: the map
+  # has no links.
   sy_vals <- value_lists[["stays$tone"]]$values
   sy_ids <- paste0("sy_", seq_along(sy_vals))
-  sy_cards <- data.frame(
-    id = c(sy_ids, "end"),
-    label = c(sy_vals, "End"),
-    stage = c(rep("s1", length(sy_vals)), "s2"),
-    item_rows = TRUE
-  )
+  sy_cards <- data.frame(id = sy_ids, label = sy_vals, stage = "s1", item_rows = TRUE)
   sy_items <- data.frame(id = paste0("it_", seq_along(sy_vals)), label = sy_vals)
   sy_stays <- data.frame(item = sy_items$id, card = sy_ids, note = sy_vals, tone = sy_vals)
-  sy_links <- data.frame(from = sy_ids, to = "end", item = sy_items$id)
   add(
     "col-stays_tone",
     "add_items",
     "stays$tone",
     paste(length(sy_vals), "tones"),
     stagemap::relay_map(sy_cards, element_id = "map", options = stagemap::map_options(panels = FALSE)) |>
-      stagemap::add_links(sy_links) |>
       stagemap::add_items(sy_items, stays = sy_stays),
     sy_cards$id,
-    c("s1", "s2"),
-    TRUE,
+    "s1",
+    FALSE,
     TRUE,
     registry_key = "stays$tone",
     covered = sy_vals,
