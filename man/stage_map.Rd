@@ -103,7 +103,9 @@ error of class \code{stagemap_error_options}.}
 
 \item{theme}{The map's colours, fonts and corner radius, from \code{\link[=map_theme]{map_theme()}}. The default takes the option
 \code{stagemap.theme}, so a theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no
-option set, and with \code{NULL}, the map follows the colours and font of the page and keeps its own corners.}
+option set, and with \code{NULL}, the map follows the colours and font of the page and keeps its own corners. In a Shiny
+app a map follows the page's light or dark mode, with or without a theme; \code{map_theme(mode = "dark")} or \code{"light"}
+keeps the map in that mode whatever the page does.}
 
 \item{class}{CSS class names for the widget's outer box, as a character vector or text separated by white space.
 \code{NULL}, the default, adds none. Useful for reaching one map from page CSS without wrapping it in a \code{div}; to set

@@ -104,7 +104,7 @@ sm_widget <- function(
 # widget. A promise (a render that runs in the background) is checked when it resolves. In a Shiny session it stamps
 # the render with its number, which the page writes as data-stagemap-stamp so that tests can wait for their own render,
 # and it asks the engine to follow the light or dark mode of the page (look mode "host"), with the widget's theme, if
-# it has one, inside that mode.
+# it has one, inside that mode. A theme that fixes its mode (map_theme(mode = "light" or "dark")) keeps it.
 sm_checked_widget <- function(widget) {
   if (is.null(widget)) {
     return(NULL)

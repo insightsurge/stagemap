@@ -298,6 +298,10 @@
       {
         "name": "roles",
         "default": "NULL"
+      },
+      {
+        "name": "mode",
+        "default": "c(\"page\", \"light\", \"dark\")"
       }
     ],
     "relay_map": [
@@ -899,6 +903,14 @@
         "active",
         "hover",
         "disabled"
+      ],
+      "may_grow": true
+    },
+    "map_theme(mode)": {
+      "values": [
+        "page",
+        "light",
+        "dark"
       ],
       "may_grow": true
     },

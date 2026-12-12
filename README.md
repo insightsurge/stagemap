@@ -119,6 +119,8 @@ stage_map(cards, stages, theme = map_theme(accent = "#b03a2e", font = "Inter"))
 
 Set `options(stagemap.theme = map_theme(...))` once to theme every map in a document or app.
 
+A themed map follows the page's light or dark mode too. To keep one mode whatever the page does, such as a dark map on a light page, add `mode = "dark"` (or `"light"`) to `map_theme()`.
+
 ## One moment more
 
 Ask the same `map` object which requirement has no specification, which program has no test, or what one requirement reaches downstream.

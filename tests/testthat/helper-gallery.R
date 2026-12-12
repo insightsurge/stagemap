@@ -967,6 +967,30 @@ gallery_cases <- function() {
       )
     })
   }
+  # map_theme(mode): the page's mode sets no look; light and dark keep the map in that mode, whatever the page is
+  for (val in value_lists[["map_theme(mode)"]]$values) {
+    local({
+      v <- val
+      add_full(
+        paste0("map_theme-mode-", v),
+        "map_theme",
+        "mode",
+        v,
+        theme = if (identical(v, "page")) {
+          stagemap::map_theme(mode = v)
+        } else {
+          stagemap::map_theme(accent = "#8a3b6b", mode = v)
+        },
+        check = function(s, m) {
+          if (identical(v, "page")) {
+            if (isTRUE(m$has_look_css)) "expected no look CSS for mode = page"
+          } else if (!identical(m$mode, v)) {
+            sprintf("expected the map in %s mode, got '%s'", v, m$mode %||% "none")
+          }
+        }
+      )
+    })
+  }
   for (spec in list(
     list(
       arg = "accent",
@@ -1774,6 +1798,7 @@ gallery_metrics_js <- "(() => {
     lens_count: map.querySelectorAll('.v-sm-lens').length,
     target_card: target ? target.dataset.card : null,
     has_look_css: document.querySelector('style[data-stagemap-look-css]') !== null,
+    mode: root ? root.getAttribute('data-stagemap-mode') : null,
     card_font: card ? getComputedStyle(card).fontFamily : '',
     title_font: title ? getComputedStyle(title).fontFamily : '',
     roles,

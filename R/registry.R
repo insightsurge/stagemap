@@ -53,6 +53,7 @@ sm_value_lists <- function() {
       "sm_trace(direction)" = eval(formals(sm_trace)$direction),
       "sm_check(checks)" = check_names,
       "map_theme(roles)" = theme_role_names(),
+      "map_theme(mode)" = eval(formals(map_theme)$mode),
       "statuses (built in)" = names(options$status_labels$fields),
       "statuses$icon" = sm_icon_names(),
       "input$<id>_pick$kind" = names(shiny_pick_kinds),
@@ -142,7 +143,8 @@ argument_draws <- list(
     heading_font = TRUE,
     mono_font = TRUE,
     radius = TRUE,
-    roles = TRUE
+    roles = TRUE,
+    mode = TRUE
   )
 )
 

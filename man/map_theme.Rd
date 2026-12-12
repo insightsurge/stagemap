@@ -14,7 +14,8 @@ map_theme(
   heading_font = NULL,
   mono_font = NULL,
   radius = NULL,
-  roles = NULL
+  roles = NULL,
+  mode = c("page", "light", "dark")
 )
 }
 \arguments{
@@ -46,6 +47,12 @@ square corners. No shape is drawn rounder than half its height. \code{NULL}, the
 \item{roles}{Single colours, as a named list: each name is a colour role (\code{good} or \code{card_line}; \verb{_} and \code{-} both
 work; the names are listed above) and each value is one colour for light and dark, or a character vector
 \code{c(light = , dark = )} with a colour for each mode. \code{NULL}, the default, sets none.}
+
+\item{mode}{Which light or dark mode the map draws in. \code{"page"}, the default, follows the page: in a Shiny app the
+map changes with the page's light or dark switch, and outside Shiny it is drawn in the mode its page asks for (or
+dark, when \code{bg} is dark). \code{"light"} or \code{"dark"} keeps that mode whatever the page or its dark switch does, in a
+Shiny app and outside it, with the theme's \code{accent}, \code{bg}, \code{fg} and \code{roles} worked into that mode. One of the
+three words.}
 }
 \value{
 A list of class \code{stagemap_theme}, with the colours as lower-case six-digit hex codes. It prints as the
@@ -62,6 +69,12 @@ panels, lines, muted text, status colours and the colours of link kinds; the fir
 for light and dark, and moves a derived colour until it reads on the surfaces it sits on. Give one, two or all
 three; a colour left out keeps the page's. \code{bg} and \code{fg} belong to the mode their lightness suits (a light \code{bg} to
 light mode), and the other mode takes their hue at its own lightness.
+
+A themed map follows the page's light or dark mode: in a Shiny app, it changes with the page's light or dark switch.
+To keep a map in one mode whatever the page does, for a dark map on a light page, say, set \code{mode = "dark"} (or
+\code{"light"}): the seeds are then worked into that mode, in a Shiny app and outside it. In a Shiny app \code{bg} is a colour
+seed and does not decide the mode: a dark \code{bg} with the default \code{mode} still follows the page. Outside Shiny, a map
+with no \code{mode} is drawn in the mode its page asks for, and one with a dark \code{bg} is drawn dark; \code{mode} settles it.
 
 \code{roles} sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
@@ -120,6 +133,9 @@ board_map(
     roles = list(good = c(light = "#1a7f37", dark = "#57d07a"))
   )
 )
+
+# A dark map that stays dark on a light page, and in a Shiny app when the page switches to light
+map_theme(accent = "#4cc9f0", bg = "#101418", fg = "#e8eef2", mode = "dark")
 
 # Every map after this line takes the theme, until the option is set back.
 old <- options(stagemap.theme = map_theme(accent = "darkgreen"))
