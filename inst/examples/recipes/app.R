@@ -38,11 +38,15 @@
 #   #rc-side       the left panel: #rc_reset ("Reset this recipe"), #rc-side-fold, while a reset waits to be confirmed
 #                  (uiOutput("rc_confirm"), [data-asked]) the buttons #rc_yes and #rc_no, and the sections #rc-sec-code
 #                  and #rc-sec-inspector, each with a button.rc-sechead[data-sec] that folds it (class rc-off)
-#   #rc-mapblock   top right: the buttons #rc-clear and #rc-check, #rc-about (the recipe's lesson) and #rc-map
+#   #rc-mapblock   top right: the buttons #rc-clear and #rc-check, #rc-kinds (uiOutput("kinds"): the kind chips, the
+#                  Compare button and, while it is on, the kinds to draw beside the map, then the Look buttons; see
+#                  rc_kinds_html() and rc_looks_html()), #rc-about (the recipe's lesson) and #rc-maps, which holds
+#                  #rc-map and #rc-map2 (sm_output("map2"), the second kind, shown while Compare is pressed)
 #   #rc-bottom     under the map: the Data panel, #rc-data, folded by #rc-bottom-fold (class rc-off)
 #   #rc-sidebar    closed (class rc-off) to begin with: #rc-sidebar-open, #rc-sidebar-fold, the tabs
-#                  button[data-side="events"|"checks"], #rc-events (uiOutput("events")) and #rc-checks
+#                  button[data-side="events"|"checks"|"verbs"], #rc-events (uiOutput("events")), #rc-checks
 #                  (uiOutput("checks"); each section is rc_section(), so a new kind of result is one more section)
+#                  and #rc-verbs (uiOutput("verbs"): a button.rc-verb[data-verb] for each verb, see rc_verbs_html())
 #   Below 700px of width, or 560px of height, the areas stack, and panels.js moves #rc-rail and #rc-side between the
 #   map and the Data panel. Stacked, a folded area (the left panel, the Data panel, the sidebar) is its head alone,
 #   with the button that folded it now saying Open; the rail and #rc-sidebar-open are for the page beside the map. A
@@ -60,6 +64,10 @@
 #   rc_check  a number that rises with each click on Check, sent after any Inspector input still waiting; the server
 #             stamps the results with it (.rc-results[data-answered])
 #   rc_light  the card id of the button.rc-result[data-light] clicked; rc_clear, a click on Clear highlight
+#   rc_kind   the data-kind of the button.rc-kind clicked; rc_compare ("toggle"), a click on Compare two; rc_beside, the
+#             data-beside of the kind chosen beside the map; rc_look, the data-look of the Look button clicked;
+#             rc_verb, the data-verb of the verb clicked; each {priority: "event"}, sent after any Inspector input
+#             still waiting
 #   input$map_pick and input$map_state are the map's own: the server writes them into the Events tab, and a card the
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
 #
@@ -1118,8 +1126,8 @@ rc_result_cards <- function(cards, ids) {
 }
 
 # The Shiny verbs the Verbs tab offers for the recipe `parts`, each `list(id, label, fn, args)`: the call
-# `sm_proxy("map") |> <fn>(<args>)` it sends to the map, with the recipe's own cards, stages, moments and variants. A verb
-# that has nothing to act on (no moments, one variant, a layout that does not fold) is left out.
+# `sm_proxy("map") |> <fn>(<args>)` it sends to the map, with the recipe's own cards, stages, moments and variants.
+# A verb that has nothing to act on (no moments, one variant, a layout that does not fold) is left out.
 rc_verbs <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
   tables <- parts$tables
@@ -1583,6 +1591,7 @@ ui <- fluidPage(
           rc_button("rc-check", "Check")
         ),
         div(id = "rc-kinds", uiOutput("kinds")),
+        uiOutput("kind_note", role = "status"),
         div(id = "rc-about", uiOutput("about")),
         div(
           id = "rc-maps",
@@ -1862,9 +1871,11 @@ server <- function(input, output, session) {
   output$kinds <- renderUI({
     tagList(
       rc_kinds_html(recipes$recipe_kinds, all[[current()]]$kinds, kind_rv(), reasons(), compare(), beside()),
-      rc_looks_html(recipes$recipe_looks, recipes$recipe_look_of(parts_rv())),
-      if (!is.null(kind_note())) tags$p(class = "rc-kind-note", role = "status", kind_note())
+      rc_looks_html(recipes$recipe_looks, recipes$recipe_look_of(parts_rv()))
     )
+  })
+  output$kind_note <- renderUI({
+    if (!is.null(kind_note())) tags$p(class = "rc-kind-note", kind_note())
   })
 
   # A kind chip: a kind the recipe lists redraws the recipe as that kind; another says why it is not offered.
@@ -2239,6 +2250,7 @@ server <- function(input, output, session) {
     "checks",
     "verbs",
     "kinds",
+    "kind_note",
     "about",
     "tip"
   )

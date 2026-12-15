@@ -10,7 +10,17 @@
 # nolint start: commented_code_linter.
 # CONTRACT. The app and its tests rely on these names and return shapes.
 #
-# recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest.
+# recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest. Each
+#                                    is list(id, title, about, kinds, parts): `kinds` the ids of recipe_kinds it is
+#                                    written for, the first the one it opens as (its parts are drawn as that kind).
+# recipe_kinds                       data.frame(id, label, fn, layout): the kinds of map, in the order the app offers.
+# recipe_set_kind(parts, kind)       parts drawn as the kind: what the kind does not take sits in parts$parked$kind,
+#                                    and switching there and back gives the same parts.
+# recipe_kind_problem(parts, kind)   why parts cannot be drawn as the kind, in one line of the package's words; NULL
+#                                    when they can.
+# recipe_column_marks(parts, name)   what the kind does with each column of a table: needed, drawn, details,
+#                                    ignored or own.
+# recipe_looks, recipe_set_look()    the looks of the Look row, each a map_theme() written as the map's `theme`.
 # recipe_groups()                    list of recipe ids by picker group, in the order the groups show.
 # recipe_build(parts)                the htmlwidget map; never errors for a recipe from recipes_all().
 # recipe_code(parts)                 the chain only: every table is a variable declared apart (the Data view and Copy

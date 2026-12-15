@@ -488,12 +488,31 @@ body {
 
 /* The kinds of map above it: one pressed, those the recipe is not written for dimmed, with their reason for a screen
    reader. While Compare is on, a second map, of the kind chosen beside it, takes half the width. */
+/* One line that scrolls sideways when the page is narrow, so the chips never push the map down. */
+#rc-kinds {
+  flex: none;
+  overflow-x: auto;
+  padding: 2px 10px 0;
+  white-space: nowrap;
+}
+
+/* The row itself is the output's box, which Shiny draws as a block. */
+#rc-kinds > .shiny-html-output {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* Thinner than the tabs elsewhere, so a short window keeps its room for the map. */
+#rc-kinds button.rc-tab {
+  margin-block: 2px;
+}
+
 .rc-kinds {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: 0 2px;
-  padding: 2px 10px 0;
 }
 
 .rc-kinds-label {
@@ -504,14 +523,14 @@ body {
 
 .rc-looks {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  padding: 0 10px;
+  margin-inline-start: 1em;
 }
 
 .rc-beside-group {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
 }
 

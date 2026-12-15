@@ -1867,7 +1867,7 @@ describe("the kinds of map in the server", {
       expect_match(as.character(output$kinds$html), 'data-kind="relay" aria-pressed="true"', fixed = TRUE)
       session$setInputs(rc_kind = "dates")
       expect_identical(kind_rv(), "relay")
-      expect_match(as.character(output$kinds$html), "Dates is not offered for this recipe.", fixed = TRUE)
+      expect_match(as.character(output$kind_note$html), "Dates is not offered for this recipe.", fixed = TRUE)
       # A kind from another recipe's edits is kept with that recipe.
       session$setInputs(recipe = "qc")
       expect_identical(kind_rv(), "stage")

@@ -619,8 +619,15 @@ describe("the first view of a map on a phone", {
     "return r.top >= m.top && r.bottom <= m.bottom + 1; })()"
   )
 
+  # The order across a border opens as a relay: these look at its stage map, with a player and a long legend.
+  as_stage_map <- function(app) {
+    tap(app, "button.rc-kind[data-kind=stage]")
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('stage_map(')")
+  }
+
   it("shows a card of a map with a player and a long legend", {
     app <- open_recipes("logistics", width = 390, height = 844)
+    as_stage_map(app)
     wait_page(app, card_in_view)
     succeed()
   })
@@ -633,6 +640,7 @@ describe("the first view of a map on a phone", {
       "setTimeout(() => s.setValue('logistics'), 20); })()"
     ))
     wait_page(app, sprintf("document.querySelector('#rc-code').textContent.includes('%s')", parts_title("logistics")))
+    as_stage_map(app)
     wait_page(app, card_in_view)
     succeed()
   })
@@ -641,6 +649,9 @@ describe("the first view of a map on a phone", {
 describe("a result tapped on a phone", {
   it("has nothing over its card: the engine's box about it takes its own place", {
     app <- open_recipes("logistics", width = 390, height = 844)
+    page_settle(app)
+    tap(app, "button.rc-kind[data-kind=stage]")
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('stage_map(')")
     page_settle(app)
     tap(app, "#rc-check")
     wait_page(app, "document.activeElement.id === 'rc-checks'")
@@ -1392,7 +1403,7 @@ describe("the folded areas of a narrow page", {
     page_settle(app)
     heads <- read_json(app, heads_js)
     pick <- function(field) unlist(lapply(heads, `[[`, field))
-    expect_identical(pick("name"), c("Edit", "Data", "Events and Checks"))
+    expect_identical(pick("name"), c("Edit", "Data", "Events, Checks and Verbs"))
     expect_identical(pick("says"), rep("Open", 3L))
     expect_identical(pick("shown"), rep(1L, 3L))
     expect_length(unique(pick("head")), 1L)
@@ -1408,7 +1419,10 @@ describe("the folded areas of a narrow page", {
     expect_true(shown_now(app, "#rc-code"))
     expect_true(shown_now(app, "#rc-data"))
     expect_true(shown_now(app, "#rc-events"))
-    expect_identical(unlist(lapply(read_json(app, heads_js), `[[`, "name")), c("Edit", "Data", "Events and Checks"))
+    expect_identical(
+      unlist(lapply(read_json(app, heads_js), `[[`, "name")),
+      c("Edit", "Data", "Events, Checks and Verbs")
+    )
     tap(app, "#rc-sidebar-fold")
     expect_false(shown_now(app, "#rc-events"))
     expect_identical(focused(app), "rc-sidebar-fold")
@@ -1600,4 +1614,36 @@ describe("the room of a stacked page", {
       }
     })
   }
+})
+
+describe("a kind chosen while a title is typed", {
+  it("keeps the typed title and draws the map and its code as the new kind", {
+    app <- open_recipes("qc")
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    # The title and the kind in one go: the page sends the waiting title before the kind.
+    app$run_js(paste(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Typed then relay';",
+      "i.dispatchEvent(new Event('input', { bubbles: true }));",
+      "document.querySelector('button.rc-kind[data-kind=\"relay\"]').click();"
+    ))
+    wait_page(
+      app,
+      "document.querySelector('button.rc-kind[data-kind=\"relay\"]')?.getAttribute('aria-pressed') === 'true'"
+    )
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('relay_map(')")
+    code <- app$get_js("document.querySelector('#rc-code pre').textContent")
+    expect_match(code, "Typed then relay", fixed = TRUE)
+    expect_false(app$get_js("document.querySelector('#rc-map .shiny-output-error') !== null"))
+  })
+
+  it("draws a second kind beside the map while Compare is pressed, and only then", {
+    app <- open_recipes("qc")
+    expect_identical(app$get_js("getComputedStyle(document.querySelector('#rc-map2')).display"), "none")
+    tap(app, "button.rc-compare")
+    wait_page(app, "document.querySelectorAll('#rc-map2 [data-card]').length > 0")
+    expect_identical(app$get_js("getComputedStyle(document.querySelector('#rc-map2')).display"), "block")
+    tap(app, "button.rc-compare")
+    wait_page(app, "getComputedStyle(document.querySelector('#rc-map2')).display === 'none'")
+  })
 })

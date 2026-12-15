@@ -12,7 +12,7 @@ apps live in `tests/testthat/apps/` and exist for the browser tests.
 
 | App | Folder | What it shows | Needs | Covered by |
 |---|---|---|---|---|
-| `recipes` | `inst/examples/recipes/` | pick a recipe, see its map and code, change the arguments, copy the code or a Shiny module; the inputs a map sends and the results of the checks | `shiny` | `tests/testthat/test-recipes.R`, `tests/testthat/test-recipes-app.R`, `tests/testthat/test-recipes-app-browser.R`, `tests/testthat/test-example.R` |
+| `recipes` | `inst/examples/recipes/` | pick a recipe and draw it as each kind of map it lists (stage map, board, levels, dates, relay), two side by side; see its map and code, change the arguments and the look, copy the code or a Shiny module; the Data view marks the columns each kind needs, draws or leaves out; the inputs a map sends, the checks, and buttons for the Shiny verbs | `shiny` | `tests/testthat/test-recipes.R`, `tests/testthat/test-recipes-app.R`, `tests/testthat/test-recipes-app-browser.R`, `tests/testthat/test-example.R` |
 | `shiny-demo` | `inst/examples/shiny-demo/` | a made-up garden shed: the grid, levels, dates and relay layouts, with items on the relay; the select, highlight, show, hide, enable and disable verbs, the three checks and the inputs, by hand | `shiny` | "the demo app" in `tests/testthat/test-stage_map-shiny-browser.R`; `tests/testthat/test-example.R` |
 | `stage-map-verbs` | `tests/testthat/apps/stage-map-verbs/` | one map with moments and two variants, a button for each of those six verbs and for `sm_moment()` and `sm_variant()`, and every input written as JSON | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
 | `stage-map-start` | `tests/testthat/apps/stage-map-start/` | a map whose first draw the verbs set on the widget (a pick, a fold, a focus and a moment), with every input written as JSON | `shiny`, `jsonlite` | `tests/testthat/test-stage_map-shiny-browser.R` |
@@ -65,7 +65,8 @@ Go through these in order; skip a step the change does not touch.
    reads back and its code is written again.
 4. A new use of an engine command, event or file: `kit_relied_on` in `tests/testthat/helper-kit.R`.
 5. The recipes app: a new argument of `stage_map()` or an `add_*()` function gets a note in `recipe_arg_notes()`
-   (`inst/examples/recipes/recipes.R`).
+   (`inst/examples/recipes/recipes.R`). A new map function or layout is a row of `recipe_kinds`, with what it sets
+   aside in `recipe_kind_effects`, and recipes list it in their `kinds`.
 6. The other apps that call it: `inst/examples/shiny-demo/app.R` and the test apps, with their tests.
 7. `_pkgdown.yml` (a new help topic), the table of exports and the other text in `README.md`,
    `vignettes/stagemap.Rmd`, `docs/scope.md`, `NEWS.md`.
@@ -88,6 +89,7 @@ Go through these in order; skip a step the change does not touch.
 | an addition not yet written to the surface baseline (only before a release) | `Rscript tools/check-release.R` |
 | an example app with no line in `example_about`, or whose app object cannot be built | `tests/testthat/test-example.R` |
 | a recipe that no longer builds, or whose copied code does not run | `tests/testthat/test-recipes.R` |
+| a recipe that does not draw in a kind it lists, or does not come back the same after a switch | "recipe_set_kind()" in `tests/testthat/test-recipes.R` |
 
 Nothing fails when a new function or verb is missing from an app, from the table of exports in `README.md`, from
 `NEWS.md` or from this page, or when a path named on this page no longer exists, and until the release check runs
