@@ -595,6 +595,12 @@ button.rc-compare {
   padding: 6px 12px 10px;
 }
 
+/* Room kept for each map's own scroll bar, where scroll bars take room: one that came and went would make the map
+   narrower, its content taller and the bar come back, round and round. */
+#rc-maps .html-widget {
+  scrollbar-gutter: stable;
+}
+
 #rc-map2 {
   display: none;
   border-inline-start: 1px solid var(--rc-line);
