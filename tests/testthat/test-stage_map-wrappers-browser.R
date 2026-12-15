@@ -63,15 +63,15 @@ wrap_errors <- function(app) {
 }
 
 describe("a grid stage_map(), relay_map() and date_map() in a plain Shiny app", {
-  for (kind in list(
-    list(id = "grid", has_folds = TRUE),
-    list(id = "relay", has_folds = FALSE),
-    list(id = "dates", has_folds = FALSE)
-  )) {
-    it(paste("draws", kind$id, "with map_theme(), answers picks and hovers, and runs the sm_* verbs"), {
-      app <- open_wrappers()
+  it("draws each with map_theme(), answers picks and hovers, and runs the sm_* verbs", {
+    app <- open_wrappers()
+    for (kind in list(
+      list(id = "grid", has_folds = TRUE),
+      list(id = "relay", has_folds = FALSE),
+      list(id = "dates", has_folds = FALSE)
+    )) {
       # Given the themed map on the page
-      expect_identical(wrap_accent(app, kind$id), "rgb(138, 59, 107)")
+      expect_identical(wrap_accent(app, kind$id), "rgb(138, 59, 107)", info = kind$id)
       # When the reader hovers and picks a card
       app$run_js(sprintf(
         "document.querySelector('#%s [data-card=\"a\"]').dispatchEvent(new PointerEvent('pointerenter'))",
@@ -80,9 +80,9 @@ describe("a grid stage_map(), relay_map() and date_map() in a plain Shiny app", 
       wrap_wait(app, sprintf("d.%s.hovered[0] === 'a'", kind$id))
       wrap_pick(app, kind$id, "b")
       d <- wrap_seen(app)[[kind$id]]
-      expect_identical(unlist(d$selected), "b")
-      expect_identical(unlist(d$pick$id), "b")
-      expect_identical(unlist(d$pick$by), "reader")
+      expect_identical(unlist(d$selected), "b", info = kind$id)
+      expect_identical(unlist(d$pick$id), "b", info = kind$id)
+      expect_identical(unlist(d$pick$by), "reader", info = kind$id)
       # When each sm_* verb runs from the server
       wrap_press(app, paste0(kind$id, "_select_c"))
       wrap_wait(app, sprintf("d.%s.selected[0] === 'c'", kind$id))
@@ -116,14 +116,15 @@ describe("a grid stage_map(), relay_map() and date_map() in a plain Shiny app", 
           sprintf("d.%s.state.folded.stages.length === 0 && d.%s.state.folded.lanes.length === 0", kind$id, kind$id)
         )
       }
-      expect_identical(wrap_errors(app), character())
-    })
-  }
+      expect_identical(wrap_errors(app), character(), info = kind$id)
+    }
+  })
 })
 
 describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules and conditionalPanel()", {
-  it("switches wrapper kinds inside renderUI() with map_theme() and keeps verbs working", {
+  it("switch kinds inside renderUI(), draw and clean up inside insertUI() and removeUI(), keep static nested hyphenated modules apart, and draw in conditionalPanel() with sm_select() sent while hidden", {
     app <- open_wrappers()
+    # Switching wrapper kinds inside renderUI() with map_theme(), keeping verbs working
     wait_page(app, "document.querySelectorAll('#dyn_map [data-card]').length === 4")
     expect_identical(wrap_accent(app, "dyn_map"), "rgb(27, 107, 90)")
     # The first kind is chosen again at the end, so every kind arrives in a slot drawn again.
@@ -144,10 +145,7 @@ describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules 
       wrap_wait(app, "d.dyn_map.selected[0] === 'c'")
     }
     expect_identical(wrap_errors(app), character())
-  })
-
-  it("draws and cleans up relay_map() inside insertUI() and removeUI()", {
-    app <- open_wrappers()
+    # A relay_map() drawn and cleaned up inside insertUI() and removeUI()
     click_now(app, "#insert_wrap")
     wait_page(app, "document.querySelectorAll('#ins_map [data-card]').length === 4")
     wrap_press(app, "ins_select_b")
@@ -157,10 +155,7 @@ describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules 
     click_now(app, "#remove_wrap")
     wait_page(app, "document.getElementById('ins_map') === null")
     expect_identical(wrap_errors(app), character())
-  })
-
-  it("keeps static nested hyphenated modules apart with distinct map_theme()s and verbs", {
-    app <- open_wrappers()
+    # Static nested hyphenated modules, kept apart with distinct map_theme()s and verbs
     wait_page(
       app,
       "document.querySelectorAll('#wrap-mod-map [data-card], #wrap-mod-inner-dates-map [data-card]').length === 8"
@@ -180,10 +175,7 @@ describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules 
     expect_identical(unlist(wrap_seen(app, "wrap-mod-dump")$selected), "a")
     expect_identical(unlist(wrap_seen(app, "wrap-mod-inner-dates-dump")$selected), "b")
     expect_identical(wrap_errors(app), character())
-  })
-
-  it("draws date_map() in conditionalPanel() and applies sm_select() sent while hidden", {
-    app <- open_wrappers()
+    # A date_map() in conditionalPanel(), with sm_select() sent while it is hidden
     wrap_press(app, "cond_select_b")
     click_now(app, "#show_cond")
     wait_page(app, "document.querySelectorAll('#cond_dates [data-card]').length === 4")

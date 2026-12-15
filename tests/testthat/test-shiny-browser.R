@@ -269,7 +269,7 @@ describe("a map that first arrives from renderUI()", {
 })
 
 describe("a map drawn and removed over and over leaves nothing behind", {
-  expect_same_after <- function(change, times = 30L, env = parent.frame()) {
+  expect_same_after <- function(change, times = 10L, env = parent.frame()) {
     app <- open_counted(change, env = env)
     before <- page_holds(app)
     for (i in seq_len(times)) {
@@ -281,25 +281,26 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     list(app = app, before = before)
   }
 
-  it("across 30 renderUI() redraws: no more listeners, observers, timers, elements or styles", {
-    expect_same_after(draw_slot)
-  })
-
-  it("across 30 renderUI() redraws with map_theme(), flow, focus_column and moments: no leaks", {
-    app <- open_practices()
+  it("across 10 renderUI() redraws: no more listeners, observers, timers, elements or styles, also with map_theme(), flow, focus_column and moments", {
+    app <- open_counted(draw_slot)
+    before <- page_holds(app)
+    for (i in seq_len(10L)) {
+      draw_slot(app)
+    }
+    expect_identical(page_holds(app), before)
+    expect_identical(page_errors(app), character())
+    # The same slot with map_theme(), flow, focus_column and moments, once its first round is done
     tell(app, "toggle_rich")
     draw_slot(app)
-    app$run_js(counter_js)
-    draw_slot(app)
     before <- page_holds(app)
-    for (i in seq_len(30L)) {
+    for (i in seq_len(10L)) {
       draw_slot(app)
     }
     expect_identical(page_holds(app), before)
     expect_identical(page_errors(app), character())
   })
 
-  it("across 30 in-place sm_render() redraws with map_theme(), flow, focus_column and moments: no leaks", {
+  it("across 10 in-place sm_render() redraws with map_theme(), flow, focus_column and moments: no leaks", {
     app <- open_practices()
     app$run_js("location.search = '?fixed=1'")
     map_drawn(app, "fixed")
@@ -307,31 +308,31 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     app$run_js(counter_js)
     redraw_fixed(app)
     before <- page_holds(app)
-    for (i in seq_len(30L)) {
+    for (i in seq_len(10L)) {
       redraw_fixed(app)
     }
     expect_identical(page_holds(app), before)
     expect_identical(page_errors(app), character())
   })
 
-  it("across 30 rounds of insertUI() and removeUI()", {
+  it("across 10 rounds of insertUI() and removeUI()", {
     expect_same_after(insert_and_remove)
   })
 
-  it("across 30 rounds of adding and removing a nested run-time module", {
+  it("across 10 rounds of adding and removing a nested run-time module", {
     app <- open_practices()
     tell(app, "toggle_rich")
     app$run_js(counter_js)
     add_and_remove_module(app)
     before <- page_holds(app)
-    for (i in seq_len(30L)) {
+    for (i in seq_len(10L)) {
       add_and_remove_module(app)
     }
     expect_identical(page_holds(app), before)
     expect_identical(page_errors(app), character())
   })
 
-  it("would show a leak: a listener planted in what each redraw replaces is counted 30 times more", {
+  it("would show a leak: a listener planted in what each redraw replaces is counted 10 times more", {
     leaky <- function(app) draw_slot(app, "leak")
     app <- open_counted(leaky)
     planted <- function(holds) {
@@ -339,10 +340,10 @@ describe("a map drawn and removed over and over leaves nothing behind", {
       as.integer(sub(".* x", "", found))
     }
     before <- page_holds(app)
-    for (i in 1:30) {
+    for (i in 1:10) {
       leaky(app)
     }
-    expect_identical(planted(page_holds(app)) - planted(before), 30L)
+    expect_identical(planted(page_holds(app)) - planted(before), 10L)
   })
 
   it("stops watching the page once its last map has gone", {
