@@ -211,6 +211,38 @@
       focus: (button) => () => (button.isConnected ? button : null),
     },
     {
+      // A kind of map: the row is drawn again with the kind pressed, so the same kind keeps focus.
+      selector: 'button.rc-kind',
+      input: 'rc_kind',
+      attribute: 'kind',
+      focus: (button) => inPage('button.rc-kind', (other) => other.dataset.kind === button.dataset.kind),
+    },
+    {
+      selector: 'button.rc-compare',
+      input: 'rc_compare',
+      attribute: 'compare',
+      focus: () => inPage('button.rc-compare', () => true),
+    },
+    {
+      // A verb sent to the map: the list stays, so the button keeps focus.
+      selector: 'button.rc-verb',
+      input: 'rc_verb',
+      attribute: 'verb',
+      focus: (button) => inPage('button.rc-verb', (other) => other.dataset.verb === button.dataset.verb),
+    },
+    {
+      selector: 'button.rc-look',
+      input: 'rc_look',
+      attribute: 'look',
+      focus: (button) => inPage('button.rc-look', (other) => other.dataset.look === button.dataset.look),
+    },
+    {
+      selector: 'button.rc-beside',
+      input: 'rc_beside',
+      attribute: 'beside',
+      focus: (button) => inPage('button.rc-beside', (other) => other.dataset.beside === button.dataset.beside),
+    },
+    {
       selector: 'button.rc-tab[data-table]',
       input: 'rc_tab',
       attribute: 'table',
@@ -906,6 +938,14 @@
     label(inspector, 'Inspector');
     if (inspector) {
       new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
+    }
+    // The kind row and the Verbs tab are drawn again by the click on their own buttons: focus follows the button.
+    for (const redrawn of [byId('rc-kinds'), byId('rc-verbs'), byId('compare')]) {
+      if (redrawn) {
+        new MutationObserver(applyFocus).observe(redrawn, { childList: true, subtree: true });
+      }
+    }
+    if (inspector) {
       watchTraceKeys(inspector);
     }
     // Focus leaving a control (Tab to a copy button or to a key) sends what that control holds.

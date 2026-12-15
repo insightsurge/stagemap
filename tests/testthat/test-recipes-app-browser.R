@@ -619,8 +619,15 @@ describe("the first view of a map on a phone", {
     "return r.top >= m.top && r.bottom <= m.bottom + 1; })()"
   )
 
+  # The order across a border opens as a relay: these look at its stage map, with a player and a long legend.
+  as_stage_map <- function(app) {
+    tap(app, "button.rc-kind[data-kind=stage]")
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('stage_map(')")
+  }
+
   it("shows a card of a map with a player and a long legend", {
     app <- open_recipes("logistics", width = 390, height = 844)
+    as_stage_map(app)
     wait_page(app, card_in_view)
     succeed()
   })
@@ -633,6 +640,7 @@ describe("the first view of a map on a phone", {
       "setTimeout(() => s.setValue('logistics'), 20); })()"
     ))
     wait_page(app, sprintf("document.querySelector('#rc-code').textContent.includes('%s')", parts_title("logistics")))
+    as_stage_map(app)
     wait_page(app, card_in_view)
     succeed()
   })
@@ -641,6 +649,9 @@ describe("the first view of a map on a phone", {
 describe("a result tapped on a phone", {
   it("has nothing over its card: the engine's box about it takes its own place", {
     app <- open_recipes("logistics", width = 390, height = 844)
+    page_settle(app)
+    tap(app, "button.rc-kind[data-kind=stage]")
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('stage_map(')")
     page_settle(app)
     tap(app, "#rc-check")
     wait_page(app, "document.activeElement.id === 'rc-checks'")
@@ -1392,7 +1403,7 @@ describe("the folded areas of a narrow page", {
     page_settle(app)
     heads <- read_json(app, heads_js)
     pick <- function(field) unlist(lapply(heads, `[[`, field))
-    expect_identical(pick("name"), c("Edit", "Data", "Events and Checks"))
+    expect_identical(pick("name"), c("Edit", "Data", "Events, Checks and Verbs"))
     expect_identical(pick("says"), rep("Open", 3L))
     expect_identical(pick("shown"), rep(1L, 3L))
     expect_length(unique(pick("head")), 1L)
@@ -1408,7 +1419,10 @@ describe("the folded areas of a narrow page", {
     expect_true(shown_now(app, "#rc-code"))
     expect_true(shown_now(app, "#rc-data"))
     expect_true(shown_now(app, "#rc-events"))
-    expect_identical(unlist(lapply(read_json(app, heads_js), `[[`, "name")), c("Edit", "Data", "Events and Checks"))
+    expect_identical(
+      unlist(lapply(read_json(app, heads_js), `[[`, "name")),
+      c("Edit", "Data", "Events, Checks and Verbs")
+    )
     tap(app, "#rc-sidebar-fold")
     expect_false(shown_now(app, "#rc-events"))
     expect_identical(focused(app), "rc-sidebar-fold")
@@ -1600,4 +1614,154 @@ describe("the room of a stacked page", {
       }
     })
   }
+})
+
+describe("a kind chosen while a title is typed", {
+  it("keeps the typed title and draws the map and its code as the new kind", {
+    app <- open_recipes("qc")
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    # The title and the kind in one go: the page sends the waiting title before the kind.
+    app$run_js(paste(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Typed then relay';",
+      "i.dispatchEvent(new Event('input', { bubbles: true }));",
+      "document.querySelector('button.rc-kind[data-kind=\"relay\"]').click();"
+    ))
+    wait_page(
+      app,
+      "document.querySelector('button.rc-kind[data-kind=\"relay\"]')?.getAttribute('aria-pressed') === 'true'"
+    )
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('relay_map(')")
+    code <- app$get_js("document.querySelector('#rc-code pre').textContent")
+    expect_match(code, "Typed then relay", fixed = TRUE)
+    expect_false(app$get_js("document.querySelector('#rc-map .shiny-output-error') !== null"))
+  })
+
+  it("draws a second kind beside the map while Compare is pressed, and only then", {
+    app <- open_recipes("qc")
+    expect_identical(app$get_js("getComputedStyle(document.querySelector('#rc-map2')).display"), "none")
+    tap(app, "button.rc-compare")
+    wait_page(app, "document.querySelectorAll('#rc-map2 [data-card]').length > 0")
+    expect_identical(app$get_js("getComputedStyle(document.querySelector('#rc-map2')).display"), "block")
+    tap(app, "button.rc-compare")
+    wait_page(app, "getComputedStyle(document.querySelector('#rc-map2')).display === 'none'")
+  })
+})
+
+describe("a look and a verb chosen while a title is typed", {
+  type_title <- function(app, title) {
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    sprintf(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = '%s'; i.dispatchEvent(new Event('input', { bubbles: true }));",
+      title
+    )
+  }
+
+  it("keeps the typed title with the look, and with the verb", {
+    app <- open_recipes("qc")
+    app$run_js(paste(
+      type_title(app, "Typed then violet"),
+      "document.querySelector('button.rc-look[data-look=\"violet\"]').click();"
+    ))
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.includes('map_theme')")
+    expect_match(app$get_js("document.querySelector('#rc-code pre').textContent"), "Typed then violet", fixed = TRUE)
+    tap(app, "#rc-sidebar-open")
+    tap(app, "button[data-side=\"verbs\"]")
+    # The title's control is still open from the edit above: type into it again, without a new drawing.
+    app$run_js(paste(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Typed then hidden';",
+      "i.dispatchEvent(new Event('input', { bubbles: true }));",
+      "document.querySelector('button.rc-verb[data-verb=\"hide\"]').click();"
+    ))
+    wait_page(app, "document.querySelector('.rc-verb-ran')?.textContent.includes('sm_hide')")
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.includes('Typed then hidden')")
+  })
+
+  it("keeps focus on Compare and on a verb after their own row is drawn again", {
+    app <- open_recipes("qc")
+    app$run_js("const b = document.querySelector('button.rc-compare'); b.focus(); b.click();")
+    wait_page(app, "document.querySelector('button.rc-compare')?.getAttribute('aria-pressed') === 'true'")
+    wait_page(app, "document.activeElement?.matches('button.rc-compare')")
+    tap(app, "#rc-sidebar-open")
+    tap(app, "button[data-side=\"verbs\"]")
+    app$run_js("const v = document.querySelector('button.rc-verb[data-verb=\"select\"]'); v.focus(); v.click();")
+    wait_page(app, "document.querySelector('.rc-verb-ran') !== null")
+    wait_page(app, "document.activeElement?.dataset.verb === 'select'")
+    succeed()
+  })
+})
+
+describe("the kinds a recipe is not written for, and the kind beside the map", {
+  it("says why a dimmed kind is not drawn, and draws the kind chosen beside the map at once", {
+    app <- open_recipes("qc")
+    # A dimmed kind keeps the map as it is and says why, in words a screen reader reads too.
+    tap(app, "button.rc-kind[data-kind=\"dates\"]")
+    wait_page(app, "document.querySelector('.rc-kind-note')?.textContent.includes('not offered')")
+    expect_true(app$get_js("document.querySelector('#rc-code pre').textContent.startsWith('stage_map(')"))
+    # Compare and the kind beside it in one go: the second map is the kind chosen.
+    tap(app, "button.rc-compare")
+    wait_page(app, "document.querySelector('button.rc-beside[data-beside=\"levels\"]') !== null")
+    app$run_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').click();")
+    wait_page(
+      app,
+      "document.querySelector('#rc-map2 .v-sm[data-stagemap-layout=\"levels\"], #rc-map2 [data-layout=\"levels\"]') !== null || document.querySelector('button.rc-beside[data-beside=\"levels\"]')?.getAttribute('aria-pressed') === 'true'"
+    )
+    expect_identical(
+      app$get_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').getAttribute('aria-pressed')"),
+      "true"
+    )
+  })
+})
+
+describe("a relay on a phone", {
+  it("shows a card of the border order as it opens, as a relay", {
+    app <- open_recipes("logistics", width = 390, height = 844)
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('relay_map(')")
+    wait_page(
+      app,
+      paste0(
+        # On a phone a relay is a list: each item under the cards it passes.
+        "(() => { const c = document.querySelector('#map .v-sm-list [data-item]'); if (!c) return false; ",
+        "const r = c.getBoundingClientRect(); const m = document.querySelector('#rc-mapblock').getBoundingClientRect(); ",
+        "return r.height > 0 && r.top >= m.top && r.top < m.bottom; })()"
+      )
+    )
+    expect_false(app$get_js("document.documentElement.scrollWidth > window.innerWidth"))
+  })
+})
+
+describe("the map over the whole window", {
+  it("covers the window with both maps while Compare is on, and Escape brings the page back", {
+    app <- open_recipes("qc")
+    tap(app, "button.rc-compare")
+    wait_page(app, "document.querySelectorAll('#rc-map2 [data-card]').length > 0")
+    tap(app, "#rc-full")
+    wait_page(app, "document.querySelector('#rc-mapblock').classList.contains('rc-full')")
+    box <- read_json(
+      app,
+      paste0(
+        "JSON.stringify((() => { const r = document.querySelector('#rc-mapblock').getBoundingClientRect(); ",
+        "return { w: r.width, h: r.height, two: getComputedStyle(document.querySelector('#rc-map2')).display }; })())"
+      )
+    )
+    expect_gte(box$w, 1439)
+    expect_gte(box$h, 899)
+    expect_identical(box$two, "block")
+    expect_identical(app$get_js("document.querySelector('#rc-full').getAttribute('aria-pressed')"), "true")
+    app$run_js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));")
+    wait_page(app, "!document.querySelector('#rc-mapblock').classList.contains('rc-full')")
+    expect_identical(app$get_js("document.querySelector('#rc-full').getAttribute('aria-pressed')"), "false")
+  })
+})
+
+describe("the recipe picker on one line", {
+  it("keeps the chosen recipe, its title and kinds, on one line", {
+    app <- open_recipes("qc")
+    lines <- app$get_js(paste0(
+      "(() => { const i = document.querySelector('#rc-picker .selectize-input > .item'); ",
+      "return Math.round(i.getBoundingClientRect().height / parseFloat(getComputedStyle(i).lineHeight)); })()"
+    ))
+    expect_identical(lines, 1L)
+  })
 })

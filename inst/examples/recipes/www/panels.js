@@ -89,6 +89,7 @@
     }
     byId('rc-events').hidden = tab !== 'events';
     byId('rc-checks').hidden = tab !== 'checks';
+    byId('rc-verbs').hidden = tab !== 'verbs';
     resized();
   };
 
@@ -142,6 +143,21 @@
     }
   };
 
+  // The map over the whole window, the second map with it while Compare is on. The button stays where it is, pressed;
+  // Escape brings the page back too. The maps are told their new size.
+  const setFull = (on) => {
+    const block = byId('rc-mapblock');
+    const button = byId('rc-full');
+    if (!block || !button) {
+      return;
+    }
+    block.classList.toggle('rc-full', on);
+    document.body.classList.toggle('rc-has-full', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? 'Exit full screen' : 'Full screen';
+    resized();
+  };
+
   const onClick = (event) => {
     if (!(event.target instanceof Element)) {
       return;
@@ -170,6 +186,8 @@
       if (!open && !stacked()) {
         keepFocus(byId('rc-side'), byId('rc-rail').querySelector('button'));
       }
+    } else if (button.id === 'rc-full') {
+      setFull(button.getAttribute('aria-pressed') !== 'true');
     } else if (button.id === 'rc-bottom-fold') {
       setBottom(button.getAttribute('aria-expanded') !== 'true');
     } else if (button.id === 'rc-sidebar-open') {
@@ -357,6 +375,12 @@
 
   const start = () => {
     document.addEventListener('click', onClick);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && byId('rc-mapblock')?.classList.contains('rc-full')) {
+        setFull(false);
+        byId('rc-full')?.focus();
+      }
+    });
     watchFirstDraw();
     for (const [id, spec] of Object.entries(GRIPS)) {
       watchGrip(byId(id), spec);

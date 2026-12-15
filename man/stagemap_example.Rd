@@ -24,8 +24,9 @@ name, so nobody needs to know where the package is installed.
 \details{
 The apps are:
 \itemize{
-\item \code{recipes}: pick a recipe, see its map and the code that builds it, change the code by clicking its arguments, and
-copy it as code or as an app with the map in a \code{shiny} module.
+\item \code{recipes}: pick a recipe and draw it as a stage map, a board, levels, dates or a relay, see its map and the code
+that builds it, change the code by clicking its arguments, and copy it as code or as an app with the map in a
+\code{shiny} module.
 \item \code{shiny-demo}: a garden shed built in four stages, to try the functions for \code{shiny} by hand.
 }
 }

@@ -3,7 +3,7 @@
  * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below).
  * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and the copy buttons; the
  * code and the Inspector in a panel on the left, at full height; the map top right with the Data panel under it; and
- * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
+ * a sidebar for Events, Checks and Verbs, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
  * they stack; a narrow page taller than that pins the map to the top.
  */
 :root {
@@ -99,7 +99,21 @@ body {
 #rc-picker {
   flex: 1 1 14em;
   min-width: min(100%, 14em);
-  max-width: 30em;
+  max-width: 36em;
+}
+
+/* The chosen recipe on one line: its title, then the kinds it draws as, cut short when the bar is narrow. */
+#rc-picker .selectize-input {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#rc-picker .selectize-input > .item {
+  max-width: calc(100% - 1.5em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 #rc-picker .form-group {
@@ -486,16 +500,186 @@ body {
   padding: 6px 14px 0;
 }
 
-#rc-map {
+/* The kinds of map above it: one pressed, those the recipe is not written for dimmed, with their reason for a screen
+   reader. While Compare is on, a second map, of the kind chosen beside it, takes half the width. */
+/* One line that scrolls sideways when the page is narrow, so the chips never push the map down. */
+#rc-kinds {
+  flex: none;
+  overflow-x: auto;
+  padding: 2px 10px;
+  white-space: nowrap;
+  /* No scrollbar of its own: where scrollbars take room, one that comes and goes would change the row's height, the
+     map's room and the page's own scrollbar in turn, round and round. It still scrolls by touch, wheel and Tab. */
+  scrollbar-width: none;
+}
+
+#rc-kinds::-webkit-scrollbar {
+  display: none;
+}
+
+/* The row itself is the output's box, which Shiny draws as a block. */
+#rc-kinds > .shiny-html-output {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* Thinner than the tabs elsewhere, so a short window keeps its room for the map. */
+#rc-kinds button.rc-tab {
+  margin-block: 2px;
+}
+
+.rc-kinds {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0 2px;
+}
+
+.rc-kinds-label {
+  margin-inline: 4px 2px;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+.rc-looks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: 1em;
+}
+
+.rc-beside-group {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+button.rc-kind[aria-disabled="true"] {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+button.rc-compare {
+  margin-inline-start: 1em;
+}
+
+.rc-kind-note {
+  margin: 0;
+  padding: 0 14px;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+.rc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#rc-maps {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+#rc-map,
+#rc-map2 {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   padding: 6px 12px 10px;
 }
 
+/* Room kept for each map's own scroll bar, where scroll bars take room: one that came and went would make the map
+   narrower, its content taller and the bar come back, round and round. */
+#rc-maps .html-widget {
+  scrollbar-gutter: stable;
+}
+
+#rc-map2 {
+  display: none;
+  border-inline-start: 1px solid var(--rc-line);
+}
+
+#rc-mapblock:has(button.rc-compare[aria-pressed="true"]) #rc-map2 {
+  display: block;
+}
+
+/* The map over the whole window, with the second map while Compare is on; Escape or the same button brings it back. */
+#rc-mapblock.rc-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: var(--rc-page);
+}
+
+body.rc-has-full {
+  overflow: hidden;
+}
+
+/* The parts of map_theme() in the Inspector. */
+.rc-theme-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rc-theme-fields > legend {
+  font-size: 0.85em;
+  color: var(--rc-muted);
+}
+
+/* The Verbs tab: each verb's button above the call it sends. */
+.rc-verb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-verb-list > li {
+  margin-bottom: 8px;
+  padding: 0 12px;
+}
+
+.rc-verb-ran {
+  padding: 0 12px;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+/* In the Data view, what the map does with each column, under its name. */
+.rc-mark {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: var(--rc-muted);
+}
+
+.rc-mark-needed {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+
+.rc-mark-ignored,
+.rc-mark-own {
+  font-style: italic;
+}
+
+.rc-data-aside {
+  margin: 4px 0;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
 /* The map sits on the page rather than on a panel of its own. Not in full screen: there the map covers the app and
    needs the engine's own ground. */
-#rc-map [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full) {
+#rc-map [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full),
+#rc-map2 [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full) {
   background: transparent;
 }
 
@@ -590,7 +774,8 @@ body {
 }
 
 #rc-events,
-#rc-checks {
+#rc-checks,
+#rc-verbs {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -599,7 +784,8 @@ body {
 }
 
 #rc-events[hidden],
-#rc-checks[hidden] {
+#rc-checks[hidden],
+#rc-verbs[hidden] {
   display: none;
 }
 
@@ -730,7 +916,7 @@ button.rc-result[aria-pressed="true"] {
 }
 
 :is(.rc-btn, .rc-sechead, .rc-grip, .rc-tab, .rc-result):focus-visible,
-:is(#rc-rail button, #rc-sidebar-open, #rc-events, #rc-checks, #rc-code, #rc-inspector):focus-visible {
+:is(#rc-rail button, #rc-sidebar-open, #rc-events, #rc-checks, #rc-verbs, #rc-code, #rc-inspector):focus-visible {
   outline: 2px solid var(--rc-focus);
   outline-offset: -2px;
 }
@@ -1383,8 +1569,19 @@ button.rc-tab[aria-pressed="true"] {
   }
 
   #rc-events,
-  #rc-checks {
+  #rc-checks,
+  #rc-verbs {
     max-height: 360px;
+  }
+
+  /* Two maps one above the other, each the page's width. */
+  #rc-maps {
+    flex-direction: column;
+  }
+
+  #rc-map2 {
+    border-inline-start: 0;
+    border-top: 1px solid var(--rc-line);
   }
 }
 
@@ -1424,8 +1621,8 @@ button.rc-tab[aria-pressed="true"] {
 
   /* The engine's box about a card sticks to the foot of the pinned map, over the card a result lit: here it takes its
      own place under the cards instead. */
-  #rc-map .v-sm .v-sm-stacked .sm-detail:has(.sm-d-head),
-  #rc-map .v-sm .v-sm-stacked.v-sm-reading .v-sm-panel {
+  :is(#rc-map, #rc-map2) .v-sm .v-sm-stacked .sm-detail:has(.sm-d-head),
+  :is(#rc-map, #rc-map2) .v-sm .v-sm-stacked.v-sm-reading .v-sm-panel {
     position: static;
   }
 
