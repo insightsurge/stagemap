@@ -7049,6 +7049,8 @@
         holdsCard: 'holds a picked card',
         inItem: 'part of the picked item',
         stayNos: { one: 'stay {at}', other: 'stays {at}' },
+        keyVisits: 'Order the picked item ({item}) passes through the cards. Two numbers: it comes back.',
+        keyCount: 'Items on this card.',
         moreItems: { one: '+{n} more', other: '+{n} more' },
         holdsItem: 'holds a picked item',
         pillMetaPicked: '{where}, folded, {picked}. Click it, or press Enter, to unfold.',
@@ -14565,6 +14567,26 @@
         zoneKey();
       }
 
+      function visitKey(ctx, m, visits) {
+        const list = ctx.select('.v-sm-legend');
+        if (m.o.legend === false || !visits) return;
+        const entry = (samples, words, extra = '') => {
+          const li = document.createElement('li');
+          li.className = `v-sm-keyvisit${extra}`;
+          for (const [kind, text] of samples) {
+            const mark = Object.assign(document.createElement('span'), { className: `v-sm-keymark${kind ? ` v-sm-${kind}` : ''}`, textContent: text });
+            mark.setAttribute('aria-hidden', 'true');
+            li.append(mark);
+          }
+          li.append(words);
+          list.append(li);
+        };
+        const item = String(m.itemById.get(m.itemPick)?.label ?? m.itemPick);
+        entry([[null, '1'], [null, ['2', '6'].join(VISIT_JOIN)]], sayWord('keyVisits', { item }));
+        if (m.nodes.some((n) => n.listed && !n.bare && !n.pill && !n.block)) entry([['keycount', '2']], sayWord('keyCount'));
+        list.hidden = false;
+      }
+
       function filterBar(ctx, m) {
         const bar = ctx.select('.v-sm-filter');
         bar.replaceChildren();
@@ -15075,8 +15097,9 @@
       const holdsItemPick = (m, n) => Boolean(n.pill && m.itemPick && n.cards.some((c) => c.items?.includes(m.itemPick)));
       const holdsPick = (m, n) => Boolean(n.pill && ((m.pick && n.cards.some((c) => m.pick.has(String(c.id)))) || holdsItemPick(m, n)));
 
+      const VISIT_JOIN = ' · ';
       function drawVisits(m, el, at) {
-        const words = at.join(' · ');
+        const words = at.join(VISIT_JOIN);
         const box = el.querySelector(':scope > .v-sm-card, :scope > .v-sm-target');
         if (!box) {
           const mark = el.appendChild(Object.assign(document.createElement('span'), { className: 'v-sm-visit', textContent: words }));
@@ -16805,6 +16828,7 @@
         const heldCards = new Set(cardPick.values.filter(isCardKey).map(cardOfKey));
         const saying = (el, word) => el.setAttribute('aria-label', `${el.getAttribute('aria-label')}. ${sayWord(word)}`);
         const stayAt = m.itemPick ? picks.stayNumbers(m.itemPick) : null;
+        let visits = 0;
         cards.each(function (n) {
           if (n.block && n.cards.some((c) => heldCards.has(String(c.id)))) {
             this.classList.add('v-sm-holds');
@@ -16814,9 +16838,11 @@
             const at = stayAt.get(String(n.id));
             if (!at) return;
             drawVisits(m, this, at);
+            visits += 1;
             this.setAttribute('aria-label', `${this.getAttribute('aria-label')}. ${sayWord('stayNos', { n: at.length, at: at.join(', ') })}`);
           }
         });
+        visitKey(ctx, m, visits);
         const named = new Map();
         cards.each(function (n) {
           if (n.plan && !n.block) named.set(this, this.getAttribute('aria-label'));

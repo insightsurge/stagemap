@@ -1410,7 +1410,7 @@
         "type": "boolean",
         "required": false,
         "default": true,
-        "description": "Draws the legend (default true). With it, each link kind and each status is a button that keeps only its links, or its cards, clear and fades the rest, with nothing moving; a quiet kind stays words. A \"Show all\" button appears while anything is chosen. false hides the legend; the `focus` command still works.",
+        "description": "Draws the legend (default true). With it, each link kind and each status is a button that keeps only its links, or its cards, clear and fades the rest, with nothing moving; a quiet kind stays words. A \"Show all\" button appears while anything is chosen. While an item is picked and its cards carry visit numbers, the legend adds a line that says what they are (\"Order the picked item (<its label>) passes through the cards. Two numbers: it comes back.\") and, where a card lists its items (the relay's `item_rows`), what the grey count on a card is (\"Items on this card.\"); it is gone when nothing is picked and in the relay's list under 500 px, which draws no visit numbers on cards. false hides the legend, and this line with it; the `focus` command still works.",
         "layouts": {
           "grid": "draws",
           "levels": "draws",
