@@ -132,7 +132,6 @@ argument_draws <- list(
     routing = TRUE
   ),
   map_theme = c(
-    preset = TRUE,
     accent = TRUE,
     bg = TRUE,
     fg = TRUE,

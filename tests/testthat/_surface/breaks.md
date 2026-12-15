@@ -252,3 +252,7 @@ An entry is a heading with the date and the reason, then one line for each thing
 - The function `level_map()` is gone (removed or renamed).
 - `stage_map()`: the argument `into` is gone (removed or renamed).
 - The values of `stage_map(layout)` lost `levels` (removed or renamed).
+
+## 2026-12-15: map_theme(preset =) leaves the first release
+
+- `map_theme()`: the argument `preset` is gone (removed or renamed).

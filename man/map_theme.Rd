@@ -5,7 +5,6 @@
 \title{Set a map's colours, fonts and corner radius}
 \usage{
 map_theme(
-  preset = NULL,
   ...,
   accent = NULL,
   bg = NULL,
@@ -19,10 +18,8 @@ map_theme(
 )
 }
 \arguments{
-\item{preset}{The name of a ready-made theme, or \code{NULL}, the default. There are no presets yet: any name stops with
-an error of class \code{stagemap_error_not_yet_available}. Every other argument is given by name.}
-
-\item{...}{Must stay empty. It makes every argument after it a named argument.}
+\item{...}{Must stay empty. It makes every argument after it a named argument: a colour given first, by position,
+stops with an error of class \code{stagemap_error_dots} that says to name it, as in \code{accent = "#b03a2e"}.}
 
 \item{accent}{The main colour, used for the selected card, the focus ring, buttons and the first link kind. One
 colour: a hex code such as \code{"#b03a2e"} or \code{"#b3e"}, or a name R knows, such as \code{"firebrick"}. \code{NULL}, the default,

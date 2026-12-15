@@ -71,9 +71,11 @@ bullets <- function(lines, bullet) {
 
 # Call as `check_dots(...)` right after the argument checks of a function whose `...` must stay empty. It names every
 # value that landed there (a typo, or a value passed by position after the dots) and lists the valid argument names,
-# read from the calling function's own formals, so no list of names is kept anywhere.
-check_dots <- function(..., call = rlang::caller_env()) {
+# read from the calling function's own formals, so no list of names is kept anywhere. `hint`, one line of text or NULL,
+# is added to the error.
+check_dots <- function(..., call = rlang::caller_env(), hint = NULL) {
   checkmate::assert_environment(call)
+  checkmate::assert_string(hint, null.ok = TRUE)
   count <- ...length()
   if (count == 0L) {
     return(invisible(NULL))
@@ -99,7 +101,8 @@ check_dots <- function(..., call = rlang::caller_env()) {
         "Arguments after {.code ...} must be named, and these are not arguments of this function: %s.",
         cli_escape(stray)
       ),
-      "i" = "Valid arguments: {.arg {valid}}."
+      "i" = "Valid arguments: {.arg {valid}}.",
+      if (!is.null(hint)) c("i" = cli_escape(hint))
     ),
     class = "stagemap_error_dots",
     names = names_given,

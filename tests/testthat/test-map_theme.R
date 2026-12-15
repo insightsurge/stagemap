@@ -119,7 +119,6 @@ describe("map_theme()", {
     expect_error(map_theme(font = NA_character_), "font")
     expect_error(map_theme(roles = c(good = "#fff")), "roles")
     expect_error(map_theme(roles = list("#fff")), "roles")
-    expect_error(map_theme("#fff"), class = "stagemap_error_not_yet_available")
     expect_error(map_theme(NULL, "#fff"), class = "stagemap_error_dots")
   })
 
@@ -136,24 +135,15 @@ describe("map_theme()", {
   })
 })
 
-describe("map_theme() preset and heading_font", {
-  it("takes preset first, and stops for any name: there are no presets yet", {
-    expect_identical(names(formals(map_theme))[1:2], c("preset", "..."))
-    expect_identical(map_theme(NULL), map_theme())
-    error <- expect_error(map_theme("ink"), class = "stagemap_error_not_yet_available")
-    expect_match(conditionMessage(error), "ink", fixed = TRUE)
-    expect_error(map_theme(preset = "ink", accent = "#000000"), class = "stagemap_error_not_yet_available")
-    expect_error(map_theme(1), "preset")
-    expect_error(map_theme(preset = ""), "preset")
-  })
-
-  it("says to use accent when the preset looks like a colour", {
-    for (colour in c("#b03a2e", " Firebrick ")) {
-      error <- expect_error(map_theme(colour), class = "stagemap_error_not_yet_available")
-      expect_match(conditionMessage(error), "accent = ", fixed = TRUE, info = colour)
+describe("map_theme() arguments and heading_font", {
+  it("takes every argument by name, and says to name a colour given first by position", {
+    expect_identical(names(formals(map_theme))[[1L]], "...")
+    for (colour in c("#0a7675", " Firebrick ")) {
+      error <- expect_error(map_theme(colour), class = "stagemap_error_dots")
+      expect_match(conditionMessage(error), sprintf("accent = \"%s\"", trimws(colour)), fixed = TRUE, info = colour)
     }
-    error <- expect_error(map_theme("ink"), class = "stagemap_error_not_yet_available")
-    expect_no_match(conditionMessage(error), "accent")
+    expect_no_match(conditionMessage(expect_error(map_theme("ink"), class = "stagemap_error_dots")), "name it")
+    expect_error(theme_looks_like_colour(1), "value")
   })
 
   it("refuses a font or heading_font of nothing but spaces", {

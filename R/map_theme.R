@@ -56,9 +56,8 @@
 #' style), or the browser draws the next one it has. A status is never told by colour alone: it also has its word and
 #' its mark.
 #'
-#' @param preset The name of a ready-made theme, or `NULL`, the default. There are no presets yet: any name stops with
-#'   an error of class `stagemap_error_not_yet_available`. Every other argument is given by name.
-#' @param ... Must stay empty. It makes every argument after it a named argument.
+#' @param ... Must stay empty. It makes every argument after it a named argument: a colour given first, by position,
+#'   stops with an error of class `stagemap_error_dots` that says to name it, as in `accent = "#b03a2e"`.
 #' @param accent The main colour, used for the selected card, the focus ring, buttons and the first link kind. One
 #'   colour: a hex code such as `"#b03a2e"` or `"#b3e"`, or a name R knows, such as `"firebrick"`. `NULL`, the default,
 #'   keeps the page's.
@@ -121,7 +120,6 @@
 #' map
 #' @export
 map_theme <- function(
-  preset = NULL,
   ...,
   accent = NULL,
   bg = NULL,
@@ -133,8 +131,12 @@ map_theme <- function(
   roles = NULL,
   mode = c("page", "light", "dark")
 ) {
-  checkmate::assert_string(preset, min.chars = 1L, null.ok = TRUE)
-  check_dots(...)
+  # A colour given first, by position, lands in `...`: the error says to name it.
+  first <- if (...length() > 0L && !nzchar((...names() %||% "")[[1L]])) ..1
+  hint <- if (checkmate::test_string(first) && theme_looks_like_colour(first)) {
+    cli::format_inline("To set a colour, name it, as in {.code accent = \"{trimws(first)}\"}.")
+  }
+  check_dots(..., hint = hint)
   checkmate::assert_string(accent, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(bg, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(fg, min.chars = 1L, null.ok = TRUE)
@@ -149,14 +151,6 @@ map_theme <- function(
   }
   checkmate::assert_choice(mode, c("page", "light", "dark"))
   call <- rlang::current_env()
-  if (!is.null(preset)) {
-    # A colour given first, by position, reads as a preset's name.
-    given <- trimws(preset)
-    hint <- if (startsWith(given, "#") || tolower(given) %in% grDevices::colors()) {
-      cli::format_inline("To set a colour, name it, as in {.code accent = \"{given}\"}.")
-    }
-    abort_not_yet_available(cli::format_inline("The theme preset {.val {preset}}"), call, hint = hint)
-  }
   theme <- list(
     accent = theme_colour(accent, "accent", call),
     bg = theme_colour(bg, "bg", call),
@@ -376,6 +370,14 @@ theme_engine_roles <- c(
   "div-mid",
   "div-hi"
 )
+
+# TRUE when `value` (one string) reads as a colour: a hex code or a colour name R knows, spaces and case aside. Caller:
+# map_theme(), for the hint on a colour given by position.
+theme_looks_like_colour <- function(value) {
+  checkmate::assert_string(value)
+  given <- trimws(value)
+  startsWith(given, "#") || tolower(given) %in% grDevices::colors()
+}
 
 # The map's own tokens that are not colours, so `roles` does not take them: the corner radius and the line width of the
 # map's parts, and the line width of links. The contract does not say which tokens are colours; test-kit.R checks the

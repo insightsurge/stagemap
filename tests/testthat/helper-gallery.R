@@ -834,29 +834,6 @@ gallery_cases <- function() {
   )
   add_full("map_theme-radius-null", "map_theme", "radius", "NULL", theme = stagemap::map_theme())
   add_full("map_theme-radius-set", "map_theme", "radius", "0", theme = stagemap::map_theme(radius = 0))
-  add_full(
-    "map_theme-preset-null",
-    "map_theme",
-    "preset",
-    "NULL",
-    theme = stagemap::map_theme(preset = NULL),
-    check = function(s, m) {
-      if (isTRUE(m$has_look_css)) "expected no look CSS for preset = NULL"
-    }
-  )
-  for (val in value_lists[["map_theme(preset)"]]$values %||% character()) {
-    local({
-      v <- val
-      add_full(
-        paste0("map_theme-preset-", v),
-        "map_theme",
-        "preset",
-        v,
-        theme = stagemap::map_theme(preset = v),
-        check = function(s, m) sprintf("no expectation for preset = '%s'", v)
-      )
-    })
-  }
   # map_theme(mode): the page's mode sets no look; light and dark keep the map in that mode, whatever the page is
   for (val in value_lists[["map_theme(mode)"]]$values) {
     local({
