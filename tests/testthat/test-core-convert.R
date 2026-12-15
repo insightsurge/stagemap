@@ -143,6 +143,10 @@ describe("convert_problems()", {
     data$rows$tags <- list(1, "x")
     expect_match(convert_problems(data, made_up), "`rows$tags[1]` must be words from", fixed = TRUE)
   })
+
+  it("turns the wrong container into one problem", {
+    expect_match(convert_problems("a", made_up), "must be a named list", fixed = TRUE)
+  })
 })
 
 describe("convert_problems() for a list given as records", {

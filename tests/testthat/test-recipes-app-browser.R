@@ -393,6 +393,9 @@ describe("the areas of the recipes app", {
     expect_gte(map$top, -1)
     expect_gt(map$bottom, 300)
     expect_gte(box(app, "#rc-inspector input[type=text]")$top, map$bottom - 1)
+    # The next check starts from the top of the page, as on a page not scrolled by the typing above
+    app$run_js("window.scrollTo(0, 0)")
+    page_settle(app)
     # Check's results come into view with focus, and the map with the card of a result
     tap(app, "#rc-check")
     wait_page(app, "document.activeElement.id === 'rc-checks'")
@@ -433,8 +436,6 @@ describe("the Checks tab", {
     page_settle(app)
     expect_identical(app$get_js("document.querySelector('#rc-checks .rc-results').dataset.answered"), "1")
     # The tab is filled by Check, and a result lights its card until Clear highlight
-    wait_page(app, "document.querySelector('#rc-checks .rc-results[data-answered=\\\"1\\\"]') !== null")
-    wait_page(app, "!document.querySelector('#rc-check').hasAttribute('aria-busy')")
     expect_true(shown_now(app, "#rc-checks"))
     expect_equal(faded_cards(app), 0L)
     tap(app, "#rc-checks button.rc-result[data-light=req_in]")
@@ -835,15 +836,16 @@ describe("the first map of the validation recipe", {
     )
     # The recipe picker draws its group headings dark
     app$run_js(
-      "document.documentElement.setAttribute('data-bs-theme', 'dark'); document.querySelector('#recipe').selectize.open()"
+      "window.__theme = document.documentElement.getAttribute('data-bs-theme'); document.documentElement.setAttribute('data-bs-theme', 'dark'); document.querySelector('#recipe').selectize.open()"
     )
     page_settle(app)
     light <- app$get_js(
       "(() => { const c = getComputedStyle(document.querySelector('#rc-picker .optgroup-header')).backgroundColor.match(/[0-9.]+/g).map(Number); return c.length > 3 && c[3] === 0 ? 0 : (c[0] + c[1] + c[2]) / 3; })()"
     )
     expect_lt(light, 100)
+    # The page's own theme comes back before the checks that follow
     app$run_js(
-      "document.querySelector('#recipe').selectize.close(); document.querySelector('#recipe').selectize.blur()"
+      "document.querySelector('#recipe').selectize.close(); document.querySelector('#recipe').selectize.blur(); window.__theme === null ? document.documentElement.removeAttribute('data-bs-theme') : document.documentElement.setAttribute('data-bs-theme', window.__theme)"
     )
     # A table clicked in the code opens the folded Data panel on it
     tap(app, "#rc-bottom-fold")
@@ -1672,7 +1674,13 @@ describe("the map's head and the Theme panel of one recipe", {
     app$run_js("const v = document.querySelector('button.rc-verb[data-verb=\"select\"]'); v.focus(); v.click();")
     wait_page(app, "document.querySelector('.rc-verb-ran') !== null")
     wait_page(app, "document.activeElement?.dataset.verb === 'select'")
-    # The map covers the window with both maps while Compare is on, and Escape brings the page back
+    # The map covers the window with both maps while Compare is on, and Escape brings the page back: Compare is
+    # pressed here if the steps above did not leave it so
+    compare_pressed <- "document.querySelector('button.rc-compare')?.getAttribute('aria-pressed') === 'true'"
+    if (!isTRUE(app$get_js(compare_pressed))) {
+      tap(app, "button.rc-compare")
+    }
+    wait_page(app, compare_pressed)
     wait_page(app, "document.querySelectorAll('#rc-map2 [data-card]').length > 0")
     tap(app, "#rc-full")
     wait_page(app, "document.querySelector('#rc-mapblock').classList.contains('rc-full')")

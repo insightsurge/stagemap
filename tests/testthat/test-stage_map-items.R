@@ -70,6 +70,11 @@ describe("add_items()", {
     expect_length(data_of(map)$items, 2L)
   })
 
+  it("takes the item from a link when there is no items table", {
+    map <- relay() |> add_links(routes)
+    expect_identical(data_of(map)$links[[1]]$item, "p1")
+  })
+
   it("renames the columns column_names gives", {
     own <- data.frame(parcel = "p1", depot = "north")
     map <- relay() |>

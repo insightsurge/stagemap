@@ -84,6 +84,15 @@ describe("the test file layout", {
     expect_identical(basename(wrong), character())
   })
 
+  it("finds a skip_on_cran() inside a plain test file, also in a nested it()", {
+    dir <- withr::local_tempdir()
+    writeLines(
+      c("describe('a', {", "  it('b', {", "    skip_on_cran()", "    expect_true(TRUE)", "  })", "})"),
+      file.path(dir, "test-a.R")
+    )
+    expect_true(skips_on_cran(file.path(dir, "test-a.R")))
+  })
+
   it("keeps snapshots only, and every test in them, in -snap.R files", {
     found <- files("^test-.*-snap[.]R$")
     wrong <- found[vapply(
@@ -137,5 +146,11 @@ describe("the test file layout", {
     expect_identical(file_skips(temp_file(c("skip_on_cran()", "it('a', {})"))), "skip_on_cran")
     expect_identical(file_skips(temp_file(c("testthat::skip_on_cran()", "it('a', {})"))), "skip_on_cran")
     expect_identical(file_skips(temp_file("it('a', { skip_on_cran() })")), character())
+  })
+
+  it("finds a -browser.R file that does not start with the skip", {
+    dir <- withr::local_tempdir()
+    writeLines(c("x <- 1", "skip_without_chrome()"), file.path(dir, "test-a-browser.R"))
+    expect_false(identical(first_call(file.path(dir, "test-a-browser.R")), "skip_without_chrome"))
   })
 })

@@ -150,6 +150,12 @@ describe("an error about a missing column", {
     expect_match(message, "column_names = list(links = c(from = \"source\", to = \"target\"))", fixed = TRUE)
   })
 
+  it("does the same for the date of a dates map", {
+    cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
+    stages <- data.frame(id = "s", label = "S", day = "2026-03-02")
+    expect_match(refusal(date_map(cards, stages)), "list(stages = c(date = \"day\"))", fixed = TRUE)
+  })
+
   it("is still the data error when a column holds a brace, offered for a rename or not", {
     # Columns that the hint offers, braces and all
     cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
@@ -259,6 +265,10 @@ describe("a column that is not sent", {
       classes = "stagemap_message_reserved_column"
     )
     expect_match(out$messages, "This column of changes is not sent to the map: extra.", fixed = TRUE)
+  })
+
+  it("is a message of the package's class", {
+    expect_message(two(Status = "x"), class = "stagemap_message")
   })
 
   it("checks its arguments", {
