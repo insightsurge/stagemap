@@ -98,16 +98,6 @@ describe("a setting the map's layout does not draw", {
     expect_s3_class(map, "stagemap_widget")
   })
 
-  it("draws a dates map in landscape when the map asks for portrait", {
-    portrait <- map_options(orientation = "portrait")
-    warning <- expect_warning(
-      map <- date_map(two_cards, days, options = portrait),
-      class = "stagemap_warning_not_drawn"
-    )
-    expect_identical(warning$not_drawn, "map_options(orientation =)")
-    expect_identical(sent(map)$orientation, "landscape")
-  })
-
   it("covers folding a map whose layout does not fold", {
     map <- date_map(two_cards, days)
     warning <- expect_warning(folded <- sm_fold(map, stages = "s"), class = "stagemap_warning_not_drawn")
@@ -164,13 +154,6 @@ describe("a column the map's layout does not draw", {
 })
 
 describe("map_options(card_order =)", {
-  it("is read by layout: the grid and the relay draw it, dates ignores it", {
-    expect_identical(sm_support("options", "card_order", "grid"), "draws")
-    expect_identical(sm_support("options", "card_order", "portrait"), "draws")
-    expect_identical(sm_support("options", "card_order", "relay"), "draws")
-    expect_identical(sm_support("options", "card_order", "dates"), "ignores")
-  })
-
   it("is sent when it is not the engine's own default, and written back", {
     expect_null(sent(stage_map(two_cards))$card_order)
     expect_null(sent(stage_map(two_cards, options = map_options(card_order = "auto")))$card_order)

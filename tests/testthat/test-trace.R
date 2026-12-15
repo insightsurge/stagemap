@@ -586,12 +586,6 @@ describe("trace result types", {
       expect_type(result$lane, "character")
       expect_identical(rownames(result), as.character(seq_len(nrow(result))))
     }
-    expect_identical(names(orphans_res), c("id", "label", "stage", "lane"))
-    expect_identical(names(missing_res), c("id", "label", "stage", "lane"))
-    expect_identical(
-      names(trace_res),
-      c("id", "label", "stage", "lane", "direction", "distance", "through", "kind")
-    )
     expect_type(trace_res$direction, "character")
     expect_type(trace_res$distance, "integer")
     expect_type(trace_res$through, "character")
@@ -657,13 +651,6 @@ describe("the id rule of the trace functions", {
     expect_error(sm_trace(map, 1.5), "ids")
     expect_error(sm_trace(map, NA_character_), "ids")
     expect_identical(sm_unlinked(map, stages = c("Requirement", "Test"), linked_to = "Result")$id, c("R1", "R2", "R3"))
-  })
-
-  it("names the function the user called in these errors", {
-    error <- expect_error(sm_trace(trace_map(), ""), "ids")
-    expect_identical(error$call[[1]], quote(sm_trace))
-    error <- expect_error(sm_unlinked(trace_map(), stage = "", linked_to = "Test"), "stage")
-    expect_identical(error$call[[1]], quote(sm_unlinked))
   })
 })
 

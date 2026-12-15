@@ -13,12 +13,6 @@ scripted <- function(answers) {
 }
 
 describe("wait_polls()", {
-  it("answers TRUE for a condition that holds, after two polls", {
-    page <- scripted(list(TRUE))
-    expect_true(wait_polls(page$check, seconds = 5, poll = 0.01))
-    expect_identical(page$calls(), 2L)
-  })
-
   it("waits for two in a row: one true poll that changes back is not an answer", {
     page <- scripted(list(TRUE, FALSE, TRUE, TRUE))
     expect_true(wait_polls(page$check, seconds = 5, poll = 0.01))

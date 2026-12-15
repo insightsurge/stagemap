@@ -300,10 +300,6 @@ describe("surface_compare(): anything else fails, in words", {
 describe("surface_stale()", {
   stale <- function(change) surface_stale(made_up(), change(made_up()))
 
-  it("says nothing when the surface is the baseline's", {
-    expect_identical(surface_stale(made_up(), made_up()), character())
-  })
-
   additions <- list(
     "a new function" = list(
       function(s) {

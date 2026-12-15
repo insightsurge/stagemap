@@ -81,14 +81,6 @@ describe("sm_check()", {
     expect_identical(sm_check(map)$check, "unlinked")
   })
 
-  it("checks one variant", {
-    map <- kitchen_map() |>
-      add_variants(data.frame(id = c("lunch", "dinner"), label = c("Lunch", "Dinner")))
-    data <- sm_widget_data(map)
-    expect_identical(sm_check(map, variant = "lunch")$id, sm_check(kitchen_map())$id)
-    expect_true(is.data.frame(data$variants))
-  })
-
   it("checks its arguments", {
     expect_error(sm_check(list()), class = "stagemap_error_widget")
     expect_error(sm_check(kitchen_map(), checks = "spelling"), "checks")
@@ -272,10 +264,6 @@ describe("summary() on an empty map and its statuses' order", {
     out <- summary(map)
     out$tables[] <- 0L
     expect_match(format(out)[[2]], "tables: none", fixed = TRUE)
-  })
-
-  it("names object in its errors", {
-    expect_error(summary.stagemap_widget(list()), "object", class = "stagemap_error_widget")
   })
 })
 

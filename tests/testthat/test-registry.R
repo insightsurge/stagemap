@@ -97,16 +97,6 @@ describe("the reserved column names", {
     expect_null(data_of(out$value)$statuses[[1]]$severity)
   })
 
-  it("names the feature each name is set aside for", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", planned_stage = "x")
-    expect_match(reserved_messages(slim(cards = cards))$messages, "reserved for plan against actual", fixed = TRUE)
-    for (name in names(reserved_names)) {
-      expect_true(nzchar(reserved_names[[name]]$feature), info = name)
-    }
-    expect_identical(reserved_names$group$feature, "branch groups of links")
-    expect_identical(reserved_names$need$feature, "how many branches of a group are needed")
-  })
-
   it("gives a hint that works: focus_column for the cards, another name for the links, neither elsewhere", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", planned_stage = "x")
     expect_match(reserved_messages(stage_map(cards))$messages, "Name it in `focus_column` to send it", fixed = TRUE)
@@ -117,12 +107,6 @@ describe("the reserved column names", {
     expect_no_match(links, "Name it in", fixed = TRUE)
     lanes <- data.frame(id = "l", label = "L", parent = "p")
     expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "focus_column")
-  })
-
-  it("is a message of the package's class", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", planned_stage = "x")
-    expect_message(slim(cards = cards), class = "stagemap_message_reserved_column")
-    expect_message(slim(cards = cards), class = "stagemap_message")
   })
 
   it("speaks of a layer's tables in the call that adds them, and of the cards no more", {

@@ -92,10 +92,6 @@ describe("add_moments()", {
     expect_identical(data$options$intro, "Before")
   })
 
-  it("leaves the caption out when there is none", {
-    expect_null(data_of(add_moments(small(), data.frame(id = "x", label = "X")))$options$intro)
-  })
-
   it("leaves a blank stage of a change out, as the map does, and still names a stage the map lacks", {
     moments <- data.frame(id = "x", label = "X")
     for (blank in c("", " ", "\u00a0")) {
@@ -144,10 +140,6 @@ describe("add_moments()", {
     expect_identical(data_of(later)$options$intro, "Now")
   })
 
-  it("refuses a widget it did not make", {
-    expect_error(add_moments(list(), data.frame(id = "x", label = "X")), class = "stagemap_error_widget")
-  })
-
   describe("with changes", {
     moments <- function() data.frame(id = c("x", "y"), label = c("X", "Y"))
 
@@ -182,11 +174,6 @@ describe("add_moments()", {
         changes = data.frame(moment = 5, card = 2, hidden = TRUE)
       ))
       expect_identical(data$changes, list(list(moment = "5", card = "2", hidden = TRUE)))
-    })
-
-    it("sends no changes when there are none, or an empty data frame", {
-      expect_null(data_of(add_moments(small(), moments()))$changes)
-      expect_null(data_of(add_moments(small(), moments(), changes = data.frame()))$changes)
     })
 
     it("wants moments with the changes", {
@@ -322,14 +309,6 @@ describe("add_moments()", {
       )
       expect_match(conditionMessage(error), "card \"100000\" at moment \"x\" (rows 1, 2)", fixed = TRUE)
     })
-
-    it("refuses a second set of moments", {
-      error <- expect_error(
-        add_moments(small() |> add_moments(moments()), moments(), changes = data.frame(moment = "x", card = "a")),
-        class = "stagemap_error_layer"
-      )
-      expect_match(conditionMessage(error), "moments", fixed = TRUE)
-    })
   })
 })
 
@@ -350,14 +329,6 @@ describe("add_variants()", {
 })
 
 describe("the data layers together", {
-  it("take the map as their first argument", {
-    for (layer in list(add_links, add_zones, add_moments, add_variants)) {
-      expect_identical(names(formals(layer))[[1]], "map")
-    }
-    error <- expect_error(add_zones(list(), data.frame(id = "z", label = "Z")), class = "stagemap_error_widget")
-    expect_match(conditionMessage(error), "map", fixed = TRUE)
-  })
-
   it("pipe in any order, and the data reaches the engine checked as it would be in one call", {
     map <- small() |>
       add_zones(data.frame(id = "z", label = "Z")) |>

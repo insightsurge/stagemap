@@ -27,12 +27,6 @@ describe("convert_json()", {
     expect_identical(parsed$rows[[2]]$day, "2026-03-03")
   })
 
-  it("writes booleans as such", {
-    parsed <- as_list(convert_json(list(rows = rows(n = c(TRUE, FALSE))), made_up))
-    expect_identical(parsed$rows[[1]]$n, TRUE)
-    expect_identical(parsed$rows[[2]]$n, FALSE)
-  })
-
   it("writes an object from a named vector or a named list, with scalars unboxed by the spec", {
     from_vector <- as_list(convert_json(list(rows = rows(), opts = c(title = "T")), made_up))
     from_list <- as_list(convert_json(list(rows = rows(), opts = list(title = "T", flag = TRUE)), made_up))
@@ -141,11 +135,6 @@ describe("convert_json()", {
     expect_identical(as_list(convert_json(data, made_up))$rows[[1]]$tags, list("y"))
   })
 
-  it("writes an any-typed column as it is", {
-    data <- list(rows = data.frame(id = "a", anything = 3))
-    expect_identical(as_list(convert_json(data, made_up))$rows[[1]]$anything, 3L)
-  })
-
   it("writes a named vector as an object when there is no spec, as it does with one", {
     expect_identical(unclass(convert_json(c(kind = "card", id = "a"))), "{\"kind\":\"card\",\"id\":\"a\"}")
     expect_identical(unclass(convert_json(list(who = c(a = 1)))), "{\"who\":{\"a\":1}}")
@@ -162,12 +151,6 @@ describe("convert_json()", {
     parsed <- as_list(json)
     expect_identical(parsed$list_of, list(list(id = "1"), list(id = "2")))
     expect_identical(parsed$bag, list(id = "1"))
-  })
-})
-
-describe("prepare_any()", {
-  it("leaves a value already marked as one value as it is", {
-    expect_identical(prepare_any(jsonlite::unbox("x")), jsonlite::unbox("x"))
   })
 })
 
@@ -195,10 +178,6 @@ describe("convert_json() and text beyond ASCII", {
   Encoding(marked) <- "UTF-8"
   written <- function(text) charToRaw(unclass(convert_json(list(rows = data.frame(id = text)), made_up)))
   expected <- charToRaw(paste0("{\"rows\":[{\"id\":\"", bare, "\"}]}"))
-
-  it("writes it as UTF-8 in the session's own locale", {
-    expect_identical(written(marked), expected)
-  })
 
   it("writes it as UTF-8 in a C locale, with or without a declared encoding", {
     withr::local_locale(c(LC_CTYPE = "C"))

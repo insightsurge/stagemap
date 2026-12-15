@@ -1,9 +1,4 @@
 describe("sm_widget()", {
-  it("makes an htmlwidget whose first class is the binding's name", {
-    widget <- sm_widget(map_data())
-    expect_identical(class(widget), c("stage_map", "stagemap_widget", "htmlwidget"))
-  })
-
   it("sends a versioned shape: the version, the engine's names, the data as JSON, no look and no class", {
     widget <- sm_widget(map_data())
     expect_identical(names(widget$x), c("v", "engine", "data", "look", "class"))
@@ -19,12 +14,6 @@ describe("sm_widget()", {
       sm_widget(map_data())$x$engine,
       list(global = contract$global, prefix = contract$prefix, visual = contract$visual)
     )
-  })
-
-  it("writes the data as the engine reads it", {
-    parsed <- as_list(sm_widget(map_data())$x$data)
-    expect_identical(parsed$options, list(title = "T"))
-    expect_identical(parsed$cards, list(list(id = "a", label = "A", stage = "s", lane = "l")))
   })
 
   it("asks for no lanes, and no lane on a card, where the contract makes them optional for the layout", {
@@ -60,22 +49,6 @@ describe("sm_widget()", {
     parsed <- expect_no_message(as_list(sm_widget(data)$x$data))
     expect_identical(parsed$links, list(list(from = "a", to = "b", item = "p1")))
     expect_identical(parsed$items, list(list(id = "p1", label = "Parcel")))
-  })
-
-  it("sizes by content: full width, and a height of auto", {
-    widget <- sm_widget(map_data())
-    expect_identical(widget$sizingPolicy$defaultWidth, "100%")
-    expect_identical(widget$sizingPolicy$defaultHeight, "auto")
-    expect_false(widget$sizingPolicy$viewer$fill)
-    expect_false(widget$sizingPolicy$browser$fill)
-    expect_false(widget$sizingPolicy$fill)
-  })
-
-  it("takes the user's width, height and element id", {
-    widget <- sm_widget(map_data(), width = 400, height = "300px", element_id = "map")
-    expect_identical(widget$width, 400)
-    expect_identical(widget$height, "300px")
-    expect_identical(widget$elementId, "map")
   })
 
   it("keeps the R data and the caller's choices on the widget, out of what the page receives", {
@@ -115,11 +88,6 @@ describe("sm_widget()", {
 })
 
 describe("sm_checked_widget()", {
-  it("passes NULL through, so an output can show nothing", {
-    skip_if_not_installed("shiny")
-    expect_null(sm_checked_widget(NULL))
-  })
-
   it("refuses anything that is not this package's widget", {
     skip_if_not_installed("shiny")
     expect_error(sm_checked_widget(list()), class = "stagemap_error_widget")

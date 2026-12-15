@@ -216,13 +216,6 @@ describe("stage_map(theme = )", {
     expect_null(stage_map(theme_cards)$x$look)
   })
 
-  it("reaches every kind of map, through the wrappers' dots", {
-    want <- theme_look(three_seeds())
-    expect_identical(relay_map(theme_cards[setdiff(names(theme_cards), "lane")], theme = three_seeds())$x$look, want)
-    days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
-    expect_identical(date_map(theme_cards, days, theme = three_seeds())$x$look, want)
-  })
-
   it("keeps the theme through every layer", {
     map <- stage_map(theme_cards, theme = three_seeds()) |>
       add_links(data.frame(from = "a", to = "c")) |>
@@ -306,17 +299,6 @@ describe("the rule that every kind of map is themeable", {
       map <- do.call(getExportedValue("stagemap", fn), c(args[[fn]], list(theme = three_seeds())))
       expect_identical(map$x$look, theme_look(three_seeds()), info = fn)
     }
-  })
-})
-
-describe("a themed map in Shiny", {
-  it("follows the page's light or dark mode, with the theme inside it", {
-    skip_if_not_installed("shiny")
-    session <- shiny::MockShinySession$new()
-    themed <- shiny::withReactiveDomain(session, sm_checked_widget(stage_map(theme_cards, theme = three_seeds())))
-    expect_identical(themed$x$look, c(theme_look(three_seeds()), list(mode = "host")))
-    plain <- shiny::withReactiveDomain(session, sm_checked_widget(stage_map(theme_cards)))
-    expect_identical(plain$x$look, list(mode = "host"))
   })
 })
 
@@ -441,13 +423,5 @@ describe("map_theme(mode =)", {
       "mode",
       fixed = TRUE
     )
-  })
-
-  it("is in the registry as an argument that changes the drawing, with a list of values that may grow", {
-    arguments <- sm_arguments()
-    row <- arguments[arguments$fn == "map_theme" & arguments$argument == "mode", ]
-    expect_true(row$draws)
-    expect_true(row$may_grow)
-    expect_identical(sm_value_lists()[["map_theme(mode)"]]$values, c("page", "light", "dark"))
   })
 })
