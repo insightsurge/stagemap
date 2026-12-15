@@ -211,6 +211,31 @@
       focus: (button) => () => (button.isConnected ? button : null),
     },
     {
+      // A kind of map: the row is drawn again with the kind pressed, so the same kind keeps focus.
+      selector: 'button.rc-kind',
+      input: 'rc_kind',
+      attribute: 'kind',
+      focus: (button) => inPage('button.rc-kind', (other) => other.dataset.kind === button.dataset.kind),
+    },
+    {
+      selector: 'button.rc-compare',
+      input: 'rc_compare',
+      attribute: 'compare',
+      focus: () => inPage('button.rc-compare', () => true),
+    },
+    {
+      selector: 'button.rc-look',
+      input: 'rc_look',
+      attribute: 'look',
+      focus: (button) => inPage('button.rc-look', (other) => other.dataset.look === button.dataset.look),
+    },
+    {
+      selector: 'button.rc-beside',
+      input: 'rc_beside',
+      attribute: 'beside',
+      focus: (button) => inPage('button.rc-beside', (other) => other.dataset.beside === button.dataset.beside),
+    },
+    {
       selector: 'button.rc-tab[data-table]',
       input: 'rc_tab',
       attribute: 'table',

@@ -486,16 +486,112 @@ body {
   padding: 6px 14px 0;
 }
 
-#rc-map {
+/* The kinds of map above it: one pressed, those the recipe is not written for dimmed, with their reason for a screen
+   reader. While Compare is on, a second map, of the kind chosen beside it, takes half the width. */
+.rc-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  padding: 2px 10px 0;
+}
+
+.rc-kinds-label {
+  margin-inline: 4px 2px;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+.rc-looks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0 10px;
+}
+
+.rc-beside-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+button.rc-kind[aria-disabled="true"] {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+button.rc-compare {
+  margin-inline-start: 1em;
+}
+
+.rc-kind-note {
+  margin: 0;
+  padding: 0 14px;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+.rc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#rc-maps {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+#rc-map,
+#rc-map2 {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   padding: 6px 12px 10px;
 }
 
+#rc-map2 {
+  display: none;
+  border-inline-start: 1px solid var(--rc-line);
+}
+
+#rc-mapblock:has(button.rc-compare[aria-pressed="true"]) #rc-map2 {
+  display: block;
+}
+
+/* In the Data view, what the map does with each column, under its name. */
+.rc-mark {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: var(--rc-muted);
+}
+
+.rc-mark-needed {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+
+.rc-mark-ignored,
+.rc-mark-own {
+  font-style: italic;
+}
+
+.rc-data-aside {
+  margin: 4px 0;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
 /* The map sits on the page rather than on a panel of its own. Not in full screen: there the map covers the app and
    needs the engine's own ground. */
-#rc-map [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full) {
+#rc-map [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full),
+#rc-map2 [data-stagemap-visual][data-stagemap-mode]:not(.v-sm-full) {
   background: transparent;
 }
 

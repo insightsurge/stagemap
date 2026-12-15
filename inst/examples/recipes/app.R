@@ -245,11 +245,14 @@ rc_chip_ok <- function(row, fn, layout) {
 }
 
 # The optional tables that each present call can have added, for the `+ <table>` chips: a list named by the call's key.
-# `stages` and `lanes` belong to stage_map(); `kinds` needs links and `changes` needs moments.
+# `stages` and `lanes` belong to stage_map(), but for the kinds that do not take them; `kinds` needs links, `changes`
+# needs moments and `stays` needs items.
 rc_table_chips <- function(parts, calls) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
   optional <- recipes$recipe_optional_tables
+  # A table the kind on show does not take (a board's stages, a relay's lanes) is not offered.
+  optional <- optional[!names(optional) %in% recipes$recipe_kind_effects[[recipes$recipe_kind_of(parts)]]$tables]
   needs <- recipes$recipe_needs
   has <- function(name) is.data.frame(parts$tables[[name]]) && nrow(parts$tables[[name]]) > 0L
   chips <- lapply(seq_len(nrow(calls)), function(i) {
@@ -477,12 +480,23 @@ rc_tabs_html <- function(tables, open) {
   HTML(sprintf('<div class="rc-tabs" role="group" aria-label="Tables">%s</div>', paste(buttons, collapse = " ")))
 }
 
+# The words under a column's name in the Data view: what the kind on show does with it (recipe_column_marks()).
+rc_mark_words <- c(
+  needed = "needed",
+  drawn = "drawn",
+  details = "in details",
+  ignored = "not drawn",
+  own = "yours"
+)
+
 # One table of the recipe as the Data view's HTML: read-only, with `td[data-id="<refers>:<id>"]` on the cells that hold
-# an id (`id_columns` is recipe_id_columns()).
-rc_table_html <- function(table, name, id_columns) {
+# an id (`id_columns` is recipe_id_columns()). `marks` (recipe_column_marks()), when given, puts under each column's
+# name what the map does with it, in a <small class="rc-mark rc-mark-<mark>">.
+rc_table_html <- function(table, name, id_columns, marks = NULL) {
   checkmate::assert_data_frame(table)
   checkmate::assert_string(name)
   checkmate::assert_data_frame(id_columns)
+  checkmate::assert_character(marks, null.ok = TRUE)
   esc <- function(x, attribute = FALSE) htmltools::htmlEscape(x, attribute = attribute)
   shown <- utils::head(table, rc_max_rows)
   refers <- id_columns$refers[id_columns$table == name]
@@ -520,9 +534,111 @@ rc_table_html <- function(table, name, id_columns) {
     esc(paste("Table", name), TRUE),
     esc(name, TRUE),
     esc(caption),
-    paste(sprintf('<th scope="col">%s</th>', esc(names(shown))), collapse = ""),
+    paste(
+      sprintf(
+        '<th scope="col">%s%s</th>',
+        esc(names(shown)),
+        vapply(
+          names(shown),
+          function(column) {
+            mark <- if (!is.null(marks)) marks[[column]]
+            if (is.null(mark) || is.na(mark)) {
+              ""
+            } else {
+              sprintf(' <small class="rc-mark rc-mark-%s">%s</small>', mark, rc_mark_words[[mark]])
+            }
+          },
+          ""
+        )
+      ),
+      collapse = ""
+    ),
     paste(rows, collapse = "")
   ))
+}
+
+# The row of kinds above the map (see the PAGE CONTRACT): a button.rc-kind[data-kind] for each kind of recipe_kinds,
+# pressed for `current`. A kind the recipe does not list in `declared` is aria-disabled, with the reason from `why` (a
+# named character vector) in a visually hidden span and its title. Then the Compare button, and while `compare` is on,
+# a button.rc-beside[data-beside] for each other listed kind, pressed for `beside`, the kind drawn beside the map.
+rc_kinds_html <- function(kinds, declared, current, why, compare, beside) {
+  checkmate::assert_data_frame(kinds)
+  checkmate::assert_character(declared, any.missing = FALSE)
+  checkmate::assert_string(current)
+  checkmate::assert_character(why, names = "unique")
+  checkmate::assert_flag(compare)
+  checkmate::assert_string(beside, null.ok = TRUE)
+  chip <- function(i) {
+    id <- kinds$id[[i]]
+    off <- !id %in% declared
+    reason <- if (off) why[[id]] %||% "This recipe is not written for it."
+    tags$button(
+      type = "button",
+      class = "rc-tab rc-kind",
+      `data-kind` = id,
+      `aria-pressed` = if (identical(id, current)) "true" else "false",
+      `aria-disabled` = if (off) "true",
+      title = reason,
+      kinds$label[[i]],
+      if (off) tags$span(class = "rc-sr", paste0(": not offered. ", reason))
+    )
+  }
+  others <- setdiff(declared, current)
+  tags$div(
+    class = "rc-kinds",
+    role = "group",
+    `aria-label` = "Kind of map",
+    tags$span(class = "rc-kinds-label", "Draw it as"),
+    lapply(seq_len(nrow(kinds)), chip),
+    if (length(others) > 0L) {
+      tags$button(
+        type = "button",
+        class = "rc-tab rc-compare",
+        `data-compare` = "toggle",
+        `aria-pressed` = if (compare) "true" else "false",
+        "Compare two"
+      )
+    },
+    if (compare && length(others) > 0L) {
+      tags$span(
+        class = "rc-beside-group",
+        role = "group",
+        `aria-label` = "Beside it",
+        tags$span(class = "rc-kinds-label", "beside it"),
+        lapply(others, function(id) {
+          tags$button(
+            type = "button",
+            class = "rc-tab rc-beside",
+            `data-beside` = id,
+            `aria-pressed` = if (identical(id, beside)) "true" else "false",
+            kinds$label[[match(id, kinds$id)]]
+          )
+        })
+      )
+    }
+  )
+}
+
+# The Look buttons above the map: a button.rc-look[data-look] for each look of recipe_looks, pressed for `current`
+# (NA when the recipe has a theme of its own, which no button stands for).
+rc_looks_html <- function(looks, current) {
+  checkmate::assert_list(looks, names = "unique")
+  checkmate::assert_string(current, na.ok = TRUE)
+  tags$span(
+    class = "rc-looks",
+    role = "group",
+    `aria-label` = "Look of the map",
+    tags$span(class = "rc-kinds-label", "Look"),
+    lapply(names(looks), function(id) {
+      tags$button(
+        type = "button",
+        class = "rc-tab rc-look",
+        `data-look` = id,
+        `aria-pressed` = if (identical(id, current)) "true" else "false",
+        looks[[id]]$label
+      )
+    })
+  )
 }
 
 # The ids of the cards on the map that a hovered cell stands for. `token` is "<refers>:<id>" (the cell's data-id): a
@@ -758,6 +874,11 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_function(args_of)
   checkmate::assert_count(drawing, positive = TRUE)
+  # The app knows the map's call as stage_map(); it is written with the function of the kind on show.
+  if (identical(view$fn, "stage_map")) {
+    view$shown <- recipes$recipe_map_fn(parts)
+  }
+  shown <- view$shown %||% view$fn
   heading <- function(text) tags$h3(class = "rc-inspector-title", tags$code(text))
   line <- function(text, class = "rc-inspector-line") tags$p(class = class, text)
   if (identical(view$type, "none")) {
@@ -768,7 +889,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
   }
   if (identical(view$type, "call")) {
     return(tagList(
-      heading(paste0(view$fn, "()")),
+      heading(paste0(shown, "()")),
       line(view$about),
       line("Click one of its arguments to change it, or a + chip to add one."),
       if (isTRUE(view$removable)) {
@@ -787,7 +908,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
     })
     return(tagList(
       heading("kept as written"),
-      line(sprintf("The app leaves these arguments of %s() as the recipe sets them.", view$fn)),
+      line(sprintf("The app leaves these arguments of %s() as the recipe sets them.", shown)),
       tags$ul(class = "rc-kept-list", items)
     ))
   }
@@ -814,7 +935,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
   value <- rc_parse_value(row$value)
   tagList(
     heading(view$name),
-    line(sprintf("An argument of %s().", view$fn)),
+    line(sprintf("An argument of %s().", shown)),
     if (nzchar(row$help)) line(row$help),
     if (identical(row$kind, "kept")) {
       line(if (is.na(row$why)) "Kept as written." else row$why)
@@ -1004,6 +1125,14 @@ rc_result_cards <- function(cards, ids) {
   data.frame(id = ids, label = as.character(cards$label)[at])
 }
 
+# The title of each kind of gap sm_check() finds.
+rc_gap_titles <- c(
+  unlinked = "Gaps: cards with no link",
+  dead_end = "Gaps: links arrive but none leave",
+  loop = "Gaps: cards on a loop",
+  done_before_input = "Gaps: done while an input is not"
+)
+
 # One section of the Checks tab: a title, the R call that gave it and its cards. A later check adds a section.
 rc_section <- function(title, call = NULL, cards = NULL, note = NULL) {
   checkmate::assert_string(title, min.chars = 1L)
@@ -1030,9 +1159,11 @@ rc_confirm_ui <- function(asked) {
   )
 }
 
-# What the Check button finds in the recipe `parts`: a first section that says what was checked, then the cards with no
-# link, and for each stage the cards with no link to the next one. A map with one stage has no next one, and a map with
-# no links has nothing to check: each says so in one section. A list of sections.
+# What the Check button finds in the recipe `parts`: a first section that says what was checked, the map's counts
+# (summary()), the gaps sm_check() finds, the cards with no link, and for each stage the cards with no link to the next
+# one; then, on a map with variants, the cards the second adds to the first (sm_compare()), and the shortest path from
+# the first card to the last (sm_path()) when there is one. A map with one stage has no next one, and a map with no
+# links has nothing to check: each says so in one section. A list of sections.
 rc_check_sections <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
   tryCatch(
@@ -1042,12 +1173,36 @@ rc_check_sections <- function(parts) {
       if (is.null(tables$links) || nrow(tables$links) == 0L) {
         return(list(rc_section("Nothing to check", note = "The map has no links, so there is nothing to check.")))
       }
-      stages <- as.character(tables$stages$id)
-      labels <- as.character(tables$stages$label)
-      checked <- if (length(stages) > 1L) {
-        "Two checks: cards with no link at all, and each stage's cards with no link to the next stage."
-      } else {
-        "One check: cards with no link at all. The map has one stage, so there is no next stage to look for."
+      # A board's stages are its statuses, so a link from one to the next says nothing: it is not looked for.
+      board <- identical(recipes$recipe_kind_of(parts), "board")
+      stages <- if (board) character() else as.character(tables$stages$id)
+      labels <- if (board) character() else as.character(tables$stages$label)
+      checked <- paste(
+        "The map's counts, the gaps sm_check() looks for, and cards with no link at all",
+        if (board) {
+          "(a board's columns are its statuses, so no link from one column to the next is looked for)."
+        } else if (length(stages) > 1L) {
+          "and each stage's cards with no link to the next stage."
+        } else {
+          "(the map has one stage, so there is no next stage to look for)."
+        }
+      )
+      counts <- rc_section(
+        "The map in numbers",
+        "summary(map)",
+        note = paste(trimws(format(summary(map))[-1L]), collapse = "; ")
+      )
+      gaps <- suppressMessages(stagemap::sm_check(map))
+      found_gaps <- lapply(unique(gaps$check), function(check) {
+        rows <- gaps[gaps$check == check, , drop = FALSE]
+        rc_section(
+          rc_gap_titles[[check]] %||% check,
+          sprintf("sm_check(map, checks = %s)", recipes$recipe_text(check)),
+          rc_result_cards(tables$cards, as.character(rows$id))
+        )
+      })
+      if (length(found_gaps) == 0L) {
+        found_gaps <- list(rc_section("sm_check() finds no gap", "sm_check(map)", note = "No gap of any kind."))
       }
       orphans <- rc_section(
         "Cards with no link",
@@ -1066,12 +1221,68 @@ rc_check_sections <- function(parts) {
           rc_result_cards(tables$cards, found$id)
         )
       })
-      c(list(rc_section("What was checked", note = checked), orphans), missing)
+      c(
+        list(rc_section("What was checked", note = checked), counts),
+        found_gaps,
+        list(orphans),
+        missing,
+        rc_compare_sections(map, tables),
+        rc_path_sections(map, tables)
+      )
     },
     error = function(error) {
       list(rc_section("The map cannot be checked", note = cli::ansi_strip(conditionMessage(error))))
     }
   )
+}
+
+# The cards the second variant of `map` adds to the first and those it takes away, as sm_compare() gives them; none
+# for a map with fewer than two variants. `tables` is sm_tables(map).
+rc_compare_sections <- function(map, tables) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(tables, names = "unique")
+  variants <- tables$variants
+  if (!is.data.frame(variants) || nrow(variants) < 2L) {
+    return(list())
+  }
+  ids <- as.character(variants$id[1:2])
+  labels <- as.character(variants$label[1:2])
+  compared <- stagemap::sm_compare(map, ids[[1L]], ids[[2L]])
+  call <- sprintf("sm_compare(map, %s, %s)", recipes$recipe_text(ids[[1L]]), recipes$recipe_text(ids[[2L]]))
+  cards <- compared$cards
+  lapply(c("added", "removed"), function(change) {
+    rc_section(
+      sprintf("Cards %s %s %s", labels[[2L]], if (change == "added") "adds to" else "takes from", labels[[1L]]),
+      call,
+      rc_result_cards(tables$cards, as.character(cards$id[cards$change == change]))
+    )
+  })
+}
+
+# The shortest path, by links, from the first card of `tables$cards` to the last, as sm_path() gives it; none when the
+# two are not joined. `tables` is sm_tables(map).
+rc_path_sections <- function(map, tables) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(tables, names = "unique")
+  ids <- as.character(tables$cards$id)
+  if (length(ids) < 2L) {
+    return(list())
+  }
+  from <- ids[[1L]]
+  to <- ids[[length(ids)]]
+  path <- stagemap::sm_path(map, from, to)
+  if (nrow(path) == 0L) {
+    return(list())
+  }
+  list(rc_section(
+    sprintf(
+      "The shortest path from %s to %s",
+      rc_result_cards(tables$cards, from)$label,
+      rc_result_cards(tables$cards, to)$label
+    ),
+    sprintf("sm_path(map, %s, %s)", recipes$recipe_text(from), recipes$recipe_text(to)),
+    rc_result_cards(tables$cards, as.character(path$id))
+  ))
 }
 
 # The trace of card `id` of the recipe `parts`, `direction` "upstream" or "downstream": `sections` for the Checks tab
@@ -1317,8 +1528,13 @@ ui <- fluidPage(
           rc_button("rc-clear", "Clear highlight"),
           rc_button("rc-check", "Check")
         ),
+        div(id = "rc-kinds", uiOutput("kinds")),
         div(id = "rc-about", uiOutput("about")),
-        div(id = "rc-map", stagemap::sm_output("map", height = "100%"))
+        div(
+          id = "rc-maps",
+          div(id = "rc-map", stagemap::sm_output("map", height = "100%")),
+          div(id = "rc-map2", stagemap::sm_output("map2", height = "100%"))
+        )
       ),
       tags$section(
         id = "rc-bottom",
@@ -1396,6 +1612,14 @@ server <- function(input, output, session) {
   # tables change, never by an edit of an argument: a reactive passes an invalidation on even when its value is the
   # same, a reactiveVal set to the value it has does not. Only set_parts() writes it, with the parts.
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
+  # The kind the parts are drawn as, held apart for the Data view in the same way: it marks the columns by kind.
+  kind_rv <- reactiveVal(recipes$recipe_kind_of(all[[1L]]$parts))
+  # Why a kind the reader chose cannot be drawn; whether a second kind is drawn beside the map, and which.
+  kind_note <- reactiveVal(NULL)
+  compare <- reactiveVal(FALSE)
+  beside_choice <- reactiveVal(NULL)
+  # Why each recipe cannot be drawn as the kinds it does not list, worked out once for each recipe.
+  kind_reasons <- new.env(parent = emptyenv())
   sel <- reactiveVal(NULL)
   open <- reactiveVal("cards")
   # The number of the Inspector's drawing. It rises with each new selection and each recipe, and the controls it draws
@@ -1476,6 +1700,7 @@ server <- function(input, output, session) {
   # Sets the parts, and with them the tables the Data view shows.
   set_parts <- function(parts) {
     tables_rv(parts$tables)
+    kind_rv(recipes$recipe_kind_of(parts))
     parts_rv(parts)
   }
   # An edit of the chain, such as an argument or a call taken out. `change` gives the new parts, or NULL for no change.
@@ -1523,6 +1748,8 @@ server <- function(input, output, session) {
       # The recipe as it was left when it was edited, else as written.
       current(input$recipe)
       set_parts(changed[[input$recipe]] %||% all[[input$recipe]]$parts)
+      kind_note(NULL)
+      beside_choice(NULL)
       open("cards")
       start_afresh()
       events(list())
@@ -1546,6 +1773,75 @@ server <- function(input, output, session) {
     req(recipe)
     tags$p(class = "rc-about", recipe$about)
   })
+
+  # Why the recipe shown cannot be drawn as each kind it does not list, in the package's own words.
+  reasons <- function() {
+    id <- current()
+    if (!exists(id, envir = kind_reasons, inherits = FALSE)) {
+      recipe <- all[[id]]
+      others <- setdiff(recipes$recipe_kinds$id, recipe$kinds)
+      found <- vapply(
+        others,
+        function(kind) recipes$recipe_kind_problem(recipe$parts, kind) %||% "This recipe is not written for it.",
+        ""
+      )
+      assign(id, stats::setNames(found, others), envir = kind_reasons)
+    }
+    get(id, envir = kind_reasons, inherits = FALSE)
+  }
+  # The kind drawn beside the map while Compare is on: the one the reader chose, else the next the recipe lists.
+  beside <- reactive({
+    others <- setdiff(all[[current()]]$kinds, kind_rv())
+    choice <- beside_choice()
+    if (!is.null(choice) && choice %in% others) choice else others[1L]
+  })
+
+  output$kinds <- renderUI({
+    tagList(
+      rc_kinds_html(recipes$recipe_kinds, all[[current()]]$kinds, kind_rv(), reasons(), compare(), beside()),
+      rc_looks_html(recipes$recipe_looks, recipes$recipe_look_of(parts_rv())),
+      if (!is.null(kind_note())) tags$p(class = "rc-kind-note", role = "status", kind_note())
+    )
+  })
+
+  # A kind chip: a kind the recipe lists redraws the recipe as that kind; another says why it is not offered.
+  observeEvent(input$rc_kind, {
+    kind <- input$rc_kind
+    req(checkmate::test_choice(kind, recipes$recipe_kinds$id))
+    label <- recipes$recipe_kinds$label[[match(kind, recipes$recipe_kinds$id)]]
+    if (!kind %in% all[[current()]]$kinds) {
+      kind_note(paste0(label, " is not offered for this recipe. ", reasons()[[kind]]))
+      return()
+    }
+    kind_note(NULL)
+    if (!identical(kind, kind_rv())) {
+      replace_parts(function(parts) recipes$recipe_set_kind(parts, kind))
+    }
+  })
+  observeEvent(input$rc_compare, compare(!compare()))
+  observeEvent(input$rc_look, {
+    if (checkmate::test_choice(input$rc_look, names(recipes$recipe_looks))) {
+      edit_parts(function(parts) recipes$recipe_set_look(parts, input$rc_look))
+    }
+  })
+  observeEvent(input$rc_beside, {
+    if (checkmate::test_choice(input$rc_beside, recipes$recipe_kinds$id)) {
+      beside_choice(input$rc_beside)
+    }
+  })
+
+  output$map2 <- stagemap::sm_render({
+    req(compare())
+    kind <- beside()
+    req(kind)
+    parts <- recipes$recipe_in_app(recipes$recipe_set_kind(parts_rv(), kind))
+    tryCatch(
+      recipes$recipe_build(parts),
+      error = function(error) validate(need(FALSE, cli::ansi_strip(conditionMessage(error))))
+    )
+  })
+  # Drawn while the page hides it too, so turning Compare on shows it at once.
+  outputOptions(output, "map2", suspendWhenHidden = FALSE)
 
   output$map <- stagemap::sm_render({
     # The app's own panels sit beside the map (see recipe_in_app()); the code panel writes the recipe as it is.
@@ -1680,12 +1976,23 @@ server <- function(input, output, session) {
 
   output$data <- renderUI({
     tables <- tables_rv()
+    kind <- kind_rv()
     name <- open()
+    parts <- isolate(parts_rv())
     tabs <- rc_tabs_html(names(tables), name)
-    if (!name %in% names(tables)) {
-      return(tagList(tabs, tags$p(class = "rc-data-empty", "Click a table in the code to see it here.")))
+    aside <- recipes$recipe_set_aside(parts)
+    fn <- recipes$recipe_map_fn(parts)
+    note <- if (length(aside) > 0L) {
+      tags$p(
+        class = "rc-data-aside",
+        sprintf("Set aside, as %s() does not take them: %s.", fn, paste(aside, collapse = ", "))
+      )
     }
-    tagList(tabs, rc_table_html(tables[[name]], name, id_columns))
+    if (!name %in% names(tables)) {
+      return(tagList(tabs, note, tags$p(class = "rc-data-empty", "Click a table in the code to see it here.")))
+    }
+    marks <- recipes$recipe_column_marks(parts, name)
+    tagList(tabs, note, rc_table_html(tables[[name]], name, id_columns, marks))
   })
 
   observeEvent(

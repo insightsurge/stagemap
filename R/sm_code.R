@@ -208,11 +208,18 @@ code_map_refused <- list(
   relay_map = c("layout", "into")
 )
 
-# The `columns` of a board as board_map() takes them: the ids of its stages, or NULL when they are the order the board
-# chooses from the cards' statuses by itself. Caller: code_map_calls(), which checked the parts.
+# The `columns` of a board as board_map() takes them: `args$columns` when the parts give them (the recipes app keeps a
+# board's parts without stages), else the ids of its stages, or NULL when they are the order the board chooses from the
+# cards' statuses by itself or the parts hold no stages. Caller: code_map_calls(), which checked the parts.
 code_map_board_columns <- function(tables, args) {
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
   checkmate::assert_list(args, names = "unique")
+  if (!is.null(args$columns)) {
+    return(as_text(args$columns))
+  }
+  if (!is.data.frame(tables$stages)) {
+    return(NULL)
+  }
   columns <- as_text(tables$stages$id)
   found <- as_text(tables$cards[["status"]])
   statuses <- tables$statuses %||% args$statuses

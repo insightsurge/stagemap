@@ -468,6 +468,11 @@ describe("sm_code() of the maps with a function of their own", {
     expect_identical(sm_tables(move(rebuilt))$changes$stage, "done")
   })
 
+  it("writes no columns for board parts that hold no stages", {
+    tables <- list(cards = data.frame(id = "a", label = "A", status = "done"))
+    expect_null(code_map_board_columns(tables, list(made_by = "board_map")))
+  })
+
   it("checks the arguments of its helpers", {
     expect_error(map_made_by(list(), "board_map"), "stagemap_widget")
     expect_error(map_made_by(slim(), "pie_map"), "pie_map")
