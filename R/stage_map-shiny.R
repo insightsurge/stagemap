@@ -681,12 +681,12 @@ sm_focus <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, col
 #' and the pill that stands for the fold shows it.
 #'
 #' `stages = TRUE` folds or unfolds every stage and `lanes = TRUE` every lane, without naming them. Each id sends one
-#' command, and `TRUE` one command for all of that kind. The `"levels"` and `"dates"` layouts have no folds: on a proxy,
+#' command, and `TRUE` one command for all of that kind. The `"dates"` layout has no folds: on a proxy,
 #' there and for an id the map does not have, the page writes a warning to the browser's console and changes nothing.
 #'
 #' Given a [stage_map()] widget, `sm_fold()` and `sm_unfold()` set what is folded at the first draw: they start from
 #' the `folded` column of `stages` and `lanes`, or from an earlier call, add or take away, and check the ids against
-#' the map, so an id it has not got is an error of class `stagemap_error_id`. A levels or dates map is returned as it
+#' the map, so an id it has not got is an error of class `stagemap_error_id`. A dates map is returned as it
 #' is, with a warning of class `stagemap_warning_not_drawn`. `sm_unfold()` that draws a card again between a zone's
 #' cards is an error of class `stagemap_error_data` (see [add_zones()]).
 #'

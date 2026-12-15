@@ -4,7 +4,7 @@
 #' The R code that builds a stage map
 #'
 #' Writes the R code that builds a [stage_map()] widget again: the tables as `data.frame()` calls, then the pipeline of
-#' the function that made the map ([stage_map()], [board_map()], [level_map()], [date_map()] or [relay_map()]) and the
+#' the function that made the map ([stage_map()], [date_map()] or [relay_map()]) and the
 #' `add_*()` functions, and the verbs that set its first draw ([sm_variant()], [sm_moment()],
 #' [sm_unfold()] and [sm_fold()], [sm_focus()], [sm_select()] and [sm_highlight()], in that order). Run the code and you
 #' get a map that sends the same data to the engine, and that [sm_trace()] and [sm_unlinked()] answer in the same way.
@@ -85,7 +85,6 @@ code_map <- function(parts) {
   args <- parts$args
   # stage_map() needs cards: parts without them are written with an empty table.
   tables$cards <- tables$cards %||% data.frame()
-  tables <- code_map_tables(tables, args)
   calls <- code_map_calls(tables, args)
   # Which tables are variables: the call's line with its suffix, at its indent, must fit.
   variables <- character()
@@ -126,24 +125,18 @@ code_map_calls <- function(tables, args) {
       identical(as.list(tables[[name]]), as.list(ids_from_cards(tables$cards, column)))
   }
   maker <- args$made_by %||% "stage_map"
-  board <- identical(maker, "board_map")
-  # A board's stages are its columns, made from the statuses; a date map needs its stages, which hold the days.
-  write_stages <- !board &&
-    is.data.frame(tables$stages) &&
+  # A date map needs its stages, which hold the days.
+  write_stages <- is.data.frame(tables$stages) &&
     (identical(maker, "date_map") || !derived("stage", "stages"))
   write_lanes <- !identical(maker, "relay_map") && is.data.frame(tables$lanes) && !derived("lane", "lanes")
   # The tables a call takes by position, in its order: lanes come third, so they are named when the stages are not
-  # written, and always on a board, whose second argument is `...`.
+  # written.
   map_args <- c(
     list(table("cards")),
     if (write_stages) list(table("stages")),
     if (write_lanes) stats::setNames(list(table("lanes")), if (write_stages) "" else "lanes")
   )
   names(map_args) <- names(map_args) %||% rep("", length(map_args))
-  columns <- if (board) code_map_board_columns(tables, args)
-  if (!is.null(columns)) {
-    map_args <- c(map_args, list(columns = columns))
-  }
   own <- setdiff(
     names(formals(stage_map)),
     c("cards", "stages", "lanes", "...", "options", code_map_refused[[maker]])
@@ -202,42 +195,9 @@ code_map_calls <- function(tables, args) {
 # The arguments of stage_map() each map function sets itself, so its call never writes them.
 code_map_refused <- list(
   stage_map = character(),
-  board_map = c("layout", "into"),
-  level_map = "layout",
-  date_map = c("layout", "into"),
-  relay_map = c("layout", "into")
+  date_map = "layout",
+  relay_map = "layout"
 )
-
-# The `columns` of a board as board_map() takes them: `args$columns` when the parts give them (the recipes app keeps a
-# board's parts without stages), else the ids of its stages, or NULL when they are the order the board chooses from the
-# cards' statuses by itself or the parts hold no stages. Caller: code_map_calls(), which checked the parts.
-code_map_board_columns <- function(tables, args) {
-  checkmate::assert_list(tables, types = "data.frame", names = "unique")
-  checkmate::assert_list(args, names = "unique")
-  if (!is.null(args$columns)) {
-    return(as_text(args$columns))
-  }
-  if (!is.data.frame(tables$stages)) {
-    return(NULL)
-  }
-  columns <- as_text(tables$stages$id)
-  found <- as_text(tables$cards[["status"]])
-  # Parts that do not build a map still give their code: a card with no status has no column.
-  found <- found[!is.na(found)]
-  statuses <- tables$statuses %||% args$statuses
-  if (identical(columns, board_map_order(found, statuses))) NULL else columns
-}
-
-# The tables as the call of `args$made_by` takes them: a board's cards are written without the `stage` column that
-# board_map() made from their statuses. Caller: code_map().
-code_map_tables <- function(tables, args) {
-  checkmate::assert_list(tables, names = "unique")
-  checkmate::assert_list(args, names = "unique")
-  if (identical(args$made_by, "board_map") && is.data.frame(tables$cards)) {
-    tables$cards$stage <- NULL
-  }
-  tables
-}
 
 # The calls of the state verbs that set what `args` holds for the first draw (`variant`, `moment`, `folded`, `focus`
 # and `selected`; see sm_start.R), each `list(fn, args)`, in that order, after the layers that add what they name.

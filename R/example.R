@@ -4,7 +4,7 @@
 #' name, so nobody needs to know where the package is installed.
 #'
 #' The apps are:
-#' * `recipes`: pick a recipe and draw it as a stage map, a board, levels, dates or a relay, see its map and the code
+#' * `recipes`: pick a recipe and draw it as a stage map, a date map or a relay, see its map and the code
 #'   that builds it, change the code by clicking its arguments, and copy it as code or as an app with the map in a
 #'   `shiny` module.
 #' * `shiny-demo`: a garden shed built in four stages, to try the functions for `shiny` by hand.

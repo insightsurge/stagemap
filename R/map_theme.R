@@ -4,7 +4,7 @@
 #' Set a map's colours, fonts and corner radius
 #'
 #' `map_theme()` gives a stage map its own colours, fonts and corner radius. Pass it as `theme =` to [stage_map()] or to
-#' any function that ends in it ([board_map()], [level_map()], [date_map()]). Without a theme, a map follows the colours
+#' any function that ends in it ([date_map()], [relay_map()]). Without a theme, a map follows the colours
 #' of the page it is drawn on.
 #'
 #' Three colours are enough: from `accent`, `bg` and `fg` the engine works out every other colour of the map (its
@@ -36,8 +36,8 @@
 #'   card's mark still tell them apart. `cat_7` and the scale colours `seq_lo`, `seq_hi`, `div_lo`, `div_mid` and
 #'   `div_hi` are taken too, but no map uses them today.
 #' * Cards, the map's own: `card_fill` (the fill of cards and targets), `card_line` (a card's edge), `band` (a lane's
-#'   band), `selected`, `hover`, `disabled`, `active` (the status `"active"`), `fg` (the map's words and lines) and
-#'   `into` (the card the levels flow into). A `card_fill` must keep the
+#'   band), `selected`, `hover`, `disabled`, `active` (the status `"active"`), `fg` (the map's words and lines);
+#'   `into` is taken too, but no map uses it today. A `card_fill` must keep the
 #'   words readable, at 4.5:1 or more with both `ink` and `muted`; the map does not check this.
 #' * Text: `ink` (words), `muted` (quieter words), `accent_ink` (words in the accent colour), `on_accent` (words on an
 #'   accent fill).
@@ -99,8 +99,8 @@
 #' )
 #' map <- stage_map(cards, theme = theme)
 #'
-#' # The same theme on a board, with two colours set by name.
-#' board_map(
+#' # Another theme, with two colours set by name.
+#' stage_map(
 #'   cards,
 #'   theme = map_theme(
 #'     bg = "#101418",

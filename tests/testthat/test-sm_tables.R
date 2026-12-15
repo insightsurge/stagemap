@@ -70,14 +70,14 @@ describe("map_parts()", {
     map <- do.call(slim, given)
     args <- map_parts(map)$args
     expect_identical(args[names(given)], given)
-    # `layout` and `into` on their own map: most switches above are the grid's alone.
-    levels <- map_parts(slim(layout = "levels", into = "a"))$args
-    expect_identical(levels[c("layout", "into")], list(layout = "levels", into = "a"))
+    # `layout` on its own map: most switches above are the grid's alone.
+    dates <- map_parts(slim(layout = "dates", stages = data.frame(id = "s", label = "S", date = "2026-03-02")))$args
+    expect_identical(dates$layout, "dates")
     # Every argument and switch is given above but column_names, which is not kept, and options, which comes back as
     # its switches: a new argument joins the list.
     expect_identical(
       setdiff(names(formals(stage_map)), c(names(given), "cards", "stages", "lanes", "...")),
-      c("column_names", "layout", "into", "options")
+      c("column_names", "layout", "options")
     )
     # The relay's own switches come back from a relay.
     relay_given <- list(layout = "relay", item_rows = TRUE, item_rows_max = 3, item_bands = TRUE)

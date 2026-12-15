@@ -1366,7 +1366,7 @@ describe("the recipe picker's list", {
     }
   })
 
-  it("opens over a grid, a levels and a dates map in dark and on a phone's pinned map", {
+  it("opens over grid and dates maps in dark and on a phone's pinned map", {
     for (size in list(c(1440, 900), c(390, 844))) {
       app <- open_recipes(width = size[[1L]], height = size[[2L]])
       click_now(app, "button[data-scheme=dark]")
@@ -1699,16 +1699,31 @@ describe("the kinds a recipe is not written for, and the kind beside the map", {
     tap(app, "button.rc-kind[data-kind=\"dates\"]")
     wait_page(app, "document.querySelector('.rc-kind-note')?.textContent.includes('not offered')")
     expect_true(app$get_js("document.querySelector('#rc-code pre').textContent.startsWith('stage_map(')"))
-    # Compare and the kind beside it in one go: the second map is the kind chosen.
-    tap(app, "button.rc-compare")
-    wait_page(app, "document.querySelector('button.rc-beside[data-beside=\"levels\"]') !== null")
-    app$run_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').click();")
+    # Compare in a recipe of three kinds: the map beside starts on the stage map, with lanes, then shows the relay
+    # chosen, which has none.
+    app$set_inputs(recipe = "startup", wait_ = FALSE)
     wait_page(
       app,
-      "document.querySelector('#rc-map2 .v-sm[data-stagemap-layout=\"levels\"], #rc-map2 [data-layout=\"levels\"]') !== null || document.querySelector('button.rc-beside[data-beside=\"levels\"]')?.getAttribute('aria-pressed') === 'true'"
+      "document.querySelector('button.rc-kind[data-kind=\"dates\"]')?.getAttribute('aria-pressed') === 'true'"
+    )
+    tap(app, "button.rc-compare")
+    wait_page(
+      app,
+      paste0(
+        "document.querySelector('button.rc-beside[data-beside=\"stage\"]')?.getAttribute('aria-pressed') === 'true' && ",
+        "document.querySelectorAll('#rc-map2 .v-sm-lane').length > 0"
+      )
+    )
+    app$run_js("document.querySelector('button.rc-beside[data-beside=\"relay\"]').click();")
+    wait_page(
+      app,
+      paste0(
+        "document.querySelectorAll('#rc-map2 [data-card]').length > 0 && ",
+        "document.querySelectorAll('#rc-map2 .v-sm-lane').length === 0"
+      )
     )
     expect_identical(
-      app$get_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').getAttribute('aria-pressed')"),
+      app$get_js("document.querySelector('button.rc-beside[data-beside=\"relay\"]').getAttribute('aria-pressed')"),
       "true"
     )
   })

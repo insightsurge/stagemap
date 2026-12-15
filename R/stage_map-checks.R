@@ -132,7 +132,7 @@ stage_map_join_problems <- function(data) {
   c(unlist(lines), stage_map_stay_problems(data), stage_map_option_problems(data))
 }
 
-# The problems with the options that name a row: `into` must be a card, `variant` a variant and `moment` a moment (when
+# The problems with the options that name a row: `variant` must be a variant and `moment` a moment (when
 # the map has variants or moments; if a later call adds them, the check runs then). NULL when there are none.
 stage_map_option_problems <- function(data) {
   checkmate::assert_list(data, names = "named")
@@ -146,7 +146,7 @@ stage_map_option_problems <- function(data) {
       paste0("Use an id from ", format_field(paste0(to, "$id")), ".")
     )
   }
-  c(one("into", "cards"), one("variant", "variants"), one("moment", "moments"))
+  c(one("variant", "variants"), one("moment", "moments"))
 }
 
 # The zones the engine refuses, by its own rule: in a grid, a zone whose cards in one lane have between them, in stage

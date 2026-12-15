@@ -16,15 +16,15 @@ stage in \code{cards} is not caught, because it makes a stage of its own. Use a 
 a label that differs from the id, or to check the spelling.}
 
 \item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{subtitle}, \code{statuses}, \code{options},
-\code{theme} or \code{class}. \code{lanes}, \code{layout} and \code{into} cannot be given: a relay has no lanes, this function sets the
-layout, and the relay flows into no card. Those three, a value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take and
+\code{theme} or \code{class}. \code{lanes} and \code{layout} cannot be given: a relay has no lanes, and this function sets the
+layout. Those two, a value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take and
 a name given twice are errors of class \code{stagemap_error_dots}.}
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"cards"}, \code{"stages"} or
 \code{"statuses"}). \code{NULL}, the default, renames nothing.}
 }
 \value{
-The widget \code{\link[=stage_map]{stage_map()}} returns. \code{lanes}, \code{layout}, \code{into}, a value with no name and a name \code{\link[=stage_map]{stage_map()}}
+The widget \code{\link[=stage_map]{stage_map()}} returns. \code{lanes}, \code{layout}, a value with no name and a name \code{\link[=stage_map]{stage_map()}}
 does not take are errors of class \code{stagemap_error_dots}; a card's \code{item_rows} that is not \code{TRUE}, \code{FALSE} or
 \code{"aligned"}, and the errors of \code{\link[=stage_map]{stage_map()}}, are of class \code{stagemap_error_data} and name \code{relay_map()}.
 }
@@ -80,9 +80,7 @@ Other stage map:
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=sm_code]{sm_code()}},

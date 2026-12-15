@@ -10,8 +10,8 @@
 #'
 #' Every argument is `NULL` by default, which means not set: a switch the map's `options` leaves out comes from the
 #' option `stagemap.options`, and one neither sets takes the default named below. The two are merged switch by switch,
-#' so a document can set the motion of every map and one map its own legend. The wrappers [level_map()], [date_map()],
-#' [board_map()] and [relay_map()] take `options` too.
+#' so a document can set the motion of every map and one map its own legend. The wrappers [date_map()] and [relay_map()]
+#' take `options` too.
 #'
 #' Some switches mean something only in some layouts (each says which, and "What each layout draws" in [stage_map()]
 #' has the table). A switch given to a map whose layout does not use it is left out with a warning of class
@@ -51,8 +51,8 @@
 #'   `"data"`. In a portrait grid `"auto"` keeps the table's order of pulling (each cell by the places of the cards its
 #'   cards come from), without a search, because the cards of a portrait cell stand side by side; `"data"` still draws
 #'   the order of the table. Only the `"grid"` and `"relay"` layouts use it, and the box under 500 pixels wide that
-#'   stacks the grid follows the grid's order; the relay's narrow list keeps the table's order, and the `"levels"` and
-#'   `"dates"` layouts ignore it. Any other value is an error. The list of values may grow.
+#'   stacks the grid follows the grid's order; the relay's narrow list keeps the table's order, and the `"dates"` layout
+#'   ignores it. Any other value is an error. The list of values may grow.
 #' @param item_rows `TRUE` lists on each card of a relay map the items that stay there (see [add_items()]), one row
 #'   each, with the item's status and the `note` of its stay. `FALSE`, the default, draws the cards without them, so the
 #'   first picture is one line for each pair of cards. A card's own `item_rows` column wins over this switch (see
@@ -71,9 +71,9 @@
 #'   `"relay"` layout uses it.
 #' @param tone_labels The word each card colour stands for, as a named character vector such as `c(blue = "North",
 #'   orange = "South")`: names are tones (see "Columns" in [stage_map()]), values the words. The map lists them as a key
-#'   of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the
-#'   `into` box) and in their details and their names for screen readers. `NULL`, the default, gives no words. A name
-#'   that is not a tone, a name given twice and a missing or empty word are errors. Every layout uses it.
+#'   of the card colours in the legend, and writes each word on the cards of its tone and in their details and their
+#'   names for screen readers. `NULL`, the default, gives no words. A name that is not a tone, a name given twice and a
+#'   missing or empty word are errors. Every layout uses it.
 #' @param tone_labels_at Where the words of `tone_labels` show: `"cards"`, the default, on every toned card and in the
 #'   key; `"key"` in the key alone, for a map whose cards already say their group in their own words. Either way a
 #'   card's word stays in its details and its name for screen readers, so colour is never the only sign. Every layout
@@ -83,13 +83,13 @@
 #'   cards they reach, when three or more of them have the same kind and no label, and shows how many there are where
 #'   the gap leaves room; other links are drawn as usual; a box under 500 pixels wide ignores it. A relay map left
 #'   without it, or given `"trunk"`, draws one line for each pair of cards, with the number of links it stands for;
-#'   `"none"` draws every link on its own there too. The `"levels"` and `"dates"` layouts ignore it. `"pair"`, all
+#'   `"none"` draws every link on its own there too. The `"dates"` layout ignores it. `"pair"`, all
 #'   links between the same two cards as one line in the grid, is not available yet: it stops with an error of class
 #'   `stagemap_error_not_yet_available`.
 #' @param flow `r lifecycle::badge("experimental")` `"off"`, the default, draws no dots. `"on"` runs a short dot along
 #'   the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
 #'   with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
-#'   have a dot. There are no dots in the `"levels"` and `"dates"` layouts, in a box under 500 pixels wide, with
+#'   have a dot. There are no dots in the `"dates"` layout, in a box under 500 pixels wide, with
 #'   `motion = "off"`, or when the reader asks for reduced motion. `"once"` (dots run once when the map draws or a
 #'   moment changes) and `"picked"` (dots only on the links of the selected card) are not available yet: they stop with
 #'   an error of class `stagemap_error_not_yet_available`.
@@ -99,7 +99,7 @@
 #'   stage's own `width` wins; in portrait it is each lane's column that takes the width its longest card label needs,
 #'   when they all fit the box, the lanes share one card width when they do not, and a stage's `width` is not read).
 #'   A box under 500 pixels wide changes only the cards' height and the gaps, and the
-#'   `"levels"` and `"dates"` layouts ignore it. The list of values may grow.
+#'   `"dates"` layout ignores it. The list of values may grow.
 #' @param full_screen `r lifecycle::badge("experimental")` `TRUE` shows a "Full screen" button that puts the map over
 #'   the whole window; the button or Escape closes it. `FALSE`, the default, shows none.
 #' @param outside_click What a click outside the map does to what the reader has selected (a card or a stage).

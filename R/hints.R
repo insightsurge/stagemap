@@ -1,5 +1,5 @@
 # What a developer's own column names may have meant: the columns a call does not send, and the column to rename when
-# one is missing. Callers: assert_sm_data(), board_map() and date_map() (a missing column), stage_map() and
+# one is missing. Callers: assert_sm_data() and date_map() (a missing column), stage_map() and
 # sm_add_data() (a column that is not sent).
 
 # Other words a developer may use for a column, as plain names (see plain_name()).

@@ -11,8 +11,6 @@ says what the package does, what is planned but not built, and what it leaves to
 |---|---|---|
 | Column map and swimlanes | `stage_map()`: stages across and lanes down, or stages down with `map_options(orientation = "portrait")`; links may go backwards | Who built each piece of work and who reviewed it; a study's programming flow across teams; a pull request's path |
 | Traceability map | `stage_map()` with a status on each card; `sm_unlinked()` lists the gaps | Requirements to specifications, programs, tests and results; endpoints to analyses, datasets and outputs |
-| Board (experimental) | `board_map()`: one column for each status (a row in portrait) | Where each piece of work stands |
-| Levels (experimental) | `level_map()`: each lane a band flowing into one card | Workstreams that feed one release |
 | Dates (experimental) | `date_map()`: lanes by days, without links | A study's start-up over a few weeks |
 | Relay (experimental) | `relay_map()` with `add_items()`: items passing from card to card, one line for each pair of cards | Parcels between depots; garments through a laundry; repairs between benches |
 
@@ -40,6 +38,7 @@ are planned as presets of that function.
 
 None of these is in the package:
 
+- a board (a column for each status) and a levels view (each lane flowing into one card), each designed again;
 - a tree or org chart view (levels as columns, one parent for each card);
 - the map as a matrix (the traceability grid, also a printable view);
 - coverage figures, such as the share of requirements whose tests passed;

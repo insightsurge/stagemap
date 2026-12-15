@@ -42,11 +42,10 @@
 #'   `"fill"` (a wash in the card's own tone), separated by spaces; `"plain"` stands alone), `item_rows` (relay maps
 #'   only: whether the card lists its items, `TRUE`, `FALSE` or `"aligned"`; see [relay_map()]). A relay's cards need
 #'   no `lane`.
-#' * `stages`: `id*`, `label*`, `overline`, `subtitle` (a second line under the stage's name in its head; not drawn in
-#'   the levels layout, which has no stage heads), `text`, `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a
-#'   word shown on the stage's head, such as `"Stuck"`), `tone` (the flag's colour), `snippet_title`, `snippet` (a text
-#'   such as a file's, shown in the side panel under `snippet_title`), `snippet_lines` (the lines of `snippet` to mark,
-#'   such as `"3, 5-7"`), `width` (the width in
+#' * `stages`: `id*`, `label*`, `overline`, `subtitle` (a second line under the stage's name in its head), `text`,
+#'   `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown on the stage's head, such as `"Stuck"`),
+#'   `tone` (the flag's colour), `snippet_title`, `snippet` (a text such as a file's, shown in the side panel under
+#'   `snippet_title`), `snippet_lines` (the lines of `snippet` to mark, such as `"3, 5-7"`), `width` (the width in
 #'   pixels of the stage's card columns; left out, the engine chooses; not read in portrait), `folded` (`TRUE` starts
 #'   the stage folded to counts of its cards; left out, it is `r sm_default("stages", "folded")`), `shade` (`TRUE`
 #'   draws a soft background down the stage's column; left out, it is `r sm_default("stages", "shade")`).
@@ -158,20 +157,15 @@
 #'   drawn inline. `NULL` draws none.
 #' @param alt The map's name for screen readers, as one string, for a map whose picture says more than its title.
 #'   `NULL` names it by its title, else "Stage map".
-#' @param layout `"grid"` (the default), `"levels"`, `"dates"` or `"relay"`. The grid places cards by stage and lane
-#'   (see `orientation` in [map_options()]); `"levels"` draws each lane as a band flowing into `into`; `"dates"` draws a
-#'   table of lanes by stages with one stage per day and no links; `"relay"` draws cards in stage columns with no lanes,
-#'   and the items of [add_items()] passing between them, with one line for each pair of cards. Each layout checks what
-#'   it needs, whichever function asks for it: `"levels"` needs `into`, and `"dates"` needs `stages` with a `date`
-#'   column of `Date` values or text such as `"2026-03-02"`, a real day in each row, each day once and in date order;
-#'   `"relay"` takes no lanes, and a `lanes` table given to it is left out with a warning of class
-#'   `stagemap_warning_not_drawn`. [level_map()], [date_map()] and [relay_map()] are the short ways to these three, and
-#'   [board_map()] makes a grid with a column for each status (a row in portrait). `r lifecycle::badge("experimental")`
-#'   The `"levels"`, `"dates"` and `"relay"` layouts, and `into` that goes with the levels layout, may change. The list
-#'   of layouts may grow.
-#' @param into `r lifecycle::badge("experimental")` The id of the card the levels layout flows into, as text or a
-#'   whole number. In the levels layout it must be a card of the map; another layout leaves it out, with a warning of
-#'   class `stagemap_warning_not_drawn`. `NULL` for none.
+#' @param layout `"grid"` (the default), `"dates"` or `"relay"`. The grid places cards by stage and lane (see
+#'   `orientation` in [map_options()]); `"dates"` draws a table of lanes by stages with one stage per day and no links;
+#'   `"relay"` draws cards in stage columns with no lanes, and the items of [add_items()] passing between them, with one
+#'   line for each pair of cards. Each layout checks what it needs, whichever function asks for it: `"dates"` needs
+#'   `stages` with a `date` column of `Date` values or text such as `"2026-03-02"`, a real day in each row, each day
+#'   once and in date order; `"relay"` takes no lanes, and a `lanes` table given to it is left out with a warning of
+#'   class `stagemap_warning_not_drawn`. [date_map()] and [relay_map()] are the short ways to these two.
+#'   `r lifecycle::badge("experimental")` The `"dates"` and `"relay"` layouts may change. The list of layouts may
+#'   grow.
 #' @param statuses Your words and looks for the statuses, in one of two forms (see "Statuses"): a named character
 #'   vector giving your word for a built-in status, such as `c(done = "Pass")`, or a data frame with the columns `id*`,
 #'   `label`, `tone`, `appearance` and `icon`, one row per status. A data frame row with a built-in id restyles that
@@ -248,7 +242,6 @@ stage_map <- function(
   subtitle = NULL,
   alt = NULL,
   layout = "grid",
-  into = NULL,
   statuses = NULL,
   focus_column = NULL,
   options = NULL,
@@ -266,7 +259,6 @@ stage_map <- function(
   assert_text(subtitle, "subtitle", null_ok = TRUE)
   assert_text(alt, "alt", null_ok = TRUE)
   checkmate::assert_choice(layout, stage_map_choices$layout)
-  assert_id_values(into, "into", len = 1L, null_ok = TRUE)
   checkmate::assert(
     checkmate::check_character(statuses, any.missing = FALSE, names = "unique", null.ok = TRUE),
     checkmate::check_data_frame(statuses),
@@ -282,9 +274,7 @@ stage_map <- function(
   merged <- map_options_merge(options, getOption("stagemap.options"), call)
   stage_map_check_available(list(layout = layout), call)
   # What this layout does not draw is put back to its default, so it is not sent.
-  taken <- support_settings(merged, layout, into, call, lanes = lanes)
-  switches <- taken$values
-  into <- taken$into
+  switches <- support_settings(merged, layout, call, lanes = lanes)
   relay <- identical(layout, "relay")
   orientation <- switches$orientation
   # The widget keeps NULL for "auto", the player that comes with moments, as add_moments() reads it.
@@ -299,7 +289,7 @@ stage_map <- function(
   lanes <- if (!relay) renamed$lanes
   statuses <- renamed$statuses %||% statuses
   stage_map_check_focus_column(cards, focus_column, call)
-  stage_map_check_layout(layout, stages, into, call)
+  stage_map_check_layout(layout, stages, call)
   statuses <- normalise_statuses(statuses)
   class <- normalise_class(class, call)
   # A table left out is taken from the cards' own columns.
@@ -322,7 +312,6 @@ stage_map <- function(
     subtitle = subtitle,
     alt = alt,
     motion = switches$motion,
-    into = into,
     status_labels = if (is.character(statuses)) statuses,
     legend = switches$legend,
     # Sent only when on: off is the engine's own default, so a map that turns it off sends what one that does not sends.
@@ -375,19 +364,12 @@ stage_map <- function(
   widget
 }
 
-# Refuses what a layout cannot be drawn without: the levels layout needs `into`, and the dates layout needs `stages`
-# with a day in each row (see date_map_check_stages()). `stages` has the map's own column names. `call` is stage_map().
-stage_map_check_layout <- function(layout, stages, into, call) {
+# Refuses what a layout cannot be drawn without: the dates layout needs `stages` with a day in each row (see
+# date_map_check_stages()). `stages` has the map's own column names. `call` is stage_map().
+stage_map_check_layout <- function(layout, stages, call) {
   checkmate::assert_choice(layout, stage_map_choices$layout)
   checkmate::assert_data_frame(stages, null.ok = TRUE)
   checkmate::assert_environment(call)
-  if (identical(layout, "levels") && is.null(into)) {
-    sm_abort(
-      c("{.arg into} is needed.", "i" = "Name the card the levels flow into, such as {.code into = \"finish\"}."),
-      class = "stagemap_error_data",
-      call = call
-    )
-  }
   if (identical(layout, "dates")) {
     if (is.null(stages)) {
       sm_abort(

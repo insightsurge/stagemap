@@ -94,14 +94,10 @@ gallery_relay <- function(depot, ..., cards = depot$cards[names(depot$cards) != 
 }
 
 # Expected sorted "from -> to" link descriptions from a built widget's JSON payload.
-gallery_widget_links <- function(widget, into = NULL) {
+gallery_widget_links <- function(widget) {
   checkmate::assert_class(widget, "stagemap_widget")
-  checkmate::assert_string(into, min.chars = 1L, null.ok = TRUE)
   raw <- jsonlite::fromJSON(unclass(widget$x$data), simplifyVector = FALSE)
   links <- raw$links %||% list()
-  if (!is.null(into)) {
-    links <- Filter(function(l) identical(l$to, into), links)
-  }
   if (length(links) == 0L) {
     return(character())
   }
@@ -179,15 +175,6 @@ gallery_cases <- function() {
       w <- switch(
         v,
         grid = full_map(layout = "grid", element_id = "map"),
-        levels = stagemap::stage_map(
-          depot$cards,
-          depot$stages,
-          depot$lanes,
-          layout = "levels",
-          into = "p6",
-          element_id = "map"
-        ) |>
-          stagemap::add_links(depot$links, kinds = depot$kinds),
         dates = stagemap::stage_map(
           depot$cards,
           depot$stages,
@@ -199,9 +186,7 @@ gallery_cases <- function() {
         stagemap::stage_map(depot$cards, depot$stages, depot$lanes, layout = v, element_id = "map")
       )
       want_cards <- if (identical(v, "grid")) full_cards else depot$cards$id
-      want_stages <- if (identical(v, "levels")) {
-        NULL
-      } else if (identical(v, "grid")) {
+      want_stages <- if (identical(v, "grid")) {
         full_stages
       } else {
         depot$stages$id
@@ -225,14 +210,6 @@ gallery_cases <- function() {
                 m$target_card %||% "NULL"
               )
             }
-          } else if (identical(v, "levels")) {
-            if (!identical(m$drawing_tag, "svg") || !identical(m$target_card, "p6")) {
-              sprintf(
-                "expected <svg> levels with target 'p6', got <%s> target=%s",
-                m$drawing_tag,
-                m$target_card %||% "NULL"
-              )
-            }
           } else if (identical(v, "dates")) {
             if (!identical(m$drawing_tag, "table") || !is.null(m$target_card)) {
               sprintf("expected <table> dates without target, got <%s>", m$drawing_tag)
@@ -244,8 +221,7 @@ gallery_cases <- function() {
           } else {
             sprintf("no expectation for layout = '%s'", v)
           }
-        },
-        expected_links = if (identical(v, "levels")) gallery_widget_links(w, into = "p6") else NULL
+        }
       )
     })
   }
@@ -576,61 +552,6 @@ gallery_cases <- function() {
       }
     }
   )
-  add_full("stage_map-into-null", "stage_map", "into", "NULL", into = NULL, check = function(s, m) {
-    if (!is.null(m$target_card)) sprintf("expected no target box, got '%s'", m$target_card)
-  })
-  for (tgt in c("p6", "p4")) {
-    local({
-      t <- tgt
-      check_target <- function(s, m) {
-        if (!identical(m$target_card, t)) sprintf("expected target '%s', got '%s'", t, m$target_card %||% "")
-      }
-      w_stage <- stagemap::stage_map(
-        depot$cards,
-        depot$stages,
-        depot$lanes,
-        layout = "levels",
-        into = t,
-        element_id = "map"
-      ) |>
-        stagemap::add_links(depot$links, kinds = depot$kinds)
-      add(
-        paste0("stage_map-into-", t),
-        "stage_map",
-        "into",
-        t,
-        w_stage,
-        depot$cards$id,
-        NULL,
-        TRUE,
-        TRUE,
-        check_target,
-        expected_links = gallery_widget_links(w_stage, into = t)
-      )
-      w_level <- stagemap::level_map(
-        depot$cards,
-        depot$stages,
-        depot$lanes,
-        into = t,
-        element_id = "map"
-      ) |>
-        stagemap::add_links(depot$links, kinds = depot$kinds)
-      add(
-        paste0("level_map-into-", t),
-        "level_map",
-        "into",
-        t,
-        w_level,
-        depot$cards$id,
-        NULL,
-        TRUE,
-        TRUE,
-        check_target,
-        expected_links = gallery_widget_links(w_level, into = t)
-      )
-    })
-  }
-
   var_cards <- transform(
     depot$cards,
     variants = c("express,standard", "standard", "express,standard", "standard", "express,standard", "standard")
@@ -884,38 +805,7 @@ gallery_cases <- function() {
     }
   )
 
-  # board_map(columns) and add_moments(intro)
-  bakery_cards <- data.frame(
-    id = c("b1", "b2", "b3"),
-    label = c("Croissant", "Sourdough", "Brioche"),
-    lane = c("pastry", "hearth", "pastry"),
-    status = c("done", "active", "waiting")
-  )
-  add(
-    "board_map-columns-null",
-    "board_map",
-    "columns",
-    "NULL",
-    stagemap::board_map(bakery_cards, element_id = "map"),
-    bakery_cards$id,
-    c("done", "active", "waiting"),
-    FALSE
-  )
-  add(
-    "board_map-columns-set",
-    "board_map",
-    "columns",
-    "waiting, running, done, failed",
-    stagemap::board_map(bakery_cards, columns = c("waiting", "active", "done", "failed"), element_id = "map"),
-    bakery_cards$id,
-    c("waiting", "active", "done", "failed"),
-    FALSE,
-    TRUE,
-    function(s, m) {
-      got <- vapply(s$stages, function(st) st$id, "")
-      if (!identical(got, c("waiting", "active", "done", "failed"))) "expected exact board column order"
-    }
-  )
+  # add_moments(intro)
   add_full(
     "add_moments-intro-null",
     "add_moments",

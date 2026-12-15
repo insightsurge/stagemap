@@ -50,8 +50,8 @@ A moment can also change cards. \code{changes} lists, for each moment, the cards
 when the reader reaches it, and they keep the change in the moments after it. A card moved to another stage glides
 there, following the map's motion (see \code{\link[=stage_map]{stage_map()}}). The change shows in the picture as a map drawn again at that
 moment. In the \code{"grid"} layout a selected card stays selected while a moment hides, moves or restyles it, and
-\verb{input$<id>_pick} does not change; a selected stage is let go of when the reader moves the player. The \code{"levels"} and
-\code{"dates"} layouts let go of a selected card that a moment hides, and report it again, by \code{"data"}, when a moment
+\verb{input$<id>_pick} does not change; a selected stage is let go of when the reader moves the player. The \code{"dates"}
+layout lets go of a selected card that a moment hides, and reports it again, by \code{"data"}, when a moment
 changes its status.
 }
 \section{Columns}{
@@ -99,9 +99,7 @@ Other stage map:
 \code{\link[=add_links]{add_links()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=relay_map]{relay_map()}},

@@ -24,7 +24,7 @@ said <- function(expr) {
 describe("the engine's table of what each layout draws", {
   it("is read by layout, portrait taking its own word and else the grid's", {
     expect_identical(sm_support("options", "cell_columns", "grid"), "draws")
-    expect_identical(sm_support("options", "cell_columns", "levels"), "ignores")
+    expect_identical(sm_support("options", "cell_columns", "dates"), "ignores")
     expect_identical(sm_support("options", "cell_columns", "portrait"), "draws")
     expect_identical(sm_support("stages", "width", "grid"), "draws")
     expect_identical(sm_support("stages", "width", "portrait"), "ignores")
@@ -34,7 +34,7 @@ describe("the engine's table of what each layout draws", {
 
   it("has a word, for every layout, for every setting R sends and every column of the map's tables", {
     # A copy of the engine that adds one without a word would otherwise pass in silence.
-    settings <- c(setdiff(names(map_option_defaults), c("player", "panels")), "into", "alt", "folded", "hosted")
+    settings <- c(setdiff(names(map_option_defaults), c("player", "panels")), "alt", "folded", "hosted")
     columns <- unlist(lapply(map_table_names, function(table) paste(table, setdiff(used_columns(table), "id"))))
     asked <- rbind(
       data.frame(table = "options", field = settings),
@@ -56,14 +56,11 @@ describe("the engine's table of what each layout draws", {
     section <- support_help_section()
     expect_identical(section[[1L]], "@section What each layout draws:")
     row <- function(name) grep(paste0("| `", name, "` |"), section, fixed = TRUE, value = TRUE)
-    # Grid, portrait grid, levels, dates, relay, as the contract has them for the merged links.
-    expect_identical(
-      row("map_options(bundle_links =)"),
-      "| `map_options(bundle_links =)` | yes | yes | no | no | yes |"
-    )
-    expect_identical(row("alt"), "| `alt` | in words | in words | in words | in words | in words |")
-    expect_identical(row("map_options(item_rows =)"), "| `map_options(item_rows =)` | no | no | no | no | yes |")
-    expect_identical(row("cards$lane"), "| `cards$lane` | yes | yes | yes | yes | no |")
+    # Grid, portrait grid, dates, relay, as the contract has them for the merged links.
+    expect_identical(row("map_options(bundle_links =)"), "| `map_options(bundle_links =)` | yes | yes | no | yes |")
+    expect_identical(row("alt"), "| `alt` | in words | in words | in words | in words |")
+    expect_identical(row("map_options(item_rows =)"), "| `map_options(item_rows =)` | no | no | no | yes |")
+    expect_identical(row("cards$lane"), "| `cards$lane` | yes | yes | yes | no |")
     expect_length(row("map_options(legend =)"), 0L)
     expect_length(row("cards$label"), 0L)
   })
@@ -101,22 +98,14 @@ describe("a setting the map's layout does not draw", {
     expect_s3_class(map, "stagemap_widget")
   })
 
-  it("draws a levels or dates map in landscape when the map asks for portrait", {
+  it("draws a dates map in landscape when the map asks for portrait", {
     portrait <- map_options(orientation = "portrait")
     warning <- expect_warning(
-      map <- level_map(two_cards[1:2, ], into = "b", options = portrait),
+      map <- date_map(two_cards, days, options = portrait),
       class = "stagemap_warning_not_drawn"
     )
     expect_identical(warning$not_drawn, "map_options(orientation =)")
     expect_identical(sent(map)$orientation, "landscape")
-    expect_warning(date_map(two_cards, days, options = portrait), class = "stagemap_warning_not_drawn")
-  })
-
-  it("covers into outside the levels layout", {
-    warning <- expect_warning(map <- stage_map(two_cards, into = "a"), class = "stagemap_warning_not_drawn")
-    expect_identical(warning$not_drawn, "into")
-    expect_null(sent(map)$into)
-    expect_identical(sent(level_map(two_cards, into = "b"))$into, "b")
   })
 
   it("covers folding a map whose layout does not fold", {
@@ -134,11 +123,11 @@ describe("a column the map's layout does not draw", {
   it("is named in one message, and stays in the table in R", {
     lanes <- data.frame(id = "l", label = "L", height = 90, folded = TRUE)
     message <- expect_message(
-      map <- level_map(two_cards, lanes = lanes, into = "b"),
+      map <- date_map(two_cards, days, lanes = lanes),
       class = "stagemap_message_not_drawn"
     )
     expect_identical(message$not_drawn, c("lanes$height", "lanes$folded"))
-    expect_match(conditionMessage(message), "not drawn by the \"levels\" layout", fixed = TRUE)
+    expect_match(conditionMessage(message), "not drawn by the \"dates\" layout", fixed = TRUE)
     expect_identical(sm_tables(map)$lanes$height, 90)
   })
 
@@ -154,7 +143,7 @@ describe("a column the map's layout does not draw", {
 
   it("says nothing for blanks or FALSE, or for the column focus_column names", {
     lanes <- data.frame(id = "l", label = "L", height = NA, folded = FALSE)
-    expect_no_message(level_map(two_cards, lanes = lanes, into = "b"))
+    expect_no_message(date_map(two_cards, days, lanes = lanes))
     cards <- transform(two_cards, item_rows = "aligned")
     expect_message(stage_map(cards), class = "stagemap_message_not_drawn")
     expect_no_message(stage_map(cards, focus_column = "item_rows"))
@@ -175,11 +164,10 @@ describe("a column the map's layout does not draw", {
 })
 
 describe("map_options(card_order =)", {
-  it("is read by layout: the grid and the relay draw it, levels and dates ignore it", {
+  it("is read by layout: the grid and the relay draw it, dates ignores it", {
     expect_identical(sm_support("options", "card_order", "grid"), "draws")
     expect_identical(sm_support("options", "card_order", "portrait"), "draws")
     expect_identical(sm_support("options", "card_order", "relay"), "draws")
-    expect_identical(sm_support("options", "card_order", "levels"), "ignores")
     expect_identical(sm_support("options", "card_order", "dates"), "ignores")
   })
 
@@ -199,10 +187,9 @@ describe("map_options(card_order =)", {
     expect_null(sent(stage_map(two_cards, options = map_options(card_order = "auto")))$card_order)
   })
 
-  it("warns for a levels or dates map that is given it, and says nothing for the global option", {
-    levels <- said(level_map(two_cards, into = "b", options = map_options(card_order = "data")))
+  it("warns for a dates map that is given it, and says nothing for the global option", {
     dates <- said(date_map(two_cards, days, options = map_options(card_order = "data")))
-    for (result in list(levels, dates)) {
+    for (result in list(dates)) {
       warning <- result$conditions[[1]]
       expect_s3_class(warning, "stagemap_warning_not_drawn")
       expect_identical(warning$not_drawn, "map_options(card_order =)")
@@ -211,7 +198,6 @@ describe("map_options(card_order =)", {
     withr::local_options(stagemap.options = map_options(card_order = "data"))
     expect_no_warning(date_map(two_cards, days))
     expect_null(sent(date_map(two_cards, days))$card_order)
-    expect_null(sent(level_map(two_cards, into = "b"))$card_order)
   })
 
   it("takes only the engine's values, checked here before the engine sees them", {

@@ -30,7 +30,7 @@
     Condition
       Error in `stage_map()`:
       ! Arguments after `...` must be named, and these are not arguments of this function: `dismis`.
-      i Valid arguments: `cards`, `stages`, `lanes`, `column_names`, `title`, `subtitle`, `alt`, `layout`, `into`, `statuses`, `focus_column`, `options`, `theme`, `class`, `width`, `height`, and `element_id`.
+      i Valid arguments: `cards`, `stages`, `lanes`, `column_names`, `title`, `subtitle`, `alt`, `layout`, `statuses`, `focus_column`, `options`, `theme`, `class`, `width`, `height`, and `element_id`.
 
 # add_moments() changes / names the moment and the card the data lacks, and the fix
 

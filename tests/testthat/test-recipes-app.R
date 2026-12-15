@@ -441,7 +441,7 @@ describe("rc_inspector_ui()", {
     expect_match(ui("1:orientation"), "<select", fixed = TRUE)
     # The map's call is named by the function of the kind on show.
     expect_match(ui("1:title", "samples"), "An argument of relay_map().", fixed = TRUE)
-    expect_match(ui("1", "desk"), "board_map()", fixed = TRUE)
+    expect_match(ui("1", "desk"), "date_map()", fixed = TRUE)
   })
 
   it("lists the kept arguments with their reasons", {
@@ -478,11 +478,10 @@ describe("rc_inspector_ui()", {
   })
 
   it("offers no argument the kind on show does not draw", {
-    # `into` is the levels layout's alone, and the levels layout draws no routing and no portrait.
+    # stage_map() takes no `into`, and the relay layout draws no routing and no portrait.
     expect_match(ui("1:into", "submission"), "Nothing to edit here", fixed = TRUE)
-    expect_match(ui("1:into", "validation"), 'id="arg_3_into"', fixed = TRUE)
-    expect_match(ui("1:routing", "validation"), "Nothing to edit here", fixed = TRUE)
-    expect_match(ui("1:orientation", "validation"), "Nothing to edit here", fixed = TRUE)
+    expect_match(ui("1:routing", "samples"), "Nothing to edit here", fixed = TRUE)
+    expect_match(ui("1:orientation", "samples"), "Nothing to edit here", fixed = TRUE)
     expect_match(ui("1:orientation", "submission"), 'value="portrait"', fixed = TRUE)
   })
 
@@ -520,14 +519,10 @@ describe("rc_add_chips()", {
 describe("chips that can take no value", {
   chips_of <- function(parts) app$rc_add_chips(app$recipes$recipe_calls(parts), app$rc_args_of(parts), parts)
 
-  it("leaves out into and variant while the layout is not levels, and variant while there are no variants", {
+  it("leaves out variant while there are no variants, and on the map's call", {
     sample <- parts_of("sample")
     expect_false(any(c("into", "variant") %in% chips_of(sample)[["1"]]))
-    # Turning to levels names a card to flow into, so into is written, not a chip
-    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
-    expect_false(is.null(levels$args$into))
-    expect_false("variant" %in% chips_of(levels)[["1"]])
-    with_variants <- app$recipes$recipe_add_call(levels, "add_variants")
+    with_variants <- app$recipes$recipe_add_call(sample, "add_variants")
     calls <- app$recipes$recipe_calls(with_variants)
     expect_false("variant" %in% chips_of(with_variants)[["1"]])
     expect_true("variant" %in% chips_of(with_variants)[[calls$key[calls$fn == "add_variants"]]])
@@ -539,11 +534,8 @@ describe("chips that can take no value", {
     args_of <- app$rc_args_of(sample)
     expect_null(app$rc_add_arg(sample, calls, "1:into", args_of))
     expect_null(app$rc_add_arg(sample, calls, "1:variant", args_of))
-    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
-    expect_null(app$rc_add_arg(levels, calls, "1:variant", app$rc_args_of(levels)))
-    unnamed <- levels
-    unnamed$args$into <- NULL
-    expect_false(is.null(app$rc_add_arg(unnamed, calls, "1:into", app$rc_args_of(unnamed))))
+    relay <- app$recipes$recipe_set_kind(sample, "relay")
+    expect_null(app$rc_add_arg(relay, calls, "1:variant", app$rc_args_of(relay)))
   })
 })
 
@@ -553,37 +545,30 @@ describe("the orientation of a recipe", {
   it("has a chip on a grid only", {
     sample <- parts_of("sample")
     expect_true("orientation" %in% chips_of(sample)[["1"]])
-    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels", keep_default = TRUE)
-    expect_false("orientation" %in% chips_of(levels)[["1"]])
-    calls <- app$recipes$recipe_calls(levels)
-    expect_null(app$rc_add_arg(levels, calls, "1:orientation", app$rc_args_of(levels)))
+    relay <- app$recipes$recipe_set_kind(sample, "relay")
+    expect_false("orientation" %in% chips_of(relay)[["1"]])
+    calls <- app$recipes$recipe_calls(relay)
+    expect_null(app$rc_add_arg(relay, calls, "1:orientation", app$rc_args_of(relay)))
   })
 
   it("takes portrait on a grid, drops it when the layout leaves the grid and refuses it there", {
     sample <- parts_of("sample")
     portrait <- app$rc_edit(sample, "orientation", "portrait")
     expect_identical(portrait$args$orientation, "portrait")
-    levels <- app$recipes$recipe_set_kind(portrait, "levels")
-    expect_false("orientation" %in% names(levels$args))
-    expect_null(app$rc_edit(levels, "orientation", "portrait"))
+    relay <- app$recipes$recipe_set_kind(portrait, "relay")
+    expect_false("orientation" %in% names(relay$args))
+    expect_null(app$rc_edit(relay, "orientation", "portrait"))
     # Back on a stage map, portrait comes back.
-    expect_identical(app$recipes$recipe_set_kind(levels, "stage")$args$orientation, "portrait")
+    expect_identical(app$recipes$recipe_set_kind(relay, "stage")$args$orientation, "portrait")
   })
 })
 
 describe("the layout of a recipe", {
-  it("flows a recipe into its last card when it turns to levels with no card named", {
+  it("is the kind's, not an argument set on its own, and dates needs a day for each stage", {
     sample <- parts_of("sample")
-    levels <- app$recipes$recipe_set_arg(sample, "layout", "levels")
-    expect_identical(levels$args$into, utils::tail(as.character(sample$tables$cards$id), 1L))
-  })
-
-  it("offers the dates layout only to a recipe whose stages have a day each, and refuses it elsewhere", {
-    sample <- parts_of("sample")
-    expect_false("dates" %in% app$recipes$recipe_arg_choices("layout", sample))
-    expect_error(app$recipes$recipe_set_arg(sample, "layout", "dates"), class = "stagemap_error_data")
-    dated <- parts_of("startup")
-    expect_true("dates" %in% app$recipes$recipe_arg_choices("layout", dated))
+    expect_error(app$recipes$recipe_set_arg(sample, "layout", "dates"), "name")
+    expect_match(app$recipes$recipe_kind_problem(sample, "dates"), "stages", fixed = TRUE)
+    expect_null(app$recipes$recipe_kind_problem(parts_of("startup"), "dates"))
   })
 })
 
@@ -1173,7 +1158,7 @@ describe("the recipe picker", {
 
   it("names each choice by the title of its recipe and the kinds it draws as, and holds every recipe once", {
     expect_setequal(unlist(choices, use.names = FALSE), names(all_recipes))
-    expect_identical(names(choices$`Start here`), "A lab sample's journey \u2014 stage map, board, levels, relay")
+    expect_identical(names(choices$`Start here`), "A lab sample's journey \u2014 stage map, relay")
     labels <- stats::setNames(unlist(lapply(choices, names)), unlist(choices, use.names = FALSE))
     for (recipe in all_recipes) {
       expect_true(startsWith(labels[[recipe$id]], recipe$title), info = recipe$id)
@@ -1319,8 +1304,8 @@ describe("rc_map_tip()", {
     named <- vapply(names(all_recipes), function(id) app$rc_map_tip(parts_of(id)), "")
     expect_setequal(
       names(named)[named == "Click a card or a stage name."],
-      # The border order opens as a relay, and the help desk as a board, a grid with moments.
-      c("overnight", "trial", "desk", "manufacturing", "learn_2", "learn_7", "scheduler")
+      # The border order opens as a relay, and the help desk by day, which has no stage buttons.
+      c("overnight", "trial", "manufacturing", "validation", "learn_2", "learn_7", "scheduler")
     )
     expect_setequal(unname(named), c("Click a card or a stage name.", "Click a card."))
     expect_error(app$rc_map_tip("parts"), "parts")
@@ -1400,7 +1385,7 @@ describe("rc_check_sections()", {
     expect_identical(sections[[1]]$note, "The map has no links, so there is nothing to check.")
     expect_null(sections[[1]]$cards)
     broken <- linked
-    broken$args$into <- "nowhere"
+    broken$tables$links$from[[1L]] <- "nowhere"
     expect_identical(app$rc_check_sections(broken)[[1]]$title, "The map cannot be checked")
     expect_error(app$rc_check_sections("parts"), "parts")
   })
@@ -1881,18 +1866,18 @@ describe("the kinds of map in the server", {
   it("draws a second kind beside the map while Compare is on, the one the reader chose", {
     shiny::testServer(server_app, {
       session$setInputs(recipe = "sample")
-      session$setInputs(recipe = "samples")
+      session$setInputs(recipe = "startup")
       expect_false(compare())
       session$setInputs(rc_compare = "toggle")
       expect_true(compare())
       expect_identical(beside(), "stage")
-      expect_match(as.character(output$kinds$html), 'data-beside="board"', fixed = TRUE)
-      session$setInputs(rc_beside = "levels")
-      expect_identical(beside(), "levels")
+      expect_match(as.character(output$kinds$html), 'data-beside="relay"', fixed = TRUE)
+      session$setInputs(rc_beside = "relay")
+      expect_identical(beside(), "relay")
       drawn <- jsonlite::fromJSON(output$map2, simplifyVector = FALSE)
-      expect_identical(drawn$x$data$options$layout, "levels")
+      expect_identical(drawn$x$data$options$layout, "relay")
       session$setInputs(rc_beside = "pie")
-      expect_identical(beside(), "levels")
+      expect_identical(beside(), "relay")
       session$setInputs(rc_compare = "toggle")
       expect_false(compare())
     })
@@ -1941,7 +1926,7 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
   kinds <- app$recipes$recipe_kinds
 
   it("presses the kind on show, dims the kinds the recipe does not list with their reason, and offers Compare", {
-    html <- as.character(app$rc_kinds_html(kinds, c("stage", "relay"), "stage", c(dates = "Needs a day."), FALSE, NULL))
+    html <- as.character(app$rc_kinds_html(kinds, "stage", "stage", c(dates = "Needs a day."), FALSE, NULL))
     expect_match(html, 'data-kind="stage" aria-pressed="true"', fixed = TRUE)
     expect_match(html, 'data-kind="dates" aria-pressed="false" aria-disabled="true" title="Needs a day."', fixed = TRUE)
     expect_match(html, "This recipe is not written for it.", fixed = TRUE)
@@ -1976,7 +1961,7 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
     # The other variant than the one the map starts on
     variant <- Filter(function(verb) verb$id == "variant", app$rc_verbs(parts_of("validation")))[[1L]]
     expect_identical(variant$args[[1L]], "low")
-    expect_false("fold" %in% ids("validation"))
+    expect_false("fold" %in% ids("desk"))
     expect_false("focus" %in% ids("learn_1"))
     html <- as.character(app$rc_verbs_html(
       app$rc_verbs(parts_of("sample")),
@@ -2028,22 +2013,17 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
   })
 })
 
-describe("the board and relay kinds in the app", {
-  it("looks for no link from one column of a board to the next", {
-    calls <- vapply(app$rc_check_sections(parts_of("desk")), function(section) section$call %||% "", "")
-    expect_false(any(grepl("linked_to", calls, fixed = TRUE)))
-  })
-
+describe("the relay kind in the app", {
   it("offers no + chip for a table the kind does not take, and offers stays once items are in", {
     chips <- function(parts) app$rc_table_chips(parts, app$recipes$recipe_calls(parts))
-    expect_false("stages" %in% unlist(chips(parts_of("desk"))))
     expect_false("lanes" %in% unlist(chips(parts_of("samples"))))
     with_items <- app$recipes$recipe_add_call(parts_of("lineage"), "add_items")
     expect_true("stays" %in% unlist(chips(with_items)))
   })
 
-  it("offers no (none) for the card a levels map flows into", {
+  it("offers (none) for an argument of stage_map() whose default is NULL, and for no other name", {
     expect_false(app$rc_nullable("into"))
+    expect_false(app$rc_nullable("legend"))
     expect_true(app$rc_nullable("focus_column"))
   })
 })

@@ -30,27 +30,6 @@ cases <- list(
     stage_map(cards, folded, rows, element_id = "map", options = map_options(bundle_links = "trunk")) |>
       add_links(data.frame(from = c("a", "a", "a", "e", "b", "f"), to = c("b", "c", "f", "f", "d", "h")))
   },
-  "board" = function() {
-    cards <- data.frame(
-      id = c("a", "b", "c", "d", "e"),
-      label = c("Draft", "Review", "Publish", "Release", "Announce"),
-      lane = c("docs", "code", "docs", "code", "docs"),
-      status = c("done", "active", "waiting", "waiting", "failed")
-    )
-    board_map(cards, lanes = lanes[1:2, ], element_id = "map") |>
-      add_links(data.frame(from = c("a", "b"), to = c("b", "c")))
-  },
-  "levels" = function() {
-    cards <- data.frame(
-      id = c("a", "b", "c", "d", "e"),
-      label = c("Parser", "Checks", "Layout", "Engine", "Release"),
-      stage = c("s1", "s1", "s2", "s2", "s3"),
-      lane = c("docs", "code", "docs", "code", "code"),
-      status = c("done", "active", "waiting", "waiting", "waiting")
-    )
-    level_map(cards, stages[c("id", "label")], lanes[1:2, ], into = "e", element_id = "map") |>
-      add_links(data.frame(from = c("a", "b", "c", "d"), to = c("c", "d", "e", "e")))
-  },
   "dates" = function() {
     cards <- data.frame(
       id = c("a", "b", "c", "d", "e"),

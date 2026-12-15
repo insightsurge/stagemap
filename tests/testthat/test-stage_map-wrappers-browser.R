@@ -1,73 +1,16 @@
 skip_without_chrome()
 
-describe("board_map() in a browser", {
-  it("draws the status columns in order, with their words and each card in the column of its status", {
-    cards <- data.frame(
-      id = c("a", "b", "c"),
-      label = c("Draft", "Review", "Publish"),
-      lane = "docs",
-      status = c("done", "active", "waiting")
-    )
-    map <- board_map(
-      cards,
-      columns = c("waiting", "active", "done", "failed"),
-      statuses = c(done = "Over"),
-      element_id = "map"
-    )
-    page <- open_widget(map)
-    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
-    heads <- page_js(page, "[...document.querySelectorAll('#map [data-stage]')].map((e) => e.dataset.stage).join(' ')")
-    expect_identical(heads, "waiting active done failed")
-    expect_match(
-      page_js(page, "document.querySelector('#map [data-stage=\"done\"]').textContent"),
-      "Over",
-      fixed = TRUE
-    )
-    left <- function(id) {
-      page_js(page, sprintf("document.querySelector('#map [data-card=\"%s\"]').getBoundingClientRect().left", id))
-    }
-    expect_lt(left("c"), left("b"))
-    expect_lt(left("b"), left("a"))
-    expect_identical(page$messages$seen, character())
-  })
-
-  it("draws a card in its new status's column at the moment that changes it", {
-    cards <- data.frame(id = c("a", "b"), label = c("A", "B"), lane = "l", status = c("waiting", "active"))
-    map <- board_map(cards, columns = c("waiting", "active", "done"), element_id = "map") |>
-      add_moments(
-        data.frame(id = c("one", "two"), label = c("One", "Two")),
-        changes = data.frame(moment = "one", card = "a", status = "done")
-      ) |>
-      sm_moment("one")
-    page <- open_widget(map)
-    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 2")
-    left <- function(selector) {
-      page_js(page, sprintf("document.querySelector('#map %s').getBoundingClientRect().left", selector))
-    }
-    # The card that was waiting is now right of the active one, under the head of the done column.
-    wait_for_page(
-      page,
-      paste0(
-        "document.querySelector('#map [data-card=\"a\"]').getBoundingClientRect().left > ",
-        "document.querySelector('#map [data-card=\"b\"]').getBoundingClientRect().left"
-      )
-    )
-    expect_lt(abs(left("[data-card=\"a\"]") - left("[data-stage=\"done\"]")), 120)
-    expect_identical(page$messages$seen, character())
-  })
-})
-
 # --- The wrapper maps in a Shiny app (tests/testthat/apps/stage-map-wrappers/) ---------------------------------
 
 open_wrappers <- function(env = parent.frame()) {
   app <- app_driver(test_path("apps", "stage-map-wrappers"), env = env)
   wait_page(
     app,
-    "document.querySelectorAll('#board [data-card], #levels [data-card], #dates [data-card]').length === 12"
+    "document.querySelectorAll('#grid [data-card], #relay [data-card], #dates [data-card]').length === 12"
   )
   wait_page(
     app,
-    "(() => { try { const d = JSON.parse(document.getElementById('dump').textContent); return Boolean(d.board.state && d.levels.state && d.dates.state); } catch (e) { return false; } })()"
+    "(() => { try { const d = JSON.parse(document.getElementById('dump').textContent); return Boolean(d.grid.state && d.relay.state && d.dates.state); } catch (e) { return false; } })()"
   )
   app
 }
@@ -119,10 +62,10 @@ wrap_errors <- function(app) {
   logs$message[logs$level == "error" & logs$location == "chromote"]
 }
 
-describe("board_map(), level_map() and date_map() in a plain Shiny app", {
+describe("a grid stage_map(), relay_map() and date_map() in a plain Shiny app", {
   for (kind in list(
-    list(id = "board", has_folds = TRUE),
-    list(id = "levels", has_folds = FALSE),
+    list(id = "grid", has_folds = TRUE),
+    list(id = "relay", has_folds = FALSE),
     list(id = "dates", has_folds = FALSE)
   )) {
     it(paste("draws", kind$id, "with map_theme(), answers picks and hovers, and runs the sm_* verbs"), {
@@ -162,7 +105,7 @@ describe("board_map(), level_map() and date_map() in a plain Shiny app", {
         wrap_wait(
           app,
           sprintf(
-            "d.%s.state.folded.stages[0] === 'waiting' && d.%s.state.folded.lanes[0] === 'code'",
+            "d.%s.state.folded.stages[0] === 'check' && d.%s.state.folded.lanes[0] === 'code'",
             kind$id,
             kind$id
           )
@@ -178,13 +121,13 @@ describe("board_map(), level_map() and date_map() in a plain Shiny app", {
   }
 })
 
-describe("board_map(), level_map() and date_map() in dynamic UI, modules and conditionalPanel()", {
+describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules and conditionalPanel()", {
   it("switches wrapper kinds inside renderUI() with map_theme() and keeps verbs working", {
     app <- open_wrappers()
     wait_page(app, "document.querySelectorAll('#dyn_map [data-card]').length === 4")
     expect_identical(wrap_accent(app, "dyn_map"), "rgb(27, 107, 90)")
     # The first kind is chosen again at the end, so every kind arrives in a slot drawn again.
-    for (kind in c("levels", "dates", "board")) {
+    for (kind in c("relay", "dates", "grid")) {
       app$set_inputs(dyn_kind = kind)
       wait_page(
         app,
@@ -203,7 +146,7 @@ describe("board_map(), level_map() and date_map() in dynamic UI, modules and con
     expect_identical(wrap_errors(app), character())
   })
 
-  it("draws and cleans up level_map() inside insertUI() and removeUI()", {
+  it("draws and cleans up relay_map() inside insertUI() and removeUI()", {
     app <- open_wrappers()
     click_now(app, "#insert_wrap")
     wait_page(app, "document.querySelectorAll('#ins_map [data-card]').length === 4")
@@ -226,9 +169,9 @@ describe("board_map(), level_map() and date_map() in dynamic UI, modules and con
     expect_identical(wrap_accent(app, "wrap-mod-inner-dates-map"), "rgb(27, 107, 90)")
     wrap_press(app, "wrap-mod-select_a", "wrap-mod-dump")
     wrap_wait(app, "d.selected[0] === 'a'", "wrap-mod-dump")
-    wrap_press(app, "wrap-mod-fold_wait", "wrap-mod-dump")
-    wrap_wait(app, "d.state.folded.stages[0] === 'waiting'", "wrap-mod-dump")
-    wrap_press(app, "wrap-mod-unfold_wait", "wrap-mod-dump")
+    wrap_press(app, "wrap-mod-fold_check", "wrap-mod-dump")
+    wrap_wait(app, "d.state.folded.stages[0] === 'check'", "wrap-mod-dump")
+    wrap_press(app, "wrap-mod-unfold_check", "wrap-mod-dump")
     wrap_wait(app, "d.state.folded.stages.length === 0", "wrap-mod-dump")
     wrap_press(app, "wrap-mod-inner-dates-select_b", "wrap-mod-inner-dates-dump")
     wrap_wait(app, "d.selected[0] === 'b'", "wrap-mod-inner-dates-dump")

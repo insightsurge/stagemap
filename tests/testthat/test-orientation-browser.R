@@ -191,7 +191,7 @@ expect_same_across_orientations <- function(landscape, portrait, expect_say = TR
 describe("orientation across map functions in a browser", {
   it("covers every exported map function", {
     exported <- grep("_map$", getNamespaceExports("stagemap"), value = TRUE)
-    expect_setequal(exported, c("stage_map", "board_map", "level_map", "date_map", "relay_map"))
+    expect_setequal(exported, c("stage_map", "date_map", "relay_map"))
   })
 
   it("keeps structure, focus, screen-reader text, Shiny picks and course arrows consistent for stage_map() grid", {
@@ -309,52 +309,6 @@ describe("orientation across map functions in a browser", {
     expect_identical(portrait$arrow_trace, c("b2", "b4", "b2", "b1"))
   })
 
-  it("keeps structure, focus, screen-reader text, Shiny picks and course arrows consistent for board_map()", {
-    # Domain 3: bakery kitchen board with custom statuses and links across 3 status stages x 2 lanes.
-    cards <- data.frame(
-      id = c("k1", "k2", "k3", "k4", "k5", "k6"),
-      label = c("Croissant dough", "Brioche proof", "Sourdough bake", "Tart shells", "Eclair glaze", "Rye loaf"),
-      lane = c("pastry", "pastry", "pastry", "hearth", "hearth", "hearth"),
-      status = c("waiting", "active", "done", "waiting", "active", "done")
-    )
-    lanes <- data.frame(id = c("pastry", "hearth"), label = c("Pastry bench", "Deck ovens"))
-    links <- data.frame(from = c("k1", "k2", "k4", "k5"), to = c("k2", "k3", "k5", "k6"))
-
-    make_bakery <- function(ori) {
-      board_map(
-        cards,
-        lanes = lanes,
-        columns = c("waiting", "active", "done"),
-        statuses = c(waiting = "Queued", active = "In oven", done = "Cooled"),
-        title = "Morning bake",
-        options = map_options(orientation = ori)
-      ) |>
-        add_links(links)
-    }
-
-    script <- list(
-      list(name = "pick k1", selector = "#map [data-card=\"k1\"] .v-sm-card"),
-      list(name = "switch to k5", selector = "#map [data-card=\"k5\"] .v-sm-card"),
-      list(name = "pick k3", selector = "#map [data-card=\"k3\"] .v-sm-card"),
-      list(name = "unpick k3", selector = "#map [data-card=\"k3\"] .v-sm-card")
-    )
-
-    landscape <- run_orientation_case(
-      make_bakery("landscape"),
-      script,
-      list(start = "k1", keys = c("ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"))
-    )
-    portrait <- run_orientation_case(
-      make_bakery("portrait"),
-      script,
-      list(start = "k1", keys = c("ArrowDown", "ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"))
-    )
-
-    expect_same_across_orientations(landscape, portrait, expect_say = FALSE)
-    expect_identical(landscape$arrow_trace, c("k2", "k3", "k2", "k5", "k2"))
-    expect_identical(portrait$arrow_trace, c("k2", "k3", "k2", "k5", "k2"))
-  })
-
   it("warns of portrait for layouts that do not draw both ways, and draws them in landscape", {
     cards <- data.frame(
       id = c("a", "b"),
@@ -369,9 +323,7 @@ describe("orientation across map functions in a browser", {
     )
 
     for (call in list(
-      function() level_map(cards, into = "b", options = map_options(orientation = "portrait")),
       function() date_map(cards, days, options = map_options(orientation = "portrait")),
-      function() stage_map(cards, layout = "levels", into = "b", options = map_options(orientation = "portrait")),
       function() stage_map(cards, days, layout = "dates", options = map_options(orientation = "portrait"))
     )) {
       warning <- expect_warning(map <- call(), class = "stagemap_warning_not_drawn")

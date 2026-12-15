@@ -61,9 +61,8 @@ changes <- data.frame(moment = c("s2", "s3"), card = c("frame", "roof"), status 
 zones <- data.frame(id = "signoff", label = "Needs sign-off", text = "Two people read it before the keys change hands.")
 variants <- data.frame(id = c("full", "basic"), label = c("Full finish", "Basic finish"))
 
-# The map for a layout: the grid draws every kind of data; "levels" flows each lane into one card and has variants;
-# "dates" draws a table of lanes by stages, one stage a day; "relay" has no lanes and lists on each card the items that
-# stay there.
+# The map for a layout: the grid draws every kind of data; "dates" draws a table of lanes by stages, one stage a day;
+# "relay" has no lanes and lists on each card the items that stay there.
 build_map <- function(layout) {
   base <- if (identical(layout, "relay")) {
     relay_map(
@@ -71,16 +70,6 @@ build_map <- function(layout) {
       stages[setdiff(names(stages), "date")],
       title = "Garden shed",
       options = map_options(outside_click = "keep", item_rows = TRUE)
-    )
-  } else if (identical(layout, "levels")) {
-    stage_map(
-      cards,
-      stages,
-      lanes,
-      title = "Garden shed",
-      layout = "levels",
-      into = "handover",
-      options = map_options(outside_click = "keep")
     )
   } else {
     stage_map(
@@ -120,7 +109,7 @@ ui <- fluidPage(
     sidebarPanel(
       width = 4,
       h4("Draw"),
-      selectInput("layout", "Layout", c("grid", "levels", "dates", "relay")),
+      selectInput("layout", "Layout", c("grid", "dates", "relay")),
       h4("Choose cards"),
       selectInput(
         "ids",
