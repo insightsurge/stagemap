@@ -224,6 +224,13 @@
       focus: () => inPage('button.rc-compare', () => true),
     },
     {
+      // A verb sent to the map: the list stays, so the button keeps focus.
+      selector: 'button.rc-verb',
+      input: 'rc_verb',
+      attribute: 'verb',
+      focus: (button) => inPage('button.rc-verb', (other) => other.dataset.verb === button.dataset.verb),
+    },
+    {
       selector: 'button.rc-look',
       input: 'rc_look',
       attribute: 'look',

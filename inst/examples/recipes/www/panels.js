@@ -89,6 +89,7 @@
     }
     byId('rc-events').hidden = tab !== 'events';
     byId('rc-checks').hidden = tab !== 'checks';
+    byId('rc-verbs').hidden = tab !== 'verbs';
     resized();
   };
 

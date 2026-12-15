@@ -1001,8 +1001,8 @@ recipe_logistics <- function() {
     id = "logistics",
     title = "An order across a border",
     about = paste(
-      "One order goes through two warehouses, a carrier and customs, with a late truck and a held parcel.",
-      "As a relay, each card lists the parcels and papers that pass it."
+      "One order goes through two warehouses, a carrier and customs, with a late truck and a held parcel;",
+      "as a relay, each card lists the parcels and papers that pass it."
     ),
     kinds = c("relay", "stage", "levels"),
     tables = list(
@@ -1134,8 +1134,8 @@ recipe_desk <- function() {
     id = "desk",
     title = "A help desk's week",
     about = paste(
-      "Nine tickets on a board, a column for each status; play the week and each ticket moves to its new column.",
-      "The stages are the days the tickets came in."
+      "Nine tickets on a board with a column for each status: play the week and each ticket moves to its new",
+      "column, and the stages are the days the tickets came in."
     ),
     kinds = c("board", "dates", "stage"),
     tables = list(
@@ -1213,8 +1213,8 @@ recipe_samples <- function() {
     id = "samples",
     title = "Samples through a lab",
     about = paste(
-      "Three samples and a batch sheet pass from station to station.",
-      "Each station lists what stays there, with the time it came and a note."
+      "Three samples and a batch sheet pass from station to station, and each station lists what stays there",
+      "with the time it came and a note."
     ),
     kinds = c("relay", "stage", "board", "levels"),
     tables = list(
@@ -2898,6 +2898,9 @@ recipe_arg_notes <- function() {
 # take some of them (a board's stages, a relay's lanes) has them set aside in `parts$parked$kind`, with the settings
 # its layout does not draw, and they come back when the reader switches again.
 
+# The order the parts keep their arguments in: those of stage_map(), then the ones the app keeps beside them.
+recipe_args_order <- c(recipe_arg_names(), "columns", "intro", "variant", "highlight", "made_by")
+
 # The kinds of map, in the order the app offers them: id, the word on the chip, the function and the layout it draws.
 recipe_kinds <- data.frame(
   id = c("stage", "board", "levels", "dates", "relay"),
@@ -2958,6 +2961,8 @@ recipe_set_kind <- function(parts, kind) {
   )
   args <- intersect(c(effect$args, ignored), names(parts$args))
   order <- recipe_park_order(parts)
+  # The arguments go back in the app's own order (see the end), so a call put back later keeps it too.
+  order$args <- recipe_args_order
   record <- list(
     tables = parts$tables[intersect(effect$tables, names(parts$tables))],
     columns = list(),
@@ -2984,7 +2989,7 @@ recipe_set_kind <- function(parts, kind) {
     parts$args$columns <- recipe_board_columns(parts$tables)
   }
   # In one order whatever the kinds before, so switching there and back gives the same parts.
-  parts$args <- recipe_reorder(parts$args, c(recipe_arg_names(), "columns", "intro", "variant", "highlight", "made_by"))
+  parts$args <- recipe_reorder(parts$args, recipe_args_order)
   if (length(parts$args) == 0L) {
     parts$args <- list()
   }
@@ -3054,7 +3059,7 @@ recipe_set_look <- function(parts, look) {
   recipe_assert_parts(parts, cards = FALSE)
   checkmate::assert_choice(look, names(recipe_looks))
   parts$args$theme <- recipe_looks[[look]]$theme
-  parts$args <- recipe_reorder(parts$args, c(recipe_arg_names(), "columns", "intro", "variant", "highlight", "made_by"))
+  parts$args <- recipe_reorder(parts$args, recipe_args_order)
   parts
 }
 
@@ -3107,8 +3112,8 @@ recipe_reason <- function(text) {
   lines <- strsplit(cli::ansi_strip(text), "\n")[[1L]]
   parts <- split(lines, cumsum(!grepl("^\\s", lines)))
   parts <- vapply(parts, function(part) paste(trimws(part), collapse = " "), "")
-  wrong <- grep("^✖", parts, value = TRUE)
-  paste(c(parts[[1L]], if (length(wrong) > 0L) trimws(sub("^✖", "", wrong[[1L]]))), collapse = " ")
+  wrong <- grep("^\u2716", parts, value = TRUE)
+  paste(c(parts[[1L]], if (length(wrong) > 0L) trimws(sub("^\u2716", "", wrong[[1L]]))), collapse = " ")
 }
 
 # Whether the recipe `parts` can be drawn in `layout`: the dates layout needs a day for each stage, and the others can

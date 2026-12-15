@@ -564,6 +564,22 @@ button.rc-compare {
   display: block;
 }
 
+/* The Verbs tab: each verb's button above the call it sends. */
+.rc-verb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rc-verb-list > li {
+  margin-bottom: 8px;
+}
+
+.rc-verb-ran {
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
 /* In the Data view, what the map does with each column, under its name. */
 .rc-mark {
   display: block;

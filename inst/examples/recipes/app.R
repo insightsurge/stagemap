@@ -133,13 +133,17 @@ rc_count_max <- 6L
 # Rows of a table the Data view draws; a longer table is cut, and the caption says so. What is copied keeps every row.
 rc_max_rows <- 200L
 
-# The choices of the recipe picker: one named vector (title = id) for each group of recipe_groups(), so the picker shows
-# the groups as headings. Every recipe of recipes_all() is in a group.
+# The choices of the recipe picker: one named vector (title and kinds = id) for each group of recipe_groups(), so the
+# picker shows the groups as headings. Every recipe of recipes_all() is in a group.
 rc_recipe_choices <- function() {
   all <- recipes$recipes_all()
-  lapply(recipes$recipe_groups(), function(ids) {
-    stats::setNames(ids, vapply(all[ids], function(recipe) recipe$title, ""))
-  })
+  kinds <- recipes$recipe_kinds
+  # The kinds each recipe draws as follow its title, so typing "relay" in the picker finds the relays.
+  label <- function(recipe) {
+    words <- tolower(kinds$label[match(recipe$kinds, kinds$id)])
+    paste0(recipe$title, " \u2014 ", paste(words, collapse = ", "))
+  }
+  lapply(recipes$recipe_groups(), function(ids) stats::setNames(ids, vapply(all[ids], label, "")))
 }
 
 # What changing an argument does to the map, in one line (the arguments that have one).
@@ -571,7 +575,9 @@ rc_kinds_html <- function(kinds, declared, current, why, compare, beside) {
   chip <- function(i) {
     id <- kinds$id[[i]]
     off <- !id %in% declared
-    reason <- if (off) why[[id]] %||% "This recipe is not written for it."
+    reason <- if (off) {
+      if (id %in% names(why)) why[[id]] else "This recipe is not written for it."
+    }
     tags$button(
       type = "button",
       class = "rc-tab rc-kind",
@@ -931,7 +937,6 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
   }
   args <- args_of(view$fn)
   row <- args[args$name == view$name, , drop = FALSE]
-  layout <- parts$args$layout %||% "grid"
   value <- rc_parse_value(row$value)
   tagList(
     heading(view$name),
@@ -945,19 +950,6 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
         if (identical(row$kind, "count")) {
           uiOutput("count_note", role = "status", `aria-live` = "polite")
         },
-        if (identical(view$fn, "stage_map") && isTRUE(row$levels_only) && !identical(layout, "levels")) {
-          line(sprintf("Only the levels layout uses this, and the layout is %s, so the map does not change.", layout))
-        },
-        if (identical(view$fn, "stage_map") && isTRUE(row$grid_only) && !identical(layout, "grid")) {
-          line(sprintf(
-            if (identical(view$name, "orientation")) {
-              "Only the grid layout draws portrait, and the layout is %s, so portrait is not offered."
-            } else {
-              "Only the grid layout draws this, and the layout is %s, so the map does not change."
-            },
-            layout
-          ))
-        }
       )
     },
     if (view$name %in% names(rc_effects)) line(paste("On the map:", rc_effects[[view$name]]), "rc-inspector-effect")
@@ -1123,6 +1115,68 @@ rc_result_cards <- function(cards, ids) {
   checkmate::assert_character(ids, any.missing = FALSE)
   at <- match(ids, as.character(cards$id))
   data.frame(id = ids, label = as.character(cards$label)[at])
+}
+
+# The Shiny verbs the Verbs tab offers for the recipe `parts`, each `list(id, label, fn, args)`: the call
+# `sm_proxy("map") |> <fn>(<args>)` it sends to the map, with the recipe's own cards, stages, moments and variants. A verb
+# that has nothing to act on (no moments, one variant, a layout that does not fold) is left out.
+rc_verbs <- function(parts) {
+  checkmate::assert_list(parts, names = "unique")
+  tables <- parts$tables
+  ids <- as.character(tables$cards$id)
+  first <- ids[[1L]]
+  last <- ids[[length(ids)]]
+  verb <- function(id, label, fn, args) list(id = id, label = label, fn = fn, args = args)
+  status <- as.character(tables$cards$status)
+  status <- status[!is.na(status)]
+  stages <- if (is.data.frame(tables$stages)) {
+    as.character(tables$stages$id)
+  } else {
+    unique(as.character(tables$cards$stage))
+  }
+  folds <- identical(parts$args$layout %||% "grid", "grid") && is.null(parts$args$made_by) && length(stages) > 0L
+  moments <- as.character(tables$moments$id)
+  variants <- as.character(tables$variants$id)
+  Filter(
+    Negate(is.null),
+    list(
+      verb("highlight", "Light two cards", "sm_highlight", list(utils::head(ids, 2L))),
+      verb("select", "Select a card", "sm_select", list(first)),
+      verb("hide", "Hide a card", "sm_hide", list(last)),
+      verb("show", "Show it again", "sm_show", list(last)),
+      verb("disable", "Disable a card", "sm_disable", list(first, reason = "Waits for a signature")),
+      verb("enable", "Enable it again", "sm_enable", list(first)),
+      if (length(status) > 0L) verb("focus", "Focus on a status", "sm_focus", list(statuses = status[[1L]])),
+      if (length(status) > 0L) verb("unfocus", "Focus on all", "sm_focus", list()),
+      if (folds) verb("fold", "Fold a stage", "sm_fold", list(stages = stages[[1L]])),
+      if (folds) verb("unfold", "Unfold every stage", "sm_unfold", list(stages = TRUE)),
+      if (length(moments) > 0L) verb("moment", "Show the last moment", "sm_moment", list(moments[[length(moments)]])),
+      if (length(variants) > 1L) verb("variant", "Show another variant", "sm_variant", list(variants[[2L]]))
+    )
+  )
+}
+
+# The Verbs tab as HTML: a button.rc-verb[data-verb] for each verb of `verbs` (rc_verbs()) with the call it sends,
+# then the call last sent, `ran`, if any.
+rc_verbs_html <- function(verbs, ran = NULL) {
+  checkmate::assert_list(verbs)
+  checkmate::assert_string(ran, null.ok = TRUE)
+  tagList(
+    tags$p(
+      class = "rc-empty",
+      "Each button sends a verb to the map, as a Shiny server would. The Events tab shows what the map then reports."
+    ),
+    tags$ul(
+      class = "rc-verb-list",
+      lapply(verbs, function(verb) {
+        tags$li(
+          tags$button(type = "button", class = "rc-result rc-verb", `data-verb` = verb$id, verb$label),
+          tags$code(class = "rc-call", rc_proxy_call(verb$fn, verb$args))
+        )
+      })
+    ),
+    if (!is.null(ran)) tags$p(class = "rc-verb-ran", role = "status", "Sent: ", tags$code(ran))
+  )
 }
 
 # The title of each kind of gap sm_check() finds.
@@ -1558,25 +1612,26 @@ ui <- fluidPage(
     tags$aside(
       id = "rc-sidebar",
       class = "rc-off",
-      `aria-label` = "Events and checks",
+      `aria-label` = "Events, checks and verbs",
       tags$button(
         id = "rc-sidebar-open",
         type = "button",
         `aria-expanded` = "false",
         `aria-controls` = "rc-sidebar-body",
-        "Events and Checks"
+        "Events, Checks and Verbs"
       ),
       div(
         id = "rc-sidebar-body",
         div(
           class = "rc-panelhead",
-          tags$strong(class = "rc-sidetitle", "Events and Checks"),
+          tags$strong(class = "rc-sidetitle", "Events, Checks and Verbs"),
           div(
             class = "rc-sidetabs",
             role = "group",
-            `aria-label` = "Events or Checks",
+            `aria-label` = "Events, Checks or Verbs",
             tags$button(type = "button", class = "rc-tab", `data-side` = "events", `aria-pressed` = "true", "Events"),
-            tags$button(type = "button", class = "rc-tab", `data-side` = "checks", `aria-pressed` = "false", "Checks")
+            tags$button(type = "button", class = "rc-tab", `data-side` = "checks", `aria-pressed` = "false", "Checks"),
+            tags$button(type = "button", class = "rc-tab", `data-side` = "verbs", `aria-pressed` = "false", "Verbs")
           ),
           rc_button(
             "rc-sidebar-fold",
@@ -1587,7 +1642,15 @@ ui <- fluidPage(
           )
         ),
         div(id = "rc-events", role = "region", tabindex = "0", `aria-label` = "Events", uiOutput("events")),
-        div(id = "rc-checks", role = "region", tabindex = "0", `aria-label` = "Checks", hidden = NA, uiOutput("checks"))
+        div(
+          id = "rc-checks",
+          role = "region",
+          tabindex = "0",
+          `aria-label` = "Checks",
+          hidden = NA,
+          uiOutput("checks")
+        ),
+        div(id = "rc-verbs", role = "region", tabindex = "0", `aria-label` = "Verbs", hidden = NA, uiOutput("verbs"))
       )
     )
   ),
@@ -2137,6 +2200,18 @@ server <- function(input, output, session) {
   })
   output$events <- renderUI(rc_events_html(events()))
   output$checks <- renderUI(rc_checks_html(checked()))
+  # The verbs for the recipe shown, and the call the last one sent.
+  verbs <- reactive(rc_verbs(parts_rv()))
+  ran <- reactiveVal(NULL)
+  output$verbs <- renderUI(rc_verbs_html(verbs(), ran()))
+  observeEvent(input$rc_verb, {
+    found <- Filter(function(verb) identical(verb$id, input$rc_verb), verbs())
+    req(length(found) == 1L)
+    verb <- found[[1L]]
+    do.call(getExportedValue("stagemap", verb$fn), c(list(stagemap::sm_proxy("map")), verb$args))
+    ran(rc_proxy_call(verb$fn, verb$args))
+  })
+  observeEvent(parts_rv(), ran(NULL), ignoreInit = TRUE)
 
   # The answer to a click on a copy button: sent after the flush that carries the copy texts for every input before the
   # ping.
@@ -2154,7 +2229,19 @@ server <- function(input, output, session) {
     paste0(paste(recipes$recipe_module_text(parts_rv()), collapse = "\n"), "\n")
   )
   # A folded panel is hidden, and its output must be up to date when it opens again.
-  hidden <- c("rc-copy-text", "rc-module-text", "code", "inspector", "data", "events", "checks", "about", "tip")
+  hidden <- c(
+    "rc-copy-text",
+    "rc-module-text",
+    "code",
+    "inspector",
+    "data",
+    "events",
+    "checks",
+    "verbs",
+    "kinds",
+    "about",
+    "tip"
+  )
   for (name in c(hidden, "rc_confirm", "code_note")) {
     outputOptions(output, name, suspendWhenHidden = FALSE)
   }
