@@ -787,7 +787,11 @@ rc_theme_panel_html <- function(theme, drawing, looks, current) {
         class = "rc-th-group",
         open = if (length(set) > 0L) NA,
         tags$summary(group, if (length(set) > 0L) tags$span(class = "rc-count", length(set))),
-        lapply(groups[[group]], function(role) rc_theme_colour(paste0("roles.", role), role, roles[[role]]))
+        lapply(seq_along(groups[[group]]), function(i) {
+          role <- groups[[group]][[i]]
+          label <- if (is.null(names(groups[[group]]))) role else names(groups[[group]])[[i]]
+          rc_theme_colour(paste0("roles.", role), label, roles[[role]])
+        })
       )
     })
   )

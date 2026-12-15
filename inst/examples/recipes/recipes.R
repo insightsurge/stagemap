@@ -3100,12 +3100,21 @@ recipe_theme_fonts <- c(
 recipe_theme_modes <- c("Follow the page" = "page", Light = "light", Dark = "dark")
 
 # The colour roles of map_theme(roles =), in the groups its help names them in, with `_` between words as code writes
-# them. The cards' roles are the map's own, which the package lists apart from the engine's.
+# them. The cards' roles are the map's own, which the package lists apart from the engine's. The tones are named by the
+# word a `tone` column takes, with the role beside it; cat_7 and the scale colours are left out, as no map uses them.
 recipe_theme_roles <- function() {
   own <- gsub("-", "_", setdiff(theme_role_names(), theme_engine_roles), fixed = TRUE)
   list(
     Statuses = c("good", "warn", "bad", "info", "good_soft", "warn_soft", "bad_soft"),
-    Links = c(paste0("cat_", 1:8), "seq_lo", "seq_hi", "div_lo", "div_mid", "div_hi"),
+    Tones = c(
+      "accent (cat_1)" = "cat_1",
+      "orange (cat_2)" = "cat_2",
+      "blue (cat_3)" = "cat_3",
+      "violet (cat_4)" = "cat_4",
+      "pink (cat_5)" = "cat_5",
+      "gold (cat_6)" = "cat_6",
+      "grey (cat_8)" = "cat_8"
+    ),
     Cards = own,
     Text = c("ink", "muted", "accent_ink", "on_accent"),
     Surfaces = c(
@@ -3155,7 +3164,7 @@ recipe_theme_set <- function(theme, part, value) {
   do.call(map_theme, drop_nulls(spec))
 }
 
-# The roles of `theme` whose colour does not stand out enough from the page behind it: a status or link colour under
+# The roles of `theme` whose colour does not stand out enough from the page behind it: a status or tone under
 # 3:1, a text colour under 4.5:1, as the map warns in the browser's console. The page is the theme's own `page` role,
 # else its `bg`, else white (or near-black in dark mode). A data.frame(role, ratio, floor), no rows when all are fine.
 recipe_theme_contrast <- function(theme) {
@@ -3167,7 +3176,7 @@ recipe_theme_contrast <- function(theme) {
   }
   groups <- recipe_theme_roles()
   floors <- c(
-    stats::setNames(rep(3, length(groups$Statuses) + length(groups$Links)), c(groups$Statuses, groups$Links)),
+    stats::setNames(rep(3, length(groups$Statuses) + length(groups$Tones)), c(groups$Statuses, unname(groups$Tones))),
     stats::setNames(rep(4.5, length(groups$Text)), groups$Text)
   )
   # The soft fills sit behind words, not on the page: they are not marks.

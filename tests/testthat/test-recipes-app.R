@@ -2075,7 +2075,11 @@ describe("the Theme panel", {
     expect_match(html, 'data-part="roles.card_fill"', fixed = TRUE)
     # The group that holds a set role is open, with its count; the others are folded.
     expect_match(html, '<details class="rc-th-group" open>\\s*<summary>\\s*Statuses', perl = TRUE)
-    expect_no_match(html, '<details class="rc-th-group" open>\\s*<summary>\\s*Links', perl = TRUE)
+    # The tones are named by their word, and the roles no map uses are not offered.
+    expect_no_match(html, '<details class="rc-th-group" open>\\s*<summary>\\s*Tones', perl = TRUE)
+    expect_match(html, '>orange (cat_2)</label>', fixed = TRUE)
+    expect_match(html, 'data-part="roles.cat_8"', fixed = TRUE)
+    expect_no_match(html, 'roles.cat_7|roles.seq_|roles.div_', perl = TRUE)
     # A part the theme leaves to the page has no x to take it out.
     expect_match(html, 'data-part="bg" aria-label="Take out bg" disabled', fixed = TRUE)
     # A font of the recipe's own is offered too.
@@ -2149,6 +2153,8 @@ describe("recipe_theme_set() and recipe_theme_contrast()", {
     expect_identical(weak$role, "good")
     expect_identical(weak$floor, 3)
     expect_identical(nrow(recipes$recipe_theme_contrast(NULL)), 0L)
+    tone <- recipes$recipe_theme_contrast(map_theme(roles = list(cat_2 = "#fff4ee", cat_7 = "#ffffff")))
+    expect_identical(tone$role, "cat_2")
     dark <- recipes$recipe_theme_contrast(map_theme(mode = "dark", roles = list(ink = "#111111")))
     expect_identical(dark$role, "ink")
     expect_equal(recipes$recipe_contrast("#000000", "#ffffff"), 21)
