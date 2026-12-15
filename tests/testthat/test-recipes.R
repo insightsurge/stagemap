@@ -58,7 +58,6 @@ kept_args <- c(
   "outside_click",
   "player",
   "panels",
-  "theme",
   "class",
   "width",
   "height",
@@ -697,7 +696,8 @@ describe("recipe_args()", {
     expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "grid_only", "why"))
     expect_type(args$choices, "list")
     expect_type(args$written, "logical")
-    expect_true(all(args$kind %in% c("text", "choice", "flag", "count", "table", "kept")))
+    expect_true(all(args$kind %in% c("text", "choice", "flag", "count", "table", "kept", "theme")))
+    expect_identical(args$kind[args$name == "theme"], "theme")
   })
 
   it("has one row for each argument of every call but the map and the dots, written or not", {

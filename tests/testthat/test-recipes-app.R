@@ -1945,12 +1945,19 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
     expect_match(html, 'data-kind="stage" aria-pressed="true"', fixed = TRUE)
     expect_match(html, 'data-kind="dates" aria-pressed="false" aria-disabled="true" title="Needs a day."', fixed = TRUE)
     expect_match(html, "This recipe is not written for it.", fixed = TRUE)
-    expect_match(html, 'data-compare="toggle" aria-pressed="false"', fixed = TRUE)
+    expect_no_match(html, "data-compare", fixed = TRUE)
     expect_no_match(html, "data-beside", fixed = TRUE)
     on <- as.character(app$rc_kinds_html(kinds, c("stage", "relay"), "stage", character(), TRUE, "relay"))
     expect_match(on, 'data-beside="relay" aria-pressed="true"', fixed = TRUE)
-    single <- as.character(app$rc_kinds_html(kinds, "stage", "stage", character(), FALSE, NULL))
-    expect_no_match(single, "data-compare", fixed = TRUE)
+    # Compare sits in the map's head, apart from the kinds, and only for a recipe of two kinds or more.
+    expect_match(
+      as.character(app$rc_compare_html(c("stage", "relay"), FALSE)),
+      'data-compare="toggle" aria-pressed="false"',
+      fixed = TRUE
+    )
+    expect_match(as.character(app$rc_compare_html(c("stage", "relay"), TRUE)), 'aria-pressed="true"', fixed = TRUE)
+    expect_null(app$rc_compare_html("stage", FALSE))
+    expect_error(app$rc_compare_html("stage", "yes"), "compare")
     expect_error(app$rc_kinds_html(kinds, "stage", "stage", character(), "yes", NULL), "compare")
   })
 
@@ -2038,5 +2045,52 @@ describe("the board and relay kinds in the app", {
   it("offers no (none) for the card a levels map flows into", {
     expect_false(app$rc_nullable("into"))
     expect_true(app$rc_nullable("focus_column"))
+  })
+})
+
+describe("the map_theme() controls in the Inspector", {
+  it("draws a control for each part of the theme, set to the theme the recipe holds", {
+    parts <- app$recipes$recipe_set_look(parts_of("sample"), "serif")
+    html <- as.character(app$rc_theme_control("arg_5_theme", parts$args$theme))
+    expect_match(html, 'id="arg_5_theme_accent"', fixed = TRUE)
+    expect_match(html, '<option value="#9a3412" selected>Rust</option>', fixed = TRUE)
+    expect_match(html, '<option value="Georgia, serif" selected>Serif</option>', fixed = TRUE)
+    expect_match(html, 'id="arg_5_theme_radius"', fixed = TRUE)
+    # An accent of the recipe's own is offered too.
+    own <- as.character(app$rc_theme_control("x", map_theme(accent = "#123456")))
+    expect_match(own, '<option value="#123456" selected>#123456</option>', fixed = TRUE)
+  })
+
+  it("makes a theme of the parts it is given, none when every part is the map's own, and refuses the rest", {
+    answer <- list(accent = "#6d28d9", heading_font = "", radius = 12, mode = "dark")
+    made <- app$rc_theme_value(answer)
+    expect_true(made$ok)
+    expect_identical(made$value, map_theme(accent = "#6d28d9", radius = 12, mode = "dark"))
+    expect_null(app$rc_theme_value(list(accent = "", heading_font = "", radius = NA, mode = "page"))$value)
+    expect_false(app$rc_theme_value(list(accent = "red", heading_font = "", radius = NA, mode = "page"))$ok)
+    expect_false(app$rc_theme_value(list(accent = "", heading_font = "", radius = 99, mode = "page"))$ok)
+    expect_false(app$rc_theme_value("theme")$ok)
+    edited <- app$rc_edit(parts_of("sample"), "theme", answer)
+    expect_identical(edited$args$theme, made$value)
+    expect_null(app$rc_edit(edited, "theme", answer))
+  })
+
+  it("writes the theme a reader sets in the Inspector", {
+    shiny::testServer(shiny::shinyAppDir(app_dir), {
+      session$setInputs(recipe = "sample")
+      session$setInputs(recipe = "qc")
+      session$setInputs(rc_look = "violet")
+      session$setInputs(rc_key = "1:theme")
+      d <- drawing()
+      do.call(
+        session$setInputs,
+        stats::setNames(
+          list("#9a3412", "Georgia, serif", 8, "page"),
+          paste0("arg_", d, "_theme_", c("accent", "heading_font", "radius", "mode"))
+        )
+      )
+      expect_match(output[["rc-copy-text"]], 'heading_font = "Georgia, serif"', fixed = TRUE)
+      expect_match(output[["rc-copy-text"]], "radius = 8", fixed = TRUE)
+    })
   })
 })

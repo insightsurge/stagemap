@@ -158,6 +158,7 @@ rc_recipe_choices <- function() {
 
 # What changing an argument does to the map, in one line (the arguments that have one).
 rc_effects <- c(
+  theme = "Draws the map in these colours, font and corners, in light and in dark.",
   title = "Writes or removes the heading above the map.",
   subtitle = "Writes or removes the line under the heading.",
   alt = "Names the map for screen readers; the picture does not change.",
@@ -606,15 +607,6 @@ rc_kinds_html <- function(kinds, declared, current, why, compare, beside) {
     `aria-label` = "Kind of map",
     tags$span(class = "rc-kinds-label", "Draw it as"),
     lapply(seq_len(nrow(kinds)), chip),
-    if (length(others) > 0L) {
-      tags$button(
-        type = "button",
-        class = "rc-tab rc-compare",
-        `data-compare` = "toggle",
-        `aria-pressed` = if (compare) "true" else "false",
-        "Compare two"
-      )
-    },
     if (compare && length(others) > 0L) {
       tags$span(
         class = "rc-beside-group",
@@ -654,6 +646,23 @@ rc_looks_html <- function(looks, current) {
         looks[[id]]$label
       )
     })
+  )
+}
+
+# The Compare button of the map's head, pressed while a second kind is drawn beside the map; none for a recipe written
+# for one kind alone.
+rc_compare_html <- function(declared, compare) {
+  checkmate::assert_character(declared, any.missing = FALSE)
+  checkmate::assert_flag(compare)
+  if (length(declared) < 2L) {
+    return(NULL)
+  }
+  tags$button(
+    type = "button",
+    class = "rc-btn rc-compare",
+    `data-compare` = "toggle",
+    `aria-pressed` = if (compare) "true" else "false",
+    "Compare two"
   )
 }
 
@@ -718,7 +727,37 @@ rc_control <- function(row, value, drawing) {
       max = rc_count_max,
       step = 1
     ),
+    theme = rc_theme_control(id, value),
     NULL
+  )
+}
+
+# The controls of map_theme() in the Inspector, one for each part of recipe_theme_choices and the radius, set to the
+# theme `theme` (a map_theme() or NULL); each is an input named `<id>_<part>`. An accent the list lacks (a recipe's own)
+# is offered too.
+rc_theme_control <- function(id, theme) {
+  checkmate::assert_string(id, min.chars = 1L)
+  checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  choices <- recipes$recipe_theme_choices
+  own <- theme$accent
+  accents <- choices$accent
+  if (checkmate::test_string(own) && !own %in% accents) {
+    accents <- c(accents, stats::setNames(own, own))
+  }
+  pick <- function(value, from) if (checkmate::test_string(value) && value %in% from) value else from[[1L]]
+  tags$fieldset(
+    class = "rc-theme-fields",
+    tags$legend("map_theme()"),
+    selectInput(paste0(id, "_accent"), "accent", accents, pick(own, accents), selectize = FALSE),
+    selectInput(
+      paste0(id, "_heading_font"),
+      "heading_font",
+      choices$heading_font,
+      pick(theme$heading_font, choices$heading_font),
+      selectize = FALSE
+    ),
+    numericInput(paste0(id, "_radius"), "radius", theme$radius %||% NA_real_, min = 0, max = 24, step = 1),
+    selectInput(paste0(id, "_mode"), "mode", choices$mode, pick(theme$mode, choices$mode), selectize = FALSE)
   )
 }
 
@@ -743,6 +782,7 @@ rc_value_from_input <- function(row, answer) {
       bad
     },
     flag = if (is.logical(answer) && length(answer) == 1L && !is.na(answer)) list(ok = TRUE, value = answer) else bad,
+    theme = rc_theme_value(answer),
     count = if (
       is.numeric(answer) &&
         length(answer) == 1L &&
@@ -759,6 +799,27 @@ rc_value_from_input <- function(row, answer) {
   )
 }
 
+# The theme the Inspector's map_theme() controls send, `answer` a list of accent, heading_font, radius and mode, as
+# list(ok, value): a radius from 0 to 24 or blank, and the rest from their lists (an accent may be a colour of its own).
+rc_theme_value <- function(answer) {
+  bad <- list(ok = FALSE, value = NULL)
+  if (!is.list(answer)) {
+    return(bad)
+  }
+  choices <- recipes$recipe_theme_choices
+  radius <- answer$radius
+  colour <- checkmate::test_string(answer$accent) && grepl("^(#[0-9A-Fa-f]{6})?$", answer$accent)
+  ok <- colour &&
+    checkmate::test_choice(answer$heading_font, choices$heading_font) &&
+    checkmate::test_choice(answer$mode, choices$mode) &&
+    (is.null(radius) ||
+      (length(radius) == 1L && (is.na(radius) || (is.numeric(radius) && radius >= 0 && radius <= 24))))
+  if (!ok) {
+    return(bad)
+  }
+  list(ok = TRUE, value = recipes$recipe_theme_from(answer))
+}
+
 # The parts with argument `name` of call `fn` set from a control's `answer`, or NULL when nothing changes: the answer is
 # not one the argument takes, or it is what the parts already hold (the control just drew it).
 rc_edit <- function(parts, name, answer, fn = "stage_map") {
@@ -767,14 +828,15 @@ rc_edit <- function(parts, name, answer, fn = "stage_map") {
   checkmate::assert_string(fn)
   args <- recipes$recipe_args(parts, fn)
   row <- args[args$name == name, , drop = FALSE]
-  if (nrow(row) != 1L || !row$kind %in% c("text", "choice", "flag", "count")) {
+  if (nrow(row) != 1L || !row$kind %in% c("text", "choice", "flag", "count", "theme")) {
     return(NULL)
   }
   new <- rc_value_from_input(row, answer)
   if (!new$ok) {
     return(NULL)
   }
-  current <- rc_parse_value(row$value)
+  # A theme is an object the code writes as a call: the parts hold it as it is.
+  current <- if (identical(row$kind, "theme")) parts$args[[name]] else rc_parse_value(row$value)
   if (row$kind == "count" && is.numeric(current)) {
     current <- as.numeric(current)
   }
@@ -948,7 +1010,7 @@ rc_inspector_ui <- function(view, parts, args_of, drawing) {
   }
   args <- args_of(view$fn)
   row <- args[args$name == view$name, , drop = FALSE]
-  value <- rc_parse_value(row$value)
+  value <- if (identical(row$kind, "theme")) parts$args$theme else rc_parse_value(row$value)
   tagList(
     heading(view$name),
     line(sprintf("An argument of %s().", shown)),
@@ -1595,6 +1657,8 @@ ui <- fluidPage(
           class = "rc-panelhead",
           tags$strong("Map"),
           tags$span(class = "rc-tip", textOutput("tip", inline = TRUE)),
+          uiOutput("compare", inline = TRUE),
+          rc_button("rc-full", "Full screen", `aria-pressed` = "false"),
           rc_button("rc-clear", "Clear highlight"),
           rc_button("rc-check", "Check")
         ),
@@ -1890,6 +1954,7 @@ server <- function(input, output, session) {
       rc_looks_html(recipes$recipe_looks, look_rv())
     )
   })
+  output$compare <- renderUI(rc_compare_html(all[[current()]]$kinds, compare()))
   output$kind_note <- renderUI({
     if (!is.null(kind_note())) tags$p(class = "rc-kind-note", kind_note())
   })
@@ -2018,7 +2083,17 @@ server <- function(input, output, session) {
   control_value <- function() {
     key <- sel()
     arg <- if (is.null(key)) NA_character_ else rc_split_key(key)$arg
-    if (is.na(arg)) NULL else drawn_input("arg", paste0("_", arg))
+    if (is.na(arg)) {
+      return(NULL)
+    }
+    # map_theme() has a control for each of its parts, sent as one answer once all are drawn.
+    if (identical(arg, "theme")) {
+      parts <- lapply(stats::setNames(nm = c("accent", "heading_font", "radius", "mode")), function(part) {
+        drawn_input("arg", paste0("_theme_", part))
+      })
+      return(if (is.null(parts$accent)) NULL else parts)
+    }
+    drawn_input("arg", paste0("_", arg))
   }
   observeEvent(
     control_value(),
@@ -2273,6 +2348,7 @@ server <- function(input, output, session) {
     "verbs",
     "kinds",
     "kind_note",
+    "compare",
     "about",
     "tip"
   )

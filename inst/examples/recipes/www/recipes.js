@@ -940,7 +940,7 @@
       new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
     }
     // The kind row and the Verbs tab are drawn again by the click on their own buttons: focus follows the button.
-    for (const redrawn of [byId('rc-kinds'), byId('rc-verbs')]) {
+    for (const redrawn of [byId('rc-kinds'), byId('rc-verbs'), byId('compare')]) {
       if (redrawn) {
         new MutationObserver(applyFocus).observe(redrawn, { childList: true, subtree: true });
       }

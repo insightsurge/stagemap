@@ -1730,3 +1730,38 @@ describe("a relay on a phone", {
     expect_false(app$get_js("document.documentElement.scrollWidth > window.innerWidth"))
   })
 })
+
+describe("the map over the whole window", {
+  it("covers the window with both maps while Compare is on, and Escape brings the page back", {
+    app <- open_recipes("qc")
+    tap(app, "button.rc-compare")
+    wait_page(app, "document.querySelectorAll('#rc-map2 [data-card]').length > 0")
+    tap(app, "#rc-full")
+    wait_page(app, "document.querySelector('#rc-mapblock').classList.contains('rc-full')")
+    box <- read_json(
+      app,
+      paste0(
+        "JSON.stringify((() => { const r = document.querySelector('#rc-mapblock').getBoundingClientRect(); ",
+        "return { w: r.width, h: r.height, two: getComputedStyle(document.querySelector('#rc-map2')).display }; })())"
+      )
+    )
+    expect_gte(box$w, 1439)
+    expect_gte(box$h, 899)
+    expect_identical(box$two, "block")
+    expect_identical(app$get_js("document.querySelector('#rc-full').getAttribute('aria-pressed')"), "true")
+    app$run_js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));")
+    wait_page(app, "!document.querySelector('#rc-mapblock').classList.contains('rc-full')")
+    expect_identical(app$get_js("document.querySelector('#rc-full').getAttribute('aria-pressed')"), "false")
+  })
+})
+
+describe("the recipe picker on one line", {
+  it("keeps the chosen recipe, its title and kinds, on one line", {
+    app <- open_recipes("qc")
+    lines <- app$get_js(paste0(
+      "(() => { const i = document.querySelector('#rc-picker .selectize-input > .item'); ",
+      "return Math.round(i.getBoundingClientRect().height / parseFloat(getComputedStyle(i).lineHeight)); })()"
+    ))
+    expect_identical(lines, 1L)
+  })
+})

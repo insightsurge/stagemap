@@ -99,7 +99,21 @@ body {
 #rc-picker {
   flex: 1 1 14em;
   min-width: min(100%, 14em);
-  max-width: 30em;
+  max-width: 36em;
+}
+
+/* The chosen recipe on one line: its title, then the kinds it draws as, cut short when the bar is narrow. */
+#rc-picker .selectize-input {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#rc-picker .selectize-input > .item {
+  max-width: calc(100% - 1.5em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 #rc-picker .form-group {
@@ -581,6 +595,30 @@ button.rc-compare {
 
 #rc-mapblock:has(button.rc-compare[aria-pressed="true"]) #rc-map2 {
   display: block;
+}
+
+/* The map over the whole window, with the second map while Compare is on; Escape or the same button brings it back. */
+#rc-mapblock.rc-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: var(--rc-page);
+}
+
+body.rc-has-full {
+  overflow: hidden;
+}
+
+/* The parts of map_theme() in the Inspector. */
+.rc-theme-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rc-theme-fields > legend {
+  font-size: 0.85em;
+  color: var(--rc-muted);
 }
 
 /* The Verbs tab: each verb's button above the call it sends. */

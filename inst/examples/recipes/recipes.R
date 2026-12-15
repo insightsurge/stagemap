@@ -2893,9 +2893,9 @@ recipe_arg_notes <- function() {
       "The board's columns, one for each status, in order.",
       "The app names every status the cards and the moments give, so each moment's card has a column to move to."
     ),
-    theme = kept(
-      "The map's colours, fonts and corner radius, from map_theme().",
-      "Choose one with Look above the map; the theme follows the page's light or dark mode."
+    theme = list(
+      kind = "theme",
+      help = "The map's colours, font and corners, from map_theme(): pick a look above the map, or set each part here."
     ),
     class = kept(
       "CSS class names placed on the map's outer box.",
@@ -3077,6 +3077,33 @@ recipe_looks <- list(
   serif = list(label = "Serif", theme = map_theme(accent = "#9a3412", heading_font = "Georgia, serif")),
   rounded = list(label = "Rounded", theme = map_theme(accent = "#0f766e", radius = 14))
 )
+
+# The parts of map_theme() the Inspector sets, each with the values it offers: an accent colour, a font for the title and
+# stage headers, a corner radius (a number, from 0 to 24) and the mode. "" is none: the map's own.
+recipe_theme_choices <- list(
+  accent = c("(the map's own)" = "", Teal = "#0f766e", Violet = "#6d28d9", Rust = "#9a3412", Blue = "#1d4ed8"),
+  heading_font = c(
+    "(the page's)" = "",
+    Serif = "Georgia, serif",
+    Sans = "Helvetica, Arial, sans-serif",
+    Mono = "ui-monospace, Menlo, monospace"
+  ),
+  mode = c("Follow the page" = "page", Light = "light", Dark = "dark")
+)
+
+# The map_theme() of the parts the Inspector sets, `fields` a list of accent, heading_font, radius and mode; NULL when
+# every part is the map's own (no theme).
+recipe_theme_from <- function(fields) {
+  checkmate::assert_list(fields, names = "unique")
+  given <- list(
+    accent = if (checkmate::test_string(fields$accent, min.chars = 1L)) fields$accent,
+    heading_font = if (checkmate::test_string(fields$heading_font, min.chars = 1L)) fields$heading_font,
+    radius = if (checkmate::test_number(fields$radius)) fields$radius,
+    mode = if (checkmate::test_string(fields$mode) && !identical(fields$mode, "page")) fields$mode
+  )
+  given <- drop_nulls(given)
+  if (length(given) == 0L) NULL else do.call(map_theme, given)
+}
 
 # The look `parts` are drawn in: the id of recipe_looks whose theme they hold, or NA for a theme of the recipe's own.
 recipe_look_of <- function(parts) {
