@@ -416,10 +416,8 @@ describe("sm_code() of the maps with a function of their own", {
   it("writes the function that made the map, which builds the same map", {
     # Given a map from each function
     maps <- list(
-      level_map = level_map(cards, into = "c"),
       date_map = date_map(cards, days),
-      relay_map = relay_map(cards[c("id", "label", "stage")]) |> add_links(data.frame(from = "a", to = "c")),
-      board_map = board_map(cards[c("id", "label", "lane", "status")])
+      relay_map = relay_map(cards[c("id", "label", "stage")]) |> add_links(data.frame(from = "a", to = "c"))
     )
     for (fn in names(maps)) {
       # Then its code starts with that function, without the layout it sets itself
@@ -431,9 +429,9 @@ describe("sm_code() of the maps with a function of their own", {
   })
 
   it("keeps stage_map() for a map that stage_map() made with a layout", {
-    map <- stage_map(cards, layout = "levels", into = "c")
+    map <- stage_map(cards, days, layout = "dates")
     expect_match(first_call(map), "^stage_map\\(")
-    expect_match(paste(sm_code(map), collapse = " "), "layout = \"levels\"", fixed = TRUE)
+    expect_match(paste(sm_code(map), collapse = " "), "layout = \"dates\"", fixed = TRUE)
   })
 
   it("writes a date map's stages even when they are the ones its cards name", {
@@ -441,43 +439,9 @@ describe("sm_code() of the maps with a function of their own", {
     expect_match(first_call(map), "^date_map\\(cards, stages")
   })
 
-  it("writes a board's cards without the stage it made, and columns only when they are not its own order", {
-    plain <- board_map(cards)
-    expect_false(grepl("stage =", paste(sm_code(plain), collapse = " "), fixed = TRUE))
-    expect_no_match(first_call(plain), "columns", fixed = TRUE)
-    turned <- board_map(cards, columns = c("active", "done"))
-    expect_match(first_call(turned), "columns = c(\"active\", \"done\")", fixed = TRUE)
-    expect_code_rebuilds(turned)
-  })
-
-  it("rebuilds a board on which a moment added later still moves a card to its new status's column", {
-    # Given a board and the board its code builds
-    map <- board_map(cards[c("id", "label", "lane", "status")])
-    rebuilt <- run_code(sm_code(map))
-    # When the same moment is added to both
-    move <- function(map) {
-      add_moments(
-        map,
-        data.frame(id = "one", label = "One"),
-        changes = data.frame(moment = "one", card = "a", status = "done")
-      )
-    }
-    # Then the rebuilt map is a board too, and moves the card as the first does
-    expect_identical(map_maker(rebuilt), "board_map")
-    expect_identical(sm_widget_data(move(rebuilt)), sm_widget_data(move(map)))
-    expect_identical(sm_tables(move(rebuilt))$changes$stage, "done")
-  })
-
-  it("writes no columns for board parts that hold no stages", {
-    tables <- list(cards = data.frame(id = "a", label = "A", status = "done"))
-    expect_null(code_map_board_columns(tables, list(made_by = "board_map")))
-  })
-
   it("checks the arguments of its helpers", {
-    expect_error(map_made_by(list(), "board_map"), "stagemap_widget")
+    expect_error(map_made_by(list(), "date_map"), "stagemap_widget")
     expect_error(map_made_by(slim(), "pie_map"), "pie_map")
     expect_error(map_maker("map"), "stagemap_widget")
-    expect_error(code_map_board_columns(list(cards = 1), list()), "tables")
-    expect_error(code_map_tables(list(cards = data.frame()), "a"), "args")
   })
 })

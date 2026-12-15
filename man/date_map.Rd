@@ -20,11 +20,10 @@ none); give the table for another order, for a label that differs from the id, o
 best when they run along a lane, so choose lanes that follow the links (a topic or a place), not lanes that most
 links have to cross; show who owns a card with its \code{subtitle} column instead.}
 
-\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} and
-\code{into} cannot be given: this function sets the layout, and the dates layout flows into no card.
-Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on dates: a map that asks for it is drawn in landscape, with a warning
-of class \code{stagemap_warning_not_drawn}. A value with no name, a name \code{\link[=stage_map]{stage_map()}} does not take and a name given
-twice are errors too, all of class \code{stagemap_error_dots}.}
+\item{...}{Named arguments of \code{\link[=stage_map]{stage_map()}}, passed on to it, such as \code{title}, \code{theme} or \code{class}. \code{layout} cannot be
+given: this function sets the layout. Portrait (see \code{\link[=map_options]{map_options()}}) is not drawn on dates: a map that asks for it
+is drawn in landscape, with a warning of class \code{stagemap_warning_not_drawn}. A value with no name, a name
+\code{\link[=stage_map]{stage_map()}} does not take and a name given twice are errors too, all of class \code{stagemap_error_dots}.}
 
 \item{column_names}{Your own column names, so a table can keep them: a list named by table (\code{"cards"}, \code{"stages"},
 \code{"lanes"} or \code{"statuses"}), each item a character vector whose names are the map's columns (see "Columns") and
@@ -76,8 +75,6 @@ Other stage map:
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
-\code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=relay_map]{relay_map()}},

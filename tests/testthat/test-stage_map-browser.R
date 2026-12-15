@@ -124,7 +124,7 @@ describe("stage_map() in a browser", {
       lane = "l",
       variants = c("v1,v2", " v2 , v1,")
     )
-    map <- stage_map(cards, layout = "levels", into = "b", element_id = "map") |>
+    map <- stage_map(cards, element_id = "map") |>
       add_variants(data.frame(id = c("v1", "v2"), label = c("V1", "V2"))) |>
       sm_variant("v1") |>
       add_links(data.frame(from = "a", to = "b", moment = "p")) |>
@@ -197,28 +197,6 @@ describe("stage_map(orientation = \"portrait\") in a browser", {
     expect_gt(diff(landscape$lanes$y), 0)
     expect_gt(diff(portrait$lanes$x), 0)
     expect_lte(abs(diff(portrait$lanes$y)), 1)
-  })
-
-  it("draws a board with its statuses as rows and its lanes left to right, with no error", {
-    cards <- data.frame(
-      id = c("a", "b", "c"),
-      label = c("Draft", "Review", "Publish"),
-      lane = c("docs", "code", "docs"),
-      status = c("done", "active", "waiting")
-    )
-    page <- open_widget(
-      board_map(cards, element_id = "map", options = map_options(orientation = "portrait")),
-      viewport = c(1200, 900)
-    )
-    structure <- read_structure(page)
-    expect_identical(vapply(structure$stages, function(stage) stage$id, ""), c("done", "active", "waiting"))
-    expect_true(all(diff(vapply(structure$stages, function(stage) stage$box[[2L]], 0)) > 0))
-    card <- function(id) Filter(function(one) one$id == id, structure$cards)[[1L]]$box
-    # Draft and Publish share a lane and lie one above the other; Review is in the lane to their right
-    expect_lte(abs(card("a")[[1L]] - card("c")[[1L]]), 1)
-    expect_gt(card("b")[[1L]], card("a")[[1L]])
-    expect_gt(card("c")[[2L]], card("a")[[2L]])
-    expect_identical(page$messages$seen, character())
   })
 })
 
@@ -359,8 +337,6 @@ describe("stage_map(class = ) in a browser", {
   # Every kind of map, made with `class`. A new map function joins this list (the rule in .claude/rules/r-code.md).
   classed_maps <- list(
     stage_map = function(class) stage_map(cards, class = class, element_id = "map"),
-    board_map = function(class) board_map(cards, class = class, element_id = "map"),
-    level_map = function(class) level_map(cards, into = "c", class = class, element_id = "map"),
     date_map = function(class) date_map(cards, days, class = class, element_id = "map"),
     relay_map = function(class) relay_map(cards[names(cards) != "lane"], class = class, element_id = "map")
   )

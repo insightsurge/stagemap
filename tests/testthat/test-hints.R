@@ -150,9 +150,7 @@ describe("an error about a missing column", {
     expect_match(message, "column_names = list(links = c(from = \"source\", to = \"target\"))", fixed = TRUE)
   })
 
-  it("does the same for the status of a board and the date of a dates map", {
-    cards <- data.frame(id = "a", label = "A", lane = "l", state = "done")
-    expect_match(refusal(board_map(cards)), "list(cards = c(status = \"state\"))", fixed = TRUE)
+  it("does the same for the date of a dates map", {
     cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
     stages <- data.frame(id = "s", label = "S", day = "2026-03-02")
     expect_match(refusal(date_map(cards, stages)), "list(stages = c(date = \"day\"))", fixed = TRUE)
@@ -160,22 +158,14 @@ describe("an error about a missing column", {
 
   it("is still the data error when a column holds a brace, offered for a rename or not", {
     # Columns that the hint offers, braces and all
-    cards <- data.frame(label = "A", lane = "l", check.names = FALSE, "{task_id" = "a", state = "done")
-    expect_match(refusal(board_map(cards)), "{task_id", fixed = TRUE)
     cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
     stages <- data.frame(label = "S", check.names = FALSE, "run}_id" = "s", day = "2026-03-02")
     expect_match(refusal(date_map(cards, stages)), "run}_id", fixed = TRUE)
     cards <- data.frame(label = "A", stage = "s", lane = "l", check.names = FALSE, "{task_id" = "a")
     expect_match(refusal(stage_map(cards)), "{task_id", fixed = TRUE)
-    # And one it does not offer
-    cards <- data.frame(id = "a", label = "A", lane = "l", check.names = FALSE, "status{" = "done")
-    expect_match(refusal(board_map(cards)), "needs a status", fixed = TRUE)
   })
 
-  it("names every required column a board or a dates map lacks that has a likely rename", {
-    cards <- data.frame(key = "a", card_id = "a", Name = "A", team_lane = "l", Lane = "l", state = "done")
-    code <- "list(cards = c(id = \"card_id\", label = \"Name\", lane = \"Lane\", status = \"state\"))"
-    expect_match(refusal(board_map(cards)), code, fixed = TRUE)
+  it("names every required column a dates map lacks that has a likely rename", {
     cards <- data.frame(id = "a", label = "A", lane = "l", stage = "s")
     stages <- data.frame(stage_id = "s", title = "S", Day = "2026-03-02")
     code <- "list(stages = c(id = \"stage_id\", label = \"title\", date = \"Day\"))"
@@ -185,7 +175,6 @@ describe("an error about a missing column", {
   it("says nothing of renaming when no column is likely", {
     message <- refusal(stage_map(data.frame(id = "a", stage = "s", lane = "l")))
     expect_no_match(message, "column_names", fixed = TRUE)
-    expect_no_match(refusal(board_map(data.frame(id = "a", label = "A", lane = "l"))), "column_names", fixed = TRUE)
     expect_null(column_rename_hint(list(options = list()), sm_spec()$fields))
     # A table that is no data frame, and one the fields say nothing of, are passed over
     expect_null(column_rename_hint(list(cards = "none"), sm_spec()$fields))

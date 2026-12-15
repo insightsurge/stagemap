@@ -214,8 +214,8 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' when the reader reaches it, and they keep the change in the moments after it. A card moved to another stage glides
 #' there, following the map's motion (see [stage_map()]). The change shows in the picture as a map drawn again at that
 #' moment. In the `"grid"` layout a selected card stays selected while a moment hides, moves or restyles it, and
-#' `input$<id>_pick` does not change; a selected stage is let go of when the reader moves the player. The `"levels"` and
-#' `"dates"` layouts let go of a selected card that a moment hides, and report it again, by `"data"`, when a moment
+#' `input$<id>_pick` does not change; a selected stage is let go of when the reader moves the player. The `"dates"`
+#' layout lets go of a selected card that a moment hides, and report it again, by `"data"`, when a moment
 #' changes its status.
 #'
 #' @section Columns:
@@ -281,11 +281,6 @@ add_moments <- function(map, moments, ..., changes = NULL, intro = NULL, column_
   renamed <- layer_rename(list(moments = moments, changes = changes), column_names, call)
   moments <- none_if_empty(renamed$moments)
   changes <- none_if_empty(renamed$changes)
-  # On a board a card sits in its status's column, so a new status takes it to that column.
-  board <- inherits(map, "stagemap_widget") && identical(map_maker(map), "board_map")
-  if (board && !is.null(changes)) {
-    changes <- board_map_moves(changes, sm_widget_data(map))
-  }
   # The caption belongs to the moments: with no moments there is nothing to introduce, so none is added (a later call
   # can).
   added <- sm_add_data(
@@ -297,9 +292,6 @@ add_moments <- function(map, moments, ..., changes = NULL, intro = NULL, column_
   # After the data's own checks, so a wrong type, a missing column or "already has moments" comes first.
   stage_map_check_data(sm_widget_data(added), call)
   stage_map_check_changes(changes, moments, sm_widget_data(added), call)
-  if (board && !is.null(changes)) {
-    board_map_check_moves(changes, call)
-  }
   if (is.null(moments)) added else stage_map_show_player(added, call)
 }
 

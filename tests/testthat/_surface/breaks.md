@@ -245,3 +245,10 @@ An entry is a heading with the date and the reason, then one line for each thing
 - The column `stays$note` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
 - The column `stays$status` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
 - The column `stays$tone` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.
+
+## 2026-12-15: board_map(), level_map(), the levels layout and into leave the first release
+
+- The function `board_map()` is gone (removed or renamed).
+- The function `level_map()` is gone (removed or renamed).
+- `stage_map()`: the argument `into` is gone (removed or renamed).
+- The values of `stage_map(layout)` lost `levels` (removed or renamed).

@@ -12,8 +12,6 @@ themed_days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2
 # Every kind of map, made with a theme. A new map function joins this list (the rule in .claude/rules/r-code.md).
 themed_maps <- list(
   stage_map = function(theme) stage_map(themed_cards, theme = theme, element_id = "map"),
-  board_map = function(theme) board_map(themed_cards, theme = theme, element_id = "map"),
-  level_map = function(theme) level_map(themed_cards, into = "c", theme = theme, element_id = "map"),
   date_map = function(theme) date_map(themed_cards, themed_days, theme = theme, element_id = "map"),
   relay_map = function(theme) relay_map(themed_cards[names(themed_cards) != "lane"], theme = theme, element_id = "map")
 )

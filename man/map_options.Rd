@@ -70,8 +70,8 @@ one list. Where \code{"auto"} helps it can draw a relay map taller; a few maps c
 \code{"data"}. In a portrait grid \code{"auto"} keeps the table's order of pulling (each cell by the places of the cards its
 cards come from), without a search, because the cards of a portrait cell stand side by side; \code{"data"} still draws
 the order of the table. Only the \code{"grid"} and \code{"relay"} layouts use it, and the box under 500 pixels wide that
-stacks the grid follows the grid's order; the relay's narrow list keeps the table's order, and the \code{"levels"} and
-\code{"dates"} layouts ignore it. Any other value is an error. The list of values may grow.}
+stacks the grid follows the grid's order; the relay's narrow list keeps the table's order, and the \code{"dates"} layout
+ignores it. Any other value is an error. The list of values may grow.}
 
 \item{item_rows}{\code{TRUE} lists on each card of a relay map the items that stay there (see \code{\link[=add_items]{add_items()}}), one row
 each, with the item's status and the \code{note} of its stay. \code{FALSE}, the default, draws the cards without them, so the
@@ -93,9 +93,9 @@ order of the cards never moves one of its cards into a band. \code{FALSE}, the d
 \code{"relay"} layout uses it.}
 
 \item{tone_labels}{The word each card colour stands for, as a named character vector such as \code{c(blue = "North", orange = "South")}: names are tones (see "Columns" in \code{\link[=stage_map]{stage_map()}}), values the words. The map lists them as a key
-of the card colours in the legend, and writes each word on the cards of its tone (in the levels layout, not on the
-\code{into} box) and in their details and their names for screen readers. \code{NULL}, the default, gives no words. A name
-that is not a tone, a name given twice and a missing or empty word are errors. Every layout uses it.}
+of the card colours in the legend, and writes each word on the cards of its tone and in their details and their
+names for screen readers. \code{NULL}, the default, gives no words. A name that is not a tone, a name given twice and a
+missing or empty word are errors. Every layout uses it.}
 
 \item{tone_labels_at}{Where the words of \code{tone_labels} show: \code{"cards"}, the default, on every toned card and in the
 key; \code{"key"} in the key alone, for a map whose cards already say their group in their own words. Either way a
@@ -107,14 +107,14 @@ every link on its own, and \code{"trunk"} draws the forward links of one card as
 cards they reach, when three or more of them have the same kind and no label, and shows how many there are where
 the gap leaves room; other links are drawn as usual; a box under 500 pixels wide ignores it. A relay map left
 without it, or given \code{"trunk"}, draws one line for each pair of cards, with the number of links it stands for;
-\code{"none"} draws every link on its own there too. The \code{"levels"} and \code{"dates"} layouts ignore it. \code{"pair"}, all
+\code{"none"} draws every link on its own there too. The \code{"dates"} layout ignores it. \code{"pair"}, all
 links between the same two cards as one line in the grid, is not available yet: it stops with an error of class
 \code{stagemap_error_not_yet_available}.}
 
 \item{flow}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{"off"}, the default, draws no dots. \code{"on"} runs a short dot along
 the links, in each link's colour, to show a process that is going on, and adds a button that pauses it. On a map
 with more than 40 links, only the links of the card the reader points at or picks, and of the moment being played,
-have a dot. There are no dots in the \code{"levels"} and \code{"dates"} layouts, in a box under 500 pixels wide, with
+have a dot. There are no dots in the \code{"dates"} layout, in a box under 500 pixels wide, with
 \code{motion = "off"}, or when the reader asks for reduced motion. \code{"once"} (dots run once when the map draws or a
 moment changes) and \code{"picked"} (dots only on the links of the selected card) are not available yet: they stop with
 an error of class \code{stagemap_error_not_yet_available}.}
@@ -125,7 +125,7 @@ lists: \code{"auto"} (the default), \code{"compact"} (shorter, narrower cards wi
 stage's own \code{width} wins; in portrait it is each lane's column that takes the width its longest card label needs,
 when they all fit the box, the lanes share one card width when they do not, and a stage's \code{width} is not read).
 A box under 500 pixels wide changes only the cards' height and the gaps, and the
-\code{"levels"} and \code{"dates"} layouts ignore it. The list of values may grow.}
+\code{"dates"} layout ignores it. The list of values may grow.}
 
 \item{full_screen}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{TRUE} shows a "Full screen" button that puts the map over
 the whole window; the button or Escape closes it. \code{FALSE}, the default, shows none.}
@@ -165,8 +165,8 @@ density, full screen button, what a click outside does, the player, the panels a
 \details{
 Every argument is \code{NULL} by default, which means not set: a switch the map's \code{options} leaves out comes from the
 option \code{stagemap.options}, and one neither sets takes the default named below. The two are merged switch by switch,
-so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}},
-\code{\link[=board_map]{board_map()}} and \code{\link[=relay_map]{relay_map()}} take \code{options} too.
+so a document can set the motion of every map and one map its own legend. The wrappers \code{\link[=date_map]{date_map()}} and \code{\link[=relay_map]{relay_map()}}
+take \code{options} too.
 
 Some switches mean something only in some layouts (each says which, and "What each layout draws" in \code{\link[=stage_map]{stage_map()}}
 has the table). A switch given to a map whose layout does not use it is left out with a warning of class
@@ -203,9 +203,7 @@ Other stage map:
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
 \code{\link[=map_theme]{map_theme()}},
 \code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},

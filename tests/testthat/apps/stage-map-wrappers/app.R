@@ -1,4 +1,4 @@
-# The app the Shiny browser tests of board_map(), level_map() and date_map() drive
+# The app the Shiny browser tests of a grid stage_map(), relay_map() and date_map() drive
 # (test-stage_map-wrappers-browser.R): plain outputs, renderUI(), insertUI()/removeUI(), static nested modules with
 # hyphenated ids, and conditionalPanel(), each with map_theme(), the sm_* verbs and every input written as JSON.
 library(shiny)
@@ -12,8 +12,8 @@ cards <- data.frame(
   status = c("done", "active", "waiting", "waiting"),
   owner = c("Ann", "Ann", "Bo", "Bo")
 )
-# Only the level map has variants: a card that names one needs add_variants() on its map.
-level_cards <- transform(cards, variants = c("v1,v2", "v1", "v1,v2", "v1"))
+# Only the grid has variants: a card that names one needs add_variants() on its map.
+grid_cards <- transform(cards, variants = c("v1,v2", "v1", "v1,v2", "v1"))
 stages <- data.frame(
   id = c("write", "check", "ship"),
   label = c("Write", "Check", "Ship"),
@@ -27,25 +27,11 @@ variants <- data.frame(id = c("v1", "v2"), label = c("V1", "V2"))
 theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
 theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", fg = "#1a2a28", font = "Georgia")
 
-make_board <- function(title = "Board", theme = theme_a) {
-  board_map(
-    cards,
-    lanes = lanes,
-    columns = c("waiting", "active", "done"),
-    title = title,
-    theme = theme,
-    focus_column = "owner",
-    options = map_options(full_screen = TRUE, outside_click = "keep")
-  ) |>
-    add_links(links, kinds = kinds)
-}
-
-make_levels <- function(title = "Levels", theme = theme_a) {
-  level_map(
-    level_cards,
+make_grid <- function(title = "Grid", theme = theme_a) {
+  stage_map(
+    grid_cards,
     stages,
     lanes,
-    into = "c",
     title = title,
     theme = theme,
     focus_column = "owner",
@@ -54,6 +40,18 @@ make_levels <- function(title = "Levels", theme = theme_a) {
     add_links(links, kinds = kinds) |>
     add_variants(variants) |>
     sm_variant("v1")
+}
+
+make_relay <- function(title = "Relay", theme = theme_a) {
+  relay_map(
+    cards[setdiff(names(cards), "lane")],
+    stages[c("id", "label")],
+    title = title,
+    theme = theme,
+    focus_column = "owner",
+    options = map_options(full_screen = TRUE, outside_click = "keep")
+  ) |>
+    add_links(links, kinds = kinds)
 }
 
 make_dates <- function(title = "Dates", theme = theme_a) {
@@ -120,8 +118,8 @@ outer_mod_ui <- function(id) {
   tagList(
     sm_output(ns("map")),
     actionButton(ns("select_a"), "Select a"),
-    actionButton(ns("fold_wait"), "Fold waiting"),
-    actionButton(ns("unfold_wait"), "Unfold waiting"),
+    actionButton(ns("fold_check"), "Fold check"),
+    actionButton(ns("unfold_check"), "Unfold check"),
     verbatimTextOutput(ns("dump")),
     inner_mod_ui(ns("inner-dates"))
   )
@@ -129,7 +127,7 @@ outer_mod_ui <- function(id) {
 
 outer_mod_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    output$map <- sm_render(make_board("Module board", theme_a))
+    output$map <- sm_render(make_grid("Module grid", theme_a))
     proxy <- sm_proxy("map")
     sent <- reactiveVal(0L)
     picks <- reactiveVal(0L)
@@ -138,12 +136,12 @@ outer_mod_server <- function(id) {
       sm_select(proxy, "a")
       sent(sent() + 1L)
     })
-    observeEvent(input$fold_wait, {
-      sm_fold(proxy, stages = "waiting")
+    observeEvent(input$fold_check, {
+      sm_fold(proxy, stages = "check")
       sent(sent() + 1L)
     })
-    observeEvent(input$unfold_wait, {
-      sm_unfold(proxy, stages = "waiting")
+    observeEvent(input$unfold_check, {
+      sm_unfold(proxy, stages = "check")
       sent(sent() + 1L)
     })
     output$dump <- renderText(
@@ -180,13 +178,13 @@ verb_buttons <- function(prefix, folds = FALSE) {
 }
 
 ui <- fluidPage(
-  sm_output("board", height = "420px"),
-  verb_buttons("board", folds = TRUE),
-  sm_output("levels", height = "420px"),
-  verb_buttons("levels"),
+  sm_output("grid", height = "420px"),
+  verb_buttons("grid", folds = TRUE),
+  sm_output("relay", height = "420px"),
+  verb_buttons("relay"),
   sm_output("dates", height = "420px"),
   verb_buttons("dates"),
-  selectInput("dyn_kind", "Dynamic wrapper", c("board", "levels", "dates")),
+  selectInput("dyn_kind", "Dynamic wrapper", c("grid", "relay", "dates")),
   uiOutput("dyn_slot"),
   verb_buttons("dyn_map"),
   actionButton("insert_wrap", "Insert wrapper"),
@@ -201,8 +199,8 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-  output$board <- sm_render(make_board("Board", theme_a))
-  output$levels <- sm_render(make_levels("Levels", theme_a))
+  output$grid <- sm_render(make_grid("Grid", theme_a))
+  output$relay <- sm_render(make_relay("Relay", theme_a))
   output$dates <- sm_render(make_dates("Dates", theme_a))
 
   # Each change of kind draws the slot again, with a new output element in it.
@@ -210,13 +208,13 @@ server <- function(input, output, session) {
   output$dyn_map <- sm_render({
     switch(
       input$dyn_kind,
-      board = make_board("Dynamic board", theme_b),
-      levels = make_levels("Dynamic levels", theme_b),
+      grid = make_grid("Dynamic grid", theme_b),
+      relay = make_relay("Dynamic relay", theme_b),
       dates = make_dates("Dynamic dates", theme_b)
     )
   })
 
-  output$ins_map <- sm_render(make_levels("Inserted levels", theme_a))
+  output$ins_map <- sm_render(make_relay("Inserted relay", theme_a))
   observeEvent(input$insert_wrap, insertUI("#wrap_host", ui = tags$div(id = "ins_wrap_box", sm_output("ins_map"))))
   observeEvent(input$remove_wrap, removeUI("#ins_wrap_box", immediate = TRUE))
 
@@ -240,13 +238,13 @@ server <- function(input, output, session) {
     verb("filter_ann", function() sm_focus(proxy, values = "Ann"))
     verb("filter_clear", function() sm_focus(proxy))
     if (folds) {
-      verb("fold", function() sm_fold(proxy, stages = "waiting", lanes = "code"))
-      verb("unfold", function() sm_unfold(proxy, stages = "waiting", lanes = "code"))
+      verb("fold", function() sm_fold(proxy, stages = "check", lanes = "code"))
+      verb("unfold", function() sm_unfold(proxy, stages = "check", lanes = "code"))
     }
   }
 
-  wire_verbs("board", folds = TRUE)
-  wire_verbs("levels")
+  wire_verbs("grid", folds = TRUE)
+  wire_verbs("relay")
   wire_verbs("dates")
   wire_verbs("dyn_map")
 
@@ -261,8 +259,8 @@ server <- function(input, output, session) {
 
   outer_mod_server("wrap-mod")
 
-  maps <- c("board", "levels", "dates", "dyn_map", "ins_map", "cond_dates")
-  picks <- reactiveValues(board = 0L, levels = 0L, dates = 0L, dyn_map = 0L, ins_map = 0L, cond_dates = 0L)
+  maps <- c("grid", "relay", "dates", "dyn_map", "ins_map", "cond_dates")
+  picks <- reactiveValues(grid = 0L, relay = 0L, dates = 0L, dyn_map = 0L, ins_map = 0L, cond_dates = 0L)
   lapply(maps, function(id) {
     observeEvent(input[[paste0(id, "_pick")]], picks[[id]] <- picks[[id]] + 1L)
   })

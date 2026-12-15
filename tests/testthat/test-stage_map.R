@@ -18,26 +18,8 @@ describe("stage_map() arguments", {
     expect_no_error(slim(title = NULL))
   })
 
-  it("refuses a target that is not one id: text, or a whole number", {
-    expect_error(slim(into = ""), "into")
-    expect_error(slim(into = 1.5), "into")
-    expect_error(slim(into = TRUE), "into")
-  })
-
   it("takes no variant: sm_variant() names the one to start on", {
     expect_error(slim(variant = "v"), class = "stagemap_error_dots")
-  })
-
-  it("refuses a target that is blank text, and takes whole numbers of any size", {
-    expect_error(slim(into = "   "), "into")
-    expect_error(slim(into = 1.5e-3), "into")
-    big <- slim(cards = data.frame(id = 3e9, label = "A", stage = "s", lane = "l"), layout = "levels", into = 3e9)
-    expect_identical(data_of(big)$options$into, "3000000000")
-  })
-
-  it("takes a target given as a whole number, and sends it as text like any id", {
-    map <- slim(cards = data.frame(id = 7, label = "A", stage = "s", lane = "l"), layout = "levels", into = 7)
-    expect_identical(data_of(map)$options$into, "7")
   })
 
   it("does not take the layers' data, and says which arguments it takes", {
@@ -60,11 +42,13 @@ describe("stage_map() arguments", {
     expect_error(slim(options = list(motion = "off")), "map_options", class = "stagemap_error_options")
   })
 
-  it("takes the layouts grid, levels and dates, each one the engine's contract lists", {
+  it("takes the layouts grid and dates, each one the engine's contract lists, and not levels", {
     expect_error(slim(layout = "circle"), "layout")
+    expect_error(slim(layout = "levels"), "layout")
+    expect_error(slim(into = "a"), class = "stagemap_error_dots")
     dated <- data.frame(id = "s", label = "S", date = "2026-03-02")
-    for (layout in c("grid", "levels", "dates")) {
-      map <- slim(layout = layout, into = if (layout == "levels") "a", stages = if (layout == "dates") dated)
+    for (layout in c("grid", "dates")) {
+      map <- slim(layout = layout, stages = if (layout == "dates") dated)
       expect_identical(data_of(map)$options$layout, layout)
       expect_true(layout %in% sm_spec()$fields$options$fields$layout$values, info = layout)
     }
@@ -298,15 +282,14 @@ describe("stage_map() and the columns the engine has no field for", {
 
 describe("stage_map() mapping", {
   it("puts the options under options as the engine wants them, with the defaults sent too and the unset left out", {
-    widget <- slim(layout = "levels", into = "a", motion = "off", legend = TRUE, title = "T")
+    widget <- slim(motion = "off", legend = TRUE, title = "T")
     expect_identical(
       data_of(widget)$options,
       list(
-        layout = "levels",
+        layout = "grid",
         orientation = "landscape",
         title = "T",
         motion = "off",
-        into = "a",
         legend = TRUE,
         cell_columns = "1",
         bundle_links = "none",
@@ -896,8 +879,7 @@ describe("stage_map(class = )", {
       status = c("done", "active", "done")
     )
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
-    expect_identical(board_map(cards, class = "release-map")$x$class, "release-map")
-    expect_identical(level_map(cards, into = "c", class = "release-map")$x$class, "release-map")
+    expect_identical(relay_map(cards[setdiff(names(cards), "lane")], class = "release-map")$x$class, "release-map")
     expect_identical(date_map(cards, days, class = "release-map")$x$class, "release-map")
   })
 
@@ -927,7 +909,7 @@ describe("the rule that every kind of map takes class", {
   it("gives every map-making export a class argument, its own or through ...", {
     exports <- getNamespaceExports("stagemap")
     makers <- exports[grepl("^[a-z]+_map$", exports)]
-    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map", "relay_map"))
+    expect_setequal(makers, c("stage_map", "date_map", "relay_map"))
     for (fn in makers) {
       args <- names(formals(getExportedValue("stagemap", fn)))
       expect_true("class" %in% args || "..." %in% args, info = fn)
@@ -942,8 +924,6 @@ describe("the rule that every kind of map takes class", {
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     args <- list(
       stage_map = list(cards),
-      board_map = list(cards),
-      level_map = list(cards, into = "c"),
       date_map = list(cards, days),
       relay_map = list(cards[setdiff(names(cards), "lane")])
     )
@@ -1087,12 +1067,6 @@ describe("stage_map(statuses = ) icons", {
 describe("stage_map() checks what each layout needs", {
   dated <- data.frame(id = "s", label = "S", date = "2026-03-02")
 
-  it("asks for into in the levels layout, as level_map() does", {
-    error <- expect_error(slim(layout = "levels"), class = "stagemap_error_data")
-    expect_match(conditionMessage(error), "`into` is needed", fixed = TRUE)
-    expect_identical(data_of(slim(layout = "levels", into = "a"))$options$into, "a")
-  })
-
   it("asks for stages with a day in each row in the dates layout, as date_map() does", {
     expect_error(slim(layout = "dates", stages = NULL), "`stages` is needed", class = "stagemap_error_data")
     expect_error(slim(layout = "dates"), "needs a .*date.* column", class = "stagemap_error_data")
@@ -1114,8 +1088,6 @@ describe("stage_map() checks what each layout needs", {
 
   it("names the wrapper the user called in the same errors", {
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
-    error <- expect_error(level_map(cards), class = "stagemap_error_data")
-    expect_identical(conditionCall(error)[[1]], quote(level_map))
     error <- expect_error(date_map(cards), "`stages` is needed", class = "stagemap_error_data")
     expect_identical(conditionCall(error)[[1]], quote(date_map))
   })

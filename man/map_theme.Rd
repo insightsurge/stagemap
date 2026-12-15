@@ -61,7 +61,7 @@ colours, fonts, radius and mode it sets.
 }
 \description{
 \code{map_theme()} gives a stage map its own colours, fonts and corner radius. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to
-any function that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}). Without a theme, a map follows the colours
+any function that ends in it (\code{\link[=date_map]{date_map()}}, \code{\link[=relay_map]{relay_map()}}). Without a theme, a map follows the colours
 of the page it is drawn on.
 }
 \details{
@@ -94,8 +94,8 @@ lightness, never in hue, to keep its contrast. The accent can equal a tone's col
 card's mark still tell them apart. \code{cat_7} and the scale colours \code{seq_lo}, \code{seq_hi}, \code{div_lo}, \code{div_mid} and
 \code{div_hi} are taken too, but no map uses them today.
 \item Cards, the map's own: \code{card_fill} (the fill of cards and targets), \code{card_line} (a card's edge), \code{band} (a lane's
-band), \code{selected}, \code{hover}, \code{disabled}, \code{active} (the status \code{"active"}), \code{fg} (the map's words and lines) and
-\code{into} (the card the levels flow into). A \code{card_fill} must keep the
+band), \code{selected}, \code{hover}, \code{disabled}, \code{active} (the status \code{"active"}), \code{fg} (the map's words and lines);
+\code{into} is taken too, but no map uses it today. A \code{card_fill} must keep the
 words readable, at 4.5:1 or more with both \code{ink} and \code{muted}; the map does not check this.
 \item Text: \code{ink} (words), \code{muted} (quieter words), \code{accent_ink} (words in the accent colour), \code{on_accent} (words on an
 accent fill).
@@ -129,8 +129,8 @@ cards <- data.frame(
 )
 map <- stage_map(cards, theme = theme)
 
-# The same theme on a board, with two colours set by name.
-board_map(
+# Another theme, with two colours set by name.
+stage_map(
   cards,
   theme = map_theme(
     bg = "#101418",
@@ -160,9 +160,7 @@ Other stage map:
 \code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
 \code{\link[=map_options]{map_options()}},
 \code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},

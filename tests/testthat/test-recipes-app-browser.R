@@ -1366,7 +1366,7 @@ describe("the recipe picker's list", {
     }
   })
 
-  it("opens over a grid, a levels and a dates map in dark and on a phone's pinned map", {
+  it("opens over grid and dates maps in dark and on a phone's pinned map", {
     for (size in list(c(1440, 900), c(390, 844))) {
       app <- open_recipes(width = size[[1L]], height = size[[2L]])
       click_now(app, "button[data-scheme=dark]")
@@ -1701,14 +1701,14 @@ describe("the kinds a recipe is not written for, and the kind beside the map", {
     expect_true(app$get_js("document.querySelector('#rc-code pre').textContent.startsWith('stage_map(')"))
     # Compare and the kind beside it in one go: the second map is the kind chosen.
     tap(app, "button.rc-compare")
-    wait_page(app, "document.querySelector('button.rc-beside[data-beside=\"levels\"]') !== null")
-    app$run_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').click();")
+    wait_page(app, "document.querySelector('button.rc-beside[data-beside=\"relay\"]') !== null")
+    app$run_js("document.querySelector('button.rc-beside[data-beside=\"relay\"]').click();")
     wait_page(
       app,
-      "document.querySelector('#rc-map2 .v-sm[data-stagemap-layout=\"levels\"], #rc-map2 [data-layout=\"levels\"]') !== null || document.querySelector('button.rc-beside[data-beside=\"levels\"]')?.getAttribute('aria-pressed') === 'true'"
+      "document.querySelector('button.rc-beside[data-beside=\"relay\"]')?.getAttribute('aria-pressed') === 'true'"
     )
     expect_identical(
-      app$get_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').getAttribute('aria-pressed')"),
+      app$get_js("document.querySelector('button.rc-beside[data-beside=\"relay\"]').getAttribute('aria-pressed')"),
       "true"
     )
   })

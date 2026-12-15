@@ -197,7 +197,8 @@ describe("map_options() and the words for the card colours", {
     options <- map_options(tone_labels = words, tone_labels_at = "key")
     expect_no_warning(relay <- relay_map(toned[names(toned) != "lane"], options = options))
     expect_identical(sent(relay)$tone_labels_at, "key")
-    expect_no_warning(level_map(toned, into = "b", options = options))
+    days <- data.frame(id = "s", label = "S", date = "2026-03-02")
+    expect_no_warning(date_map(toned, days, options = options))
   })
 
   it("prints the words by tone, and sm_code() writes them back", {

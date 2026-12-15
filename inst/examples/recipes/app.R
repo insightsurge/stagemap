@@ -99,13 +99,13 @@
 #     <button type="button" class="rc-add" data-add="<call>:<arg>">+ <arg></button>   an argument not written yet,
 #                    placed after its call; the Inspector opens it with its default. The same chip adds an optional
 #                    table the call can take (data-add="1:stages", "1:lanes", "2:kinds", "4:changes", or "<n>:stays"
-#                    of add_items(); not a table the kind does not take, such as a board's stages): the table is
+#                    of add_items(); not a table the kind does not take, such as a relay's lanes): the table is
 #                    made from the recipe's own cards and opens in the Data view. The Inspector of such a table has
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
 #                    the recipe writes them: column_names, statuses, motion, tone_labels, outside_click, player,
-#                    panels, theme, class, width, height, element_id and a board's columns on the map's call); the
+#                    panels, theme, class, width, height and element_id on the map's call); the
 #                    Inspector lists them with their reasons;
 #                    aria-pressed="true" while its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()",
 #                    or "Show the arguments of <fn>() kept as written"
@@ -175,7 +175,6 @@ rc_effects <- c(
   alt = "Names the map for screen readers; the picture does not change.",
   layout = "Redraws the map in another layout; the cards and links stay as they are.",
   orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
-  into = "Chooses the card the levels layout flows towards.",
   legend = "Shows or hides the legend above the cards.",
   summary = "Shows or hides the tiles that count the cards, stages and lanes above the map.",
   cell_columns = "Sets how many cards sit side by side in one cell of the grid.",
@@ -254,7 +253,7 @@ rc_resolve_key <- function(key, parts, calls, args_of) {
 
 # TRUE when the row `row` of a call's argument table can have a `+ <arg>` chip: it is not written, has a control, and
 # can take a value (a choice with nothing to choose from cannot, such as `variant` without variants), and the argument
-# is not one that only the levels or the grid layout uses while the layout is another (`layout` is the map's layout).
+# is not one that only the grid layout uses while the layout is another (`layout` is the map's layout).
 rc_chip_ok <- function(row, fn, layout) {
   checkmate::assert_data_frame(row, nrows = 1L)
   checkmate::assert_string(fn)
@@ -265,9 +264,8 @@ rc_chip_ok <- function(row, fn, layout) {
   if (identical(row$kind, "choice") && length(row$choices[[1L]]) == 0L) {
     return(FALSE)
   }
-  unused <- isTRUE(row$levels_only) && !identical(layout, "levels")
   off_grid <- isTRUE(row$grid_only) && !identical(layout, "grid")
-  !(identical(fn, "stage_map") && (unused || off_grid))
+  !(identical(fn, "stage_map") && off_grid)
 }
 
 # The optional tables that each present call can have added, for the `+ <table>` chips: a list named by the call's key.
@@ -277,7 +275,7 @@ rc_table_chips <- function(parts, calls) {
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_data_frame(calls)
   optional <- recipes$recipe_optional_tables
-  # A table the kind on show does not take (a board's stages, a relay's lanes) is not offered.
+  # A table the kind on show does not take (a relay's lanes) is not offered.
   optional <- optional[!names(optional) %in% recipes$recipe_kind_effects[[recipes$recipe_kind_of(parts)]]$tables]
   needs <- recipes$recipe_needs
   has <- function(name) is.data.frame(parts$tables[[name]]) && nrow(parts$tables[[name]]) > 0L
@@ -822,8 +820,7 @@ rc_hover_cards <- function(token, tables) {
 rc_nullable <- function(name) {
   checkmate::assert_string(name)
   defaults <- formals(stagemap::stage_map)
-  # `into` is offered only on the levels kind, whose level_map() needs it.
-  name %in% names(defaults) && is.null(defaults[[name]]) && !identical(name, "into")
+  name %in% names(defaults) && is.null(defaults[[name]])
 }
 
 # The control of the argument in row `row` of recipe_args(), set to `value`; NULL for an argument with no control. Its
@@ -1386,15 +1383,11 @@ rc_check_sections <- function(parts) {
       if (is.null(tables$links) || nrow(tables$links) == 0L) {
         return(list(rc_section("Nothing to check", note = "The map has no links, so there is nothing to check.")))
       }
-      # A board's stages are its statuses, so a link from one to the next says nothing: it is not looked for.
-      board <- identical(recipes$recipe_kind_of(parts), "board")
-      stages <- if (board) character() else as.character(tables$stages$id)
-      labels <- if (board) character() else as.character(tables$stages$label)
+      stages <- as.character(tables$stages$id)
+      labels <- as.character(tables$stages$label)
       checked <- paste(
         "The map's counts, the gaps sm_check() looks for, and cards with no link at all",
-        if (board) {
-          "(a board's columns are its statuses, so no link from one column to the next is looked for)."
-        } else if (length(stages) > 1L) {
+        if (length(stages) > 1L) {
           "and each stage's cards with no link to the next stage."
         } else {
           "(the map has one stage, so there is no next stage to look for)."

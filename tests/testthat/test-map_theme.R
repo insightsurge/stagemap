@@ -228,8 +228,7 @@ describe("stage_map(theme = )", {
 
   it("reaches every kind of map, through the wrappers' dots", {
     want <- theme_look(three_seeds())
-    expect_identical(board_map(theme_cards, theme = three_seeds())$x$look, want)
-    expect_identical(level_map(theme_cards, into = "c", theme = three_seeds())$x$look, want)
+    expect_identical(relay_map(theme_cards[setdiff(names(theme_cards), "lane")], theme = three_seeds())$x$look, want)
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
     expect_identical(date_map(theme_cards, days, theme = three_seeds())$x$look, want)
   })
@@ -245,7 +244,10 @@ describe("stage_map(theme = )", {
   it("takes the theme from the option stagemap.theme, and NULL or its own theme wins over it", {
     withr::local_options(stagemap.theme = map_theme(accent = "#006400"))
     expect_identical(stage_map(theme_cards)$x$look, list(seeds = list(accent = "#006400")))
-    expect_identical(board_map(theme_cards)$x$look, list(seeds = list(accent = "#006400")))
+    expect_identical(
+      relay_map(theme_cards[setdiff(names(theme_cards), "lane")])$x$look,
+      list(seeds = list(accent = "#006400"))
+    )
     expect_null(stage_map(theme_cards, theme = NULL)$x$look)
     expect_identical(stage_map(theme_cards, theme = three_seeds())$x$look, theme_look(three_seeds()))
   })
@@ -297,15 +299,13 @@ describe("the rule that every kind of map is themeable", {
     exports <- getNamespaceExports("stagemap")
     # A maker is named <word>_map; sm_render() and sm_output() are the Shiny pair, not makers.
     makers <- exports[grepl("^[a-z]+_map$", exports)]
-    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map", "relay_map"))
+    expect_setequal(makers, c("stage_map", "date_map", "relay_map"))
     for (fn in makers) {
       args <- names(formals(getExportedValue("stagemap", fn)))
       expect_true("theme" %in% args || "..." %in% args, info = fn)
     }
     args <- list(
       stage_map = list(theme_cards),
-      board_map = list(theme_cards),
-      level_map = list(theme_cards, into = "c"),
       relay_map = list(theme_cards[setdiff(names(theme_cards), "lane")]),
       date_map = list(
         theme_cards,
@@ -396,7 +396,10 @@ describe("map_theme(mode =)", {
   it("sends no mode outside Shiny for the page's mode, and the fixed mode for light or dark", {
     expect_null(stage_map(theme_cards, theme = three_seeds())$x$look$mode)
     expect_identical(stage_map(theme_cards, theme = dark_theme())$x$look$mode, "dark")
-    expect_identical(board_map(theme_cards, theme = map_theme(mode = "light"))$x$look, list(mode = "light"))
+    expect_identical(
+      relay_map(theme_cards[setdiff(names(theme_cards), "lane")], theme = map_theme(mode = "light"))$x$look,
+      list(mode = "light")
+    )
   })
 
   it("is kept in a Shiny session, where the page's mode becomes host", {
@@ -417,7 +420,7 @@ describe("map_theme(mode =)", {
   it("comes from the option stagemap.theme, and a map's own theme wins over it", {
     withr::local_options(stagemap.theme = map_theme(accent = "#006400", mode = "dark"))
     expect_identical(stage_map(theme_cards)$x$look, list(seeds = list(accent = "#006400"), mode = "dark"))
-    expect_identical(board_map(theme_cards)$x$look$mode, "dark")
+    expect_identical(relay_map(theme_cards[setdiff(names(theme_cards), "lane")])$x$look$mode, "dark")
     expect_identical(stage_map(theme_cards, theme = map_theme(mode = "light"))$x$look, list(mode = "light"))
     # A theme of its own with the page's mode follows the page, not the option's mode
     expect_null(stage_map(theme_cards, theme = map_theme(accent = "#b03a2e"))$x$look$mode)

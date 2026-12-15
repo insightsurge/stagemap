@@ -6,7 +6,7 @@ skip_unless_extended()
 describe("sm_code() on many maps", {
   it("rebuilds every combination of arguments worth having", {
     cases <- list(
-      list(title = "T", layout = "levels", into = "a"),
+      list(title = "T", layout = "relay", lanes = NULL),
       list(
         layout = "dates",
         stages = data.frame(

@@ -106,28 +106,6 @@
         "default": "NULL"
       }
     ],
-    "board_map": [
-      {
-        "name": "cards",
-        "default": null
-      },
-      {
-        "name": "...",
-        "default": null
-      },
-      {
-        "name": "column_names",
-        "default": "NULL"
-      },
-      {
-        "name": "lanes",
-        "default": "NULL"
-      },
-      {
-        "name": "columns",
-        "default": "NULL"
-      }
-    ],
     "date_map": [
       {
         "name": "cards",
@@ -148,32 +126,6 @@
       {
         "name": "column_names",
         "default": "NULL"
-      }
-    ],
-    "level_map": [
-      {
-        "name": "cards",
-        "default": null
-      },
-      {
-        "name": "stages",
-        "default": "NULL"
-      },
-      {
-        "name": "lanes",
-        "default": "NULL"
-      },
-      {
-        "name": "...",
-        "default": null
-      },
-      {
-        "name": "column_names",
-        "default": "NULL"
-      },
-      {
-        "name": "into",
-        "default": null
       }
     ],
     "map_options": [
@@ -714,10 +666,6 @@
         "default": "\"grid\""
       },
       {
-        "name": "into",
-        "default": "NULL"
-      },
-      {
         "name": "statuses",
         "default": "NULL"
       },
@@ -765,7 +713,6 @@
     "stage_map(layout)": {
       "values": [
         "grid",
-        "levels",
         "dates",
         "relay"
       ],

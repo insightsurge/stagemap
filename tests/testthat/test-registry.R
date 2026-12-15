@@ -251,7 +251,7 @@ describe("the registry's arguments", {
 describe("the registry's value lists", {
   it("holds the values stage_map() draws, and none it only names", {
     values <- lapply(sm_value_lists(), function(one) one$values)
-    expect_identical(values[["stage_map(layout)"]], c("grid", "levels", "dates", "relay"))
+    expect_identical(values[["stage_map(layout)"]], c("grid", "dates", "relay"))
     expect_identical(values[["map_options(orientation)"]], c("landscape", "portrait"))
     expect_true(sm_value_lists()[["map_options(orientation)"]]$may_grow)
     expect_identical(values[["map_options(motion)"]], c("on", "off"))
