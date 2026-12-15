@@ -622,16 +622,105 @@ body.rc-has-full {
   overflow: hidden;
 }
 
-/* The parts of map_theme() in the Inspector. */
-.rc-theme-fields {
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* The Theme panel beside the maps: its own scroll box, each part a row of label, picker, hex box and its x. */
+#rc-theme-panel {
+  display: flex;
+  flex: 0 0 300px;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-start: 1px solid var(--rc-line);
+  background: var(--rc-panel);
 }
 
-.rc-theme-fields > legend {
+#rc-theme-panel[hidden] {
+  display: none;
+}
+
+#rc-theme-panel > .shiny-html-output:last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rc-th {
+  padding: 6px 12px 12px;
+}
+
+.rc-th h4 {
+  margin: 12px 0 4px;
+  font-size: 0.9em;
+}
+
+.rc-th-row {
+  display: grid;
+  grid-template-columns: 8.5em 2.4em minmax(0, 1fr) 2em;
+  align-items: center;
+  gap: 4px;
+  margin: 3px 0;
+}
+
+.rc-th-row > label {
+  overflow-wrap: anywhere;
+  font-family: var(--bs-font-monospace, ui-monospace, monospace);
   font-size: 0.85em;
+}
+
+.rc-th-row > select,
+.rc-th-row > input[type="number"] {
+  grid-column: 2 / 5;
+}
+
+.rc-th-pick {
+  width: 2.2em;
+  height: 1.8em;
+  padding: 0;
+  border: 1px solid var(--rc-line-strong);
+  background: none;
+}
+
+.rc-th-pick[data-unset] {
+  opacity: 0.35;
+}
+
+.rc-th-hex,
+.rc-th-row > select,
+.rc-th-row > input[type="number"] {
+  min-width: 0;
+  min-height: 1.9em;
+  padding: 0 6px;
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 4px;
+  background: var(--rc-page);
+  color: var(--rc-ink);
+  font-size: 0.85em;
+}
+
+.rc-th-clear {
+  min-width: 24px;
+  min-height: 24px;
+  border: 0;
+  background: transparent;
   color: var(--rc-muted);
+}
+
+.rc-th-clear:disabled {
+  visibility: hidden;
+}
+
+.rc-th-group > summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.rc-th-help,
+.rc-th-note {
+  margin: 4px 12px;
+  color: var(--rc-muted);
+  font-size: 0.85em;
+}
+
+.rc-th .rc-looks {
+  margin: 0;
 }
 
 /* The Verbs tab: each verb's button above the call it sends. */
@@ -1574,9 +1663,16 @@ button.rc-tab[aria-pressed="true"] {
     max-height: 360px;
   }
 
-  /* Two maps one above the other, each the page's width. */
+  /* Two maps one above the other, each the page's width, and the Theme panel under them. */
   #rc-maps {
     flex-direction: column;
+  }
+
+  #rc-theme-panel {
+    flex: 0 0 auto;
+    max-height: 60vh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--rc-line);
   }
 
   #rc-map2 {

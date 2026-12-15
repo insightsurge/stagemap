@@ -186,6 +186,12 @@
       if (!open && !stacked()) {
         keepFocus(byId('rc-side'), byId('rc-rail').querySelector('button'));
       }
+    } else if (button.id === 'rc-theme-btn') {
+      setTheme(button.getAttribute('aria-expanded') !== 'true');
+    } else if (button.id === 'rc-theme-close') {
+      setTheme(false);
+    } else if (button.dataset.openTheme) {
+      setTheme(true);
     } else if (button.id === 'rc-full') {
       setFull(button.getAttribute('aria-pressed') !== 'true');
     } else if (button.id === 'rc-bottom-fold') {
@@ -363,6 +369,25 @@
     });
   };
 
+  // The Theme panel beside the map: its button says whether it is open, the maps are told their new room, and focus
+  // goes into it when it opens and back to its button when it closes.
+  const setTheme = (open) => {
+    const panel = byId('rc-theme-panel');
+    const button = byId('rc-theme-btn');
+    if (!panel || !button) {
+      return;
+    }
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    resized();
+    if (open) {
+      panel.querySelector('input, select, button:not(#rc-theme-close)')?.focus({ preventScroll: true });
+    } else {
+      button.focus({ preventScroll: true });
+    }
+  };
+  window.rcOpenTheme = () => setTheme(true);
+
   // For recipes.js: T on a map card opens the Inspector when it is closed.
   window.rcOpenInspector = () => {
     if (byId('rc-shell').classList.contains('rc-side-off')) {
@@ -376,6 +401,10 @@
   const start = () => {
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('#rc-theme-panel')) {
+        setTheme(false);
+        return;
+      }
       if (event.key === 'Escape' && byId('rc-mapblock')?.classList.contains('rc-full')) {
         setFull(false);
         byId('rc-full')?.focus();

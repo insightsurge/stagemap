@@ -913,6 +913,61 @@
     );
   };
 
+  /* The Theme panel ------------------------------------------------------------------------------------------- */
+
+  // Each control of the panel names the part of map_theme() it sets (data-part). A change is sent at once, one part at
+  // a time, with the panel's drawing number, so the server drops one from a panel it has drawn again since: a colour
+  // when the picker closes or the hex box is left (a picker being dragged only writes its hex box), a choice or the
+  // radius when it changes, and a part's x takes it out. The server never draws the panel again for its own change.
+  const watchTheme = (panel) => {
+    const drawing = () => Number(panel.querySelector('.rc-th')?.dataset.drawing ?? 0);
+    const sendPart = (part, value) => send('rc_theme', { drawing: drawing(), part, value }, { priority: 'event' });
+    const sibling = (el, selector) => el.closest('.rc-th-row')?.querySelector(selector);
+    panel.addEventListener('input', (event) => {
+      const el = event.target;
+      if (el.matches?.('input.rc-th-pick')) {
+        const hex = sibling(el, 'input.rc-th-hex');
+        if (hex) {
+          hex.value = el.value;
+        }
+      }
+    });
+    panel.addEventListener('change', (event) => {
+      const el = event.target;
+      if (!(el instanceof Element) || !el.dataset.part) {
+        return;
+      }
+      if (el.matches('input.rc-th-pick')) {
+        el.removeAttribute('data-unset');
+        const clear = sibling(el, 'button.rc-th-clear');
+        if (clear) {
+          clear.disabled = false;
+        }
+      }
+      if (el.matches('input.rc-th-hex')) {
+        // A hex code also moves the picker; a colour name stays in the box alone.
+        const pick = sibling(el, 'input.rc-th-pick');
+        if (pick && /^#[0-9a-fA-F]{6}$/.test(el.value.trim())) {
+          pick.value = el.value.trim();
+        }
+      }
+      sendPart(el.dataset.part, el.value.trim());
+    });
+    panel.addEventListener('click', (event) => {
+      const clear = event.target instanceof Element ? event.target.closest('button.rc-th-clear') : null;
+      if (!clear) {
+        return;
+      }
+      const hex = sibling(clear, 'input.rc-th-hex');
+      if (hex) {
+        hex.value = '';
+      }
+      clear.disabled = true;
+      sendPart(clear.dataset.part, '');
+      hex?.focus();
+    });
+  };
+
   const start = () => {
     document.addEventListener('focusin', clearOfMap);
     document.addEventListener('click', onActionClick);
@@ -963,6 +1018,11 @@
     const copies = Array.from(document.querySelectorAll('button[data-copy]'));
     const sources = copies.map((button) => byId(button.dataset.copy));
     hearReady(sources);
+    const themePanel = byId('rc-theme-panel');
+    if (themePanel) {
+      watchTheme(themePanel);
+      hear('rc_theme_open', () => window.rcOpenTheme?.());
+    }
     copies.forEach((button, i) => {
       watchCopy(button, sources[i], sources);
     });
