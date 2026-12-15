@@ -3100,19 +3100,20 @@ recipe_board_columns <- function(tables) {
 recipe_kind_problem <- function(parts, kind) {
   recipe_assert_parts(parts)
   checkmate::assert_choice(kind, recipe_kinds$id)
-  why <- NULL
+  # The first reason found, kept outside the handlers that find it.
+  found <- new.env(parent = emptyenv())
   tryCatch(
     withCallingHandlers(
       recipe_build(recipe_set_kind(parts, kind)),
       warning = function(warning) {
-        why <<- conditionMessage(warning)
+        found$why <- found$why %||% conditionMessage(warning)
         invokeRestart("muffleWarning")
       },
       message = function(message) invokeRestart("muffleMessage")
     ),
-    error = function(error) why <<- conditionMessage(error)
+    error = function(error) found$why <- found$why %||% conditionMessage(error)
   )
-  if (is.null(why)) NULL else recipe_reason(why)
+  if (is.null(found$why)) NULL else recipe_reason(found$why)
 }
 
 # A condition's message as one plain line: its first line, and what is wrong (the line after a cross), without the
