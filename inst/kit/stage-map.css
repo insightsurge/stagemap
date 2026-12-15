@@ -2118,6 +2118,38 @@
     background: CanvasText;
     color: Canvas;
   }
+  .v-sm .v-sm-keymark {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+    border-color: CanvasText;
+  }
+  .v-sm .v-sm-keymark.v-sm-keycount {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+.v-sm .v-sm-keymark {
+  display: inline-block;
+  flex: none;
+  padding: 0 var(--stagemap-space-1);
+  border: var(--stagemap-line-width) solid var(--stagemap-ink);
+  border-radius: var(--v-sm-badge-radius, var(--stagemap-radius-pill));
+  background: var(--stagemap-ink);
+  color: var(--stagemap-panel);
+  font-size: var(--stagemap-text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  print-color-adjust: exact;
+}
+.v-sm .v-sm-keymark.v-sm-keycount {
+  border-color: var(--stagemap-line);
+  background: var(--stagemap-panel-soft);
+  color: var(--stagemap-muted);
+}
+.v-sm .v-sm-keyvisit {
+  gap: calc(var(--stagemap-space-1) * 1.5) var(--stagemap-space-1);
 }
 
 .v-sm .v-sm-foldline {
