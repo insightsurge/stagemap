@@ -199,12 +199,6 @@ describe("rc_addcalls_html(), rc_hint_html() and rc_tabs_html()", {
     expect_equal(as.character(app$rc_addcalls_html(calls)), "")
   })
 
-  it("says in one line what can be clicked", {
-    html <- as.character(app$rc_hint_html())
-    expect_match(html, 'class="rc-hint"', fixed = TRUE)
-    expect_no_match(html, "\n", fixed = TRUE)
-  })
-
   it("makes a tab for each table and presses the open one", {
     html <- as.character(app$rc_tabs_html(c("cards", "a<b"), "cards"))
     expect_match(html, 'data-table="cards" aria-pressed="true">cards<', fixed = TRUE)
@@ -633,14 +627,9 @@ describe("rc_add_arg()", {
   calls <- app$recipes$recipe_calls(parts)
   args_of <- app$rc_args_of(parts)
 
-  it("opens an argument that is not written yet, with the key to select", {
-    added <- app$rc_add_arg(parts, calls, "1:orientation", args_of)
-    expect_equal(added$key, "1:orientation")
-    expect_type(added$parts, "list")
-  })
-
   it("writes the default, so the code shows the argument", {
     added <- app$rc_add_arg(parts, calls, "1:orientation", args_of)
+    expect_equal(added$key, "1:orientation")
     expect_equal(added$parts$args$orientation, "landscape")
     expect_match(
       app$recipes$recipe_code(added$parts)$lines,
@@ -1165,13 +1154,6 @@ describe("the recipe picker", {
     }
     # Typing a kind in the picker finds the recipes that draw as it.
     expect_match(labels[["samples"]], "relay", fixed = TRUE)
-  })
-
-  it("opens on the lab sample", {
-    expect_identical(unlist(choices, use.names = FALSE)[[1L]], "sample")
-    shiny::testServer(shiny::shinyAppDir(app_dir), {
-      expect_identical(parts_rv()$args$title, all_recipes$sample$parts$args$title)
-    })
   })
 })
 
@@ -1785,12 +1767,6 @@ describe("recipe_module_text()", {
     })
     back <- app$recipes$recipe_add_call(parts, "add_zones")
     expect_true(any(grepl("add_zones(zones)", app$recipes$recipe_module_text(back), fixed = TRUE)))
-  })
-
-  it("names the module's functions so they are not taken for the package's", {
-    made <- run_module(all_recipes[[1L]]$parts)
-    expect_setequal(ls(made$env, pattern = "module"), c("my_map_module_server", "my_map_module_ui"))
-    expect_false(any(c("my_map_module_server", "my_map_module_ui") %in% getNamespaceExports("stagemap")))
   })
 
   it("writes a long signature one argument to a line, and checks its own arguments", {

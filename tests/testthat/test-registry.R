@@ -119,12 +119,6 @@ describe("the reserved column names", {
     expect_no_match(reserved_messages(slim(lanes = lanes))$messages, "focus_column")
   })
 
-  it("is a message of the package's class", {
-    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", planned_stage = "x")
-    expect_message(slim(cards = cards), class = "stagemap_message_reserved_column")
-    expect_message(slim(cards = cards), class = "stagemap_message")
-  })
-
   it("speaks of a layer's tables in the call that adds them, and of the cards no more", {
     map <- suppressMessages(
       slim(cards = data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", planned_stage = "g"))

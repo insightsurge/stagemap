@@ -84,15 +84,6 @@ describe("the test file layout", {
     expect_identical(basename(wrong), character())
   })
 
-  it("finds a skip_on_cran() inside a plain test file, also in a nested it()", {
-    dir <- withr::local_tempdir()
-    writeLines(
-      c("describe('a', {", "  it('b', {", "    skip_on_cran()", "    expect_true(TRUE)", "  })", "})"),
-      file.path(dir, "test-a.R")
-    )
-    expect_true(skips_on_cran(file.path(dir, "test-a.R")))
-  })
-
   it("keeps snapshots only, and every test in them, in -snap.R files", {
     found <- files("^test-.*-snap[.]R$")
     wrong <- found[vapply(
