@@ -212,10 +212,6 @@
     ],
     "map_theme": [
       {
-        "name": "preset",
-        "default": "NULL"
-      },
-      {
         "name": "...",
         "default": null
       },
