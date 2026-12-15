@@ -34,7 +34,7 @@ with no lanes, and items (see \code{\link[=add_items]{add_items()}}) that pass f
 parcels between depots or garments between the stations of a laundry. Links that join the same two cards are drawn
 as one line, with the number of links it stands for. It takes the same tables but \code{lanes}, and returns the same
 widget, so every \verb{add_*()} function and every Shiny verb works on it. \code{\link[=sm_code]{sm_code()}} writes the map back as
-\code{stage_map(layout = "relay", ...)}, which builds the same map.
+a \code{relay_map()} call.
 }
 \details{
 Cards need no \code{lane}: a \code{lane} column is not drawn, and the call says so in a message of class

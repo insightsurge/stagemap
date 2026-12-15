@@ -109,7 +109,8 @@ describe("map_parts()", {
         "focus",
         "folded",
         "moment",
-        "variant"
+        "variant",
+        "made_by"
       )
     )
   })
