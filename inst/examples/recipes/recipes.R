@@ -3091,8 +3091,9 @@ recipe_theme_choices <- list(
   mode = c("Follow the page" = "page", Light = "light", Dark = "dark")
 )
 
-# The map_theme() of the parts the Inspector sets, `fields` a list of accent, heading_font, radius and mode; NULL when
-# every part is the map's own (no theme).
+# The map_theme() of the parts the Inspector sets, `fields` a list of accent, heading_font, radius and mode; with every
+# part the map's own it is map_theme() with nothing set, so the theme stays in the code until the reader takes it out
+# (the Plain look).
 recipe_theme_from <- function(fields) {
   checkmate::assert_list(fields, names = "unique")
   given <- list(
@@ -3101,8 +3102,7 @@ recipe_theme_from <- function(fields) {
     radius = if (checkmate::test_number(fields$radius)) fields$radius,
     mode = if (checkmate::test_string(fields$mode) && !identical(fields$mode, "page")) fields$mode
   )
-  given <- drop_nulls(given)
-  if (length(given) == 0L) NULL else do.call(map_theme, given)
+  do.call(map_theme, drop_nulls(given))
 }
 
 # The look `parts` are drawn in: the id of recipe_looks whose theme they hold, or NA for a theme of the recipe's own.

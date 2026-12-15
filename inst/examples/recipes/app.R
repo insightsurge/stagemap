@@ -248,7 +248,7 @@ rc_chip_ok <- function(row, fn, layout) {
   checkmate::assert_data_frame(row, nrows = 1L)
   checkmate::assert_string(fn)
   checkmate::assert_string(layout)
-  if (row$written || !row$kind %in% c("text", "choice", "flag", "count")) {
+  if (row$written || !row$kind %in% c("text", "choice", "flag", "count", "theme")) {
     return(FALSE)
   }
   if (identical(row$kind, "choice") && length(row$choices[[1L]]) == 0L) {
@@ -891,7 +891,8 @@ rc_add_arg <- function(parts, calls, token, args_of) {
   if (nrow(row) != 1L || !rc_chip_ok(row, fn, parts$args$layout %||% "grid")) {
     return(NULL)
   }
-  value <- rc_parse_value(row$value)
+  # A theme starts as map_theme() with nothing set, which the code writes; its controls then set each part.
+  value <- if (identical(row$kind, "theme")) stagemap::map_theme() else rc_parse_value(row$value)
   list(parts = recipes$recipe_set_arg(parts, split$arg, value, fn, keep_default = TRUE), key = token)
 }
 

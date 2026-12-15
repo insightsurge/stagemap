@@ -2066,7 +2066,11 @@ describe("the map_theme() controls in the Inspector", {
     made <- app$rc_theme_value(answer)
     expect_true(made$ok)
     expect_identical(made$value, map_theme(accent = "#6d28d9", radius = 12, mode = "dark"))
-    expect_null(app$rc_theme_value(list(accent = "", heading_font = "", radius = NA, mode = "page"))$value)
+    # Every part the map's own: a theme with nothing set, which stays in the code.
+    expect_identical(
+      app$rc_theme_value(list(accent = "", heading_font = "", radius = NA, mode = "page"))$value,
+      map_theme()
+    )
     expect_false(app$rc_theme_value(list(accent = "red", heading_font = "", radius = NA, mode = "page"))$ok)
     expect_false(app$rc_theme_value(list(accent = "", heading_font = "", radius = 99, mode = "page"))$ok)
     expect_false(app$rc_theme_value("theme")$ok)
@@ -2091,6 +2095,35 @@ describe("the map_theme() controls in the Inspector", {
       )
       expect_match(output[["rc-copy-text"]], 'heading_font = "Georgia, serif"', fixed = TRUE)
       expect_match(output[["rc-copy-text"]], "radius = 8", fixed = TRUE)
+    })
+  })
+})
+
+describe("the + theme chip", {
+  it("is offered while the recipe has no theme, and writes map_theme() with its controls open", {
+    parts <- parts_of("sample")
+    calls <- app$recipes$recipe_calls(parts)
+    expect_true("theme" %in% app$rc_add_chips(calls, app$rc_args_of(parts), parts)[["1"]])
+    added <- app$rc_add_arg(parts, calls, "1:theme", app$rc_args_of(parts))
+    expect_identical(added$key, "1:theme")
+    expect_identical(added$parts$args$theme, map_theme())
+    expect_true(any(grepl("theme = map_theme()", app$recipes$recipe_copy_text(added$parts), fixed = TRUE)))
+    # Once written, it is no chip any more.
+    again <- app$recipes$recipe_calls(added$parts)
+    expect_false("theme" %in% app$rc_add_chips(again, app$rc_args_of(added$parts), added$parts)[["1"]])
+  })
+
+  it("keeps the theme the chip wrote when its controls report their blanks, and sets a part the reader picks", {
+    shiny::testServer(shiny::shinyAppDir(app_dir), {
+      session$setInputs(recipe = "sample")
+      session$setInputs(rc_add = "1:theme")
+      expect_identical(sel(), "1:theme")
+      d <- drawing()
+      fields <- paste0("arg_", d, "_theme_", c("accent", "heading_font", "radius", "mode"))
+      do.call(session$setInputs, stats::setNames(list("", "", NA, "page"), fields))
+      expect_match(output[["rc-copy-text"]], "theme = map_theme()", fixed = TRUE)
+      do.call(session$setInputs, stats::setNames(list("#1d4ed8", "", NA, "page"), fields))
+      expect_match(output[["rc-copy-text"]], 'theme = map_theme(accent = "#1d4ed8")', fixed = TRUE)
     })
   })
 })
