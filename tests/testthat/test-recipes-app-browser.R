@@ -1700,12 +1700,23 @@ describe("the kinds a recipe is not written for, and the kind beside the map", {
     wait_page(app, "document.querySelector('.rc-kind-note')?.textContent.includes('not offered')")
     expect_true(app$get_js("document.querySelector('#rc-code pre').textContent.startsWith('stage_map(')"))
     # Compare and the kind beside it in one go: the second map is the kind chosen.
+    app$stop()
+    # A recipe of three kinds: the map beside starts on the stage map, then shows the relay chosen.
+    app <- open_recipes("startup")
     tap(app, "button.rc-compare")
-    wait_page(app, "document.querySelector('button.rc-beside[data-beside=\"relay\"]') !== null")
+    wait_page(
+      app,
+      "document.querySelector('button.rc-beside[data-beside=\"stage\"]')?.getAttribute('aria-pressed') === 'true'"
+    )
     app$run_js("document.querySelector('button.rc-beside[data-beside=\"relay\"]').click();")
     wait_page(
       app,
-      "document.querySelector('button.rc-beside[data-beside=\"relay\"]')?.getAttribute('aria-pressed') === 'true'"
+      paste0(
+        "(() => { try { const x = JSON.parse(document.querySelector('#rc-map2 script[data-for]').textContent).x; ",
+        "const data = typeof x.data === 'string' ? JSON.parse(x.data) : x.data; ",
+        "return data.options.layout === 'relay' && document.querySelectorAll('#rc-map2 [data-card]').length > 0; ",
+        "} catch (e) { return false; } })()"
+      )
     )
     expect_identical(
       app$get_js("document.querySelector('button.rc-beside[data-beside=\"relay\"]').getAttribute('aria-pressed')"),

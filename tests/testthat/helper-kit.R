@@ -40,7 +40,6 @@ kit_relied_on <- list(
     "alt",
     "intro",
     "motion",
-    "into",
     "variant",
     "status_labels",
     "legend",

@@ -215,7 +215,7 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' there, following the map's motion (see [stage_map()]). The change shows in the picture as a map drawn again at that
 #' moment. In the `"grid"` layout a selected card stays selected while a moment hides, moves or restyles it, and
 #' `input$<id>_pick` does not change; a selected stage is let go of when the reader moves the player. The `"dates"`
-#' layout lets go of a selected card that a moment hides, and report it again, by `"data"`, when a moment
+#' layout lets go of a selected card that a moment hides, and reports it again, by `"data"`, when a moment
 #' changes its status.
 #'
 #' @section Columns:

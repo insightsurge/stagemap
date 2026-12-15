@@ -2824,7 +2824,6 @@ recipe_arg_notes <- function() {
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
     subtitle = list(kind = "text", help = "One line drawn under the title; leave it empty for none."),
     alt = list(kind = "text", help = "The map's name for screen readers; leave it empty to use the title."),
-    layout = list(kind = "choice", help = "A grid of stages and lanes, a table of days, or a relay."),
     orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     variant = list(kind = "choice", help = "The variant the map starts on, once variants are added."),
     statuses = kept(

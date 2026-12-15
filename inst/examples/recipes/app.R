@@ -173,7 +173,6 @@ rc_effects <- c(
   title = "Writes or removes the heading above the map.",
   subtitle = "Writes or removes the line under the heading.",
   alt = "Names the map for screen readers; the picture does not change.",
-  layout = "Redraws the map in another layout; the cards and links stay as they are.",
   orientation = "Draws the stages of a grid across the page or down it; another layout takes portrait out.",
   legend = "Shows or hides the legend above the cards.",
   summary = "Shows or hides the tiles that count the cards, stages and lanes above the map.",
@@ -1285,7 +1284,7 @@ rc_verbs <- function(parts) {
   } else {
     unique(as.character(tables$cards$stage))
   }
-  folds <- identical(parts$args$layout %||% "grid", "grid") && is.null(parts$args$made_by) && length(stages) > 0L
+  folds <- identical(parts$args$layout %||% "grid", "grid") && length(stages) > 0L
   moments <- as.character(tables$moments$id)
   variants <- as.character(tables$variants$id)
   Filter(

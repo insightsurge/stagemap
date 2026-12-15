@@ -187,6 +187,20 @@ describe("column_names on date_map() and relay_map()", {
     }
   })
 
+  it("renames the cards and stages of a relay map, and names relay_map() in its error", {
+    stops <- data.frame(stop_id = c("s", "t"), name = c("Depot", "Shop"))
+    parcels <- data.frame(task_id = c("a", "c"), label = c("A", "C"), phase = c("s", "t"))
+    map <- relay_map(
+      parcels,
+      stops,
+      column_names = list(cards = names_of, stages = c(id = "stop_id", label = "name"))
+    )
+    expect_identical(sm_tables(map)$cards$id, c("a", "c"))
+    expect_identical(sm_tables(map)$stages$label, c("Depot", "Shop"))
+    error <- expect_error(relay_map(parcels, column_names = list(cards = c(id = "card_id"))), "card_id")
+    expect_identical(error$call[[1]], quote(relay_map))
+  })
+
   it("reads the days of a dates map under their own name", {
     days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), day = c("2026-03-02", "2026-03-03"))
     map <- date_map(tasks, days, column_names = list(cards = names_of, stages = c(date = "day")))

@@ -51,7 +51,7 @@ when the reader reaches it, and they keep the change in the moments after it. A 
 there, following the map's motion (see \code{\link[=stage_map]{stage_map()}}). The change shows in the picture as a map drawn again at that
 moment. In the \code{"grid"} layout a selected card stays selected while a moment hides, moves or restyles it, and
 \verb{input$<id>_pick} does not change; a selected stage is let go of when the reader moves the player. The \code{"dates"}
-layout lets go of a selected card that a moment hides, and report it again, by \code{"data"}, when a moment
+layout lets go of a selected card that a moment hides, and reports it again, by \code{"data"}, when a moment
 changes its status.
 }
 \section{Columns}{
