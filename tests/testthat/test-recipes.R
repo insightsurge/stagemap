@@ -49,7 +49,7 @@ span_text <- function(code) {
   vapply(code$spans, function(line) paste0(vapply(line, function(span) span$text, ""), collapse = ""), "")
 }
 
-# The arguments of stage_map() that the app sets itself, and the relay's switches: the app offers no relay.
+# The arguments of the map's call that the app sets itself and keeps as the recipe writes them.
 kept_args <- c(
   "column_names",
   "statuses",
@@ -1584,8 +1584,18 @@ describe("recipe_set_kind()", {
   it("names a column for every status a board's moments give, and the card a levels map flows into", {
     board <- recipes$recipe_set_kind(stage_parts("overnight"), "board")
     tables <- stage_parts("overnight")$tables
-    expect_true(all(unique(c(tables$cards$status, tables$changes$status)) %in% board$args$columns))
+    columns <- recipes$recipe_with_columns(board$tables, board$args)$columns
+    expect_true(all(unique(c(tables$cards$status, tables$changes$status)) %in% columns))
+    expect_null(board$args$columns)
+    expect_true(any(grepl("columns = c(", recipes$recipe_code(board)$lines, fixed = TRUE)))
     expect_null(recipes$recipe_board_columns(list(cards = data.frame(id = "a", status = "done"))))
+    # A factor keeps its levels first; other kinds get no columns.
+    factored <- list(
+      cards = data.frame(id = c("a", "b"), status = factor(c("waiting", "active"), levels = c("waiting", "active"))),
+      changes = data.frame(moment = "m", card = "a", status = "done")
+    )
+    expect_identical(recipes$recipe_board_columns(factored), c("waiting", "active", "done"))
+    expect_null(recipes$recipe_with_columns(tables, list())$columns)
     levels <- recipes$recipe_set_kind(all_recipes$sample$parts, "levels")
     expect_identical(levels$args$into, recipes$recipe_default_into(all_recipes$sample$parts))
   })
@@ -1663,5 +1673,89 @@ describe("add_items() in the chain", {
     expect_true(all(with_items$tables$links$item == "work"))
     expect_s3_class(recipes$recipe_build(with_items), "stagemap_widget")
     expect_identical(recipes$recipe_drop_call(with_items, "add_items")$tables, lineage$tables)
+  })
+})
+
+describe("edits made on a board or a relay", {
+  it("adds starter moments on a board, which has set its stages aside, and keeps a column for every new status", {
+    for (id in c("sample", "qc", "samples")) {
+      board <- recipes$recipe_set_kind(all_recipes[[id]]$parts, "board")
+      with_moments <- recipes$recipe_add_call(board, "add_moments")
+      expect_true(recipes$recipe_calls(with_moments)$present[recipes$recipe_fns == "add_moments"], info = id)
+      expect_false("stage" %in% names(with_moments$tables$moments), info = id)
+      expect_s3_class(recipes$recipe_build(with_moments), "stagemap_widget")
+    }
+    # A call taken out on a stage map and put back on a board still finds a column for each status.
+    for (id in c("overnight", "manufacturing", "desk")) {
+      out <- recipes$recipe_drop_call(stage_parts(id), "add_moments")
+      back <- recipes$recipe_add_call(recipes$recipe_set_kind(out, "board"), "add_moments")
+      expect_s3_class(recipes$recipe_build(back), "stagemap_widget")
+    }
+  })
+
+  it("adds a starter stays table for the first item, at a card a link takes it to", {
+    lineage <- recipes$recipe_add_call(all_recipes$lineage$parts, "add_items")
+    with_stays <- recipes$recipe_add_table(lineage, "stays")
+    expect_identical(with_stays$tables$stays$item, "work")
+    expect_true(with_stays$tables$stays$card %in% lineage$tables$links$to)
+    expect_s3_class(recipes$recipe_build(with_stays), "stagemap_widget")
+  })
+
+  it("writes code that builds the map again for every kind every recipe lists", {
+    for (recipe in all_recipes) {
+      for (kind in recipe$kinds) {
+        parts <- recipes$recipe_set_kind(recipe$parts, kind)
+        map <- eval(
+          parse(text = recipes$recipe_copy_text(parts)),
+          envir = new.env(parent = asNamespace("stagemap"))
+        )
+        expect_identical(map_maker(map), recipes$recipe_map_fn(parts), info = paste(recipe$id, kind))
+      }
+    }
+  })
+
+  it("links the ids of items and stays across the tables", {
+    ids <- recipes$recipe_id_columns()
+    expect_identical(ids$refers[ids$table == "links" & ids$column == "item"], "items")
+    expect_identical(ids$refers[ids$table == "stays" & ids$column == "card"], "cards")
+    expect_identical(ids$refers[ids$table == "items" & ids$column == "id"], "items")
+  })
+
+  it("marks a dates map's days, a portrait grid's widths and the column the reader picks by", {
+    dates <- recipes$recipe_column_marks(all_recipes$startup$parts, "stages")
+    expect_identical(unname(dates[["date"]]), "needed")
+    portrait <- stage_parts("scheduler")
+    portrait$args$orientation <- "portrait"
+    portrait$tables$stages$width <- 2
+    expect_identical(unname(recipes$recipe_column_marks(portrait, "stages")[["width"]]), "ignored")
+    picked <- all_recipes$sample$parts
+    picked$tables$cards$owner <- "Ann"
+    picked$args$focus_column <- "owner"
+    expect_identical(unname(recipes$recipe_column_marks(picked, "cards")[["owner"]]), "drawn")
+  })
+
+  it("gives no card to flow into for no cards, and an empty reason for an empty message", {
+    empty <- list(tables = list(cards = data.frame(id = character())), args = list())
+    expect_null(recipes$recipe_default_into(empty))
+    expect_identical(recipes$recipe_reason(""), "")
+    expect_error(recipes$recipe_board_columns(list(cards = data.frame(id = "a")), statuses = 1), "statuses")
+    expect_error(recipes$recipe_with_columns("tables", list()), "tables")
+  })
+})
+
+describe("the recipes that open as a board or a relay", {
+  it("open the help desk as a board whose moments move tickets, and the lab samples as a relay with stays", {
+    expect_identical(all_recipes$desk$kinds[[1L]], "board")
+    desk <- stage_parts("desk")$tables
+    expect_true(all(desk$changes$card %in% desk$cards$id))
+    expect_true(any(desk$changes$status != desk$cards$status[match(desk$changes$card, desk$cards$id)]))
+    expect_false(anyNA(desk$stages$date))
+    expect_identical(all_recipes$samples$kinds[[1L]], "relay")
+    samples <- all_recipes$samples$parts
+    expect_true(all(samples$tables$stays$item %in% samples$tables$items$id))
+    expect_true(isTRUE(samples$args$item_rows))
+    expect_identical(all_recipes$logistics$kinds[[1L]], "relay")
+    expect_true(all(c("east", "west", "parcels", "invoice") %in% all_recipes$logistics$parts$tables$items$id))
+    expect_true(isTRUE(all_recipes$logistics$parts$args$item_rows))
   })
 })

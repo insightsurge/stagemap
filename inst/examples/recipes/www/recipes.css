@@ -3,7 +3,7 @@
  * Light values sit on :root; dark values follow the host's [data-bs-theme] or quarto-dark (see the dark block below).
  * The page uses the host's font; the code uses the system's monospace. Layout: a bar with the recipe and the copy buttons; the
  * code and the Inspector in a panel on the left, at full height; the map top right with the Data panel under it; and
- * a sidebar for Events and Checks, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
+ * a sidebar for Events, Checks and Verbs, closed to begin with. Each area folds. Below 700px of width, or 560px of height,
  * they stack; a narrow page taller than that pins the map to the top.
  */
 :root {
@@ -492,7 +492,7 @@ body {
 #rc-kinds {
   flex: none;
   overflow-x: auto;
-  padding: 2px 10px 0;
+  padding: 2px 10px;
   white-space: nowrap;
 }
 
@@ -592,9 +592,11 @@ button.rc-compare {
 
 .rc-verb-list > li {
   margin-bottom: 8px;
+  padding: 0 12px;
 }
 
 .rc-verb-ran {
+  padding: 0 12px;
   color: var(--rc-muted);
   font-size: 0.85em;
 }
@@ -721,7 +723,8 @@ button.rc-compare {
 }
 
 #rc-events,
-#rc-checks {
+#rc-checks,
+#rc-verbs {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -730,7 +733,8 @@ button.rc-compare {
 }
 
 #rc-events[hidden],
-#rc-checks[hidden] {
+#rc-checks[hidden],
+#rc-verbs[hidden] {
   display: none;
 }
 
@@ -861,7 +865,7 @@ button.rc-result[aria-pressed="true"] {
 }
 
 :is(.rc-btn, .rc-sechead, .rc-grip, .rc-tab, .rc-result):focus-visible,
-:is(#rc-rail button, #rc-sidebar-open, #rc-events, #rc-checks, #rc-code, #rc-inspector):focus-visible {
+:is(#rc-rail button, #rc-sidebar-open, #rc-events, #rc-checks, #rc-verbs, #rc-code, #rc-inspector):focus-visible {
   outline: 2px solid var(--rc-focus);
   outline-offset: -2px;
 }
@@ -1514,8 +1518,19 @@ button.rc-tab[aria-pressed="true"] {
   }
 
   #rc-events,
-  #rc-checks {
+  #rc-checks,
+  #rc-verbs {
     max-height: 360px;
+  }
+
+  /* Two maps one above the other, each the page's width. */
+  #rc-maps {
+    flex-direction: column;
+  }
+
+  #rc-map2 {
+    border-inline-start: 0;
+    border-top: 1px solid var(--rc-line);
   }
 }
 
@@ -1555,8 +1570,8 @@ button.rc-tab[aria-pressed="true"] {
 
   /* The engine's box about a card sticks to the foot of the pinned map, over the card a result lit: here it takes its
      own place under the cards instead. */
-  #rc-map .v-sm .v-sm-stacked .sm-detail:has(.sm-d-head),
-  #rc-map .v-sm .v-sm-stacked.v-sm-reading .v-sm-panel {
+  :is(#rc-map, #rc-map2) .v-sm .v-sm-stacked .sm-detail:has(.sm-d-head),
+  :is(#rc-map, #rc-map2) .v-sm .v-sm-stacked.v-sm-reading .v-sm-panel {
     position: static;
   }
 

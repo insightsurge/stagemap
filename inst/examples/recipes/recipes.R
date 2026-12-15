@@ -29,8 +29,9 @@
 #                                    list()): one entry of `spans` per line, each a list of `list(text, class, key)`.
 #                                    `class` as code_tokens() gives it. `key` says which part of the chain the span
 #                                    belongs to:
-#                                      "<call>"        the function name of call number <call> (1 = stage_map());
-#                                      "<call>:<arg>"  an argument of that call, name and value (`1:layout`,
+#                                      "<call>"        the function name of call number <call> (1 = the map's
+#                                                      own function, which the kind gives);
+#                                      "<call>:<arg>"  an argument of that call, name and value (`1:title`,
 #                                                      `1:cards`, `2:links`);
 #                                      NA              anything else (`|>`, blank lines).
 #                                    Keys come from the call list (code_map_calls()), never from parsing the text.
@@ -42,23 +43,27 @@
 #                                    my_map_module_server(), which takes each table as a reactive and returns the
 #                                    reader's pick as one, and a small app that calls them.
 # recipe_calls(parts)                data.frame, one row per call the app knows, in chain order: fn ("stage_map",
-#                                    "add_links", "add_zones", "add_moments", "add_variants"), present (logical), key
-#                                    (its "<call>" key when present, NA otherwise), tables (list column: the tables it
-#                                    takes, present or not), about (one plain line: what the call does), removable
-#                                    (FALSE for stage_map).
+#                                    "add_links", "add_zones", "add_moments", "add_variants", "add_items"), present
+#                                    (logical), key (its "<call>" key when present, NA otherwise), tables (list
+#                                    column: the tables it takes, present or not), about (one plain line: what the call
+#                                    does), removable (FALSE for stage_map). The map's call is "stage_map" here
+#                                    whatever function the kind writes (recipe_map_fn()).
 # recipe_args(parts, fn = "stage_map")
 #                                    data.frame, one row per argument of the call `fn`, written or not, except `...`,
-#                                    the map itself and, for stage_map, cards, stages and lanes: name, written
+#                                    the map itself and, for the map's call, cards, stages and lanes, `layout` (the
+#                                    kind sets it), the arguments its function sets itself and the switches its layout
+#                                    does not draw (recipe_map_args()); a board's `columns` are a row: name, written
 #                                    (logical), value (the R text as written, or the default's text when not written),
 #                                    kind ("text", "choice", "flag", "count", "table", "kept"), choices (list column;
 #                                    character() when none), help (one line), levels_only (logical: only the levels
-#                                    layout uses it), grid_only (logical: only the grid layout draws it;
-#                                    off the grid its choices are the ones that layout takes), why (the reason a "kept"
+#                                    layout uses it), grid_only (logical: of the layouts the app draws, only the grid
+#                                    draws it), why (the reason a "kept"
 #                                    argument is not edited here; NA otherwise). A layer's rows include its tables
 #                                    (`links`, `kinds`, ...) as kind "table", so a chip can add one. An argument is
 #                                    "written" when it is in `parts$args`: the code writes it even when it equals the
-#                                    default. The kept arguments (column_names, statuses, motion, outside_click, player,
-#                                    panels, width, height, element_id) belong to stage_map(); no layer takes them.
+#                                    default. The kept arguments (column_names, statuses, motion, tone_labels,
+#                                    outside_click, player, panels, theme, class, width, height, element_id, and a
+#                                    board's columns) belong to the map's call; no layer takes them.
 # recipe_set_arg(parts, name, value, fn = "stage_map", keep_default = FALSE)
 #                                    parts with the argument `name` of the call `fn` set; `name` may also be a table,
 #                                    `intro` (needs add_moments() in the chain) or `highlight`. A value equal to the
@@ -2054,7 +2059,7 @@ recipe_build <- function(parts) {
   fn <- recipe_map_fn(parts)
   options[code_map_refused[[fn]]] <- NULL
   if (identical(fn, "board_map")) {
-    options$columns <- args$columns
+    options$columns <- recipe_with_columns(tables, args)$columns
   }
   map <- do.call(
     match.fun(fn),
@@ -2257,6 +2262,7 @@ recipe_keyed <- function(lines, key, suffix = "") {
 recipe_chain_calls <- function(tables, args) {
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
   checkmate::assert_list(args, names = "unique")
+  args <- recipe_with_columns(tables, args)
   calls <- code_map_calls(tables, args)
   # The variant of sm_variant() is set in the app on add_variants(), so its span carries that call's key.
   fns <- vapply(calls, function(call) call$fn, "")
@@ -2582,7 +2588,8 @@ recipe_park_columns <- function(parts, specs) {
   for (spec in specs) {
     home <- recipe_table_home(parts, spec[[1L]])
     table <- if (!is.na(home)) recipe_home_get(parts, home, spec[[1L]])
-    if (is.data.frame(table) && spec[[2L]] %in% names(table)) {
+    # A column whose rows cannot be told apart could not be put back on them, so it stays.
+    if (is.data.frame(table) && spec[[2L]] %in% names(table) && !is.null(recipe_row_keys(spec[[1L]], table))) {
       columns[[length(columns) + 1L]] <- list(
         table = spec[[1L]],
         name = spec[[2L]],
@@ -2723,18 +2730,19 @@ recipe_starter <- function(parts, fn) {
       parts$tables$zones <- data.frame(id = "group", label = "A group of cards", text = "Cards in a zone share a note.")
     }
   } else if (identical(fn, "add_moments")) {
-    stages <- parts$tables$stages
-    stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(cards$stage))
-    stage_labels <- if (is.data.frame(stages)) as.character(stages$label) else stage_ids
-    k <- min(length(stage_ids), 6L)
-    parts$tables$moments <- data.frame(
-      id = paste0("moment", seq_len(k)),
-      label = stage_labels[seq_len(k)],
-      stage = stage_ids[seq_len(k)]
-    )
-    # A board's columns are its statuses: its moments name no stage.
+    # A board has set its stages aside, as its columns are its statuses: its moments are three, and name no stage.
     if (identical(recipe_kind_of(parts), "board")) {
-      parts$tables$moments$stage <- NULL
+      parts$tables$moments <- data.frame(id = paste0("moment", 1:3), label = c("First", "Then", "Last"))
+    } else {
+      stages <- parts$tables$stages
+      stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(cards$stage))
+      stage_labels <- if (is.data.frame(stages)) as.character(stages$label) else stage_ids
+      k <- min(length(stage_ids), 6L)
+      parts$tables$moments <- data.frame(
+        id = paste0("moment", seq_len(k)),
+        label = stage_labels[seq_len(k)],
+        stage = stage_ids[seq_len(k)]
+      )
     }
   } else if (identical(fn, "add_items")) {
     # One item that travels along every link, so a relay lists it on the cards it passes.
@@ -2796,6 +2804,18 @@ recipe_starter_table <- function(parts, name) {
   if (identical(name, "kinds")) {
     named <- unique(as.character(tables$links$kind[!is.na(tables$links$kind)]))
     return(data.frame(id = named, label = ifelse(named == "next", "Next step", named), line = "solid"))
+  }
+  if (identical(name, "stays")) {
+    # The first item stays at the first card a link takes it to, else at the first card.
+    item <- as.character(tables$items$id[[1L]])
+    links <- tables$links
+    at <- if (is.data.frame(links) && "item" %in% names(links)) {
+      as.character(links$to[which(links$item == item)])
+    } else {
+      character()
+    }
+    card <- if (length(at) > 0L) at[[1L]] else as.character(tables$cards$id[[1L]])
+    return(data.frame(item = item, card = card, note = "Waits here"))
   }
   moments <- tables$moments
   if (!is.data.frame(moments) || nrow(moments) == 0L) {
@@ -2958,9 +2978,8 @@ recipe_set_kind <- function(parts, kind) {
   }
   row <- recipe_kinds[recipe_kinds$id == kind, ]
   effect <- recipe_kind_effects[[kind]]
-  # What the app works out for a kind is dropped, not set aside, so switching there and back gives the same parts: a
-  # board's columns, and the levels' card to flow into when it is the one the app would choose.
-  parts$args$columns <- NULL
+  # What the app works out for a kind is dropped, not set aside, so switching there and back gives the same parts: the
+  # levels' card to flow into when it is the one the app would choose.
   if (identical(parts$args$into, recipe_default_into(parts)) && !identical(kind, "levels")) {
     parts$args$into <- NULL
   }
@@ -2994,10 +3013,6 @@ recipe_set_kind <- function(parts, kind) {
   if (identical(kind, "levels") && is.null(parts$args$into)) {
     parts$args$into <- recipe_default_into(parts)
   }
-  # A board makes its columns from the cards' statuses: a status that only a change gives needs a column named too.
-  if (identical(kind, "board") && is.null(parts$args$columns)) {
-    parts$args$columns <- recipe_board_columns(parts$tables)
-  }
   # In one order whatever the kinds before, so switching there and back gives the same parts.
   parts$args <- recipe_reorder(parts$args, recipe_args_order)
   if (length(parts$args) == 0L) {
@@ -3018,19 +3033,26 @@ recipe_column_marks <- function(parts, name) {
     return(character())
   }
   layout <- parts$args$layout %||% "grid"
+  drawn_as <- support_drawn_as(layout, parts$args$orientation)
   fields <- sm_read("stage-map.json")$data[[name]]$fields
   board <- identical(recipe_kind_of(parts), "board")
+  # What a kind needs beyond the fields every map needs: a board a status on every card, dates a day for each stage.
+  needs <- c(if (board) "cards$status", if (identical(layout, "dates")) "stages$date")
   marks <- vapply(
     names(table),
     function(column) {
       field <- fields[[column]]
-      if (is.null(field)) {
-        return("own")
-      }
-      if (isTRUE(field$required) || (board && identical(name, "cards") && identical(column, "status"))) {
+      if (paste0(name, "$", column) %in% needs) {
         return("needed")
       }
-      word <- sm_support(name, column, layout) %||% "draws"
+      if (is.null(field)) {
+        # A column of the cards the reader picks by (focus_column) is sent to the map; any other is the recipe's own.
+        return(if (identical(name, "cards") && identical(column, parts$args$focus_column)) "drawn" else "own")
+      }
+      if (isTRUE(field$required)) {
+        return("needed")
+      }
+      word <- sm_support(name, column, drawn_as) %||% "draws"
       switch(word, draws = "drawn", describes = "details", "ignored")
     },
     ""
@@ -3076,23 +3098,41 @@ recipe_set_look <- function(parts, look) {
 # The card the levels layout flows into when the recipe names none: the last card of the table.
 recipe_default_into <- function(parts) {
   checkmate::assert_list(parts)
-  utils::tail(as.character(parts$tables$cards$id), 1L)
+  ids <- as.character(parts$tables$cards$id)
+  if (length(ids) > 0L) ids[[length(ids)]]
 }
 
-# The `columns` of a board of `tables`, or NULL when the board's own (its cards' statuses) are enough: every status a
-# card or a change gives, in the order the board would put them.
-recipe_board_columns <- function(tables) {
+# The `columns` of a board of `tables`, or NULL when the board's own are enough: every status a card or a change
+# gives, in the order the board would put them (the levels of a factor first, else the order of `statuses`, a table or
+# a named vector). Worked out each time the map is built or written, so an edit made on the board keeps it right.
+recipe_board_columns <- function(tables, statuses = NULL) {
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
+  checkmate::assert(
+    checkmate::check_character(statuses, null.ok = TRUE),
+    checkmate::check_data_frame(statuses)
+  )
   as_ids <- function(values) {
     values <- as_text(values)
     unique(values[!is.na(values) & nzchar(trimws(values))])
   }
-  cards <- as_ids(tables$cards[["status"]])
+  status <- tables$cards[["status"]]
+  cards <- if (is.factor(status)) levels(status) else as_ids(status)
   changes <- as_ids(tables$changes[["status"]])
   if (all(changes %in% cards)) {
     return(NULL)
   }
-  board_map_order(c(cards, setdiff(changes, cards)), tables$statuses)
+  found <- c(cards, setdiff(changes, cards))
+  if (is.factor(status)) found else board_map_order(found, tables$statuses %||% statuses)
+}
+
+# `args` of a board with its `columns` worked out from `tables` (recipe_board_columns()); other args as they are.
+recipe_with_columns <- function(tables, args) {
+  checkmate::assert_list(tables, names = "unique")
+  checkmate::assert_list(args)
+  if (identical(args$made_by, "board_map")) {
+    args$columns <- recipe_board_columns(tables, if (is.character(args$statuses)) args$statuses)
+  }
+  args
 }
 
 # Why `parts` cannot be drawn as `kind`, in the package's own words, or NULL when they can: the map is built, and an
@@ -3111,7 +3151,8 @@ recipe_kind_problem <- function(parts, kind) {
       },
       message = function(message) invokeRestart("muffleMessage")
     ),
-    error = function(error) found$why <- found$why %||% conditionMessage(error)
+    # The error that stopped the build, over any warning before it.
+    error = function(error) found$why <- conditionMessage(error)
   )
   if (is.null(found$why)) NULL else recipe_reason(found$why)
 }
@@ -3121,6 +3162,9 @@ recipe_kind_problem <- function(parts, kind) {
 recipe_reason <- function(text) {
   checkmate::assert_string(text)
   lines <- strsplit(cli::ansi_strip(text), "\n")[[1L]]
+  if (length(lines) == 0L) {
+    return("")
+  }
   parts <- split(lines, cumsum(!grepl("^\\s", lines)))
   parts <- vapply(parts, function(part) paste(trimws(part), collapse = " "), "")
   wrong <- grep("^\u2716", parts, value = TRUE)
@@ -3279,6 +3323,8 @@ recipe_args <- function(parts, fn = "stage_map") {
   recipe_assert_parts(parts, cards = FALSE)
   checkmate::assert_choice(fn, recipe_fns)
   names <- if (identical(fn, "stage_map")) recipe_map_args(parts) else recipe_fn_args(fn)
+  # A board's columns are worked out from its tables, so the Inspector shows them as the code writes them.
+  parts$args <- recipe_with_columns(parts$tables, parts$args)
   notes <- recipe_arg_notes()
   rows <- lapply(names, function(name) {
     note <- notes[[name]] %||% list(kind = "kept", help = "The app does not edit this yet.", why = "Not described yet.")
@@ -3441,12 +3487,14 @@ recipe_id_columns <- function() {
     columns("cards", id = "cards", stage = "stages", lane = "lanes", zone = "zones"),
     columns("stages", id = "stages"),
     columns("lanes", id = "lanes"),
-    columns("links", from = "cards", to = "cards", kind = "kinds", moment = "moments"),
+    columns("links", from = "cards", to = "cards", kind = "kinds", moment = "moments", item = "items"),
     columns("kinds", id = "kinds"),
     columns("zones", id = "zones"),
     columns("moments", id = "moments", stage = "stages"),
     columns("changes", moment = "moments", card = "cards", stage = "stages"),
-    columns("variants", id = "variants")
+    columns("variants", id = "variants"),
+    columns("items", id = "items"),
+    columns("stays", item = "items", card = "cards", moment = "moments", until_moment = "moments")
   )
   rownames(out) <- NULL
   out

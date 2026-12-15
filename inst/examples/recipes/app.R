@@ -16,7 +16,7 @@
 #                  <button type="button" class="rc-key" data-key="<key>">, with aria-pressed="true" on the selected one;
 #                  a comma or closing bracket right after them is inside the button too
 #   #rc-inspector  uiOutput("inspector"): the panel beside the code; its controls are Shiny inputs named
-#                  `arg_<drawing>_<name>` (such as `arg_4_layout`), drawn by the server for the selected argument.
+#                  `arg_<drawing>_<name>` (such as `arg_4_title`), drawn by the server for the selected argument.
 #                  <drawing> is the number of the drawing: it rises each time the selection or the recipe changes,
 #                  and the server drops an answer from a control of an older drawing
 #   #rc-data       uiOutput("data"): read-only tables, each <table class="rc-table" data-table="<name>">; a cell that
@@ -87,13 +87,15 @@
 #   rc-tbl for a table, so the page can underline values dashed and tables dotted):
 #     <button type="button" class="rc-add" data-add="<call>:<arg>">+ <arg></button>   an argument not written yet,
 #                    placed after its call; the Inspector opens it with its default. The same chip adds an optional
-#                    table the call can take (data-add="1:stages", "1:lanes", "2:kinds", "4:changes"): the table is
+#                    table the call can take (data-add="1:stages", "1:lanes", "2:kinds", "4:changes", or "<n>:stays"
+#                    of add_items(); not a table the kind does not take, such as a board's stages): the table is
 #                    made from the recipe's own cards and opens in the Data view. The Inspector of such a table has
 #                    its own "Take out" button (a Shiny button, id rc_droptable_<drawing>, with data-droptable="<name>")
 #     <button type="button" class="rc-add rc-kept" data-add="<call>:kept" aria-pressed>kept as written</button>
 #                    one chip after the last + chip of a call that has kept arguments (the ones the app leaves as
-#                    the recipe writes them: column_names, statuses, motion, outside_click, player, panels, width,
-#                    height, element_id on stage_map()); the Inspector lists them with their reasons;
+#                    the recipe writes them: column_names, statuses, motion, tone_labels, outside_click, player,
+#                    panels, theme, class, width, height, element_id and a board's columns on the map's call); the
+#                    Inspector lists them with their reasons;
 #                    aria-pressed="true" while its key is selected. Each chip has an aria-label: "Add <arg> to <fn>()",
 #                    or "Show the arguments of <fn>() kept as written"
 #     <button type="button" class="rc-drop" data-drop="<fn>" aria-label="Take out <fn>()">&times; take out</button>
@@ -680,7 +682,8 @@ rc_hover_cards <- function(token, tables) {
 rc_nullable <- function(name) {
   checkmate::assert_string(name)
   defaults <- formals(stagemap::stage_map)
-  name %in% names(defaults) && is.null(defaults[[name]])
+  # `into` is offered only on the levels kind, whose level_map() needs it.
+  name %in% names(defaults) && is.null(defaults[[name]]) && !identical(name, "into")
 }
 
 # The control of the argument in row `row` of recipe_args(), set to `value`; NULL for an argument with no control. Its
@@ -1159,7 +1162,11 @@ rc_verbs <- function(parts) {
       if (folds) verb("fold", "Fold a stage", "sm_fold", list(stages = stages[[1L]])),
       if (folds) verb("unfold", "Unfold every stage", "sm_unfold", list(stages = TRUE)),
       if (length(moments) > 0L) verb("moment", "Show the last moment", "sm_moment", list(moments[[length(moments)]])),
-      if (length(variants) > 1L) verb("variant", "Show another variant", "sm_variant", list(variants[[2L]]))
+      if (length(variants) > 1L) {
+        # A variant other than the one the map starts on, so the map changes.
+        shown <- parts$args$variant %||% variants[[1L]]
+        verb("variant", "Show another variant", "sm_variant", list(setdiff(variants, shown)[[1L]]))
+      }
     )
   )
 }
@@ -1176,9 +1183,10 @@ rc_verbs_html <- function(verbs, ran = NULL) {
     ),
     tags$ul(
       class = "rc-verb-list",
+      role = "list",
       lapply(verbs, function(verb) {
         tags$li(
-          tags$button(type = "button", class = "rc-result rc-verb", `data-verb` = verb$id, verb$label),
+          tags$button(type = "button", class = "rc-tab rc-verb", `data-verb` = verb$id, verb$label),
           tags$code(class = "rc-call", rc_proxy_call(verb$fn, verb$args))
         )
       })
@@ -1686,6 +1694,8 @@ server <- function(input, output, session) {
   tables_rv <- reactiveVal(all[[1L]]$parts$tables)
   # The kind the parts are drawn as, held apart for the Data view in the same way: it marks the columns by kind.
   kind_rv <- reactiveVal(recipes$recipe_kind_of(all[[1L]]$parts))
+  # The look, held apart too, so the kind row is drawn again only when the kind or the look changes.
+  look_rv <- reactiveVal(recipes$recipe_look_of(all[[1L]]$parts))
   # Why a kind the reader chose cannot be drawn; whether a second kind is drawn beside the map, and which.
   kind_note <- reactiveVal(NULL)
   compare <- reactiveVal(FALSE)
@@ -1773,12 +1783,14 @@ server <- function(input, output, session) {
   set_parts <- function(parts) {
     tables_rv(parts$tables)
     kind_rv(recipes$recipe_kind_of(parts))
+    look_rv(recipes$recipe_look_of(parts))
     parts_rv(parts)
   }
   # An edit of the chain, such as an argument or a call taken out. `change` gives the new parts, or NULL for no change.
   # An edit that fails changes nothing and says why.
   edit_parts <- function(change) {
     code_note(NULL)
+    kind_note(NULL)
     asked(FALSE)
     made <- tryCatch(
       list(parts = change(parts_rv())),
@@ -1865,13 +1877,17 @@ server <- function(input, output, session) {
   beside <- reactive({
     others <- setdiff(all[[current()]]$kinds, kind_rv())
     choice <- beside_choice()
-    if (!is.null(choice) && choice %in% others) choice else others[1L]
+    if (!is.null(choice) && choice %in% others) {
+      choice
+    } else if (length(others) > 0L) {
+      others[[1L]]
+    }
   })
 
   output$kinds <- renderUI({
     tagList(
       rc_kinds_html(recipes$recipe_kinds, all[[current()]]$kinds, kind_rv(), reasons(), compare(), beside()),
-      rc_looks_html(recipes$recipe_looks, recipes$recipe_look_of(parts_rv()))
+      rc_looks_html(recipes$recipe_looks, look_rv())
     )
   })
   output$kind_note <- renderUI({
@@ -2190,6 +2206,7 @@ server <- function(input, output, session) {
     }
     set_parts(all[[current()]]$parts)
     start_afresh()
+    kind_note(NULL)
     open("cards")
   }
   observeEvent(input$rc_reset, if (edited()) asked(TRUE) else reset())
@@ -2215,14 +2232,19 @@ server <- function(input, output, session) {
   verbs <- reactive(rc_verbs(parts_rv()))
   ran <- reactiveVal(NULL)
   output$verbs <- renderUI(rc_verbs_html(verbs(), ran()))
-  observeEvent(input$rc_verb, {
-    found <- Filter(function(verb) identical(verb$id, input$rc_verb), verbs())
-    req(length(found) == 1L)
-    verb <- found[[1L]]
-    do.call(getExportedValue("stagemap", verb$fn), c(list(stagemap::sm_proxy("map")), verb$args))
-    ran(rc_proxy_call(verb$fn, verb$args))
-  })
-  observeEvent(parts_rv(), ran(NULL), ignoreInit = TRUE)
+  # After an edit sent with the click (which redraws the map and clears the last call), as Check is.
+  observeEvent(
+    input$rc_verb,
+    {
+      found <- Filter(function(verb) identical(verb$id, input$rc_verb), verbs())
+      req(length(found) == 1L)
+      verb <- found[[1L]]
+      do.call(getExportedValue("stagemap", verb$fn), c(list(stagemap::sm_proxy("map")), verb$args))
+      ran(rc_proxy_call(verb$fn, verb$args))
+    },
+    priority = -5
+  )
+  observeEvent(parts_rv(), ran(NULL), ignoreInit = TRUE, priority = 5)
 
   # The answer to a click on a copy button: sent after the flush that carries the copy texts for every input before the
   # ping.

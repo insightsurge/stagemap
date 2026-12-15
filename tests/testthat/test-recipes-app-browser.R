@@ -1647,3 +1647,86 @@ describe("a kind chosen while a title is typed", {
     wait_page(app, "getComputedStyle(document.querySelector('#rc-map2')).display === 'none'")
   })
 })
+
+describe("a look and a verb chosen while a title is typed", {
+  type_title <- function(app, title) {
+    tap(app, "#rc-code button.rc-key[data-key=\\\"1:title\\\"]")
+    app$wait_for_js("document.querySelector('#rc-inspector input[type=text]') !== null")
+    sprintf(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = '%s'; i.dispatchEvent(new Event('input', { bubbles: true }));",
+      title
+    )
+  }
+
+  it("keeps the typed title with the look, and with the verb", {
+    app <- open_recipes("qc")
+    app$run_js(paste(
+      type_title(app, "Typed then violet"),
+      "document.querySelector('button.rc-look[data-look=\"violet\"]').click();"
+    ))
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.includes('map_theme')")
+    expect_match(app$get_js("document.querySelector('#rc-code pre').textContent"), "Typed then violet", fixed = TRUE)
+    tap(app, "#rc-sidebar-open")
+    tap(app, "button[data-side=\"verbs\"]")
+    # The title's control is still open from the edit above: type into it again, without a new drawing.
+    app$run_js(paste(
+      "const i = document.querySelector('#rc-inspector input[type=text]'); i.focus(); i.value = 'Typed then hidden';",
+      "i.dispatchEvent(new Event('input', { bubbles: true }));",
+      "document.querySelector('button.rc-verb[data-verb=\"hide\"]').click();"
+    ))
+    wait_page(app, "document.querySelector('.rc-verb-ran')?.textContent.includes('sm_hide')")
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.includes('Typed then hidden')")
+  })
+
+  it("keeps focus on Compare and on a verb after their own row is drawn again", {
+    app <- open_recipes("qc")
+    app$run_js("const b = document.querySelector('button.rc-compare'); b.focus(); b.click();")
+    wait_page(app, "document.querySelector('button.rc-compare')?.getAttribute('aria-pressed') === 'true'")
+    wait_page(app, "document.activeElement?.matches('button.rc-compare')")
+    tap(app, "#rc-sidebar-open")
+    tap(app, "button[data-side=\"verbs\"]")
+    app$run_js("const v = document.querySelector('button.rc-verb[data-verb=\"select\"]'); v.focus(); v.click();")
+    wait_page(app, "document.querySelector('.rc-verb-ran') !== null")
+    wait_page(app, "document.activeElement?.dataset.verb === 'select'")
+    succeed()
+  })
+})
+
+describe("the kinds a recipe is not written for, and the kind beside the map", {
+  it("says why a dimmed kind is not drawn, and draws the kind chosen beside the map at once", {
+    app <- open_recipes("qc")
+    # A dimmed kind keeps the map as it is and says why, in words a screen reader reads too.
+    tap(app, "button.rc-kind[data-kind=\"dates\"]")
+    wait_page(app, "document.querySelector('.rc-kind-note')?.textContent.includes('not offered')")
+    expect_true(app$get_js("document.querySelector('#rc-code pre').textContent.startsWith('stage_map(')"))
+    # Compare and the kind beside it in one go: the second map is the kind chosen.
+    tap(app, "button.rc-compare")
+    wait_page(app, "document.querySelector('button.rc-beside[data-beside=\"levels\"]') !== null")
+    app$run_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').click();")
+    wait_page(
+      app,
+      "document.querySelector('#rc-map2 .v-sm[data-stagemap-layout=\"levels\"], #rc-map2 [data-layout=\"levels\"]') !== null || document.querySelector('button.rc-beside[data-beside=\"levels\"]')?.getAttribute('aria-pressed') === 'true'"
+    )
+    expect_identical(
+      app$get_js("document.querySelector('button.rc-beside[data-beside=\"levels\"]').getAttribute('aria-pressed')"),
+      "true"
+    )
+  })
+})
+
+describe("a relay on a phone", {
+  it("shows a card of the border order as it opens, as a relay", {
+    app <- open_recipes("logistics", width = 390, height = 844)
+    wait_page(app, "document.querySelector('#rc-code pre')?.textContent.startsWith('relay_map(')")
+    wait_page(
+      app,
+      paste0(
+        # On a phone a relay is a list: each item under the cards it passes.
+        "(() => { const c = document.querySelector('#map .v-sm-list [data-item]'); if (!c) return false; ",
+        "const r = c.getBoundingClientRect(); const m = document.querySelector('#rc-mapblock').getBoundingClientRect(); ",
+        "return r.height > 0 && r.top >= m.top && r.top < m.bottom; })()"
+      )
+    )
+    expect_false(app$get_js("document.documentElement.scrollWidth > window.innerWidth"))
+  })
+})

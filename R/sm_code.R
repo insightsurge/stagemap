@@ -222,6 +222,8 @@ code_map_board_columns <- function(tables, args) {
   }
   columns <- as_text(tables$stages$id)
   found <- as_text(tables$cards[["status"]])
+  # Parts that do not build a map still give their code: a card with no status has no column.
+  found <- found[!is.na(found)]
   statuses <- tables$statuses %||% args$statuses
   if (identical(columns, board_map_order(found, statuses))) NULL else columns
 }

@@ -1887,11 +1887,12 @@ describe("the kinds of map in the server", {
       expect_true(compare())
       expect_identical(beside(), "stage")
       expect_match(as.character(output$kinds$html), 'data-beside="board"', fixed = TRUE)
-      session$setInputs(rc_beside = "board")
-      expect_identical(beside(), "board")
-      expect_s3_class(output$map2, "json")
+      session$setInputs(rc_beside = "levels")
+      expect_identical(beside(), "levels")
+      drawn <- jsonlite::fromJSON(output$map2, simplifyVector = FALSE)
+      expect_identical(drawn$x$data$options$layout, "levels")
       session$setInputs(rc_beside = "pie")
-      expect_identical(beside(), "board")
+      expect_identical(beside(), "levels")
       session$setInputs(rc_compare = "toggle")
       expect_false(compare())
     })
@@ -1905,6 +1906,8 @@ describe("the kinds of map in the server", {
       expect_match(as.character(output$kinds$html), 'data-look="violet" aria-pressed="true"', fixed = TRUE)
       session$setInputs(rc_look = "neon")
       expect_match(output[["rc-copy-text"]], "#6d28d9", fixed = TRUE)
+      session$setInputs(rc_look = "plain")
+      expect_no_match(output[["rc-copy-text"]], "map_theme", fixed = TRUE)
     })
   })
 
@@ -1917,6 +1920,9 @@ describe("the kinds of map in the server", {
       expect_match(as.character(output$verbs$html), "Sent:", fixed = TRUE)
       session$setInputs(rc_verb = "nothing")
       expect_identical(ran(), 'sm_proxy("map") |> sm_hide("report")')
+      # An edit of the recipe clears the call shown, which no longer matches the map.
+      session$setInputs(rc_look = "violet")
+      expect_null(ran())
     })
   })
 
@@ -1960,6 +1966,9 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
     expect_true(all(c("highlight", "select", "hide", "show", "disable", "enable", "focus", "fold") %in% ids("sample")))
     expect_false(any(c("moment", "variant") %in% ids("sample")))
     expect_true(all(c("moment", "variant") %in% ids("validation")))
+    # The other variant than the one the map starts on
+    variant <- Filter(function(verb) verb$id == "variant", app$rc_verbs(parts_of("validation")))[[1L]]
+    expect_identical(variant$args[[1L]], "low")
     expect_false("fold" %in% ids("validation"))
     expect_false("focus" %in% ids("learn_1"))
     html <- as.character(app$rc_verbs_html(
@@ -2009,5 +2018,25 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
     expect_length(app$rc_path_sections(apart, sm_tables(apart)), 0L)
     expect_error(app$rc_compare_sections("map", tables), "map")
     expect_error(app$rc_path_sections(map, "tables"), "tables")
+  })
+})
+
+describe("the board and relay kinds in the app", {
+  it("looks for no link from one column of a board to the next", {
+    calls <- vapply(app$rc_check_sections(parts_of("desk")), function(section) section$call %||% "", "")
+    expect_false(any(grepl("linked_to", calls, fixed = TRUE)))
+  })
+
+  it("offers no + chip for a table the kind does not take, and offers stays once items are in", {
+    chips <- function(parts) app$rc_table_chips(parts, app$recipes$recipe_calls(parts))
+    expect_false("stages" %in% unlist(chips(parts_of("desk"))))
+    expect_false("lanes" %in% unlist(chips(parts_of("samples"))))
+    with_items <- app$recipes$recipe_add_call(parts_of("lineage"), "add_items")
+    expect_true("stays" %in% unlist(chips(with_items)))
+  })
+
+  it("offers no (none) for the card a levels map flows into", {
+    expect_false(app$rc_nullable("into"))
+    expect_true(app$rc_nullable("focus_column"))
   })
 })
