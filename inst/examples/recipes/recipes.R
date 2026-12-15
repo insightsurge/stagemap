@@ -3078,8 +3078,8 @@ recipe_looks <- list(
   rounded = list(label = "Rounded", theme = map_theme(accent = "#0f766e", radius = 14))
 )
 
-# The parts of map_theme() the Inspector sets, each with the values it offers: an accent colour, a font for the title and
-# stage headers, a corner radius (a number, from 0 to 24) and the mode. "" is none: the map's own.
+# The parts of map_theme() the Inspector sets, each with the values it offers: an accent colour, a font for the title
+# and stage headers, a corner radius (a number, from 0 to 24) and the mode. "" is none: the map's own.
 recipe_theme_choices <- list(
   accent = c("(the map's own)" = "", Teal = "#0f766e", Violet = "#6d28d9", Rust = "#9a3412", Blue = "#1d4ed8"),
   heading_font = c(

@@ -809,11 +809,13 @@ rc_theme_value <- function(answer) {
   choices <- recipes$recipe_theme_choices
   radius <- answer$radius
   colour <- checkmate::test_string(answer$accent) && grepl("^(#[0-9A-Fa-f]{6})?$", answer$accent)
+  # A blank radius box sends NA: the map's own radius.
+  radius_ok <- is.null(radius) ||
+    (length(radius) == 1L && (is.na(radius) || (is.numeric(radius) && radius >= 0 && radius <= 24)))
   ok <- colour &&
     checkmate::test_choice(answer$heading_font, choices$heading_font) &&
     checkmate::test_choice(answer$mode, choices$mode) &&
-    (is.null(radius) ||
-      (length(radius) == 1L && (is.na(radius) || (is.numeric(radius) && radius >= 0 && radius <= 24))))
+    radius_ok
   if (!ok) {
     return(bad)
   }
