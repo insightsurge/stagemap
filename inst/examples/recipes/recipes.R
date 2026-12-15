@@ -2895,7 +2895,7 @@ recipe_arg_notes <- function() {
     ),
     theme = list(
       kind = "theme",
-      help = "The map's colours, font and corners, from map_theme(): pick a look above the map, or set each part here."
+      help = "The map's colours, fonts and corners, from map_theme(): set every part in the Theme panel beside the map."
     ),
     class = kept(
       "CSS class names placed on the map's outer box.",
@@ -3078,31 +3078,122 @@ recipe_looks <- list(
   rounded = list(label = "Rounded", theme = map_theme(accent = "#0f766e", radius = 14))
 )
 
-# The parts of map_theme() the Inspector sets, each with the values it offers: an accent colour, a font for the title
-# and stage headers, a corner radius (a number, from 0 to 24) and the mode. "" is none: the map's own.
-recipe_theme_choices <- list(
-  accent = c("(the map's own)" = "", Teal = "#0f766e", Violet = "#6d28d9", Rust = "#9a3412", Blue = "#1d4ed8"),
-  heading_font = c(
-    "(the page's)" = "",
-    Serif = "Georgia, serif",
-    Sans = "Helvetica, Arial, sans-serif",
-    Mono = "ui-monospace, Menlo, monospace"
-  ),
-  mode = c("Follow the page" = "page", Light = "light", Dark = "dark")
+# --- The Theme panel -----------------------------------------------------------------------------------------------
+# The panel beside the map sets every part of map_theme(): the colours `accent`, `bg` and `fg`, the three fonts, the
+# radius, the mode and each colour role. A theme is changed one part at a time (recipe_theme_set()), and map_theme()
+# checks each change, so a colour it cannot take changes nothing and says why.
+
+# The parts of map_theme() the panel sets apart from the roles, in the order it shows them.
+recipe_theme_colours <- c("accent", "bg", "fg")
+recipe_theme_font_parts <- c("font", "heading_font", "mono_font")
+
+# The fonts the panel offers: "" keeps the page's font. A font of the recipe's own is offered beside them.
+recipe_theme_fonts <- c(
+  "(the page's)" = "",
+  Serif = "Georgia, serif",
+  Sans = "Helvetica, Arial, sans-serif",
+  Humanist = "\"Trebuchet MS\", sans-serif",
+  Mono = "ui-monospace, Menlo, monospace"
 )
 
-# The map_theme() of the parts the Inspector sets, `fields` a list of accent, heading_font, radius and mode; with every
-# part the map's own it is map_theme() with nothing set, so the theme stays in the code until the reader takes it out
-# (the Plain look).
-recipe_theme_from <- function(fields) {
-  checkmate::assert_list(fields, names = "unique")
-  given <- list(
-    accent = if (checkmate::test_string(fields$accent, min.chars = 1L)) fields$accent,
-    heading_font = if (checkmate::test_string(fields$heading_font, min.chars = 1L)) fields$heading_font,
-    radius = if (checkmate::test_number(fields$radius)) fields$radius,
-    mode = if (checkmate::test_string(fields$mode) && !identical(fields$mode, "page")) fields$mode
+# The modes of map_theme(): "page", the default, follows the page's light or dark mode.
+recipe_theme_modes <- c("Follow the page" = "page", Light = "light", Dark = "dark")
+
+# The colour roles of map_theme(roles =), in the groups its help names them in, with `_` between words as code writes
+# them. The cards' roles are the map's own, which the package lists apart from the engine's.
+recipe_theme_roles <- function() {
+  own <- gsub("-", "_", setdiff(theme_role_names(), theme_engine_roles), fixed = TRUE)
+  list(
+    Statuses = c("good", "warn", "bad", "info", "good_soft", "warn_soft", "bad_soft"),
+    Links = c(paste0("cat_", 1:8), "seq_lo", "seq_hi", "div_lo", "div_mid", "div_hi"),
+    Cards = own,
+    Text = c("ink", "muted", "accent_ink", "on_accent"),
+    Surfaces = c(
+      "page",
+      "card",
+      "panel",
+      "panel_soft",
+      "sidebar",
+      "drawer",
+      "popup",
+      "line",
+      "line_strong",
+      "mark_muted",
+      "accent",
+      "accent_soft",
+      "accent_line",
+      "focus"
+    )
   )
-  do.call(map_theme, drop_nulls(given))
+}
+
+# `theme` (a map_theme() or NULL) with one part set to `value`: `part` is a part of map_theme() ("accent", "radius")
+# or "roles.<role>"; a value of "" or NULL takes the part out. A colour may be a hex code or a colour name R knows,
+# and map_theme() checks it: a value it cannot take is an error of its own words, which the caller shows.
+recipe_theme_set <- function(theme, part, value) {
+  checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  checkmate::assert_string(part, min.chars = 1L)
+  checkmate::assert(checkmate::check_atomic(value), checkmate::check_null(value), .var.name = "value")
+  spec <- if (is.null(theme)) list() else unclass(theme)
+  blank <- is.null(value) || (length(value) == 1L && (is.na(value) || !nzchar(trimws(as.character(value)))))
+  if (startsWith(part, "roles.")) {
+    role <- substring(part, nchar("roles.") + 1L)
+    checkmate::assert_choice(role, unlist(recipe_theme_roles(), use.names = FALSE), .var.name = "part")
+    roles <- spec$roles %||% list()
+    roles[[role]] <- if (!blank) as.character(value)
+    spec$roles <- if (length(roles) > 0L) roles
+  } else {
+    parts <- c(recipe_theme_colours, recipe_theme_font_parts, "radius", "mode")
+    checkmate::assert_choice(part, parts, .var.name = "part")
+    spec[[part]] <- if (!blank) {
+      if (identical(part, "radius")) as.numeric(value) else as.character(value)
+    }
+    if (identical(spec$mode, "page")) {
+      spec$mode <- NULL
+    }
+  }
+  do.call(map_theme, drop_nulls(spec))
+}
+
+# The roles of `theme` whose colour does not stand out enough from the page behind it: a status or link colour under
+# 3:1, a text colour under 4.5:1, as the map warns in the browser's console. The page is the theme's own `page` role,
+# else its `bg`, else white (or near-black in dark mode). A data.frame(role, ratio, floor), no rows when all are fine.
+recipe_theme_contrast <- function(theme) {
+  checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  none <- data.frame(role = character(), ratio = numeric(), floor = numeric())
+  roles <- theme$roles
+  if (length(roles) == 0L) {
+    return(none)
+  }
+  groups <- recipe_theme_roles()
+  floors <- c(
+    stats::setNames(rep(3, length(groups$Statuses) + length(groups$Links)), c(groups$Statuses, groups$Links)),
+    stats::setNames(rep(4.5, length(groups$Text)), groups$Text)
+  )
+  # The soft fills sit behind words, not on the page: they are not marks.
+  floors <- floors[!endsWith(names(floors), "_soft")]
+  checked <- intersect(names(roles), names(floors))
+  if (length(checked) == 0L) {
+    return(none)
+  }
+  page <- roles$page %||% theme$bg %||% (if (identical(theme$mode, "dark")) "#0d1117" else "#ffffff")
+  ratio <- vapply(checked, function(role) recipe_contrast(roles[[role]], page), numeric(1))
+  out <- data.frame(role = checked, ratio = round(ratio, 1), floor = unname(floors[checked]))
+  rownames(out) <- NULL
+  out[out$ratio < out$floor, , drop = FALSE]
+}
+
+# The contrast ratio of two colours (WCAG 2): 1 when they are the same, 21 for black on white.
+recipe_contrast <- function(a, b) {
+  checkmate::assert_string(a, min.chars = 1L)
+  checkmate::assert_string(b, min.chars = 1L)
+  lum <- function(colour) {
+    rgb <- grDevices::col2rgb(colour)[, 1L] / 255
+    linear <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
+    sum(c(0.2126, 0.7152, 0.0722) * linear)
+  }
+  light <- sort(c(lum(a), lum(b)), decreasing = TRUE)
+  (light[[1L]] + 0.05) / (light[[2L]] + 0.05)
 }
 
 # The look `parts` are drawn in: the id of recipe_looks whose theme they hold, or NA for a theme of the recipe's own.

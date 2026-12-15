@@ -1765,3 +1765,54 @@ describe("the recipe picker on one line", {
     expect_identical(lines, 1L)
   })
 })
+
+describe("the Theme panel", {
+  it("opens beside the map without covering it, and closes with Escape back to its button", {
+    app <- open_recipes("qc")
+    before <- app$get_js("document.querySelector('#rc-map').getBoundingClientRect().width")
+    tap(app, "#rc-theme-btn")
+    wait_page(app, "!document.querySelector('#rc-theme-panel').hidden")
+    seen <- read_json(
+      app,
+      paste0(
+        "JSON.stringify((() => { const p = document.querySelector('#rc-theme-panel').getBoundingClientRect(); ",
+        "const m = document.querySelector('#rc-map').getBoundingClientRect(); ",
+        "return { apart: m.right <= p.left + 1, width: m.width }; })())"
+      )
+    )
+    expect_true(seen$apart)
+    expect_lt(seen$width, before)
+    expect_identical(app$get_js("document.querySelector('#rc-theme-btn').getAttribute('aria-expanded')"), "true")
+    app$run_js(paste0(
+      "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));"
+    ))
+    wait_page(app, "document.querySelector('#rc-theme-panel').hidden")
+    wait_page(app, "document.activeElement?.id === 'rc-theme-btn'")
+  })
+
+  it("copies a colour typed in the panel just before Copy, and a look redraws the panel", {
+    app <- open_recipes("qc")
+    tap(app, "#rc-theme-btn")
+    wait_page(app, "document.querySelector('#rc-theme-panel input.rc-th-hex[data-part=accent]') !== null")
+    # The colour and Copy in one go: the box is left (change) before the copy is asked for.
+    app$run_js(paste(
+      "const h = document.querySelector('#rc-theme-panel input.rc-th-hex[data-part=accent]'); h.focus();",
+      "h.value = '#1d4ed8'; h.dispatchEvent(new Event('change', { bubbles: true }));",
+      "document.querySelector('#rc-copy').click();"
+    ))
+    wait_page(app, "document.querySelector('#rc-copy-text').dataset.answered === '1'")
+    expect_match(
+      app$get_js("document.querySelector('#rc-copy-text').textContent"),
+      'theme = map_theme(accent = "#1d4ed8")',
+      fixed = TRUE
+    )
+    tap(app, "#rc-theme-panel button.rc-look[data-look=\"serif\"]")
+    wait_page(
+      app,
+      paste0(
+        "document.querySelector('#rc-theme-panel input.rc-th-hex[data-part=accent]')?.value === '#9a3412'"
+      )
+    )
+    succeed()
+  })
+})

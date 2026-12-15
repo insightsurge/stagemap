@@ -1903,7 +1903,7 @@ describe("the kinds of map in the server", {
       session$setInputs(recipe = "sample")
       session$setInputs(rc_look = "violet")
       expect_match(output[["rc-copy-text"]], 'map_theme(accent = "#6d28d9")', fixed = TRUE)
-      expect_match(as.character(output$kinds$html), 'data-look="violet" aria-pressed="true"', fixed = TRUE)
+      expect_match(as.character(output$theme_panel$html), 'data-look="violet" aria-pressed="true"', fixed = TRUE)
       session$setInputs(rc_look = "neon")
       expect_match(output[["rc-copy-text"]], "#6d28d9", fixed = TRUE)
       session$setInputs(rc_look = "plain")
@@ -2048,59 +2048,8 @@ describe("the board and relay kinds in the app", {
   })
 })
 
-describe("the map_theme() controls in the Inspector", {
-  it("draws a control for each part of the theme, set to the theme the recipe holds", {
-    parts <- app$recipes$recipe_set_look(parts_of("sample"), "serif")
-    html <- as.character(app$rc_theme_control("arg_5_theme", parts$args$theme))
-    expect_match(html, 'id="arg_5_theme_accent"', fixed = TRUE)
-    expect_match(html, '<option value="#9a3412" selected>Rust</option>', fixed = TRUE)
-    expect_match(html, '<option value="Georgia, serif" selected>Serif</option>', fixed = TRUE)
-    expect_match(html, 'id="arg_5_theme_radius"', fixed = TRUE)
-    # An accent of the recipe's own is offered too.
-    own <- as.character(app$rc_theme_control("x", map_theme(accent = "#123456")))
-    expect_match(own, '<option value="#123456" selected>#123456</option>', fixed = TRUE)
-  })
-
-  it("makes a theme of the parts it is given, none when every part is the map's own, and refuses the rest", {
-    answer <- list(accent = "#6d28d9", heading_font = "", radius = 12, mode = "dark")
-    made <- app$rc_theme_value(answer)
-    expect_true(made$ok)
-    expect_identical(made$value, map_theme(accent = "#6d28d9", radius = 12, mode = "dark"))
-    # Every part the map's own: a theme with nothing set, which stays in the code.
-    expect_identical(
-      app$rc_theme_value(list(accent = "", heading_font = "", radius = NA, mode = "page"))$value,
-      map_theme()
-    )
-    expect_false(app$rc_theme_value(list(accent = "red", heading_font = "", radius = NA, mode = "page"))$ok)
-    expect_false(app$rc_theme_value(list(accent = "", heading_font = "", radius = 99, mode = "page"))$ok)
-    expect_false(app$rc_theme_value("theme")$ok)
-    edited <- app$rc_edit(parts_of("sample"), "theme", answer)
-    expect_identical(edited$args$theme, made$value)
-    expect_null(app$rc_edit(edited, "theme", answer))
-  })
-
-  it("writes the theme a reader sets in the Inspector", {
-    shiny::testServer(shiny::shinyAppDir(app_dir), {
-      session$setInputs(recipe = "sample")
-      session$setInputs(recipe = "qc")
-      session$setInputs(rc_look = "violet")
-      session$setInputs(rc_key = "1:theme")
-      d <- drawing()
-      do.call(
-        session$setInputs,
-        stats::setNames(
-          list("#9a3412", "Georgia, serif", 8, "page"),
-          paste0("arg_", d, "_theme_", c("accent", "heading_font", "radius", "mode"))
-        )
-      )
-      expect_match(output[["rc-copy-text"]], 'heading_font = "Georgia, serif"', fixed = TRUE)
-      expect_match(output[["rc-copy-text"]], "radius = 8", fixed = TRUE)
-    })
-  })
-})
-
 describe("the + theme chip", {
-  it("is offered while the recipe has no theme, and writes map_theme() with its controls open", {
+  it("is offered while the recipe has no theme, and writes map_theme()", {
     parts <- parts_of("sample")
     calls <- app$recipes$recipe_calls(parts)
     expect_true("theme" %in% app$rc_add_chips(calls, app$rc_args_of(parts), parts)[["1"]])
@@ -2108,22 +2057,101 @@ describe("the + theme chip", {
     expect_identical(added$key, "1:theme")
     expect_identical(added$parts$args$theme, map_theme())
     expect_true(any(grepl("theme = map_theme()", app$recipes$recipe_copy_text(added$parts), fixed = TRUE)))
-    # Once written, it is no chip any more.
     again <- app$recipes$recipe_calls(added$parts)
     expect_false("theme" %in% app$rc_add_chips(again, app$rc_args_of(added$parts), added$parts)[["1"]])
   })
+})
 
-  it("keeps the theme the chip wrote when its controls report their blanks, and sets a part the reader picks", {
+describe("the Theme panel", {
+  it("draws every part of the theme: looks, colours, fonts, radius, mode and the roles in folded groups", {
+    theme <- map_theme(accent = "#6d28d9", heading_font = "Georgia, serif", radius = 6, roles = list(good = "#116611"))
+    html <- as.character(app$rc_theme_panel_html(theme, 4L, app$recipes$recipe_looks, NA_character_))
+    expect_match(html, 'data-drawing="4"', fixed = TRUE)
+    expect_match(html, 'data-look="violet"', fixed = TRUE)
+    expect_match(html, 'class="rc-th-hex" data-part="accent" value="#6d28d9"', fixed = TRUE)
+    expect_match(html, 'class="rc-th-hex" data-part="bg" value=""', fixed = TRUE)
+    expect_match(html, '<option value="Georgia, serif" selected>Serif</option>', fixed = TRUE)
+    expect_match(html, 'data-part="radius"', fixed = TRUE)
+    expect_match(html, 'data-part="roles.card_fill"', fixed = TRUE)
+    # The group that holds a set role is open, with its count; the others are folded.
+    expect_match(html, '<details class="rc-th-group" open>\\s*<summary>\\s*Statuses', perl = TRUE)
+    expect_no_match(html, '<details class="rc-th-group" open>\\s*<summary>\\s*Links', perl = TRUE)
+    # A part the theme leaves to the page has no x to take it out.
+    expect_match(html, 'data-part="bg" aria-label="Take out bg" disabled', fixed = TRUE)
+    # A font of the recipe's own is offered too.
+    own <- as.character(app$rc_theme_panel_html(map_theme(font = "Inter"), 1L, app$recipes$recipe_looks, NA_character_))
+    expect_match(own, '<option value="Inter" selected>Inter</option>', fixed = TRUE)
+    expect_error(app$rc_theme_panel_html("theme", 1L, list(), NA_character_), "theme")
+  })
+
+  it("sets one part a change names, drops a change from an older panel, and says why a colour is refused", {
     shiny::testServer(shiny::shinyAppDir(app_dir), {
       session$setInputs(recipe = "sample")
-      session$setInputs(rc_add = "1:theme")
-      expect_identical(sel(), "1:theme")
-      d <- drawing()
-      fields <- paste0("arg_", d, "_theme_", c("accent", "heading_font", "radius", "mode"))
-      do.call(session$setInputs, stats::setNames(list("", "", NA, "page"), fields))
+      session$setInputs(recipe = "qc")
+      d <- theme_drawing()
+      session$setInputs(rc_theme = list(drawing = d, part = "accent", value = "firebrick"))
+      expect_match(output[["rc-copy-text"]], 'map_theme(accent = "#b22222")', fixed = TRUE)
+      session$setInputs(rc_theme = list(drawing = d, part = "roles.card_fill", value = "#fafafa"))
+      expect_match(output[["rc-copy-text"]], 'roles = list(card_fill = "#fafafa")', fixed = TRUE)
+      session$setInputs(rc_theme = list(drawing = d, part = "radius", value = "8"))
+      expect_match(output[["rc-copy-text"]], "radius = 8", fixed = TRUE)
+      # A colour map_theme() cannot take changes nothing, in its own words.
+      session$setInputs(rc_theme = list(drawing = d, part = "bg", value = "nocolour"))
+      expect_match(as.character(output$theme_note$html), "Not changed.", fixed = TRUE)
+      expect_no_match(output[["rc-copy-text"]], "nocolour", fixed = TRUE)
+      # A role that stands out too little says so.
+      session$setInputs(rc_theme = list(drawing = d, part = "roles.good", value = "#f0f0f0"))
+      expect_match(as.character(output$theme_note$html), "good", fixed = TRUE)
+      # A change from a panel drawn before a look is dropped.
+      session$setInputs(rc_look = "violet")
+      session$setInputs(rc_theme = list(drawing = d, part = "accent", value = "#000000"))
+      expect_match(output[["rc-copy-text"]], 'map_theme(accent = "#6d28d9")', fixed = TRUE)
+      # Taking a part out
+      session$setInputs(rc_theme = list(drawing = theme_drawing(), part = "accent", value = ""))
       expect_match(output[["rc-copy-text"]], "theme = map_theme()", fixed = TRUE)
-      do.call(session$setInputs, stats::setNames(list("#1d4ed8", "", NA, "page"), fields))
-      expect_match(output[["rc-copy-text"]], 'theme = map_theme(accent = "#1d4ed8")', fixed = TRUE)
     })
+  })
+
+  it("opens from the + theme chip and from the theme key, drawn again for the new theme", {
+    shiny::testServer(shiny::shinyAppDir(app_dir), {
+      session$setInputs(recipe = "sample")
+      before <- theme_drawing()
+      session$setInputs(rc_add = "1:theme")
+      expect_gt(theme_drawing(), before)
+      expect_identical(sel(), "1:theme")
+      expect_match(as.character(output$inspector$html), "data-open-theme", fixed = TRUE)
+    })
+  })
+})
+
+describe("recipe_theme_set() and recipe_theme_contrast()", {
+  it("sets a part, takes one out, and refuses what map_theme() refuses", {
+    recipes <- app$recipes
+    theme <- recipes$recipe_theme_set(NULL, "accent", "firebrick")
+    expect_identical(theme, map_theme(accent = "#b22222"))
+    theme <- recipes$recipe_theme_set(theme, "roles.cat_2", "#123456")
+    expect_identical(theme$roles, list(cat_2 = "#123456"))
+    expect_identical(recipes$recipe_theme_set(theme, "roles.cat_2", "")$roles, NULL)
+    expect_identical(recipes$recipe_theme_set(theme, "mode", "page")$mode, NULL)
+    expect_identical(recipes$recipe_theme_set(theme, "mode", "dark")$mode, "dark")
+    expect_identical(recipes$recipe_theme_set(theme, "radius", "12")$radius, 12)
+    expect_null(recipes$recipe_theme_set(theme, "accent", NULL)$accent)
+    expect_error(recipes$recipe_theme_set(theme, "bg", "nocolour"), "colour")
+    expect_error(recipes$recipe_theme_set(theme, "roles.nope", "#fff"), "part")
+    expect_error(recipes$recipe_theme_set(theme, "size", "1"), "part")
+  })
+
+  it("names the roles that stand out too little from the page", {
+    recipes <- app$recipes
+    weak <- recipes$recipe_theme_contrast(map_theme(
+      roles = list(good = "#eeeeee", ink = "#111111", good_soft = "#fafafa")
+    ))
+    expect_identical(weak$role, "good")
+    expect_identical(weak$floor, 3)
+    expect_identical(nrow(recipes$recipe_theme_contrast(NULL)), 0L)
+    dark <- recipes$recipe_theme_contrast(map_theme(mode = "dark", roles = list(ink = "#111111")))
+    expect_identical(dark$role, "ink")
+    expect_equal(recipes$recipe_contrast("#000000", "#ffffff"), 21)
+    expect_error(recipes$recipe_contrast(1, "#fff"), "a")
   })
 })
