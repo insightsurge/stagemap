@@ -54,8 +54,9 @@ sm_tables <- function(map) {
 
 # The parts of the map `map` (a stage_map() widget): `tables`, the data frames it holds (see sm_tables()), and
 # `args`, every argument of stage_map() but `cards`, `stages`, `lanes` and `...`, with the value that builds this map,
-# plus `intro` (of add_moments()) and `highlight` (`list(ids, links)` of sm_highlight(), or NULL). An entry may be
-# NULL. `call` is the function the user called, for the errors: a `map` that is not a widget, and a `hosted` option no
+# plus `intro` (of add_moments()), `highlight` (`list(ids, links)` of sm_highlight(), or NULL), the start options the
+# state verbs set, and `made_by`, the function that made the map (one of map_makers). An entry may be NULL. `call` is
+# the function the user called, for the errors: a `map` that is not a widget, and a `hosted` option no
 # argument can give.
 map_parts <- function(map, call = rlang::caller_env()) {
   checkmate::assert_environment(call)
@@ -114,7 +115,8 @@ map_parts <- function(map, call = rlang::caller_env()) {
       focus = start_plain(options[["focus"]]),
       folded = start_plain(options[["folded"]]),
       moment = options[["moment"]],
-      variant = options[["variant"]]
+      variant = options[["variant"]],
+      made_by = map_maker(map)
     )
   )
   list(tables = tables, args = args)

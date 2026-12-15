@@ -282,7 +282,7 @@ add_moments <- function(map, moments, ..., changes = NULL, intro = NULL, column_
   moments <- none_if_empty(renamed$moments)
   changes <- none_if_empty(renamed$changes)
   # On a board a card sits in its status's column, so a new status takes it to that column.
-  board <- inherits(map, "stagemap_widget") && isTRUE(map$stagemap$keep$board)
+  board <- inherits(map, "stagemap_widget") && identical(map_maker(map), "board_map")
   if (board && !is.null(changes)) {
     changes <- board_map_moves(changes, sm_widget_data(map))
   }

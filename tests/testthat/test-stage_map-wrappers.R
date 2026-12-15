@@ -28,7 +28,7 @@ describe("level_map()", {
     map <- level_map(flow_cards, into = "c") |>
       add_links(data.frame(from = c("a", "b"), to = "c"))
     code <- expect_code_rebuilds(map)
-    expect_match(paste(code, collapse = " "), "layout = \"levels\"", fixed = TRUE)
+    expect_match(paste(code, collapse = " "), "level_map(cards, into = \"c\")", fixed = TRUE)
     expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
   })
 
@@ -103,7 +103,7 @@ describe("date_map()", {
     for (stages in list(days, transform(days, date = as.Date(date)))) {
       map <- date_map(flow_cards, stages)
       code <- expect_code_rebuilds(map)
-      expect_match(paste(code, collapse = " "), "layout = \"dates\"", fixed = TRUE)
+      expect_match(paste(code, collapse = " "), "date_map(cards, stages)", fixed = TRUE)
     }
   })
 
@@ -542,7 +542,7 @@ describe("relay_map()", {
       add_links(data.frame(from = c("counter", "sort"), to = c("sort", "van"), item = "parcel")) |>
       add_items(data.frame(id = "parcel", label = "Small parcel"))
     code <- expect_code_rebuilds(map)
-    expect_match(paste(code, collapse = " "), "layout = \"relay\"", fixed = TRUE)
+    expect_match(paste(code, collapse = " "), "relay_map(cards)", fixed = TRUE)
     expect_match(paste(code, collapse = " "), "add_items(", fixed = TRUE)
     expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
   })

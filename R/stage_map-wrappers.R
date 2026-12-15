@@ -44,8 +44,7 @@ check_map_dots <- function(dots, why, call) {
 #'
 #' `r lifecycle::badge("experimental")` `level_map()` is [stage_map()] with the levels layout: each lane is a band that
 #' flows into the card `into` names. It takes the same tables and returns the same widget, so every `add_*()` function
-#' and every Shiny verb works on it. [sm_code()] writes the map back as `stage_map(layout = "levels", ...)`, which
-#' builds the same map.
+#' and every Shiny verb works on it. [sm_code()] writes the map back as a `level_map()` call.
 #'
 #' @inheritParams stage_map
 #' @param ... Named arguments of [stage_map()], passed on to it, such as `title`, `options`, `theme` or `class`.
@@ -81,10 +80,11 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
   # stage_map() checks what the levels layout needs, `into` among it; its errors name level_map(), which the user
   # called.
   into <- if (!missing(into)) into
-  with_caller_call(
+  map <- with_caller_call(
     stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "levels", into = into),
     call
   )
+  map_made_by(map, "level_map")
 }
 
 #' Draw cards by day in a table of lanes
@@ -92,7 +92,7 @@ level_map <- function(cards, stages = NULL, lanes = NULL, ..., column_names = NU
 #' `r lifecycle::badge("experimental")` `date_map()` is [stage_map()] with the dates layout: a table of lanes by
 #' stages, one stage for each day, with no links drawn. It takes the same tables and returns the same widget, so every
 #' `add_*()` function and every Shiny verb works on it. [sm_code()] writes the map back as
-#' `stage_map(layout = "dates", ...)`, which builds the same map.
+#' a `date_map()` call.
 #'
 #' @inheritParams stage_map
 #' @param stages A data frame with one row per stage (a day), with the columns of "Columns" in [stage_map()] and a
@@ -140,7 +140,8 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
   why <- c(layout = "this function draws the dates layout", into = "the dates layout flows into no card")
   check_map_dots(list(...), why, call)
   # stage_map() checks what the dates layout needs, the days of `stages` among it; its errors name date_map().
-  with_caller_call(stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "dates"), call)
+  map <- with_caller_call(stage_map(cards, stages, lanes, ..., column_names = column_names, layout = "dates"), call)
+  map_made_by(map, "date_map")
 }
 
 #' Draw items passing from card to card
@@ -150,7 +151,7 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
 #' parcels between depots or garments between the stations of a laundry. Links that join the same two cards are drawn
 #' as one line, with the number of links it stands for. It takes the same tables but `lanes`, and returns the same
 #' widget, so every `add_*()` function and every Shiny verb works on it. [sm_code()] writes the map back as
-#' `stage_map(layout = "relay", ...)`, which builds the same map.
+#' a `relay_map()` call.
 #'
 #' Cards need no `lane`: a `lane` column is not drawn, and the call says so in a message of class
 #' `stagemap_message_not_drawn`. A card can list the items that stay at it, one row each: switch that on for the whole
@@ -209,7 +210,8 @@ relay_map <- function(cards, stages = NULL, ..., column_names = NULL) {
     into = "the relay flows into no card"
   )
   check_map_dots(list(...), why, call)
-  with_caller_call(stage_map(cards, stages, ..., column_names = column_names, layout = "relay"), call)
+  map <- with_caller_call(stage_map(cards, stages, ..., column_names = column_names, layout = "relay"), call)
+  map_made_by(map, "relay_map")
 }
 
 # Refuses stages that the dates layout cannot lay out by day: they need a `date` column of `Date` values or text, with a
@@ -304,8 +306,8 @@ date_map_day_problems <- function(date) {
 #' A moment of [add_moments()] that changes a card's status moves the card to that status's column, unless the change
 #' gives its own `stage`. The columns are made once, from the cards as given, so name in `columns` every status a card
 #' takes at a later moment: a change to a status with no column is an error of class `stagemap_error_data`.
-#' [sm_code()] writes the map back as a [stage_map()] call, with the stages and the moves written out. That call is not
-#' a board: moments you add to it later move a card only where the change gives its `stage`.
+#' [sm_code()] writes the map back as a `board_map()` call, with `columns` where they differ from the order the board
+#' would choose.
 #'
 #' Each column (a row in portrait) is headed by the word of its status: the one `statuses` gives (see "Statuses" in
 #' [stage_map()]), or else the engine's own word, which for a status of your own is its id.
@@ -377,13 +379,32 @@ board_map <- function(cards, ..., column_names = NULL, lanes = NULL, columns = N
   } else {
     board_map_order(found, statuses)
   }
+  # Always the last column, so the cards sm_code() writes without it build the same board.
+  cards$stage <- NULL
   cards$stage <- found
   stages <- data.frame(id = columns, label = board_map_words(columns, statuses))
   rest <- column_names[intersect("statuses", names(column_names))]
   map <- with_caller_call(stage_map(cards, stages, lanes, ..., column_names = rest), call)
-  # Kept so that add_moments() moves a card to the column of its new status.
-  map$stagemap$keep$board <- TRUE
+  # Kept so that add_moments() moves a card to the column of its new status, and sm_code() writes board_map().
+  map_made_by(map, "board_map")
+}
+
+# The functions that make a map, each a name sm_code() can write back.
+map_makers <- c("stage_map", "board_map", "level_map", "date_map", "relay_map")
+
+# `map` (a stage_map() widget) marked as made by `fn`, one of map_makers, so sm_code() writes that function again and
+# add_moments() knows a board. Callers: the wrappers above, after stage_map() built the map.
+map_made_by <- function(map, fn) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_choice(fn, map_makers)
+  map$stagemap$keep$made_by <- fn
   map
+}
+
+# The function that made `map` (a stage_map() widget): one of map_makers, "stage_map" when no wrapper marked it.
+map_maker <- function(map) {
+  checkmate::assert_class(map, "stagemap_widget")
+  map$stagemap$keep$made_by %||% "stage_map"
 }
 
 # `changes` of add_moments() on a board, with the `stage` of every row that gives a status and no stage set to that
