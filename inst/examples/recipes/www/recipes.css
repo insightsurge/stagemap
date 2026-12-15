@@ -508,6 +508,13 @@ body {
   overflow-x: auto;
   padding: 2px 10px;
   white-space: nowrap;
+  /* No scrollbar of its own: where scrollbars take room, one that comes and goes would change the row's height, the
+     map's room and the page's own scrollbar in turn, round and round. It still scrolls by touch, wheel and Tab. */
+  scrollbar-width: none;
+}
+
+#rc-kinds::-webkit-scrollbar {
+  display: none;
 }
 
 /* The row itself is the output's box, which Shiny draws as a block. */
