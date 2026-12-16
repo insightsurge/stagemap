@@ -2,7 +2,8 @@
 # server: the page that is sent first has none, so the widget's files arrive with the first renderUI(). Each button does
 # one thing to the page, and the text output "dump" writes what the server saw as JSON (a vector is always an array).
 # The query "?csp=" adds a Content-Security-Policy to the page, "&fixed=1" one map output that is in the page from the
-# start, "?static=1" two nested modules that are in the page from the start, "?empty=1" a page that starts with no
+# start, "?static=1" two nested modules that are in the page from the start, "?kind=relay" or "?kind=dates" makes the
+# slot's map and the maps of modules added while the app runs of that kind, "?empty=1" a page that starts with no
 # map at all, and "?tabs=1" three maps in tabs not shown when the page loads (one of 150 cards, and one drawn although
 # hidden). The app can be bookmarked in its URL.
 library(shiny)
@@ -17,16 +18,25 @@ cards <- data.frame(
   owner = c("Ann", "Bo", "Ann")
 )
 
+days <- data.frame(id = c("s1", "s2"), label = c("One", "Two"), date = c("2026-03-02", "2026-03-03"))
+
 theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
 theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", fg = "#1a2a28", font = "Georgia")
 
-build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
-  map <- stage_map(
-    cards,
+build_map <- function(title = "Map", theme = NULL, rich = FALSE, kind = "grid") {
+  # The dates layout draws no links, so nothing flows there.
+  flow <- if (rich && kind != "dates") "on" else "off"
+  given <- list(
     title = title,
     focus_column = if (rich) "owner",
     theme = theme,
-    options = map_options(flow = if (rich) "on" else "off", full_screen = TRUE, outside_click = "keep")
+    options = map_options(flow = flow, full_screen = TRUE, outside_click = "keep")
+  )
+  map <- switch(
+    kind,
+    grid = do.call(stage_map, c(list(cards), given)),
+    relay = do.call(relay_map, c(list(cards[names(cards) != "lane"]), given)),
+    dates = do.call(date_map, c(list(cards, days), given))
   ) |>
     add_links(data.frame(from = c("a", "b"), to = c("c", "c")))
   if (rich) {
@@ -63,9 +73,9 @@ nested_ui <- function(id) {
   )
 }
 
-nested_server <- function(id, theme = NULL) {
+nested_server <- function(id, theme = NULL, kind = "grid") {
   moduleServer(id, function(input, output, session) {
-    output$map <- sm_render(build_map("Nested", theme = theme, rich = !is.null(theme)))
+    output$map <- sm_render(build_map("Nested", theme = theme, rich = !is.null(theme), kind = kind))
     proxy <- sm_proxy("map")
     observeEvent(input$pick, sm_select(proxy, "c"))
     observeEvent(input$light, sm_highlight(proxy, c("a", "c")))
@@ -97,9 +107,9 @@ module_ui <- function(id) {
   )
 }
 
-module_server <- function(id, outer_theme = NULL, inner_theme = NULL) {
+module_server <- function(id, outer_theme = NULL, inner_theme = NULL, kind = "grid") {
   moduleServer(id, function(input, output, session) {
-    output$map <- sm_render(build_map("Module", theme = outer_theme, rich = !is.null(outer_theme)))
+    output$map <- sm_render(build_map("Module", theme = outer_theme, rich = !is.null(outer_theme), kind = kind))
     proxy <- sm_proxy("map")
     observeEvent(input$pick, sm_select(proxy, "a"))
     observeEvent(input$hide_b, sm_hide(proxy, "b"))
@@ -115,7 +125,7 @@ module_server <- function(id, outer_theme = NULL, inner_theme = NULL) {
         null = "null"
       ))
     )
-    nested_server("inner", theme = inner_theme)
+    nested_server("inner", theme = inner_theme, kind = kind)
   })
 }
 
@@ -221,11 +231,12 @@ server <- function(input, output, session) {
       if (now$leak) tags$script(HTML("document.addEventListener('planted', () => {});"))
     )
   })
+  kind <- parseQueryString(isolate(session$clientData$url_search))$kind %||% "grid"
   rich <- reactiveVal(FALSE)
   observeEvent(input$toggle_rich, rich(!rich()))
   output$main <- sm_render({
     use_rich <- rich()
-    build_map("Map", theme = if (use_rich) theme_a, rich = use_rich)
+    build_map("Map", theme = if (use_rich) theme_a, rich = use_rich, kind = kind)
   })
   output$fixed <- sm_render({
     n <- input$inplace
@@ -259,7 +270,7 @@ server <- function(input, output, session) {
     id <- paste0("run-time-", input$add_module)
     use_rich <- rich()
     insertUI("#modules", ui = tags$div(id = paste0(id, "-wrap"), module_ui(id)))
-    module_server(id, outer_theme = if (use_rich) theme_a, inner_theme = if (use_rich) theme_b)
+    module_server(id, outer_theme = if (use_rich) theme_a, inner_theme = if (use_rich) theme_b, kind = kind)
   })
   observeEvent(input$remove_module, {
     id <- paste0("run-time-", input$add_module)
@@ -295,11 +306,40 @@ server <- function(input, output, session) {
         `data-target` = "#fold_box",
         "Open the collapsed box"
       ),
-      tags$div(id = "fold_box", class = "collapse", sm_output("folded"))
+      tags$div(id = "fold_box", class = "collapse", sm_output("folded")),
+      # An accordion: opening one panel shuts the other.
+      tags$div(
+        id = "accordion",
+        class = "panel-group",
+        tags$div(
+          class = "panel panel-default",
+          tags$button(
+            type = "button",
+            `data-toggle` = "collapse",
+            `data-parent` = "#accordion",
+            `data-target` = "#first_panel",
+            "First panel"
+          ),
+          tags$div(id = "first_panel", class = "panel-collapse collapse in", "Open at the start.")
+        ),
+        tags$div(
+          class = "panel panel-default",
+          tags$button(
+            id = "unfold_panel",
+            type = "button",
+            `data-toggle` = "collapse",
+            `data-parent` = "#accordion",
+            `data-target` = "#map_panel",
+            "Second panel"
+          ),
+          tags$div(id = "map_panel", class = "panel-collapse collapse", sm_output("panelled"))
+        )
+      )
     )
   })
   output$cond <- sm_render(build_map(paste("Conditional", input$retitle), theme = theme_a))
   output$folded <- sm_render(build_map(paste("Collapsed", input$retitle)))
+  output$panelled <- sm_render(build_map(paste("Accordion", input$retitle)))
   observeEvent(input$select_cond, sm_select(sm_proxy("cond"), "b"))
 
   output$modal_map <- sm_render(build_map(paste("Modal", input$open_modal), theme = theme_a))

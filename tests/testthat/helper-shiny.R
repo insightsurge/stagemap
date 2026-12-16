@@ -92,6 +92,29 @@ map_accent <- function(app, map) {
   ))
 }
 
+# Which layout drew the map `id`, from what only that layout draws: "dates" its table, "grid" its fold buttons,
+# "relay" its stage columns with neither; "none" where no map is drawn.
+drawn_kind <- function(app, id) {
+  checkmate::assert_string(id, min.chars = 1L)
+  app$get_js(sprintf(
+    "(() => { const m = document.getElementById('%s');
+       if (m?.querySelector('.v-sm-table')) return 'dates';
+       if (m?.querySelector('.v-sm-foldbtn')) return 'grid';
+       return m?.querySelector('.v-sm-stage') ? 'relay' : 'none'; })()",
+    id
+  ))
+}
+
+# TRUE when the page holds a Tab key pressed with the focus outside any map, as a map over the window does to bring the
+# focus back inside it.
+tab_held <- function(app) {
+  app$get_js(
+    "(() => { document.activeElement?.blur();
+       const e = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+       document.body.dispatchEvent(e); return e.defaultPrevented; })()"
+  )
+}
+
 # What the page wrote to its console at the levels `levels`, since its app opened or, for a shared app, since the
 # page was opened again for the current test (shared_app()).
 page_console <- function(app, levels = "error") {
