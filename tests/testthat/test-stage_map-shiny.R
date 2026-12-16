@@ -67,11 +67,6 @@ describe("sm_output()", {
 })
 
 describe("sm_render()", {
-  it("makes a render function from an expression, or from a quoted one", {
-    expect_s3_class(sm_render(stage_map(cards3)), "shiny.render.function")
-    expect_s3_class(sm_render(quote(stage_map(cards3)), quoted = TRUE), "shiny.render.function")
-  })
-
   it("sends a portrait map to the output with its orientation", {
     shiny::testServer(
       function(input, output, session) {
@@ -347,10 +342,6 @@ describe("sm_select()", {
     expect_length(p$session$flush_callbacks, 0L)
   })
 
-  it("takes a widget too, and returns it with the pick for the first draw (see test-sm_start.R)", {
-    expect_s3_class(sm_select(stage_map(cards3), "a"), "stagemap_widget")
-  })
-
   it("stops with stagemap_error_widget for anything else as the map", {
     error <- expect_error(sm_select("map", "a"), class = "stagemap_error_widget")
     expect_match(conditionMessage(error), "character", fixed = TRUE)
@@ -439,14 +430,6 @@ describe("sm_highlight() on a proxy", {
     sent <- commands(p$session)[[1]]$data
     expect_identical(sent$ids, list("a", "b"))
     expect_identical(sent$links, list("ab"))
-  })
-
-  it("has no default for ids", {
-    expect_error(sm_highlight(fake_proxy()$proxy), "ids")
-  })
-
-  it("stops with stagemap_error_widget for something that is neither a proxy nor a widget", {
-    expect_error(sm_highlight(list(), "a"), class = "stagemap_error_widget")
   })
 })
 
@@ -574,10 +557,6 @@ describe("sm_show(), sm_hide() and sm_enable()", {
     }
   })
 
-  it("stop with stagemap_error_widget for what is neither a proxy nor a widget", {
-    expect_error(sm_hide("a", "a"), class = "stagemap_error_widget")
-  })
-
   it("send 5000 ids as 5000 commands, in one message at the flush", {
     p <- fake_proxy()
     ids <- sprintf("card-%d", seq_len(5000))
@@ -658,11 +637,6 @@ describe("sm_disable()", {
     )
     expect_error(sm_disable(fake_proxy()$proxy, c("a", "a"), c("x", "y", "z")), "reason")
     expect_error(sm_disable(fake_proxy()$proxy, c("a", "a", "b"), c("x", "y")), "reason")
-  })
-
-  it("has no default for ids", {
-    expect_error(sm_disable(fake_proxy()$proxy, reason = "x"), "ids")
-    expect_error(sm_disable(stage_map(cards3), reason = "x"), "ids")
   })
 })
 

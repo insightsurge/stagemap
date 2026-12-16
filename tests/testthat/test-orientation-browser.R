@@ -186,6 +186,7 @@ expect_same_across_orientations <- function(landscape, portrait, expect_say = TR
   lane_y <- function(x) vapply(x$lanes_boxes, function(l) l$y, 0)
   expect_true(all(diff(lane_y(landscape)) > 0))
   expect_true(all(diff(lane_x(portrait)) > 0))
+  expect_true(all(abs(diff(lane_y(portrait))) <= 1))
 }
 
 describe("orientation across map functions in a browser", {

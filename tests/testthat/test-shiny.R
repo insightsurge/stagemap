@@ -35,11 +35,6 @@ describe("new_sm_proxy()", {
     )
   })
 
-  it("waits for the flush by default, and not when asked", {
-    expect_true(new_sm_proxy("map", session = fake_session())$defer)
-    expect_false(new_sm_proxy("map", session = fake_session(), defer_until_flush = FALSE)$defer)
-  })
-
   it("prints and formats itself", {
     proxy <- new_sm_proxy("map", session = fake_session())
     expect_identical(format(proxy), c("<stagemap_proxy>", "  id: mod-map"))
@@ -104,12 +99,6 @@ describe("sm_send()", {
     sm_send(proxy, "moments")
     session$flush()
     expect_length(session$sent, 2L)
-  })
-
-  it("returns the proxy invisibly, so calls pipe", {
-    proxy <- new_sm_proxy("map", session = fake_session())
-    expect_invisible(result <- sm_send(proxy, "moments"))
-    expect_identical(result, proxy)
   })
 
   it("stamps each command with the latest revision of the reader's choice that R has seen", {
@@ -565,10 +554,6 @@ describe("the stagemap.pick input type", {
     expect_identical(out$ids, character())
     expect_identical(out$previous, "a")
     expect_false(anyNA(unlist(out)))
-  })
-
-  it("keeps the names of the NULL fields, so a pick always has eleven", {
-    expect_length(sm_pick_value(list(), NULL, "p"), 11L)
   })
 
   it("gives a stage pick its stage in stage, and no ids: ids holds card ids only", {

@@ -489,8 +489,9 @@ describe("the map in a Shiny app: verbs change the page and the state", {
 })
 
 describe("the map in a Shiny app that builds its page on the server", {
-  it("draws inside renderUI, and a new render replaces the map, with state that starts again", {
+  it("draws inside renderUI and replaces the map with state that starts again, works for a map inserted with insertUI and cleans up when it is removed, and draws a map in a modal", {
     app <- open_app("stage-map-dynamic", "main")
+    # A map inside renderUI, and a new render replaces the map, with state that starts again
     click_card(app, "a", "main")
     wait_for_server(app, "d.main.length === 1")
     expect_identical(ids(seen_by_server(app)$main), "a")
@@ -500,10 +501,7 @@ describe("the map in a Shiny app that builds its page on the server", {
     expect_identical(app$get_js("document.querySelectorAll('#main > div').length"), 1L)
     click_card(app, "c", "main")
     wait_for_server(app, "d.main[0] === 'c'")
-  })
-
-  it("works for a map inserted with insertUI and cleans up when it is removed", {
-    app <- open_app("stage-map-dynamic", "main")
+    # A map inserted with insertUI, cleaned up when it is removed
     click_now(app, "#insert")
     wait_drawn(app, "extra")
     click_card(app, "b", "extra")
@@ -518,12 +516,21 @@ describe("the map in a Shiny app that builds its page on the server", {
     wait_for_server(app, "d.extra[0] === 'c'")
     logs <- app$get_logs()
     expect_identical(nrow(logs[logs$level == "error" & logs$location == "chromote", ]), 0L)
+    # A map in a modal
+    click_now(app, "#modal")
+    wait_drawn(app, "modal_map")
+    click_card(app, "a", "modal_map")
+    wait_for_server(app, "d.modal && d.modal[0] === 'a'")
+    expect_identical(ids(seen_by_server(app)$modal), "a")
   })
 
-  it("draws a map in a tab that was not shown when the page loaded, and applies a command sent meanwhile", {
+  it("draws a map in a tab that was not shown when the page loaded and applies a command sent meanwhile, keeps every command sent to a map in a hidden tab, tells the server the state of a map drawn in a hidden tab, and keeps two copies of a module apart", {
     app <- open_app("stage-map-dynamic", "main")
     expect_identical(app$get_js("document.querySelectorAll('#hidden_map [data-card]').length"), 0L)
+    # The commands for the hidden tab and for the tab of 150 cards are sent before either is shown
     click_now(app, "#select_hidden")
+    click_now(app, "#hide_many")
+    # A map in a tab that was not shown when the page loaded, with the command sent meanwhile
     app$run_js("document.querySelector('a[data-value=\"Hidden\"]').click()")
     wait_drawn(app, "hidden_map")
     wait_for_server(app, "d.hidden && d.hidden[0] === 'b'")
@@ -537,37 +544,18 @@ describe("the map in a Shiny app that builds its page on the server", {
       ),
       "auto"
     )
-  })
-
-  it("keeps every command sent to a map in a hidden tab, however many, and applies them when the tab is shown", {
-    app <- open_app("stage-map-dynamic", "main")
-    click_now(app, "#hide_many")
+    # Every command sent to a map in a hidden tab is kept, however many, and applied when the tab is shown
     app$run_js("document.querySelector('a[data-value=\"Many\"]').click()")
     # Every card is hidden, so none is in the page: the map is drawn when its root is
     app$wait_for_js("document.querySelector('#many_map > div') !== null")
     wait_for_server(app, "d.many_hidden === 150")
     expect_identical(app$get_js("document.querySelectorAll('#many_map [data-card]').length"), 0L)
-  })
-
-  it("tells the server the selection and the state of a map drawn in a hidden tab once the tab is shown", {
-    app <- open_app("stage-map-dynamic", "main")
+    # The selection and the state of a map drawn in a hidden tab reach the server once the tab is shown
     app$run_js("document.querySelector('a[data-value=\"Eager\"]').click()")
     app$wait_for_js("document.querySelector('#eager_map [data-card]') !== null")
     wait_for_server(app, "d.eager_state !== null && d.eager_selected !== null")
     expect_identical(seen_by_server(app)$eager_selected, list())
-  })
-
-  it("draws a map in a modal", {
-    app <- open_app("stage-map-dynamic", "main")
-    click_now(app, "#modal")
-    wait_drawn(app, "modal_map")
-    click_card(app, "a", "modal_map")
-    wait_for_server(app, "d.modal && d.modal[0] === 'a'")
-    expect_identical(ids(seen_by_server(app)$modal), "a")
-  })
-
-  it("keeps two copies of a module apart, with namespaced ids that hold a hyphen", {
-    app <- open_app("stage-map-dynamic", "main")
+    # Two copies of a module are kept apart, with namespaced ids that hold a hyphen
     app$run_js("document.querySelector('a[data-value=\"Modules\"]').click()")
     wait_drawn(app, "m1-map")
     wait_drawn(app, "m2-map")

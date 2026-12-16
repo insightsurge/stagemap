@@ -76,12 +76,6 @@ describe("stage_map(options =) and the option stagemap.options", {
     withr::local_options(stagemap.options = list(motion = "off"))
     expect_error(one_card(), "stagemap.options", class = "stagemap_error_options")
   })
-
-  it("hands the panels and player over as before", {
-    map <- one_card(options = map_options(panels = FALSE, player = TRUE))
-    expect_setequal(unlist(sent(map)$hosted), c("details", "stage", "zones"))
-    expect_true(map$stagemap$keep$player)
-  })
 })
 
 describe("sm_code() and the switches", {

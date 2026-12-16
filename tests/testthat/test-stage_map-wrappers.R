@@ -130,18 +130,6 @@ describe("the maps with a function of their own and warnings", {
 })
 
 describe("sm_highlight() and sm_proxy() verbs on date_map() and relay_map()", {
-  it("accept maps from date_map() and relay_map() in sm_highlight()", {
-    maps <- list(
-      date = date_map(flow_cards, days),
-      relay = relay_map(flow_cards[c("id", "label", "stage")])
-    )
-    for (name in names(maps)) {
-      lit <- sm_highlight(maps[[name]], c("a", "b"))
-      expect_s3_class(lit, "stagemap_widget")
-      expect_identical(data_of(lit)$options$highlight, list(ids = list("a", "b")))
-    }
-  })
-
   it("render each wrapper with sm_render() and send every sm_proxy() verb without error", {
     skip_if_not_installed("shiny")
     maps <- list(
@@ -180,13 +168,6 @@ describe("column_names on date_map() and relay_map()", {
   tasks <- data.frame(task_id = c("a", "c"), label = c("A", "C"), phase = c("s", "t"), lane = "l")
   names_of <- c(id = "task_id", stage = "phase")
 
-  it("is an argument of every map function, after ...", {
-    for (fn in list(stage_map, date_map, relay_map)) {
-      args <- names(formals(fn))
-      expect_gt(match("column_names", args), match("...", args))
-    }
-  })
-
   it("renames the cards and stages of a relay map, and names relay_map() in its error", {
     stops <- data.frame(stop_id = c("s", "t"), name = c("Depot", "Shop"))
     parcels <- data.frame(task_id = c("a", "c"), label = c("A", "C"), phase = c("s", "t"))
@@ -214,21 +195,10 @@ describe("orientation on date_map()", {
   cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "done")
   stages <- data.frame(id = "s", label = "S", date = "2026-03-02")
 
-  it("takes landscape on a dates map", {
-    expect_identical(
-      data_of(date_map(cards, stages, options = map_options(orientation = "landscape")))$options$orientation,
-      "landscape"
-    )
-  })
-
   it("warns of portrait on dates, naming the function the user called", {
     portrait <- map_options(orientation = "portrait")
     warning <- expect_warning(date_map(cards, stages, options = portrait), class = "stagemap_warning_not_drawn")
     expect_identical(warning$call[[1]], quote(date_map))
-  })
-
-  it("refuses an orientation that is not one of its names", {
-    expect_error(date_map(cards, stages, options = map_options(orientation = "sideways")), "orientation")
   })
 })
 

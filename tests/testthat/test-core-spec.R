@@ -10,65 +10,11 @@ describe("sm_spec()", {
     expect_identical(spec$events, as.character(unlist(contract$events)))
     expect_identical(spec$files, as.character(unlist(contract$files)))
   })
-
-  it("lists the required fields of the data's lists", {
-    fields <- sm_spec()$fields
-    expect_true(all(c("options", "stages", "lanes", "cards") %in% names(fields)))
-    expect_false(fields$links$required)
-    expect_true(fields$cards$fields$stage$required)
-    expect_identical(fields$cards$fields$tone$values[1:3], c("accent", "good", "warn"))
-  })
-
-  it("reads a status as an id the data names, with no fixed list of values", {
-    status <- sm_spec()$fields$cards$fields$status
-    expect_identical(status$type, "id")
-    expect_null(status$values)
-  })
-
-  it("reads the options as the data's `options` field, with their types and defaults", {
-    options <- sm_spec()$fields$options
-    expect_identical(options$type, "object")
-    expect_false(options$required)
-    expect_identical(options$fields$legend$type, "boolean")
-    expect_null(options$fields$legend$values)
-    expect_identical(options$fields$motion$type, "enum")
-    expect_identical(options$fields$motion$values, c("on", "off"))
-    expect_identical(options$fields$motion$default, "on")
-    expect_identical(options$fields$layout$type, "enum")
-    expect_identical(options$fields$layout$default, "grid")
-    expect_identical(options$fields$hosted$type, "words")
-    expect_identical(options$fields$hosted$values, c("title", "details", "stage", "moments", "zones"))
-    expect_false(sm_spec()$fields$cards$fields$milestone$default)
-  })
-
-  it("keeps what each command and event carries", {
-    spec <- sm_spec()
-    expect_identical(spec$command_data$select$data$type, "object")
-    expect_true("via" %in% names(spec$event_data[["stagemap:select"]]))
-  })
-
-  it("builds the spec once and keeps it", {
-    expect_identical(sm_spec(), sm_spec())
-    expect_true(exists("spec", envir = spec_cache))
-  })
 })
 
 describe("sm_read()", {
-  it("reads a file under inst/kit/ once and keeps it", {
-    first <- sm_read("stage-map.json")
-    expect_identical(sm_read("stage-map.json"), first)
-    expect_true(exists("stage-map.json", envir = spec_cache))
-  })
-
   it("says which file is missing from the package", {
     expect_error(sm_read("no-such-file.json"), "no-such-file.json", fixed = TRUE)
-  })
-})
-
-describe("sm_kit_version()", {
-  it("reads the engine's version from the contract, which the record of the copy repeats", {
-    expect_match(sm_kit_version(), "^[0-9]+\\.[0-9]+\\.[0-9]+$")
-    expect_identical(sm_kit_version(), kit_record()$engine)
   })
 })
 

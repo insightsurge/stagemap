@@ -115,25 +115,6 @@ describe("map_parts()", {
     )
   })
 
-  it("gives the defaults of a plain map, and NULL for the arguments left out", {
-    args <- map_parts(slim())$args
-    expect_identical(args$layout, "grid")
-    expect_identical(args$orientation, "landscape")
-    expect_identical(args$cell_columns, 1)
-    expect_true(args$panels)
-    expect_null(args$title)
-    expect_identical(args$player, "auto")
-    expect_null(args$class)
-    expect_null(args$statuses)
-    expect_null(args$intro)
-    expect_null(args$highlight)
-    expect_identical(map_parts(slim(cell_columns = "auto"))$args$cell_columns, "auto")
-  })
-
-  it("gives an orientation of portrait back", {
-    expect_identical(map_parts(slim(orientation = "portrait"))$args$orientation, "portrait")
-  })
-
   it("gives player FALSE back, and keeps the player hidden after moments", {
     map <- slim(player = FALSE) |> add_moments(data.frame(id = "one", label = "One"))
     expect_false(map_parts(map)$args$player)

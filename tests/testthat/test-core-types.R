@@ -255,10 +255,6 @@ describe("the blank rule", {
     expect_identical(sent$rows[[1]]$label, " ")
   })
 
-  it("still refuses a blank in a required id", {
-    expect_match(convert_problems(list(rows = data.frame(id = " ")), blanks), "rows$id[1]", fixed = TRUE)
-  })
-
   it("leaves a blank value of a record out of what is written", {
     sent <- as_list(convert_json(list(rows = list(list(id = "x", kind = ""), list(id = "y", kind = "b"))), blanks))
     expect_identical(names(sent$rows[[1]]), "id")

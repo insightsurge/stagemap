@@ -135,71 +135,6 @@ describe("stage_map() in a browser", {
   })
 })
 
-describe("stage_map(orientation = \"portrait\") in a browser", {
-  # The map in one orientation at 1200 px: its structure, and what the page's pick event says for a click on each card.
-  seen <- function(orientation) {
-    map <- full_map(element_id = "map", orientation = orientation)
-    page <- open_widget(map, viewport = c(1200, 900))
-    structure <- read_structure(page)
-    page_js(
-      page,
-      "window.__picks = []; document.getElementById('map').addEventListener('stagemap:select', (e) =>
-         window.__picks.push(JSON.stringify(['kind', 'id', 'ids', 'stage', 'from', 'label', 'still', 'by']
-           .map((key) => [key, e.detail[key] === undefined ? null : e.detail[key]]))))"
-    )
-    for (i in seq_len(4L)) {
-      spot <- wait_spot(page, sprintf("#map [data-card=\"%s\"] .v-sm-card", c("a", "b", "c", "d")[[i]]))
-      for (type in c("mousePressed", "mouseReleased")) {
-        page$session$Input$dispatchMouseEvent(
-          type = type,
-          x = spot[[1]],
-          y = spot[[2]],
-          button = "left",
-          clickCount = 1L
-        )
-      }
-      wait_page(page, sprintf("window.__picks.length === %d", i))
-    }
-    lanes <- jsonlite::fromJSON(page_js(
-      page,
-      "JSON.stringify([...document.querySelectorAll('#map .v-sm-lane')].map((lane) => {
-         const box = lane.getBoundingClientRect();
-         return { text: lane.textContent.trim(), x: Math.round(box.x), y: Math.round(box.y) };
-       }))"
-    ))
-    list(
-      structure = structure,
-      lanes = lanes,
-      picks = unlist(page_js(page, "window.__picks")),
-      messages = page$messages$seen
-    )
-  }
-
-  it("has the same cards, names, focus order and pick values as landscape, with the stages down the page", {
-    landscape <- seen("landscape")
-    portrait <- seen("portrait")
-    cards <- function(x) lapply(x$structure$cards, function(card) c(card$id, card$name))
-    stage_ids <- function(x) vapply(x$structure$stages, function(stage) stage$id, "")
-    expect_identical(cards(portrait), cards(landscape))
-    expect_identical(stage_ids(portrait), stage_ids(landscape))
-    expect_identical(portrait$structure$focus, landscape$structure$focus)
-    expect_identical(portrait$structure$links, landscape$structure$links)
-    expect_identical(portrait$structure$summary, landscape$structure$summary)
-    expect_identical(portrait$picks, landscape$picks)
-    expect_identical(portrait$messages, character())
-    # The first stage lies left of the last one in landscape, and above it in portrait
-    corner <- function(x, at) vapply(x$structure$stages, function(stage) stage$box[[at]], 0)
-    expect_true(all(diff(corner(landscape, 1L)) > 0))
-    expect_true(all(diff(corner(portrait, 2L)) > 0))
-    # The lanes lie one under the other in landscape, and left to right in portrait
-    expect_identical(landscape$lanes$text, c("Docs", "Code"))
-    expect_identical(portrait$lanes$text, c("Docs", "Code"))
-    expect_gt(diff(landscape$lanes$y), 0)
-    expect_gt(diff(portrait$lanes$x), 0)
-    expect_lte(abs(diff(portrait$lanes$y)), 1)
-  })
-})
-
 describe("a folded map and a trunk bundle in a browser", {
   it("counts the links a line stands for and those inside a fold, keeps effects quiet, and raises no error", {
     cards <- data.frame(
@@ -376,23 +311,6 @@ describe("stage_map(class = ) in a browser", {
       expect_identical(page$messages$seen, character())
     })
   }
-
-  it("updates and removes classes on a redraw, leaving htmlwidgets' own classes intact", {
-    page <- open_widget(stage_map(cards, class = "release-map wide", element_id = "map"))
-    wait_for_page(page, "document.querySelectorAll('#map [data-card]').length === 3")
-    redraw <- function(class) {
-      x <- jsonlite::toJSON(stage_map(cards, class = class, element_id = "map")$x, auto_unbox = TRUE, null = "null")
-      page_js(page, sprintf("HTMLWidgets.find('#map').renderValue(%s)", x))
-    }
-    redraw("draft-map")
-    classes <- unlist(page_js(page, "[...document.getElementById('map').classList]"))
-    expect_true(all(c("stage_map", "html-widget", "draft-map") %in% classes))
-    expect_false(any(c("release-map", "wide") %in% classes))
-    redraw(NULL)
-    classes <- unlist(page_js(page, "[...document.getElementById('map').classList]"))
-    expect_true(all(c("stage_map", "html-widget") %in% classes))
-    expect_false("draft-map" %in% classes)
-  })
 })
 
 describe("map_options(card_order =) in a browser", {

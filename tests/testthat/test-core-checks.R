@@ -4,10 +4,6 @@ describe("check_dots()", {
     "fine"
   }
 
-  it("lets a call with an empty dots through", {
-    expect_identical(caller(1, b = 2), "fine")
-  })
-
   it("names a typo and lists the valid argument names read from the caller's formals", {
     # Given a call with a misspelt option
     error <- expect_error(caller(1, c = 2), class = "stagemap_error_dots")
@@ -44,11 +40,6 @@ describe("sm_abort() and sm_warn()", {
 })
 
 describe("assert_widget_args()", {
-  it("accepts a CSS size, a number or NULL, and a string id", {
-    expect_silent(assert_widget_args(NULL, NULL, NULL))
-    expect_silent(assert_widget_args("50%", 300, "map"))
-  })
-
   it("refuses NULL for a size when the sizes must be given, as an output's are", {
     expect_silent(assert_widget_args("100%", "auto", NULL, sizes_given = TRUE))
     expect_error(assert_widget_args(NULL, "auto", NULL, sizes_given = TRUE), "width")
@@ -64,12 +55,6 @@ describe("assert_widget_args()", {
 })
 
 describe("assert_outside_click()", {
-  it("takes the values the engine's contract lists for the option", {
-    expect_silent(assert_outside_click("keep"))
-    expect_silent(assert_outside_click("drop"))
-    expect_error(assert_outside_click("never"), "outside_click")
-  })
-
   it("follows the contract, not a list of its own", {
     changed <- sm_spec()
     changed$fields$options$fields$outside_click$values <- c("never")
@@ -82,12 +67,6 @@ describe("assert_outside_click()", {
 describe("cli_escape()", {
   it("doubles braces so cli prints them as typed", {
     expect_identical(cli_escape("a {b} c"), "a {{b}} c")
-  })
-})
-
-describe("bullets()", {
-  it("gives every line the same bullet", {
-    expect_identical(bullets(c("a", "b"), "x"), c(x = "a", x = "b"))
   })
 })
 

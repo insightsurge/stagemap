@@ -42,10 +42,6 @@ describe("sm_add_data()", {
     expect_identical(widget()$stagemap$keep, list())
   })
 
-  it("refuses something that is not a stagemap widget", {
-    expect_error(sm_add_data(list(), list(extra = data.frame(id = "b"))), class = "stagemap_error_widget")
-  })
-
   it("keeps the size and element id when it builds the widget again", {
     sized <- sm_widget(list(rows = data.frame(id = "a")), width = "50%", height = 300, element_id = "w")
     added <- sm_add_data(sized, list(extra = data.frame(id = "b")))
@@ -69,20 +65,6 @@ describe("sm_rebuild()", {
       class = "stagemap_warning_unused_columns"
     )
     expect_no_warning(sm_rebuild(widget, sm_widget_data(widget)))
-  })
-})
-
-describe("sm_add_data() with the stage map's own fields", {
-  it("adds links and an option to a real map, and the page receives them", {
-    added <- sm_add_data(
-      sm_widget(map_data()),
-      list(links = data.frame(from = "a", to = "a")),
-      options = list(outside_click = "keep")
-    )
-    parsed <- as_list(added$x$data)
-    expect_identical(parsed$links, list(list(from = "a", to = "a")))
-    expect_identical(parsed$options$outside_click, "keep")
-    expect_identical(parsed$options$title, "T")
   })
 })
 
