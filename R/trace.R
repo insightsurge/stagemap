@@ -1,9 +1,10 @@
 #' Trace links from start cards
 #'
 #' Walks links breadth first from one or more start cards. Rows are ordered by `distance`, then the order of `cards` in
-#' the map. When several links reach a card at the same distance, the first in `links` order wins. It reads the map's
-#' data, not the picture: every card and link of a variant counts (see `variant`), in every layout, and hidden cards and
-#' the changes of [add_moments()] are ignored. `variant` keeps the cards and links of one variant.
+#' the map. When several links reach a card at the same distance, the first in `links` order wins (the rows of
+#' [add_links()], then the arrows of the cards' `after` column). It reads the map's data, not the picture: every card
+#' and link of a variant counts (see `variant`), in every layout, and hidden cards and the changes of [add_moments()]
+#' are ignored. `variant` keeps the cards and links of one variant.
 #'
 #' With `direction = "both"`, the downstream and upstream walks run apart from the start cards and are joined, so a
 #' trace never follows one link downstream and the next upstream. A card reached by both walks (in a loop, or between
@@ -276,7 +277,8 @@ sm_unlinked <- function(map, ..., stages = NULL, linked_to = NULL, kinds = NULL,
 #'
 #' Follows links in their direction, from `from` to `to`, and gives the cards of the shortest path: the fewest links.
 #' Where two paths are as short, each card on the way is reached by the first link, in `links` order, that reaches it
-#' at its distance from `from`. For the way back, swap `from` and `to`.
+#' at its distance from `from`; that order is the rows of [add_links()], then the arrows of the cards' `after` column.
+#' For the way back, swap `from` and `to`.
 #' It reads the map's data, not the picture: every card and link of a variant counts (see `variant`), in every layout,
 #' and hidden cards and the changes of [add_moments()] are ignored.
 #'

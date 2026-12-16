@@ -155,6 +155,20 @@ describe("reading a map with cards$after", {
     expect_identical(sm_trace(covered, "draw", variant = "short")$id, "draw")
   })
 
+  it("keeps the arrows while moments hide and move their cards", {
+    moments <- data.frame(id = c("one", "two"), label = c("One", "Two"))
+    changes <- data.frame(
+      moment = c("one", "two"),
+      card = c("label", "draw"),
+      hidden = c(TRUE, NA),
+      stage = c(NA, "test")
+    )
+    map <- stage_map(followed()) |> add_moments(moments, changes = changes)
+    expect_identical(links_of(map), links_of(linked()))
+    expect_identical(sm_trace(map, "draw")$id, c("draw", "label", "check"))
+    expect_identical(eval(parse(text = format(sm_code(map))))$x$data, map$x$data)
+  })
+
   it("gives the column back in sm_tables(), with no row for it in links", {
     map <- stage_map(followed())
     expect_identical(sm_tables(map)$cards$after, c(NA, "draw", "label"))
