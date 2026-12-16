@@ -311,12 +311,27 @@ describe("a column picked up by its own name", {
     out <- picked(stage_map(own))
     # Then one message names all three, and the map holds them under its own names
     expect_length(out$messages, 1L)
-    for (part in c("`name` as `label`", "`phase` as `stage`", "`team` as `lane`", "cards", "column_names")) {
+    for (part in c("name as label", "phase as stage", "team as lane", "cards", "column_names")) {
       expect_match(out$messages, part, fixed = TRUE)
     }
     expect_identical(sm_tables(out$value)$cards$label, c("Draw", "Check"))
     expect_identical(sm_tables(out$value)$stages$id, c("Collect", "Test"))
     expect_identical(sm_tables(out$value)$lanes$id, "Lab")
+  })
+
+  it("gives the column_names that chooses the same columns, which draws the same map without a word", {
+    out <- picked(stage_map(own))
+    code <- "column_names = list(cards = c(label = \"name\", stage = \"phase\", lane = \"team\"))"
+    expect_match(out$messages, code, fixed = TRUE)
+    again <- picked(stage_map(own, column_names = list(cards = c(label = "name", stage = "phase", lane = "team"))))
+    expect_length(again$messages, 0L)
+    expect_identical(again$value$x$data, out$value$x$data)
+  })
+
+  it("takes the columns of a table with no rows too, without a word, so a filtered pipeline still draws", {
+    out <- picked(stage_map(own[0L, ]))
+    expect_length(out$messages, 0L)
+    expect_identical(names(sm_tables(out$value)$cards), c("id", "label", "stage", "lane"))
   })
 
   it("reads the word in any capitals and with separators", {
@@ -378,6 +393,23 @@ describe("a column picked up by its own name", {
     expect_match(refusal(stage_map(near)), "stage = \"Stage\"", fixed = TRUE)
   })
 
+  it("leaves the word alone where the hint ranks another column first, and the error offers that column", {
+    # A near spelling or <column>_id comes before a word, in the hint and here alike
+    cases <- list(
+      list(data.frame(id = "a", label = "L", stage_id = "S1", phase = "P1", lane = "l"), "stage = \"stage_id\""),
+      list(data.frame(id = "a", Label = "L", name = "N", stage = "s", lane = "l"), "label = \"Label\""),
+      list(data.frame(id = "a", label = "L", Stage = "S", phase = "P", lane = "l"), "stage = \"Stage\""),
+      list(data.frame(id = "a", label = "L", stage = "s", Lane = "L", team = "T"), "lane = \"Lane\""),
+      list(data.frame(id = "a", label = "L", stage = "s", lane_id = "L", team = "T"), "lane = \"lane_id\"")
+    )
+    for (case in cases) {
+      expect_match(refusal(stage_map(case[[1L]])), case[[2L]], fixed = TRUE)
+    }
+    map <- stage_map(data.frame(id = c("a", "b"), label = "L", stage = "s", lane = "l"))
+    links <- data.frame(from_id = "a", source = "b", to = "a")
+    expect_match(refusal(add_links(map, links)), "from = \"from_id\"", fixed = TRUE)
+  })
+
   it("still needs an id column", {
     cards <- data.frame(name = "A", phase = "s", team = "l")
     picked(expect_match(refusal(stage_map(cards)), "`cards` needs a column `id`", fixed = TRUE))
@@ -386,7 +418,7 @@ describe("a column picked up by its own name", {
   it("picks up source and target for add_links(), and name for every other layer's table", {
     map <- picked(stage_map(own))$value
     links <- picked(add_links(map, data.frame(source = "a", target = "b"), kinds = NULL))
-    expect_match(links$messages, "`source` as `from`", fixed = TRUE)
+    expect_match(links$messages, "source as from", fixed = TRUE)
     expect_identical(sm_tables(links$value)$links$to, "b")
     kinded <- picked(add_links(
       map,

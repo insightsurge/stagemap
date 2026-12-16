@@ -31,10 +31,11 @@
 #'
 #' A required column that a table still lacks after `column_names` is taken from a column of yours with a common name
 #' for it: `r used_column_words_help()` (`from` and `to` are the links' ends). The name may differ in case and in `_`,
-#' `-`, `.` or spaces, such as `Team`. Such a column is taken only when exactly one column of the table has the name,
-#' never in place of a column the table has or the column `focus_column` names, and one message of class
-#' `stagemap_message_used_column` says which columns each call took. Other likely names, such as `title` for `label`,
-#' are only offered in the error about the missing column.
+#' `-`, `.` or spaces, such as `Team`. Such a column is taken only when exactly one column of the table has the name and
+#' no column looks more likely (a near spelling such as `Stage`, or `stage_id`), never in place of a column the table
+#' has or the column `focus_column` names. One message of class `stagemap_message_used_column` says which columns each
+#' call took, and gives the `column_names` that chooses them; a table with no rows is renamed without a word. Other
+#' likely names, such as `title` for `label`, are only offered in the error about the missing column.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -290,12 +291,7 @@ stage_map <- function(
   panels <- switches$panels
   cell_columns <- switches$cell_columns
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
-  # The columns this layout needs; a relay has no lanes, so none of its columns are picked up for them.
-  fields <- sm_required_for(sm_spec()$fields, list(layout = layout))
-  if (relay) {
-    fields$lanes <- NULL
-  }
-  renamed <- apply_column_names(own, column_names, call, fields = fields, focus_column = focus_column)
+  renamed <- apply_column_names(own, column_names, call, layout = layout, focus_column = focus_column)
   cards <- renamed$cards
   stages <- renamed$stages
   # A relay has no lanes: a table given to it was named in the warning above, and is not sent.
@@ -414,19 +410,20 @@ stage_map_check_available <- function(given, call) {
 # the tables the call was given (NULL for one left out); `column_names` is the argument of the map functions, or NULL.
 # A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved in it,
 # a column that is missing and a name that two columns would hold are one error of class `stagemap_error_data`. Then a
-# required column still missing is taken from a column named by its own word (see use_column_words()): `fields` say
-# which columns are required, and `focus_column` names a column to leave.
+# required column still missing is taken from a column with a common name for it (see use_column_words()): `layout` is
+# the map's layout, which says which columns are required (NULL for a layer's tables), and `focus_column` names a column
+# to leave.
 apply_column_names <- function(
   tables,
   column_names,
   call = rlang::caller_env(),
-  fields = sm_spec()$fields,
+  layout = NULL,
   focus_column = NULL
 ) {
   checkmate::assert_list(tables, names = "unique")
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   checkmate::assert_environment(call)
-  checkmate::assert_list(fields, names = "named")
+  checkmate::assert_string(layout, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   problems <- NULL
   for (table in names(column_names)) {
@@ -463,7 +460,7 @@ apply_column_names <- function(
       call = call
     )
   }
-  use_column_words(tables, fields, focus_column)
+  use_column_words(tables, layout, focus_column)
 }
 
 # What is wrong with the renaming `wanted` (`c(<the map's name> = "<your column>")`) of the data frame `data`, the

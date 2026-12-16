@@ -21,7 +21,9 @@ layout. Those two, a value with no name, a name \code{\link[=stage_map]{stage_ma
 a name given twice are errors of class \code{stagemap_error_dots}.}
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"cards"}, \code{"stages"} or
-\code{"statuses"}). \code{NULL}, the default, renames nothing.}
+\code{"statuses"}). A required column still missing is taken from a column with a common name for it, as in
+\code{\link[=stage_map]{stage_map()}}: \code{name} for \code{label} and \code{phase} for \code{stage}; a relay has no lanes, so a \code{team} column stays as it
+is. \code{NULL}, the default, renames nothing of its own.}
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. \code{lanes}, \code{layout}, a value with no name and a name \code{\link[=stage_map]{stage_map()}}

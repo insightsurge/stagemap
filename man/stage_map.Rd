@@ -155,10 +155,11 @@ id in a required column is an error of class \code{stagemap_error_data} that nam
 
 A required column that a table still lacks after \code{column_names} is taken from a column of yours with a common name
 for it: \code{name} for \code{label}, \code{phase} for \code{stage}, \code{team} for \code{lane}, \code{source} for \code{from} and \code{target} for \code{to} (\code{from} and \code{to} are the links' ends). The name may differ in case and in \verb{_},
-\code{-}, \code{.} or spaces, such as \code{Team}. Such a column is taken only when exactly one column of the table has the name,
-never in place of a column the table has or the column \code{focus_column} names, and one message of class
-\code{stagemap_message_used_column} says which columns each call took. Other likely names, such as \code{title} for \code{label},
-are only offered in the error about the missing column.
+\code{-}, \code{.} or spaces, such as \code{Team}. Such a column is taken only when exactly one column of the table has the name and
+no column looks more likely (a near spelling such as \code{Stage}, or \code{stage_id}), never in place of a column the table
+has or the column \code{focus_column} names. One message of class \code{stagemap_message_used_column} says which columns each
+call took, and gives the \code{column_names} that chooses them; a table with no rows is renamed without a word. Other
+likely names, such as \code{title} for \code{label}, are only offered in the error about the missing column.
 }
 \section{Columns}{
 

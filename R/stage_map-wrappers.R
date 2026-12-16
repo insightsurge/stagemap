@@ -121,7 +121,9 @@ date_map <- function(cards, stages, lanes = NULL, ..., column_names = NULL) {
 #'   layout. Those two, a value with no name, a name [stage_map()] does not take and
 #'   a name given twice are errors of class `stagemap_error_dots`.
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"cards"`, `"stages"` or
-#'   `"statuses"`). `NULL`, the default, renames nothing.
+#'   `"statuses"`). A required column still missing is taken from a column with a common name for it, as in
+#'   [stage_map()]: `name` for `label` and `phase` for `stage`; a relay has no lanes, so a `team` column stays as it
+#'   is. `NULL`, the default, renames nothing of its own.
 #' @returns The widget [stage_map()] returns. `lanes`, `layout`, a value with no name and a name [stage_map()]
 #'   does not take are errors of class `stagemap_error_dots`; a card's `item_rows` that is not `TRUE`, `FALSE` or
 #'   `"aligned"`, and the errors of [stage_map()], are of class `stagemap_error_data` and name `relay_map()`.

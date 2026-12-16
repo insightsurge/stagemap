@@ -90,9 +90,10 @@ none_if_empty <- function(x) {
 #'   plain arrow. Added only with `links`: when `links` adds none, so do the kinds.
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"links"` or `"kinds"`), each
 #'   item a character vector whose names are the map's columns and whose values are yours, such as `list(links = c(from
-#'   = "source", to = "target"))`. In a table that adds nothing (`NULL` or no rows, and the kinds when there are no
-#'   links) your columns are not looked for; the tables and the map's column names are checked all the same. `NULL`,
-#'   the default, renames nothing.
+#'   = "start", to = "end"))`. In a table that adds nothing (`NULL` or no rows, and the kinds when there are no links)
+#'   your columns are not looked for; the tables and the map's column names are checked all the same. A required column
+#'   still missing is taken from a column with a common name for it, as in [stage_map()]: `source` for `from`, `target`
+#'   for `to`, and `name` for `label` in `kinds`. `NULL`, the default, renames nothing of its own.
 #' @returns The widget, with the links added. A widget that has links already is an error of class
 #'   `stagemap_error_layer`. A `from` or `to` that is not the id of a card, a `kind` that is not in `kinds` (or a
 #'   `kind` with no `kinds` given), a `variants` id that [add_variants()] has not given, a `moment` that
@@ -171,7 +172,8 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"zones"`), each item a
 #'   character vector whose names are the map's columns and whose values are yours, such as `list(zones = c(id =
 #'   "zone_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the tables and the
-#'   map's column names are checked all the same. `NULL`, the default, renames nothing.
+#'   map's column names are checked all the same. A required column still missing is taken from a column with a common
+#'   name for it, as in [stage_map()]: `name` for `label`. `NULL`, the default, renames nothing of its own.
 #' @returns The widget, with the zones added. A widget that has zones already is an error of class
 #'   `stagemap_error_layer`. A `zone` of a card that is not in `zones`, and an id given twice in `zones`, are errors of
 #'   class `stagemap_error_data` that name the ids.
@@ -242,7 +244,9 @@ add_zones <- function(map, zones, ..., column_names = NULL) {
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"moments"` or `"changes"`),
 #'   each item a character vector whose names are the map's columns and whose values are yours, such as `list(changes =
 #'   c(card = "card_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the
-#'   tables and the map's column names are checked all the same. `NULL`, the default, renames nothing.
+#'   tables and the map's column names are checked all the same. A required column still missing is taken from a column
+#'   with a common name for it, as in [stage_map()]: `name` for a moment's `label`. `NULL`, the default, renames nothing
+#'   of its own.
 #' @returns The widget, with the moments added. A widget that has moments already is an error of class
 #'   `stagemap_error_layer`. A `stage` of a moment that is not a stage of the map, a `moment` of a link that is not in
 #'   `moments`, and an id given twice in `moments`, are errors of class `stagemap_error_data` that name the ids.
@@ -408,7 +412,8 @@ stage_map_twice_problems <- function(changes) {
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"variants"`), each item a
 #'   character vector whose names are the map's columns and whose values are yours, such as `list(variants = c(id =
 #'   "variant_id"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the tables and
-#'   the map's column names are checked all the same. `NULL`, the default, renames nothing.
+#'   the map's column names are checked all the same. A required column still missing is taken from a column with a
+#'   common name for it, as in [stage_map()]: `name` for `label`. `NULL`, the default, renames nothing of its own.
 #' @returns The widget, with the variants added. A widget that has variants already is an error of class
 #'   `stagemap_error_layer`. A variant id of a card or a link that is not in `variants`, and an id given twice in
 #'   `variants`, are errors of class `stagemap_error_data` that name the ids.

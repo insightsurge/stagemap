@@ -142,44 +142,92 @@ missing_column_matches <- function(rows, fields, find) {
   wanted
 }
 
-# `tables` (a list by table, NULL for one left out) with a required column that is missing taken from a column named by
-# one of its words marked to use in column_words, in any capitals, where exactly one column is so named; one message
-# says which. `fields` are the fields of a map's data; the column `focus_column` names is left where it is sent. A
-# table with no rows is left as it is. Caller: apply_column_names().
-use_column_words <- function(tables, fields, focus_column = NULL) {
+# The fields whose required columns use_column_words() fills, for a map of the layout `layout`, or NULL for a layer's
+# tables (no layout changes what they require): the fields of a map's data, with each column the layout leaves
+# optional made so, and without the lanes for a relay, which draws none.
+required_fields <- function(layout = NULL) {
+  checkmate::assert_string(layout, min.chars = 1L, null.ok = TRUE)
+  fields <- sm_required_for(sm_spec()$fields, list(layout = layout))
+  if (identical(layout, "relay")) {
+    fields$lanes <- NULL
+  }
+  fields
+}
+
+# `tables` (a list by table, NULL for one left out) with each required column it lacks taken from the column the error
+# hint ranks first for it (column_candidate()), when that column's name is a word column_words marks to use and no other
+# column has the same plain name; any other candidate is left to the error about the missing column. The fields that
+# say which columns are required are those of `layout` (see required_fields()); the column `focus_column` names is left
+# where it is sent. A table with no rows is renamed too, so a filtered pipeline still runs, but is not named in the
+# message (see inform_used_columns()). Caller: apply_column_names().
+use_column_words <- function(tables, layout = NULL, focus_column = NULL) {
   checkmate::assert_list(tables, names = "unique")
-  checkmate::assert_list(fields, names = "named")
+  checkmate::assert_string(layout, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
-  said <- character()
+  fields <- required_fields(layout)
+  used <- list()
   for (table in intersect(names(tables), map_table_names)) {
     rows <- tables[[table]]
-    if (!is.data.frame(rows) || nrow(rows) == 0L) {
+    if (!is.data.frame(rows)) {
       next
     }
     kept <- if (table %in% focus_tables(focus_column)) focus_column
     wanted <- missing_column_matches(rows, fields[[table]]$fields, function(target, others) {
-      use <- column_words[[target]]
       others <- setdiff(others, kept)
-      found <- others[plain_name(others) %in% names(use)[use]]
-      if (length(found) == 1L) found
+      found <- column_candidate(table, target, others)
+      use <- column_words[[target]]
+      if (
+        !is.null(found) && plain_name(found) %in% names(use)[use] && sum(plain_name(others) == plain_name(found)) == 1L
+      ) {
+        found
+      }
     })
     if (length(wanted) > 0L) {
       names(tables[[table]])[match(wanted, names(rows))] <- names(wanted)
-      pairs <- cli::ansi_collapse(sprintf("`%s` as `%s`", wanted, names(wanted)), sep2 = " and ", last = " and ")
-      said <- c(said, sprintf("%s: %s.", table, pairs))
+      if (nrow(rows) > 0L) {
+        used[[table]] <- wanted
+      }
     }
   }
-  if (length(said) > 0L) {
-    sm_inform(
-      c(
-        "The map used these columns of yours for the ones it needs:",
-        bullets(cli_escape(said), "*"),
-        "i" = "Give {.arg column_names} to choose the columns yourself."
-      ),
-      class = "stagemap_message_used_column"
-    )
+  if (length(used) > 0L) {
+    inform_used_columns(used)
   }
   tables
+}
+
+# Says, in one message of class `stagemap_message_used_column`, which of the developer's columns use_column_words() took
+# for which of the map's columns, and gives the `column_names` that chooses the same columns. `used` is a list by table
+# of character vectors, the map's names naming the developer's columns.
+inform_used_columns <- function(used) {
+  checkmate::assert_list(used, types = "character", names = "unique", min.len = 1L)
+  lines <- vapply(
+    names(used),
+    function(table) {
+      wanted <- used[[table]]
+      pairs <- vapply(
+        seq_along(wanted),
+        function(i) cli::format_inline("{.field {wanted[[i]]}} as {.field {names(wanted)[[i]]}}"),
+        character(1)
+      )
+      paste0(
+        cli::format_inline("{.field {table}}"),
+        ": ",
+        cli::ansi_collapse(pairs, sep2 = " and ", last = " and "),
+        "."
+      )
+    },
+    character(1)
+  )
+  code <- column_names_code(used)
+  give <- cli::format_inline("{.code {x}}", .envir = list2env(list(x = code), parent = baseenv()))
+  sm_inform(
+    c(
+      "The map used these columns of yours for the ones it needs:",
+      bullets(cli_escape(unname(lines)), "*"),
+      "i" = cli_escape(paste0("To choose the columns yourself, give ", give, "."))
+    ),
+    class = "stagemap_message_used_column"
+  )
 }
 
 # The words that column_words marks to use, as the help of stage_map() lists them, such as "`name` for `label` and
