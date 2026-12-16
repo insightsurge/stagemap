@@ -992,3 +992,44 @@ describe("stage_map() subtitle and alt", {
     expect_true(any(grepl('alt = "A"', code, fixed = TRUE)))
   })
 })
+
+describe("appearance words in one string", {
+  words <- function(x) unlist(data_of(x)$cards[[1L]]$appearance)
+  with_appearance <- function(value, ...) {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+    cards$appearance <- value
+    slim(cards = cards, ...)
+  }
+
+  it("sends one word for each, whether spaces, commas or a no-break space separate them", {
+    for (value in c(
+      "dashed strikethrough",
+      " dashed,strikethrough ",
+      "dashed, strikethrough",
+      "dashed\u00a0strikethrough"
+    )) {
+      expect_identical(words(with_appearance(value)), c("dashed", "strikethrough"), info = value)
+    }
+    expect_identical(words(with_appearance(factor("dashed tint"))), c("dashed", "tint"))
+    expect_identical(words(with_appearance(I(list(c("dashed tint", "fill"))))), c("dashed", "tint", "fill"))
+  })
+
+  it("does the same for the appearance of a status", {
+    map <- slim(statuses = data.frame(id = "blocked", appearance = "dashed strikethrough"))
+    expect_identical(unlist(data_of(map)$statuses[[1L]]$appearance), c("dashed", "strikethrough"))
+  })
+
+  it("keeps the string in the R tables and in the code", {
+    map <- with_appearance("dashed strikethrough")
+    expect_identical(sm_tables(map)$cards$appearance, "dashed strikethrough")
+    expect_identical(run_code(sm_code(map))$x$data, map$x$data)
+  })
+
+  it("sends no word for a missing or blank one, and keeps a focus value whole", {
+    expect_null(data_of(with_appearance(NA_character_))$cards[[1L]]$appearance)
+    expect_length(words(with_appearance("")), 0L)
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", owner = "Ann Lee")
+    map <- stage_map(cards, focus_column = "owner") |> sm_focus(values = "Ann Lee")
+    expect_identical(unlist(data_of(map)$options$focus$values), "Ann Lee")
+  })
+})

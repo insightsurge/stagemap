@@ -359,6 +359,12 @@ shiny_pick_kinds <- list(
   item = c("ids", "items", "previous", "label", "kept", "by")
 )
 
+# --- Words in one string -----------------------------------------------------------------------------------------
+
+# The columns of words that may hold several words in one string ("dashed strikethrough"), which the converter splits:
+# the engine reads each item of the list it is sent as one word. Other columns of words keep a string whole.
+spaced_word_columns <- "appearance"
+
 # --- Style hooks -------------------------------------------------------------------------------------------------
 
 # The public names a style can reach, names only: the colour roles map_theme() takes, the CSS variables the engine's
