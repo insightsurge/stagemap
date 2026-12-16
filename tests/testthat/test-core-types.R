@@ -35,7 +35,7 @@ describe("the id type", {
     )
   })
 
-  it("refuses empty and blank text, naming the rows, and takes whole numbers of any size", {
+  it("refuses empty and blank text, naming the rows, and takes large whole numbers", {
     problems <- convert_problems(list(rows = data.frame(id = c("a", "", "  ", "\t"))), types)
     expect_length(problems, 1L)
     expect_match(problems, "`rows$id[2, 3, 4]` must be an id (text that is not blank", fixed = TRUE)
@@ -44,11 +44,25 @@ describe("the id type", {
     expect_match(problems, "must be ids", fixed = TRUE)
     expect_match(convert_problems(list(rows = data.frame(id = factor(c("a", "")))), types), "rows$id[2]", fixed = TRUE)
 
-    rows <- data.frame(id = c(3e9, 1e12, 2^53))
+    rows <- data.frame(id = c(3e9, 1e12, 2^53 - 1))
     expect_identical(convert_problems(list(rows = rows), types), character())
     sent <- as_list(convert_json(list(rows = rows), types))
     expect_identical(sent$rows[[1]]$id, "3000000000")
     expect_identical(sent$rows[[2]]$id, "1000000000000")
+  })
+
+  it("refuses a number from 2^53 on, in a table and in an argument, and says to give the ids as text", {
+    problems <- convert_problems(list(rows = data.frame(id = c(1, 2^53))), types)
+    expect_match(problems, "`rows$id[2]` must be an id", fixed = TRUE)
+    expect_match(problems, "not exact in R: give the ids as text.", fixed = TRUE)
+    expect_match(convert_problems(list(rows = data.frame(id = -2^53)), types), "give the ids as text", fixed = TRUE)
+    refs <- convert_problems(list(rows = data.frame(id = "a", refs = I(list(c(1, 2^60))))), types)
+    expect_match(refs, "give the ids as text", fixed = TRUE)
+
+    expect_match(check_id_values(c(1, 2^53)), "Element 2 is not an id", fixed = TRUE)
+    expect_match(check_id_values(2^53), "give the ids as text", fixed = TRUE)
+    expect_no_match(check_id_values(1.5), "as text")
+    expect_true(check_id_values("9223372036854770001"))
   })
 
   it("leaves NA to the required check, not the blank check", {
@@ -177,7 +191,7 @@ describe("the contract's own types", {
 })
 
 describe("the id check of an argument", {
-  it("takes text, a factor and whole numbers of any size, as one value or many", {
+  it("takes text, a factor and large whole numbers, as one value or many", {
     expect_true(check_id_values("a"))
     expect_true(check_id_values(factor(c("a", "b"))))
     expect_true(check_id_values(c(7L, 3e9, 1e12)))

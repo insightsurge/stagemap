@@ -47,13 +47,28 @@ split_words <- function(x, commas = FALSE) {
   lapply(strsplit(mark_utf8(x), at, perl = TRUE), function(words) words[nzchar(words)])
 }
 
-# The one rule for an id, in a table and in an argument: text that is not blank, or a whole number of any size (the
+# A number from 2^53 on is not exact in R: it was rounded before the package saw it, so two ids can become one, or an
+# id can stop matching the one it came from. Callers: id_bad() and large_id_hint().
+too_large_id <- function(x) {
+  if (!is.numeric(x)) {
+    return(rep(FALSE, length(x)))
+  }
+  is.finite(x) & abs(x) >= 2^53
+}
+
+# What to add to the refusal of the values `x` when the first is a number too large to be an id; else "". Callers:
+# vector_problems() and check_id_values().
+large_id_hint <- function(x) {
+  if (length(x) > 0L && too_large_id(x[[1L]])) " A number this large is not exact in R: give the ids as text." else ""
+}
+
+# The one rule for an id, in a table and in an argument: text that is not blank, or a whole number below 2^53 (the
 # check on a number is not capped at the largest integer, as checkmate's integerish checks are). A factor is its text.
 # `id_bad()` says which non-missing values of a column are not ids; `check_id_values()` and `assert_id_values()` judge
 # an argument.
 id_bad <- function(x) {
   if (is.numeric(x)) {
-    return(!is.finite(x) | x != round(x))
+    return(!is.finite(x) | x != round(x) | too_large_id(x))
   }
   is_blank_text(x)
 }
@@ -75,7 +90,10 @@ check_id_values <- function(x, len = NULL) {
   }
   bad <- which(id_bad(x))
   if (length(bad) > 0L) {
-    return(sprintf("Element %d is not an id: an id is text that is not blank, or a whole number", bad[[1]]))
+    out <- sprintf("Element %d is not an id: an id is text that is not blank, or a whole number", bad[[1]])
+    # Checkmate ends its message with a full stop, so the hint gives up its own.
+    hint <- sub("[.]$", "", large_id_hint(x[bad]))
+    return(if (nzchar(hint)) paste0(out, ".", hint) else out)
   }
   TRUE
 }

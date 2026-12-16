@@ -314,7 +314,7 @@ describe("sm_select()", {
     expect_identical(commands(p$session)[[1]]$data$ids, list("3"))
   })
 
-  it("takes whole numbers of any size, as stage_map() does, and factors as their labels", {
+  it("takes large whole numbers, as stage_map() does, and factors as their labels", {
     p <- fake_proxy()
     sm_select(p$proxy, c(3e9, 2^40))
     expect_identical(commands(p$session)[[1]]$data$ids, list("3000000000", "1099511627776"))
@@ -410,7 +410,7 @@ describe("sm_highlight() on a proxy", {
     expect_length(p$session$flush_callbacks, 0L)
   })
 
-  it("refuses empty and blank ids, and takes whole numbers of any size, in every verb", {
+  it("refuses empty and blank ids, and takes large whole numbers, in every verb", {
     p <- fake_proxy()
     expect_error(sm_select(p$proxy, ""), "ids")
     expect_error(sm_highlight(p$proxy, c("a", "  ")), "ids")

@@ -150,8 +150,9 @@ and any column of the \code{changes} of \code{\link[=add_moments]{add_moments()}
 an option, such as an entry of \code{statuses} that is not a built-in status, is dropped with a warning that names it. An
 \code{NA} in an optional column counts as left out, and so does a blank cell (\code{""} or only spaces) in every optional
 column but free text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so
-\code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank
-id in a required column is an error of class \code{stagemap_error_data} that names it.
+\code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number below \code{2^53} (about 9 quadrillion;
+give a larger id as text, since a number that large is not exact in R), and an empty or blank id in a required column
+is an error of class \code{stagemap_error_data} that names it.
 
 A required column that a table still lacks after \code{column_names} is taken from a column of yours with a common name
 for it: \code{name} for \code{label}, \code{phase} for \code{stage}, \code{team} for \code{lane}, \code{source} for \code{from} and \code{target} for \code{to} (\code{from} and \code{to} are the links' ends). The name may differ in case and in \verb{_},

@@ -210,7 +210,7 @@ describe("the check for empty and blank ids", {
     )
   })
 
-  it("still takes a blank cell as missing where the column is optional, and whole numbers of any size as ids", {
+  it("still takes a blank cell as missing where the column is optional, and large whole numbers as ids", {
     expect_no_error(slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", zone = NA_character_)))
     cards <- data.frame(id = c(3e9, 1e12), label = c("A", "B"), stage = "s", lane = "l")
     map <- stage_map(cards) |> add_links(data.frame(from = 3e9, to = 1e12))
