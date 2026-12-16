@@ -6,7 +6,8 @@
 # the function takes, NULL for one the call does not add. What can be checked without rows always is: the shape of
 # `column_names`, that it names tables of the function, and that it names columns the map has in them. Your own columns
 # are looked for only in a table that adds rows, so a pipeline that filtered a table down to nothing still runs.
-layer_rename <- function(tables, column_names, call) {
+# `focus_column` is the map's, for a links column of that name.
+layer_rename <- function(tables, column_names, call, focus_column = NULL) {
   checkmate::assert_list(tables, names = "unique")
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   checkmate::assert_environment(call)
@@ -41,7 +42,7 @@ layer_rename <- function(tables, column_names, call) {
       call = call
     )
   }
-  apply_column_names(tables, column_names[intersect(names(column_names), adds)], call)
+  apply_column_names(tables, column_names[intersect(names(column_names), adds)], call, focus_column = focus_column)
 }
 
 # A data frame with no rows (also `data.frame()`, which has no columns) as NULL, which a layer reads as "none": a
@@ -128,10 +129,10 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   call <- rlang::current_env()
   # The kinds are added only with links, so without links they add nothing.
   adds <- !is.null(links) && nrow(links) > 0L
-  renamed <- layer_rename(list(links = links, kinds = if (adds) kinds), column_names, call)
+  focus_column <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["focus_column"]]
+  renamed <- layer_rename(list(links = links, kinds = if (adds) kinds), column_names, call, focus_column)
   links <- none_if_empty(renamed$links)
   kinds <- renamed$kinds
-  focus_column <- if (inherits(map, "stagemap_widget")) as.list(sm_widget_data(map)$options)[["focus_column"]]
   # A links column of the focus_column name is checked only where it is sent.
   if ("links" %in% focus_tables(focus_column)) {
     stage_map_check_focus_type(links[[focus_column]], focus_column, "links", call)

@@ -282,7 +282,12 @@ stage_map <- function(
   panels <- switches$panels
   cell_columns <- switches$cell_columns
   own <- list(cards = cards, stages = stages, lanes = lanes, statuses = if (is.data.frame(statuses)) statuses)
-  renamed <- apply_column_names(own, column_names, call)
+  # The columns this layout needs; a relay has no lanes, so none of its columns are picked up for them.
+  fields <- sm_required_for(sm_spec()$fields, list(layout = layout))
+  if (relay) {
+    fields$lanes <- NULL
+  }
+  renamed <- apply_column_names(own, column_names, call, fields = fields, focus_column = focus_column)
   cards <- renamed$cards
   stages <- renamed$stages
   # A relay has no lanes: a table given to it was named in the warning above, and is not sent.
@@ -400,11 +405,21 @@ stage_map_check_available <- function(given, call) {
 # `tables` with the columns that `column_names` names given the map's own names. `tables` is a list, named by table, of
 # the tables the call was given (NULL for one left out); `column_names` is the argument of the map functions, or NULL.
 # A table that is not there, a name the table's rows do not have in the engine's contract or that is reserved in it,
-# a column that is missing and a name that two columns would hold are one error of class `stagemap_error_data`.
-apply_column_names <- function(tables, column_names, call = rlang::caller_env()) {
+# a column that is missing and a name that two columns would hold are one error of class `stagemap_error_data`. Then a
+# required column still missing is taken from a column named by its own word (see use_column_words()): `fields` say
+# which columns are required, and `focus_column` names a column to leave.
+apply_column_names <- function(
+  tables,
+  column_names,
+  call = rlang::caller_env(),
+  fields = sm_spec()$fields,
+  focus_column = NULL
+) {
   checkmate::assert_list(tables, names = "unique")
   checkmate::assert_list(column_names, types = "character", names = "unique", null.ok = TRUE)
   checkmate::assert_environment(call)
+  checkmate::assert_list(fields, names = "named")
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
   problems <- NULL
   for (table in names(column_names)) {
     wanted <- column_names[[table]]
@@ -440,7 +455,7 @@ apply_column_names <- function(tables, column_names, call = rlang::caller_env())
       call = call
     )
   }
-  tables
+  use_column_words(tables, fields, focus_column)
 }
 
 # What is wrong with the renaming `wanted` (`c(<the map's name> = "<your column>")`) of the data frame `data`, the
