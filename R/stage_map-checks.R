@@ -25,13 +25,7 @@ stage_map_joins <- list(
   list(table = "cards", column = "stage", to = "stages"),
   list(table = "cards", column = "lane", to = "lanes"),
   list(table = "cards", column = "zone", to = "zones"),
-  # A column of that name may be a table's own, with something else in it, so the error says what it is read as.
-  list(
-    table = "cards",
-    column = "after",
-    to = "cards",
-    note = "`after` draws an arrow from the card it names: rename a column of your own that holds something else."
-  ),
+  list(table = "cards", column = "after", to = "cards"),
   list(table = "cards", column = "variants", to = "variants", split = TRUE),
   list(table = "links", column = "from", to = "cards"),
   list(table = "links", column = "to", to = "cards"),
@@ -123,6 +117,9 @@ stage_map_join_problems <- function(data) {
     if (length(bad) == 0L) {
       return(NULL)
     }
+    own <- r_columns[[join$table]][[join$column]]
+    # A cell that lists ids in a column that takes one.
+    note <- c(own$note, if (any(grepl(",", bad, fixed = TRUE))) own$several)
     check_lines(
       paste0(field, " has ids that ", target_ids, cli::format_inline(" lacks: {.val {bad}}.")),
       paste0(
@@ -133,7 +130,7 @@ stage_map_join_problems <- function(data) {
         " to ",
         stage_map_table_words[[to]]$given,
         ".",
-        if (!is.null(join$note)) paste0(" ", join$note)
+        if (length(note) > 0L) paste0(" ", paste(note, collapse = " "))
       )
     )
   })

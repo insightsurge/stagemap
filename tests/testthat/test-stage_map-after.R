@@ -65,16 +65,29 @@ describe("cards$after", {
     expect_match(message, "gone", fixed = TRUE)
     expect_match(message, "draw, label", fixed = TRUE)
     expect_no_match(message, "links$from", fixed = TRUE)
+    expect_match(gsub("\\s+", " ", message), "One id per cell: add a second arrow with `add_links()`", fixed = TRUE)
+    plain <- expect_error(stage_map(followed(c(NA, "gone", NA))), class = "stagemap_error_data")
+    expect_no_match(conditionMessage(plain), "One id per cell", fixed = TRUE)
     expect_match(gsub("\\s+", " ", message), "rename a column of your own that holds something else", fixed = TRUE)
   })
 
-  it("refuses a column that does not hold ids", {
-    for (wrong in list(list("a", "b", "c"), c(TRUE, FALSE, TRUE), c(NA, 1.5, 2))) {
+  it("refuses a column that does not hold ids, saying to rename a column of your own", {
+    dates <- as.Date("2026-01-05") + 0:2
+    for (wrong in list(list("a", "b", "c"), c(TRUE, FALSE, TRUE), c(NA, 1.5, 2), dates)) {
       cards <- followed()
       cards$after <- wrong
       error <- expect_error(stage_map(cards), class = "stagemap_error_data")
       expect_match(error$problems[[1]], "cards$after", fixed = TRUE)
+      message <- gsub("\\s+", " ", conditionMessage(error))
+      expect_match(message, "rename a column of your own that holds something else", fixed = TRUE)
     }
+  })
+
+  it("adds that note to no other column's error", {
+    cards <- followed()
+    cards$label <- c(TRUE, FALSE, TRUE)
+    error <- expect_error(stage_map(cards), class = "stagemap_error_data")
+    expect_no_match(conditionMessage(error), "rename a column of your own")
   })
 
   it("takes your own column name through column_names, and no other name by itself", {
@@ -248,6 +261,12 @@ describe("the id of an arrow from cards$after", {
     map <- stage_map(followed())
     expect_error(sm_select(map, link = "after:draw:check"), class = "stagemap_error_id")
     expect_error(sm_highlight(map, c("draw", "check"), links = "after:label:check"), class = "stagemap_error_data")
+  })
+
+  it("leaves no number to name an arrow, so a number stops before add_links() comes", {
+    map <- stage_map(followed())
+    expect_error(sm_select(map, link = "1"), class = "stagemap_error_id")
+    expect_error(sm_highlight(map, c("draw", "label"), links = "1"), class = "stagemap_error_id")
   })
 
   it("is a number where a link of add_links() or another arrow has it", {

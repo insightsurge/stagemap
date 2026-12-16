@@ -118,3 +118,15 @@ after_checked_fields <- function(fields) {
   fields$cards$fields$after <- from
   fields
 }
+
+# The notes of the columns R reads itself (see r_columns) that `problems`, lines with paths such as cards$after[2], are
+# about; `character(0)` for none.
+r_column_notes <- function(problems) {
+  checkmate::assert_character(problems, any.missing = FALSE)
+  notes <- lapply(names(r_columns), function(table) {
+    lapply(names(r_columns[[table]]), function(column) {
+      if (any(grepl(paste0("`", table, "$", column), problems, fixed = TRUE))) r_columns[[table]][[column]]$note
+    })
+  })
+  as.character(unlist(notes))
+}
