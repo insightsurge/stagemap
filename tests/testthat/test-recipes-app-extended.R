@@ -10,13 +10,12 @@ withr::with_dir(app_dir, sys.source("app.R", envir = app))
 all_recipes <- app$recipes$recipes_all()
 
 describe("the Verbs tab of the recipes app", {
-  it("sends every verb of every recipe to a map without an error", {
+  it("sends every verb of every recipe, in every kind it lists, to a map without an error", {
     for (id in names(all_recipes)) {
-      parts <- all_recipes[[id]]$parts
-      map <- app$recipes$recipe_build(parts)
-      for (verb in app$rc_verbs(parts)) {
-        # A verb on the widget is checked against the map's ids; hiding a card between a zone's cards is refused.
-        if (!verb$fn %in% c("sm_hide", "sm_unfold")) {
+      for (kind in all_recipes[[id]]$kinds) {
+        parts <- app$recipes$recipe_set_kind(all_recipes[[id]]$parts, kind)
+        map <- app$recipes$recipe_build(parts)
+        for (verb in app$rc_verbs(parts)) {
           result <- tryCatch(do.call(verb$fn, c(list(map), verb$args)), error = function(error) conditionMessage(error))
           expect_s3_class(result, "stagemap_widget")
         }

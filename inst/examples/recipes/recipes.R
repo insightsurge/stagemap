@@ -317,7 +317,7 @@ recipe_lineage <- function() {
         label = c("Data flows on", "Population flags"),
         line = c("solid", "double"),
         strong = c(FALSE, TRUE),
-        colour_from = c(NA, "from")
+        colour_from = c("to", "from")
       )
     ),
     args = list(title = "Trial analysis lineage")
@@ -964,9 +964,9 @@ so_eff|so_study|goes|
         "
 id|label|line|end|tone
 spec|Written spec|solid|arrow|
-result|Result to compare|dashed|arrow|
-goes|Goes on to|solid|arrow|muted
-rework|Sent back for rework|dashdot|arrow|bad
+result|Result to compare|dashed|tick|
+goes|Goes on to|solid|none|muted
+rework|Sent back for rework|dashdot|bar|bad
 "
       ),
       zones = recipe_table(
@@ -1170,8 +1170,8 @@ border|At the border|Nothing passes until the officer has what is asked for.|blu
       stays = recipe_table(
         "
 item|card|moment|until_moment|note|tone
-invoice|o_inv|g2|g3|Being corrected|warn
-parcels|c_look|g2|g3|Held at the border|bad
+invoice|o_inv|g2|g3|Wednesday: being corrected|warn
+parcels|c_look|g2|g3|Wednesday: held at the border|bad
 "
       ),
       moments = recipe_table(
@@ -1400,7 +1400,7 @@ f_update|Send a firmware update||response|soft|waiting||
 "
   )
   # Who does each card, to pick cards by: its subtitle's team, else the engineers.
-  cards$team_on_it <- ifelse(is.na(cards$subtitle), "Engineering", cards$subtitle)
+  cards$team <- ifelse(is.na(cards$subtitle), "Engineering", cards$subtitle)
   recipe_make(
     id = "manufacturing",
     title = "A product from design to returns",
@@ -1419,7 +1419,8 @@ f_update|Send a firmware update||response|soft|waiting||
       lanes = data.frame(
         id = c("mech", "elec", "soft", "qual"),
         label = c("Case and hinge", "Electronics", "Firmware", "Quality"),
-        height = c(200, NA, NA, NA)
+        height = c(200, NA, NA, NA),
+        text = c("Mechanical design and the mould.", NA, NA, "Signs off and reviews.")
       ),
       statuses = data.frame(id = "action", label = "Corrective action", tone = "warn"),
       links = recipe_table(
@@ -1491,7 +1492,7 @@ m4|f_hinge|done
     ),
     args = list(
       title = "A product from design to returns",
-      focus_column = "team_on_it",
+      focus_column = "team",
       intro = "From the first returns to the fix"
     )
   )
@@ -3107,6 +3108,64 @@ recipe_read <- function(parts) {
   parts
 }
 
+# TRUE where the map of `parts` picks a stage: on a grid that shows its panels, with a stage that has a text, an
+# overline or a snippet, or with moments. Elsewhere a click on a stage name and sm_select(stage =) do nothing.
+recipe_stages_open <- function(parts) {
+  recipe_assert_parts(parts)
+  stages <- parts$tables$stages
+  told <- vapply(
+    intersect(c("text", "overline", "snippet"), names(stages)),
+    function(column) any(!is.na(stages[[column]])),
+    logical(1)
+  )
+  moments <- parts$tables$moments
+  identical(parts$args$layout %||% "grid", "grid") &&
+    !isFALSE(parts$args$panels) &&
+    (any(told) || (is.data.frame(moments) && nrow(moments) > 0L))
+}
+
+# The ids a column of flags marks as TRUE: a stage or lane folded, or a card hidden or disabled, at the start.
+recipe_flagged <- function(table, column) {
+  checkmate::assert_data_frame(table, null.ok = TRUE)
+  checkmate::assert_string(column, min.chars = 1L)
+  if (is.null(table[[column]])) character() else as.character(table$id[which(as.logical(table[[column]]))])
+}
+
+# What the map of `parts` draws when it opens: `cards`, `stages` and `lanes` the ids in the picture and not folded away
+# or hidden, `links` the rows of the links table that join two such cards. Only the grid folds. The verbs of the app
+# act on these, so that what they do can be seen.
+recipe_drawn <- function(parts) {
+  recipe_assert_parts(parts)
+  tables <- recipe_read(parts)$tables
+  cards <- tables$cards
+  grid <- identical(parts$args$layout %||% "grid", "grid")
+  variants <- as.character(tables$variants$id)
+  shown <- if (length(variants) > 0L) in_variant(cards, parts$args$variant %||% variants[[1L]]) else TRUE
+  stages <- as.character(if (is.data.frame(tables$stages)) tables$stages$id else unique(cards$stage))
+  lanes <- as.character(if (is.data.frame(tables$lanes)) tables$lanes$id else unique(cards$lane))
+  folded_stages <- if (grid) recipe_flagged(tables$stages, "folded") else character()
+  folded_lanes <- if (grid) recipe_flagged(tables$lanes, "folded") else character()
+  stages <- setdiff(stages, folded_stages)
+  lanes <- setdiff(lanes, folded_lanes)
+  ids <- as.character(cards$id[shown])
+  away <- recipe_flagged(cards, "hidden")
+  in_fold <- as.character(cards$id[as.character(cards$stage) %in% folded_stages])
+  if (grid) {
+    in_fold <- c(in_fold, as.character(cards$id[as.character(cards$lane) %in% folded_lanes]))
+  }
+  ids <- setdiff(ids, c(away, in_fold))
+  links <- tables$links
+  drawn_links <- if (is.data.frame(links)) which(links$from %in% ids & links$to %in% ids) else integer()
+  list(cards = ids, stages = stages, lanes = lanes, links = drawn_links)
+}
+
+# The arguments of the sm_select() call that picks what the pick record `record` picked, written as sm_code() writes a
+# picked map.
+recipe_pick_args <- function(record) {
+  checkmate::assert_list(record, names = "unique", min.len = 1L)
+  code_map_start_calls(list(), list(selected = record))[[1L]]$args
+}
+
 # The name the map gives the link in row `row` of the table `links`: its own id, else its row number.
 recipe_link_id <- function(links, row) {
   checkmate::assert_data_frame(links, min.rows = 1L)
@@ -3385,10 +3444,23 @@ recipe_arg_choices <- function(name, parts) {
     bundle_links = ,
     flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
     orientation = stage_map_choices$orientation,
-    focus_column = recipe_focus_choices(recipe_read(parts)$tables$cards),
+    focus_column = recipe_focus_labels(parts),
     variant = as.character(parts$tables$variants$id),
     character()
   )
+}
+
+# The choices of focus_column for `parts`: the names the map reads the cards' columns by (recipe_focus_choices()),
+# each renamed one labelled with the recipe's own name beside it.
+recipe_focus_labels <- function(parts) {
+  recipe_assert_parts(parts)
+  choices <- recipe_focus_choices(recipe_read(parts)$tables$cards)
+  own <- names(parts$tables$cards)[match(choices, recipe_read_names(parts, "cards"))]
+  renamed <- own != choices
+  if (any(renamed)) {
+    names(choices) <- ifelse(renamed, sprintf("%s (your %s)", choices, own), choices)
+  }
+  choices
 }
 
 # The columns of `cards` a focus_column can pick by: those of text, factors or numbers, but for the id and for a name

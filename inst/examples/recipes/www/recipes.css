@@ -935,7 +935,7 @@ body.rc-has-full {
 }
 
 .rc-result-code {
-  max-height: 16em;
+  max-height: 28em;
   margin: 4px 12px 8px;
   overflow: auto;
   background: transparent;
