@@ -4,13 +4,17 @@ skip_without_chrome()
 # the page and the state. Maps that come late (in renderUI(), a module or a hidden tab) are in test-shiny-browser.R.
 # Each app writes what the server saw as JSON in the text output "dump" (read with dump_read(), helper-shiny.R).
 
-# Each app is shared by the tests of this file that use it, opened afresh for each (shared_app(), helper-shiny.R). A
-# test of what the page holds back, of a late answer, of two steps in one breath or of the first draw has its own app.
+# Each app is shared by the tests of this file that use it, opened afresh for each (shared_app(), helper-shiny.R), one
+# app running at a time: asking for another stops the one before. A test of what the page holds back, of a late
+# answer, of two steps in one breath or of the first draw has its own app.
 file_env <- environment()
 shared_pages <- new.env(parent = emptyenv())
 
 # The shared app of the folder `path`, at the size the app starts with.
 app_page <- function(path) {
+  for (other in setdiff(names(shared_pages), path)) {
+    shared_pages[[other]](stop = TRUE)
+  }
   if (is.null(shared_pages[[path]])) {
     shared_pages[[path]] <- shared_app(
       function(env, width, height) app_driver(path, env = env, width = width, height = height),

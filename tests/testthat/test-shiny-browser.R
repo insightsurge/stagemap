@@ -92,12 +92,13 @@ practices_page <- shared_app(
   env = environment()
 )
 
-# Opens the app and waits for its first map, which arrives with a renderUI().
-open_practices <- function(env = parent.frame(), fresh = FALSE) {
+# Opens the app, the shared one at the query string `query` (see the app's header), and waits for its first map, which
+# arrives with a renderUI().
+open_practices <- function(env = parent.frame(), fresh = FALSE, query = "") {
   app <- if (fresh) {
     app_driver(test_path("apps", "shiny-practices"), env = env)
   } else {
-    practices_page(width = NULL, height = NULL)
+    practices_page(width = NULL, height = NULL, query = query)
   }
   map_drawn(app, "main")
   dump_wait(app, "d.selected.main_selected")
@@ -391,8 +392,7 @@ describe("modules added while the app runs", {
   })
 
   it("keeps static nested hyphenated modules apart with distinct map_theme()s, verbs and inputs", {
-    app <- open_practices()
-    app$run_js("location.search = '?static=1'")
+    app <- open_practices(query = "?static=1")
     for (id in c("static-a-map", "static-a-inner-map", "static-b-map", "static-b-inner-map")) {
       map_drawn(app, id)
     }
@@ -448,8 +448,7 @@ describe("a map in a tab added while the app runs", {
 
 describe("a map in a tab that is not shown when the page loads", {
   it("applies a command sent meanwhile, keeps every command of 150 sent while hidden, and tells the server the state of a map drawn while hidden", {
-    app <- open_practices()
-    app$run_js("location.search = '?tabs=1'")
+    app <- open_practices(query = "?tabs=1")
     wait_page(app, "document.querySelector('a[data-value=\"Hidden\"]') !== null")
     map_drawn(app, "main")
     expect_identical(app$get_js("document.querySelectorAll('#hidden_map [data-card]').length"), 0L)
@@ -770,8 +769,7 @@ describe("a map under a Content-Security-Policy", {
   # Opens the app under `policy`, where its first map arrives with renderUI(); `query` can add the output that is in the
   # page from the start ("&fixed=1").
   under <- function(policy, query = "", env = parent.frame()) {
-    app <- open_practices(env = env)
-    app$run_js(sprintf("location.search = '?csp=%s%s'", policy, query))
+    app <- open_practices(env = env, query = sprintf("?csp=%s%s", policy, query))
     wait_page(app, "window.__violations !== undefined")
     map_drawn(app, "main")
     pick_card(app, "main", "a")

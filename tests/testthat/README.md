@@ -109,7 +109,8 @@ the same R process, so the server starts a new session and the page keeps nothin
 scroll. What the browser itself would keep is set back too: the page's storage, the window size, emulated media features
 (colour scheme, forced colours) and the pointer; a page that asks before it is left is answered yes; and
 `page_console()` reads only what the new page wrote. An app that does not open afresh is replaced by a new one, with a
-warning in the log saying why. The tests of such a file must pass in any order.
+warning in the log saying why; past two such restarts in a file the test fails instead. A file that shares several apps
+keeps one running at a time (`stop = TRUE`). The tests of such a file must pass in any order.
 
 A test keeps an app of its own when sharing would hide what it checks: "do X, then Y at once" (above), a leak count
 over many rounds, what happens as an app starts, and a test that stops its app. So does any app that keeps state in its

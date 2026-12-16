@@ -111,43 +111,67 @@ page_console <- function(app, levels = "error") {
 # opened again on every later ask. Opening again loads the page anew from the same R process, which starts a new Shiny
 # session, so the server's state starts again, and drops all the page held: its elements, its scripts' state, focus
 # and scroll. What a new page does not undo is set back too: the window size, emulated media features (colour scheme,
-# forced colours) and the console a test reads with page_console(). An app that does not open afresh, for any reason,
-# is stopped and a new one started, with a warning that says why, so one broken page cannot fail the rest of the file.
-# A test of what happens as an app starts, of what two quick actions do together ("do X, then Y at once") or of what
-# is left behind over many rounds opens its own.
+# forced colours) and the console a test reads with page_console(). An app that does not open afresh, or no longer
+# answers, is stopped and a new one started, with a warning that says why, so one broken page cannot fail the rest of
+# the file; past `shared_app_restart_limit` such restarts in one file the test fails instead, so a defect in opening a
+# new session cannot hide behind restarts. A test of what happens as an app starts, of what two quick actions do
+# together ("do X, then Y at once") or of what is left behind over many rounds opens its own.
 shared_app_env <- new.env(parent = emptyenv())
 shared_app_env$opened <- list()
 
+# How many times one shared app may be replaced in a file before the test that asks for it fails.
+shared_app_restart_limit <- 2L
+
 # `start(env, width, height)` starts the app (with app_driver(), so it is stopped when `env` ends: give the file's own
-# environment). The function returned takes the window size (NULL: the size the app started with), and `query`, a
-# query string to open the page with; it
-# takes and ignores the arguments a function that starts a fresh app for each test takes (`env`), so a file can pass
-# either to the same helpers.
+# environment). The function returned takes the window size (NULL: the size the app started with) and `query`, a query
+# string to open the page with; `stop = TRUE` stops the app instead, for a file that shares more than one app and keeps
+# one running at a time. It takes and ignores the arguments a function that starts a fresh app for each test takes
+# (`env`), so a file can pass either to the same helpers.
 shared_app <- function(start, env) {
   checkmate::assert_function(start, args = c("env", "width", "height"))
   checkmate::assert_environment(env)
   held <- new.env(parent = emptyenv())
-  function(width = 1440, height = 900, query = "", ...) {
+  held$restarts <- 0L
+  function(width = 1440, height = 900, query = "", stop = FALSE, ...) {
     checkmate::assert_number(width, lower = 1, null.ok = TRUE)
     checkmate::assert_number(height, lower = 1, null.ok = TRUE)
     checkmate::assert_string(query)
+    checkmate::assert_flag(stop)
     app <- held$app
-    if (!is.null(app) && shared_app_alive(app)) {
-      opened <- tryCatch(
-        {
-          shared_app_open(app, paste0(held$url, query), width %||% held$size[[1]], height %||% held$size[[2]])
-          TRUE
-        },
-        error = function(e) {
-          why <- gsub("\\s+", " ", conditionMessage(e))
-          cli::cli_alert_warning("The shared app did not open afresh ({why}); a new one is started.")
-          FALSE
-        }
-      )
-      if (opened) {
+    if (stop) {
+      if (!is.null(app)) {
+        tryCatch(app$stop(), error = function(e) NULL)
+      }
+      held$app <- NULL
+      return(invisible(NULL))
+    }
+    if (!is.null(app)) {
+      why <- if (!shared_app_alive(app)) {
+        "it no longer answers"
+      } else {
+        tryCatch(
+          {
+            shared_app_open(app, paste0(held$url, query), width %||% held$size[[1]], height %||% held$size[[2]])
+            NULL
+          },
+          error = function(e) gsub("\\s+", " ", conditionMessage(e))
+        )
+      }
+      if (is.null(why)) {
         return(app)
       }
       tryCatch(app$stop(), error = function(e) NULL)
+      held$app <- NULL
+      held$restarts <- held$restarts + 1L
+      if (held$restarts > shared_app_restart_limit) {
+        cli::cli_abort(c(
+          "The shared app did not open afresh, after {shared_app_restart_limit} restarts in this file.",
+          "x" = why
+        ))
+      }
+      cli::cli_alert_warning(
+        "The shared app did not open afresh ({why}); a new one is started (restart {held$restarts} of {shared_app_restart_limit})."
+      )
     }
     app <- start(env = env, width = width, height = height)
     held$app <- app
@@ -176,8 +200,6 @@ shared_app_open <- function(app, url, width, height) {
   session <- app$get_chromote_session()
   # The limit of every call to the browser here, the same as the waits'.
   limit <- browser_wait()
-  # The console a test reads starts here (page_console()).
-  shared_app_env$opened[[rlang::obj_address(app)]] <- Sys.time()
   before <- app$get_js(
     "(() => { localStorage.clear(); sessionStorage.clear(); return Shiny.shinyapp.config.sessionId; })()"
   )
@@ -191,6 +213,10 @@ shared_app_open <- function(app, url, width, height) {
   # Each page is waited for by polling, with wait_page()'s limit, not for Chrome's load event: a wait for that event
   # once ran on for over ten minutes, past its own limit, when the event did not come.
   for (address in c("about:blank", url)) {
+    if (!identical(address, "about:blank")) {
+      # The console a test reads starts here, once the page before has gone (page_console()).
+      shared_app_env$opened[[rlang::obj_address(app)]] <- Sys.time()
+    }
     session$Page$navigate(address, timeout_ = limit)
     wait_page(
       app,
@@ -204,10 +230,9 @@ shared_app_open <- function(app, url, width, height) {
   session$Runtime$evaluate(paste(readLines(tracer, warn = FALSE), collapse = "\n"), timeout_ = limit)
   app$wait_for_js("window.shinytest2 && window.shinytest2.ready === true")
   wait_page(app, sprintf("Shiny.shinyapp?.config?.sessionId && Shiny.shinyapp.config.sessionId !== '%s'", before))
-  # The window size last, on the new page: shinytest2 waits for Shiny after a resize with the script it puts in each
-  # page, which a page a test opened itself (`location.search = ...`) does not have.
+  # The window size last, on the new page, and without shinytest2's own wait for Shiny: page_settle() waits.
   if (!all(unlist(app$get_window_size()) == c(width, height))) {
-    app$set_window_size(width, height)
+    app$set_window_size(width, height, wait = FALSE)
   }
   page_settle(app)
   invisible(app)
