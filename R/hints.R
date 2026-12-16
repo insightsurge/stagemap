@@ -133,6 +133,7 @@ missing_column_matches <- function(rows, fields, find) {
     if (target %in% names(rows)) {
       next
     }
+    # A column without a name (NA) is never offered: plain_name() refuses NA.
     found <- find(target, setdiff(names(rows), c(names(fields), wanted, NA)))
     if (!is.null(found)) {
       wanted[[target]] <- found
@@ -165,16 +166,30 @@ use_column_words <- function(tables, fields, focus_column = NULL) {
     if (length(wanted) > 0L) {
       names(tables[[table]])[match(wanted, names(rows))] <- names(wanted)
       pairs <- cli::ansi_collapse(sprintf("`%s` as `%s`", wanted, names(wanted)), sep2 = " and ", last = " and ")
-      said <- c(said, sprintf("In %s, used %s.", table, pairs))
+      said <- c(said, sprintf("%s: %s.", table, pairs))
     }
   }
   if (length(said) > 0L) {
     sm_inform(
-      c(cli_escape(said), "Pass {.arg column_names} to choose the columns yourself."),
+      c(
+        "The map used these columns of yours for the ones it needs:",
+        bullets(cli_escape(said), "*"),
+        "i" = "Give {.arg column_names} to choose the columns yourself."
+      ),
       class = "stagemap_message_used_column"
     )
   }
   tables
+}
+
+# The words that column_words marks to use, as the help of stage_map() lists them, such as "`name` for `label` and
+# `phase` for `stage`".
+used_column_words_help <- function() {
+  pairs <- unlist(lapply(names(column_words), function(target) {
+    use <- column_words[[target]]
+    sprintf("`%s` for `%s`", names(use)[use], rep(target, sum(use)))
+  }))
+  cli::ansi_collapse(pairs, sep2 = " and ", last = " and ")
 }
 
 # A hint for the required columns that the tables of `data` lack, where a column of the table is likely meant: one

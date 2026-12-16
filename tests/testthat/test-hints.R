@@ -123,17 +123,18 @@ describe("column_candidate()", {
 
 describe("an error about a missing column", {
   it("gives the column_names that renames the likely columns, and the call it gives works", {
-    cards <- data.frame(task_id = "a", Name = "A", stage_id = "s", lane = "l")
+    # `title` is a word the hint suggests for `label`, but the map never takes on its own
+    cards <- data.frame(task_id = "a", title = "A", stage_id = "s", lane = "l")
     message <- refusal(stage_map(cards))
-    code <- "column_names = list(cards = c(id = \"task_id\", label = \"Name\", stage = \"stage_id\"))"
+    code <- "column_names = list(cards = c(id = \"task_id\", label = \"title\", stage = \"stage_id\"))"
     expect_match(message, code, fixed = TRUE)
-    fixed <- list(cards = c(id = "task_id", label = "Name", stage = "stage_id"))
+    fixed <- list(cards = c(id = "task_id", label = "title", stage = "stage_id"))
     expect_s3_class(stage_map(cards, column_names = fixed), "stagemap_widget")
   })
 
   it("does the same for a layer's tables", {
-    message <- refusal(add_links(two(), data.frame(source = "a", target = "b")))
-    expect_match(message, "column_names = list(links = c(from = \"source\", to = \"target\"))", fixed = TRUE)
+    message <- refusal(add_links(two(), data.frame(source_id = "a", target_id = "b")))
+    expect_match(message, "column_names = list(links = c(from = \"source_id\", to = \"target_id\"))", fixed = TRUE)
   })
 
   it("is still the data error when a column holds a brace, offered for a rename or not", {
@@ -353,6 +354,14 @@ describe("a column picked up by its own name", {
     expect_identical(sm_tables(out$value)$stages$label, "S")
   })
 
+  it("works the same through date_map(), for the cards and the stages", {
+    stages <- data.frame(id = c("Collect", "Test"), name = c("C", "T"), date = c("2026-03-02", "2026-03-03"))
+    out <- picked(date_map(own, stages))
+    expect_length(out$messages, 1L)
+    expect_identical(sm_tables(out$value)$stages$label, c("C", "T"))
+    expect_identical(sm_tables(out$value)$cards$lane, c("Lab", "Lab"))
+  })
+
   it("names each table it renamed, in the one message", {
     out <- picked(stage_map(own, data.frame(id = c("Collect", "Test"), name = c("C", "T"))))
     expect_length(out$messages, 1L)
@@ -400,7 +409,7 @@ describe("a column picked up by its own name", {
   })
 
   it("does not take a links column focus_column names", {
-    map <- picked(stage_map(own, focus_column = "source"))$value
+    map <- picked(stage_map(cbind(own, source = "x"), focus_column = "source"))$value
     expect_match(refusal(add_links(map, data.frame(source = "a", to = "b"))), "from", fixed = TRUE)
   })
 
@@ -409,5 +418,16 @@ describe("a column picked up by its own name", {
     again <- picked(run_code(sm_code(map)))
     expect_length(again$messages, 0L)
     expect_identical(again$value$x$data, map$x$data)
+  })
+})
+
+describe("used_column_words_help()", {
+  it("lists the words the map takes, and none it only suggests", {
+    help <- used_column_words_help()
+    for (pair in c("`name` for `label`", "`phase` for `stage`", "`team` for `lane`", "`source` for `from`")) {
+      expect_match(help, pair, fixed = TRUE)
+    }
+    expect_match(help, " and `target` for `to`$")
+    expect_no_match(help, "title|state|day")
   })
 })

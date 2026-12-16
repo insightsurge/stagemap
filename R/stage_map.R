@@ -29,6 +29,13 @@
 #' `7` and `"7"` are the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank
 #' id in a required column is an error of class `stagemap_error_data` that names it.
 #'
+#' A required column that a table still lacks after `column_names` is taken from a column of yours with a common name
+#' for it: `r used_column_words_help()` (`from` and `to` are the links' ends). The name may differ in case and in `_`,
+#' `-`, `.` or spaces, such as `Team`. Such a column is taken only when exactly one column of the table has the name,
+#' never in place of a column the table has or the column `focus_column` names, and one message of class
+#' `stagemap_message_used_column` says which columns each call took. Other likely names, such as `title` for `label`,
+#' are only offered in the error about the missing column.
+#'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
 #'
@@ -150,8 +157,9 @@
 #'   checked, and the widget keeps them under the map's names, so [sm_tables()] and [sm_code()] give them so. A table
 #'   that was not given, a name that is not a column of that table, a column the table lacks and a name the table
 #'   already holds are errors of class `stagemap_error_data` that name both. Each `add_*()` function has a
-#'   `column_names` of its own, for the tables it takes. An error about a missing column offers the `column_names` that
-#'   renames a column likely meant. `NULL`, the default, renames nothing.
+#'   `column_names` of its own, for the tables it takes. A required column still missing after it may be taken from a
+#'   column with a common name for it (see "Details"). An error about a missing column offers the `column_names` that
+#'   renames a column likely meant. `NULL`, the default, renames nothing of its own.
 #' @param title The map's title, as one string, drawn above it. `NULL` draws no title.
 #' @param subtitle One line drawn under the title, as one string; Markdown such as `*words*` or `[a link](url)` is
 #'   drawn inline. `NULL` draws none.
