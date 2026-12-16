@@ -2,8 +2,16 @@ skip_without_chrome()
 
 # --- The wrapper maps in a Shiny app (tests/testthat/apps/stage-map-wrappers/) ---------------------------------
 
-open_wrappers <- function(env = parent.frame()) {
-  app <- app_driver(test_path("apps", "stage-map-wrappers"), env = env)
+# One app for the tests of this file, opened afresh for each.
+wrappers_page <- shared_app(
+  function(env, width, height) {
+    app_driver(test_path("apps", "stage-map-wrappers"), env = env, width = width, height = height)
+  },
+  env = environment()
+)
+
+open_wrappers <- function() {
+  app <- wrappers_page(width = NULL, height = NULL)
   wait_page(
     app,
     "document.querySelectorAll('#grid [data-card], #relay [data-card], #dates [data-card]').length === 12"
@@ -91,89 +99,113 @@ describe("a grid stage_map(), relay_map() and date_map() in a plain Shiny app", 
 })
 
 describe("a grid stage_map(), relay_map() and date_map() built by the server while the app runs", {
+  kinds <- c("grid", "relay", "dates")
+  # The map `id` is drawn by the layout asked for, and works.
+  drive_kind <- function(app, id, kind, ...) {
+    wait_page(app, sprintf("document.querySelectorAll('#%s [data-card]').length === 4", id))
+    expect_identical(drawn_kind(app, id), kind, info = id)
+    drive_map(app, id, theme_b_accent, ...)
+  }
+
   it("draws, answers and runs the verbs in a tab not shown when the page loads, also one sent meanwhile", {
     app <- open_wrappers()
-    for (kind in c("grid", "relay", "dates")) {
+    for (kind in kinds) {
       id <- paste0("tab_", kind)
       expect_identical(app$get_js(sprintf("document.querySelectorAll('#%s [data-card]').length", id)), 0L)
       # Sent while the tab has never been shown
       dump_press(app, paste0(id, "_select_c"))
       app$run_js(sprintf("document.querySelector('a[data-value=\"Tab %s\"]').click()", kind))
       dump_wait(app, sprintf("d.%s.selected?.[0] === 'c'", id))
-      drive_map(app, id, theme_b_accent, folds = kind == "grid")
+      drive_kind(app, id, kind, folds = kind == "grid")
       full_screen_round(app, id)
     }
+    expect_identical(page_console(app), character())
   })
 
-  it("draws, answers and runs the verbs in a tab added while the app runs, and again after the tab is removed", {
+  it("draws, answers and covers the window in a tab added while the app runs, also when it is added a second time", {
     app <- open_wrappers()
-    for (kind in c("grid", "relay", "dates")) {
+    for (kind in kinds) {
       id <- paste0("added_", kind)
+      gone <- sprintf("document.getElementById('%s') === null", id)
       click_now(app, paste0("#append_", kind))
-      drive_map(app, id, theme_b_accent, folds = kind == "grid")
+      drive_kind(app, id, kind, folds = kind == "grid")
+      full_screen_round(app, id)
       click_now(app, "#remove_tab")
-      wait_page(app, sprintf("document.getElementById('%s') === null", id))
+      wait_page(app, gone)
+      # The same output id in a new tab draws and answers again
+      click_now(app, paste0("#append_", kind))
+      wait_page(app, sprintf("document.querySelectorAll('#%s [data-card]').length === 4", id))
+      wrap_pick(app, id, "a")
+      expect_identical(unlist(dump_read(app)[[id]]$selected), "a", info = id)
+      click_now(app, "#remove_tab")
+      wait_page(app, gone)
     }
     expect_identical(page_console(app), character())
   })
 
   it("draws, answers, runs the verbs and covers the window in a modal, and leaves nothing when it closes", {
     app <- open_wrappers()
-    for (kind in c("grid", "relay", "dates")) {
+    for (kind in kinds) {
       id <- paste0("modal_", kind)
       click_now(app, paste0("#open_modal_", kind))
-      drive_map(app, id, theme_b_accent, folds = kind == "grid")
+      drive_kind(app, id, kind, folds = kind == "grid")
       full_screen_round(app, id)
-      # Closed while the map covers the window
+      # Closed while the map covers the window and holds the keyboard
       click_now(app, sprintf("#%s [data-k=full-screen]", id))
       wait_page(app, "document.documentElement.style.overflow === 'hidden'")
+      expect_true(tab_held(app), info = id)
       click_now(app, "#close_modal")
       wait_page(app, sprintf("document.getElementById('%s') === null", id))
       wait_page(app, "document.documentElement.style.overflow === ''")
-      expect_identical(app$get_js("document.querySelectorAll('.v-sm-full').length"), 0L)
+      page_settle(app)
+      expect_false(tab_held(app), info = id)
     }
     expect_identical(page_console(app), character())
   })
 
-  it("draws, answers and runs the verbs in a module added while the app runs, and after it is removed", {
+  it("draws, answers and runs the verbs in a module added while the app runs, and lets go when it is removed", {
     app <- open_wrappers()
-    for (kind in c("grid", "relay", "dates")) {
+    for (kind in kinds) {
       module <- sprintf("run-%s-1", kind)
       click_now(app, paste0("#add_mod_", kind))
       wait_page(app, sprintf("document.getElementById('%s-dump') !== null", module))
       dump <- paste0(module, "-dump")
-      drive_map(app, paste0(module, "-map"), theme_b_accent, output = dump, path = "d", folds = kind == "grid")
+      drive_kind(app, paste0(module, "-map"), kind, output = dump, path = "d", folds = kind == "grid")
       click_now(app, "#remove_mod")
       wait_page(app, sprintf("document.getElementById('%s-map') === null", module))
     }
     expect_identical(page_console(app), character())
   })
 
-  it("draws date_map() inside insertUI() and relay_map() inside conditionalPanel()", {
+  it("draws, answers and runs the verbs inside insertUI(), and removeUI() takes the map away", {
     app <- open_wrappers()
-    click_now(app, "#insert_dates")
-    wait_page(app, "document.querySelectorAll('#ins_dates [data-card]').length === 4")
-    wrap_pick(app, "ins_dates", "a")
-    expect_identical(unlist(dump_read(app)$ins_dates$selected), "a")
-    click_now(app, "#remove_wrap")
-    wait_page(app, "document.getElementById('ins_dates') === null")
-    dump_press(app, "cond_relay_select_b")
-    click_now(app, "#show_cond")
-    wait_page(app, "document.querySelectorAll('#cond_relay [data-card]').length === 4")
-    dump_wait(app, "d.cond_relay.selected[0] === 'b'")
-    expect_identical(map_accent(app, "cond_relay"), theme_b_accent)
-    wrap_pick(app, "cond_relay", "a")
-    expect_identical(unlist(dump_read(app)$cond_relay$selected), "a")
+    for (kind in kinds) {
+      id <- paste0("ins_", kind)
+      click_now(app, paste0("#insert_", kind))
+      drive_kind(app, id, kind, folds = kind == "grid")
+      click_now(app, paste0("#remove_", kind))
+      wait_page(app, sprintf("document.getElementById('%s') === null", id))
+    }
     expect_identical(page_console(app), character())
   })
-})
 
-describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules and conditionalPanel()", {
-  it("switch kinds inside renderUI(), draw and clean up inside insertUI() and removeUI(), keep static nested hyphenated modules apart, and draw in conditionalPanel() with sm_select() sent while hidden", {
+  it("applies a verb sent while conditionalPanel() is hidden, then draws, answers and runs the verbs", {
     app <- open_wrappers()
-    # Switching wrapper kinds inside renderUI() with map_theme(), keeping verbs working
+    for (kind in kinds) {
+      dump_press(app, paste0("cond_", kind, "_select_c"))
+    }
+    click_now(app, "#show_cond")
+    for (kind in kinds) {
+      id <- paste0("cond_", kind)
+      dump_wait(app, sprintf("d.%s.selected?.[0] === 'c'", id))
+      drive_kind(app, id, kind, folds = kind == "grid")
+    }
+    expect_identical(page_console(app), character())
+  })
+
+  it("switches kinds inside renderUI(), and each new map draws, answers and runs the verbs", {
+    app <- open_wrappers()
     wait_page(app, "document.querySelectorAll('#dyn_map [data-card]').length === 4")
-    expect_identical(map_accent(app, "dyn_map"), "rgb(27, 107, 90)")
     # The first kind is chosen again at the end, so every kind arrives in a slot drawn again.
     for (kind in c("relay", "dates", "grid")) {
       app$set_inputs(dyn_kind = kind)
@@ -185,50 +217,30 @@ describe("a grid stage_map(), relay_map() and date_map() in dynamic UI, modules 
           kind
         )
       )
-      expect_identical(map_accent(app, "dyn_map"), "rgb(27, 107, 90)")
-      # The new map starts with nothing chosen, so the wait for "c" can only pass on the command sent now.
+      # The new map starts with nothing chosen, so no wait below can pass on what the map before it held.
       dump_wait(app, "d.dyn_map.selected.length === 0")
-      dump_press(app, "dyn_map_select_c")
-      dump_wait(app, "d.dyn_map.selected[0] === 'c'")
+      drive_kind(app, "dyn_map", kind)
     }
     expect_identical(page_console(app), character())
-    # A relay_map() drawn and cleaned up inside insertUI() and removeUI()
-    click_now(app, "#insert_wrap")
-    wait_page(app, "document.querySelectorAll('#ins_map [data-card]').length === 4")
-    dump_press(app, "ins_select_b")
-    dump_wait(app, "d.ins_map.selected[0] === 'b'")
-    wrap_pick(app, "ins_map", "a")
-    expect_identical(unlist(dump_read(app)$ins_map$selected), "a")
-    click_now(app, "#remove_wrap")
-    wait_page(app, "document.getElementById('ins_map') === null")
-    expect_identical(page_console(app), character())
-    # Static nested hyphenated modules, kept apart with distinct map_theme()s and verbs
-    wait_page(
-      app,
-      "document.querySelectorAll('#wrap-mod-map [data-card], #wrap-mod-inner-dates-map [data-card]').length === 8"
-    )
-    expect_identical(map_accent(app, "wrap-mod-map"), "rgb(138, 59, 107)")
-    expect_identical(map_accent(app, "wrap-mod-inner-dates-map"), "rgb(27, 107, 90)")
+  })
+
+  it("keeps a static module and the modules of each kind nested in it apart, with hyphenated ids", {
+    app <- open_wrappers()
+    wait_page(app, "document.querySelectorAll('#wrap-mod-map [data-card]').length === 4")
+    expect_identical(map_accent(app, "wrap-mod-map"), theme_a_accent)
     dump_press(app, "wrap-mod-select_a", "wrap-mod-dump")
     dump_wait(app, "d.selected[0] === 'a'", "wrap-mod-dump")
     dump_press(app, "wrap-mod-fold_check", "wrap-mod-dump")
     dump_wait(app, "d.state.folded.stages[0] === 'check'", "wrap-mod-dump")
     dump_press(app, "wrap-mod-unfold_check", "wrap-mod-dump")
     dump_wait(app, "d.state.folded.stages.length === 0", "wrap-mod-dump")
-    dump_press(app, "wrap-mod-inner-dates-select_b", "wrap-mod-inner-dates-dump")
-    dump_wait(app, "d.selected[0] === 'b'", "wrap-mod-inner-dates-dump")
-    dump_press(app, "wrap-mod-inner-dates-filter_ann", "wrap-mod-inner-dates-dump")
-    dump_wait(app, "d.state.focus.values[0] === 'Ann'", "wrap-mod-inner-dates-dump")
+    for (kind in kinds) {
+      module <- paste0("wrap-mod-inner-", kind)
+      dump <- paste0(module, "-dump")
+      drive_kind(app, paste0(module, "-map"), kind, output = dump, path = "d", folds = kind == "grid")
+    }
+    # The outer module's own map was not touched by what the nested ones did.
     expect_identical(unlist(dump_read(app, "wrap-mod-dump")$selected), "a")
-    expect_identical(unlist(dump_read(app, "wrap-mod-inner-dates-dump")$selected), "b")
-    expect_identical(page_console(app), character())
-    drive_map(app, "wrap-mod-inner-relay-map", theme_b_accent, output = "wrap-mod-inner-relay-dump", path = "d")
-    # A date_map() in conditionalPanel(), with sm_select() sent while it is hidden
-    dump_press(app, "cond_select_b")
-    click_now(app, "#show_cond")
-    wait_page(app, "document.querySelectorAll('#cond_dates [data-card]').length === 4")
-    dump_wait(app, "d.cond_dates.selected[0] === 'b'")
-    expect_identical(map_accent(app, "cond_dates"), "rgb(27, 107, 90)")
     expect_identical(page_console(app), character())
   })
 })

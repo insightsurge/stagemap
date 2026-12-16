@@ -95,7 +95,7 @@ wire_verbs <- function(input, session, id, sent, folds = FALSE) {
   }
 }
 
-# The kinds of map the hidden tabs, added tabs, modals and added modules hold.
+# The kinds of map the maps the server builds come in.
 makers <- list(grid = make_grid, relay = make_relay, dates = make_dates)
 
 # A module with a map of the kind `kind` in it: one added while the app runs, or one nested in a static module.
@@ -128,53 +128,6 @@ added_mod_server <- function(id, kind) {
   })
 }
 
-inner_mod_ui <- function(id) {
-  ns <- NS(id)
-  tagList(
-    sm_output(ns("map")),
-    actionButton(ns("select_b"), "Select b"),
-    actionButton(ns("light_ac"), "Light a and c"),
-    actionButton(ns("filter_ann"), "Filter Ann"),
-    verbatimTextOutput(ns("dump"))
-  )
-}
-
-inner_mod_server <- function(id) {
-  moduleServer(id, function(input, output, session) {
-    output$map <- sm_render(make_dates("Inner dates", theme_b))
-    proxy <- sm_proxy("map")
-    sent <- reactiveVal(0L)
-    picks <- reactiveVal(0L)
-    observeEvent(input$map_pick, picks(picks() + 1L))
-    observeEvent(input$select_b, {
-      sm_select(proxy, "b")
-      sent(sent() + 1L)
-    })
-    observeEvent(input$light_ac, {
-      sm_highlight(proxy, c("a", "c"))
-      sent(sent() + 1L)
-    })
-    observeEvent(input$filter_ann, {
-      sm_focus(proxy, values = "Ann")
-      sent(sent() + 1L)
-    })
-    output$dump <- renderText(
-      as.character(jsonlite::toJSON(
-        list(
-          selected = input$map_selected,
-          hovered = input$map_hovered,
-          pick = input$map_pick,
-          state = input$map_state,
-          picks = jsonlite::unbox(picks()),
-          sent = jsonlite::unbox(sent())
-        ),
-        null = "null",
-        dataframe = "rows"
-      ))
-    )
-  })
-}
-
 outer_mod_ui <- function(id) {
   ns <- NS(id)
   tagList(
@@ -183,8 +136,7 @@ outer_mod_ui <- function(id) {
     actionButton(ns("fold_check"), "Fold check"),
     actionButton(ns("unfold_check"), "Unfold check"),
     verbatimTextOutput(ns("dump")),
-    inner_mod_ui(ns("inner-dates")),
-    added_mod_ui(ns("inner-relay"), "relay")
+    lapply(names(makers), function(kind) added_mod_ui(ns(paste0("inner-", kind)), kind))
   )
 }
 
@@ -221,8 +173,7 @@ outer_mod_server <- function(id) {
         dataframe = "rows"
       ))
     )
-    inner_mod_server("inner-dates")
-    added_mod_server("inner-relay", "relay")
+    lapply(names(makers), function(kind) added_mod_server(paste0("inner-", kind), kind))
   })
 }
 
@@ -251,13 +202,10 @@ ui <- fluidPage(
   selectInput("dyn_kind", "Dynamic wrapper", c("grid", "relay", "dates")),
   uiOutput("dyn_slot"),
   verb_buttons("dyn_map"),
-  actionButton("insert_wrap", "Insert wrapper"),
-  actionButton("insert_dates", "Insert date map"),
-  actionButton("remove_wrap", "Remove wrapper"),
-  actionButton("ins_select_b", "Select b in inserted"),
-  tags$div(id = "wrap_host"),
   lapply(names(makers), function(kind) {
     tagList(
+      actionButton(paste0("insert_", kind), paste("Insert a", kind, "map")),
+      actionButton(paste0("remove_", kind), paste("Remove the inserted", kind, "map")),
       actionButton(paste0("open_modal_", kind), paste("Open the", kind, "modal")),
       actionButton(paste0("append_", kind), paste("Add the", kind, "tab")),
       actionButton(paste0("add_mod_", kind), paste("Add a", kind, "module"))
@@ -265,6 +213,7 @@ ui <- fluidPage(
   }),
   actionButton("remove_tab", "Remove the added tab"),
   actionButton("remove_mod", "Remove the last module"),
+  tags$div(id = "ins_host"),
   tags$div(id = "mod_host"),
   # The tabs after the first are not shown when the page loads.
   do.call(
@@ -274,14 +223,8 @@ ui <- fluidPage(
       lapply(names(makers), function(kind) tabPanel(paste("Tab", kind), map_box(paste0("tab_", kind), kind)))
     )
   ),
-  checkboxInput("show_cond", "Show conditional date map", FALSE),
-  actionButton("cond_select_b", "Select b in conditional"),
-  actionButton("cond_relay_select_b", "Select b in the conditional relay"),
-  conditionalPanel(
-    "input.show_cond",
-    sm_output("cond_dates", height = "360px"),
-    sm_output("cond_relay", height = "360px")
-  ),
+  checkboxInput("show_cond", "Show the conditional maps", FALSE),
+  conditionalPanel("input.show_cond", lapply(names(makers), function(kind) map_box(paste0("cond_", kind), kind))),
   outer_mod_ui("wrap-mod"),
   verbatimTextOutput("dump")
 )
@@ -302,44 +245,27 @@ server <- function(input, output, session) {
     )
   })
 
-  output$ins_map <- sm_render(make_relay("Inserted relay", theme_a))
-  observeEvent(input$insert_wrap, insertUI("#wrap_host", ui = tags$div(id = "ins_wrap_box", sm_output("ins_map"))))
-  output$ins_dates <- sm_render(make_dates("Inserted dates", theme_a))
-  observeEvent(input$insert_dates, insertUI("#wrap_host", ui = tags$div(id = "ins_wrap_box", sm_output("ins_dates"))))
-  observeEvent(input$remove_wrap, removeUI("#ins_wrap_box", immediate = TRUE))
-
-  output$cond_dates <- sm_render(make_dates("Conditional dates", theme_b))
-  output$cond_relay <- sm_render(make_relay("Conditional relay", theme_b))
-  observeEvent(input$cond_relay_select_b, {
-    sm_select(sm_proxy("cond_relay"), "b")
-    sent(sent() + 1L)
-  })
-
   sent <- reactiveVal(0L)
   wire_verbs(input, session, "grid", sent, folds = TRUE)
   for (id in c("relay", "dates", "dyn_map")) {
     wire_verbs(input, session, id, sent)
   }
 
-  observeEvent(input$ins_select_b, {
-    sm_select(sm_proxy("ins_map"), "b")
-    sent(sent() + 1L)
-  })
-  observeEvent(input$cond_select_b, {
-    sm_select(sm_proxy("cond_dates"), "b")
-    sent(sent() + 1L)
-  })
-
   outer_mod_server("wrap-mod")
 
-  # The maps in the hidden tabs, the added tab, the modals and the added modules.
+  # The maps inserted, in conditionalPanel(), in the hidden tabs, the added tab, the modals and the added modules.
   last_mod <- reactiveVal(NULL)
   lapply(names(makers), function(kind) {
-    lapply(c("tab", "added", "modal"), function(place) {
+    lapply(c("ins", "cond", "tab", "added", "modal"), function(place) {
       id <- paste0(place, "_", kind)
       output[[id]] <- sm_render(makers[[kind]](paste(place, kind), theme_b))
       wire_verbs(input, session, id, sent, folds = kind == "grid")
     })
+    observeEvent(input[[paste0("insert_", kind)]], {
+      box <- tags$div(id = paste0("ins_box_", kind), map_box(paste0("ins_", kind), kind))
+      insertUI("#ins_host", ui = box)
+    })
+    observeEvent(input[[paste0("remove_", kind)]], removeUI(paste0("#ins_box_", kind), immediate = TRUE))
     observeEvent(input[[paste0("open_modal_", kind)]], {
       close <- actionButton("close_modal", "Close modal")
       showModal(modalDialog(map_box(paste0("modal_", kind), kind), footer = close, size = "l"))
@@ -361,8 +287,8 @@ server <- function(input, output, session) {
   })
   observeEvent(input$remove_mod, removeUI(paste0("#", last_mod(), "-box"), immediate = TRUE))
 
-  places <- as.vector(outer(c("tab_", "added_", "modal_"), names(makers), paste0))
-  maps <- c("grid", "relay", "dates", "dyn_map", "ins_map", "ins_dates", "cond_dates", "cond_relay", places)
+  places <- as.vector(outer(c("ins_", "cond_", "tab_", "added_", "modal_"), names(makers), paste0))
+  maps <- c("grid", "relay", "dates", "dyn_map", places)
   picks <- do.call(reactiveValues, stats::setNames(rep(list(0L), length(maps)), maps))
   lapply(maps, function(id) {
     observeEvent(input[[paste0(id, "_pick")]], picks[[id]] <- picks[[id]] + 1L)

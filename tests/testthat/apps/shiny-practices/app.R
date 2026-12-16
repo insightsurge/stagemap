@@ -3,7 +3,7 @@
 # one thing to the page, and the text output "dump" writes what the server saw as JSON (a vector is always an array).
 # The query "?csp=" adds a Content-Security-Policy to the page, "&fixed=1" one map output that is in the page from the
 # start, "?static=1" two nested modules that are in the page from the start, "?kind=relay" or "?kind=dates" makes the
-# slot's map and the modules' maps of that kind, "?empty=1" a page that starts with no
+# slot's map and the maps of modules added while the app runs of that kind, "?empty=1" a page that starts with no
 # map at all, and "?tabs=1" three maps in tabs not shown when the page loads (one of 150 cards, and one drawn although
 # hidden). The app can be bookmarked in its URL.
 library(shiny)

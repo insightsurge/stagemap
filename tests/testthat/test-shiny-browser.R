@@ -173,13 +173,17 @@ redraw_fixed <- function(app) {
   wait_page(app, sprintf("document.querySelector('#fixed .sm-head')?.textContent.includes('Fixed %d')", next_n))
 }
 
-# One run-time module added and removed.
-add_and_remove_module <- function(app) {
+# One run-time module added and removed; with `kind`, both its maps must be drawn by that layout.
+add_and_remove_module <- function(app, kind = NULL) {
   next_n <- (dump_read(app)$counts$add_module[[1]] %||% 0L) + 1L
   tell(app, "add_module")
   map_drawn(app, sprintf("run-time-%d-map", next_n))
   map_drawn(app, sprintf("run-time-%d-inner-map", next_n))
   dump_wait(app, sprintf("d.selected['run-time-%d-inner-map_selected']", next_n))
+  if (!is.null(kind)) {
+    expect_identical(drawn_kind(app, sprintf("run-time-%d-map", next_n)), kind)
+    expect_identical(drawn_kind(app, sprintf("run-time-%d-inner-map", next_n)), kind)
+  }
   tell(app, "remove_module")
   wait_page(app, sprintf("document.getElementById('run-time-%d-map') === null", next_n))
 }
@@ -342,7 +346,13 @@ describe("a map drawn and removed over and over leaves nothing behind", {
       open_kind(app, kind)
       tell(app, "toggle_rich")
       app$run_js(counter_js)
-      for (change in list(draw_slot, add_and_remove_module)) {
+      # Each change also checks that the layout asked for is the one drawn.
+      redraw <- function(app) {
+        draw_slot(app)
+        expect_identical(drawn_kind(app, "main"), kind)
+      }
+      module <- function(app) add_and_remove_module(app, kind)
+      for (change in list(redraw, module)) {
         change(app)
         before <- page_holds(app)
         for (i in seq_len(10L)) {
@@ -523,6 +533,10 @@ describe("a map in a container that is hidden", {
       page_settle(app)
       click_now(app, box$open)
       map_drawn(app, box$id)
+      if (box$id == "panelled") {
+        # Opening the second panel of the accordion shuts the first
+        wait_page(app, "!document.getElementById('first_panel').classList.contains('in')")
+      }
       wait_page(app, sprintf("document.querySelector('#%s .sm-head').textContent.includes('%s 1')", box$id, box$title))
       fits(app, box$id)
       dump_wait(app, sprintf("d.selected.%s_selected", box$id))
