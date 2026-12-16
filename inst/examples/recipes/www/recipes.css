@@ -898,6 +898,15 @@ body.rc-has-full {
   font-size: 0.88em;
 }
 
+/* The inputs that follow the reader, above the list of what happened. */
+.rc-reports {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rc-line);
+  color: var(--rc-muted);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
 .rc-log time {
   color: var(--rc-muted);
   font-variant-numeric: tabular-nums;
@@ -923,6 +932,21 @@ body.rc-has-full {
 
 .rc-result-section {
   border-bottom: 1px solid var(--rc-line-strong);
+}
+
+.rc-result-code {
+  max-height: 16em;
+  margin: 4px 12px 8px;
+  overflow: auto;
+  background: transparent;
+  color: var(--rc-ink);
+  font-size: 0.85em;
+  word-break: normal;
+}
+
+/* Bootstrap wraps code inside a <pre>; a call reads better scrolled than cut in a name. */
+.rc-result-code code {
+  white-space: pre;
 }
 
 .rc-result-section h4 {

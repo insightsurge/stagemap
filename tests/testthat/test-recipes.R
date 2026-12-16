@@ -100,6 +100,7 @@ describe("recipes_all()", {
         "samples",
         "manufacturing",
         "validation",
+        "columns",
         paste0("learn_", 1:11),
         "scheduler"
       )
@@ -1350,5 +1351,38 @@ describe("edits made on a relay", {
     picked$tables$cards$owner <- "Ann"
     picked$args$focus_column <- "owner"
     expect_identical(unname(recipes$recipe_column_marks(picked, "cards")[["owner"]]), "drawn")
+  })
+})
+
+describe("recipe_read_names() and recipe_read()", {
+  parts <- recipes$recipes_all()$columns$parts
+
+  it("name each column as the map reads it: column_names first, then the common names it takes", {
+    expect_identical(
+      recipes$recipe_read_names(parts, "cards"),
+      c("id", "label", "stage", "lane", "subtitle", "status")
+    )
+    expect_identical(recipes$recipe_read_names(parts, "links"), c("from", "to"))
+    expect_named(recipes$recipe_read(parts)$tables$cards, c("id", "label", "stage", "lane", "subtitle", "status"))
+    expect_identical(recipes$recipe_read_names(parts, "zones"), character())
+  })
+
+  it("mark a column taken by its common name as needed, under the name the table keeps", {
+    marks <- recipes$recipe_column_marks(parts, "cards")
+    expect_identical(unname(marks[c("name", "phase", "team")]), rep("needed", 3L))
+    expect_identical(marks[["owner"]], "drawn")
+  })
+
+  it("leave the team column to the recipe on a relay, which has no lanes", {
+    relay <- recipes$recipe_set_kind(parts, "relay")
+    expect_identical(recipes$recipe_column_marks(relay, "cards")[["team"]], "own")
+  })
+})
+
+describe("recipe_link_id()", {
+  it("gives a link its own id, else its row number", {
+    links <- data.frame(id = c("x", NA), from = "a", to = "b")
+    expect_identical(recipes$recipe_link_id(links, 1L), "x")
+    expect_identical(recipes$recipe_link_id(links, 2L), "2")
   })
 })
