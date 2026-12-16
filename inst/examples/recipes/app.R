@@ -48,7 +48,8 @@
 #                  rc_theme_panel_html())
 #   #rc-bottom     under the map: the Data panel, #rc-data, folded by #rc-bottom-fold (class rc-off)
 #   #rc-sidebar    closed (class rc-off) to begin with: #rc-sidebar-open, #rc-sidebar-fold, the tabs
-#                  button[data-side="events"|"checks"|"verbs"], #rc-events (uiOutput("events")), #rc-checks
+#                  button[data-side="events"|"checks"|"verbs"], #rc-events (uiOutput("reports"), uiOutput("events")),
+#                  #rc-checks
 #                  (uiOutput("checks"); each section is rc_section(), so a new kind of result is one more section)
 #                  and #rc-verbs (uiOutput("verbs"): a button.rc-verb[data-verb] for each verb, see rc_verbs_html())
 #   Below 700px of width, or 560px of height, the areas stack, and panels.js moves #rc-rail and #rc-side between the
@@ -77,6 +78,7 @@
 #             data-beside of the kind chosen beside the map; rc_look, the data-look of the Look button clicked;
 #             rc_verb, the data-verb of the verb clicked; each {priority: "event"}, sent after any Inspector input
 #             still waiting
+#   input$map_selected and input$map_hovered are the map's own: the server shows them as they stand in the Events tab
 #   input$map_pick and input$map_state are the map's own: the server writes them into the Events tab, and a card the
 #   reader picks opens in the Inspector with the Shiny buttons rc_up_<drawing> and rc_down_<drawing> (Trace)
 #
@@ -514,9 +516,11 @@ rc_mark_words <- c(
 
 # One table of the recipe as the Data view's HTML: read-only, with `td[data-id="<refers>:<id>"]` on the cells that hold
 # an id (`id_columns` is recipe_id_columns()). `marks` (recipe_column_marks()), when given, puts under each column's
-# name what the map does with it, in a <small class="rc-mark rc-mark-<mark>">.
-rc_table_html <- function(table, name, id_columns, marks = NULL) {
+# name what the map does with it, in a <small class="rc-mark rc-mark-<mark>">. `read` (recipe_read_names()) is the name
+# the map reads each column by, which says what an id refers to and is named beside the mark where it differs.
+rc_table_html <- function(table, name, id_columns, marks = NULL, read = names(table)) {
   checkmate::assert_data_frame(table)
+  checkmate::assert_character(read, len = ncol(table))
   checkmate::assert_string(name)
   checkmate::assert_data_frame(id_columns)
   checkmate::assert_character(marks, null.ok = TRUE)
@@ -524,8 +528,9 @@ rc_table_html <- function(table, name, id_columns, marks = NULL) {
   shown <- utils::head(table, rc_max_rows)
   refers <- id_columns$refers[id_columns$table == name]
   names(refers) <- id_columns$column[id_columns$table == name]
-  cells <- lapply(names(shown), function(column) {
-    values <- as.character(shown[[column]])
+  cells <- lapply(seq_along(shown), function(i) {
+    column <- read[[i]]
+    values <- as.character(shown[[i]])
     text <- ifelse(is.na(values), "NA", esc(values))
     id <- if (column %in% names(refers)) {
       ifelse(is.na(values), "", sprintf(' data-id="%s"', esc(paste0(refers[[column]], ":", values), TRUE)))
@@ -562,14 +567,18 @@ rc_table_html <- function(table, name, id_columns, marks = NULL) {
         '<th scope="col">%s%s</th>',
         esc(names(shown)),
         vapply(
-          names(shown),
-          function(column) {
+          seq_along(shown),
+          function(i) {
+            column <- names(shown)[[i]]
             mark <- if (!is.null(marks)) marks[[column]]
             if (is.null(mark) || is.na(mark)) {
-              ""
-            } else {
-              sprintf(' <small class="rc-mark rc-mark-%s">%s</small>', mark, rc_mark_words[[mark]])
+              return("")
             }
+            word <- rc_mark_words[[mark]]
+            if (!identical(read[[i]], column)) {
+              word <- paste0(word, ", as ", esc(read[[i]]))
+            }
+            sprintf(' <small class="rc-mark rc-mark-%s">%s</small>', mark, word)
           },
           ""
         )
@@ -1138,43 +1147,59 @@ rc_event <- function(input, value, drive = NULL) {
   list(input = input, value = value, drive = drive)
 }
 
-# The entry for a pick (`input$map_pick`); NULL for a value that is no pick. `cards` is the recipe's cards table.
-rc_pick_event <- function(pick, cards) {
-  checkmate::assert_data_frame(cards)
+# The entry for a pick (`input$map_pick`); NULL for a value that is no pick.
+rc_pick_event <- function(pick) {
   # `pick` is what the page sent.
   if (!is.list(pick) || !checkmate::test_string(pick$kind, na.ok = TRUE)) {
     return(NULL)
   }
   ids <- as.character(unlist(pick$ids))
   stage <- as.character(unlist(pick$stage))
+  links <- as.character(unlist(pick$links))
+  items <- as.character(unlist(pick$items))
   value <- paste0(
     "kind = ",
     recipes$recipe_text(pick$kind),
     if (length(ids) > 0L) paste0(", ids = ", recipes$recipe_text(ids)),
     if (length(stage) > 0L) paste0(", stage = ", recipes$recipe_text(stage)),
+    if (length(links) > 0L) paste0(", links = ", recipes$recipe_text(links)),
+    if (length(items) > 0L) paste0(", items = ", recipes$recipe_text(items)),
     if (!is.null(pick$by)) paste0(", by = ", recipes$recipe_text(as.character(pick$by)))
   )
-  drive <- if (identical(pick$kind, "card") && length(ids) > 0L) {
-    rc_proxy_call("sm_select", list(ids))
-  } else if (identical(pick$kind, "stage") && length(stage) > 0L) {
-    inside <- as.character(cards$id[as.character(cards$stage) %in% stage])
-    if (length(inside) > 0L) {
-      paste0("# No verb picks a stage; this lights its cards.\n", rc_proxy_call("sm_highlight", list(inside)))
-    }
-  } else if (pick$kind %in% c("card", "all")) {
+  # The call that picks the same, from the pick's own record; a pick that let go of everything picks nothing.
+  let_go <- isTRUE(pick$cleared) ||
+    identical(pick$kind, "all") ||
+    length(ids) + length(stage) + length(links) + length(items) == 0L
+  drive <- if (let_go) {
     rc_proxy_call("sm_select", list(NULL))
+  } else if (pick$kind %in% c("card", "stage", "link", "bundle", "item")) {
+    # The cards of a link pick are not part of the call: a link is picked alone.
+    record <- list(
+      kind = pick$kind,
+      ids = if (!pick$kind %in% c("link", "stage")) ids,
+      stage = stage,
+      links = if (identical(pick$kind, "link")) links,
+      items = if (identical(pick$kind, "item")) items
+    )
+    rc_proxy_call("sm_select", recipes$recipe_pick_args(Filter(length, record)))
   }
   rc_event("input$map_pick", value, drive)
 }
 
-# The parts of the map's state the Events tab follows: the focus, the folds and full screen. The lit and picked cards
-# are left out: the app lights cards itself, and a pick has its own input.
+# The parts of the map's state the Events tab follows: the focus, the folds, full screen, the moment and variant on
+# show, and the cards hidden and disabled. The lit and picked cards are left out: the app lights cards itself, and a
+# pick has its own input.
 rc_followed_state <- function(state) {
   checkmate::assert_list(state, null.ok = TRUE)
   list(
     focus = lapply(as.list(state$focus), function(x) as.character(unlist(x))),
     folded = lapply(as.list(state$folded), function(x) as.character(unlist(x))),
-    full_screen = isTRUE(state$full_screen)
+    full_screen = isTRUE(state$full_screen),
+    paused = isTRUE(state$paused),
+    moment = as.character(unlist(state$moment)),
+    variant = as.character(unlist(state$variant)),
+    hidden = as.character(unlist(state$hidden)),
+    disabled = as.character(unlist(state$disabled))
   )
 }
 
@@ -1186,17 +1211,75 @@ rc_cleared_state <- function(state) {
   state
 }
 
-# The entries for what changed from `old` to `new`, both as rc_followed_state() gives them.
-rc_state_events <- function(old, new) {
+# The followed state a map of `parts` is drawn with: its stages and lanes folded and its cards hidden or disabled by
+# the data, its own variant, nothing focused on and no moment.
+rc_start_state <- function(parts) {
+  checkmate::assert_list(parts, names = "unique")
+  tables <- recipes$recipe_read(parts)$tables
+  grid <- identical(parts$args$layout %||% "grid", "grid")
+  variants <- as.character(tables$variants$id)
+  list(
+    focus = list(),
+    folded = list(
+      stages = if (grid) recipes$recipe_flagged(tables$stages, "folded") else character(),
+      lanes = if (grid) recipes$recipe_flagged(tables$lanes, "folded") else character()
+    ),
+    full_screen = FALSE,
+    paused = FALSE,
+    moment = character(),
+    variant = as.character(parts$args$variant %||% utils::head(variants, 1L)),
+    hidden = recipes$recipe_flagged(tables$cards, "hidden"),
+    disabled = recipes$recipe_flagged(tables$cards, "disabled")
+  )
+}
+
+# TRUE when the followed field `name` holds in `state` what it holds in `start`. Ids are compared as sets; of a focus
+# only its kinds, statuses and values count.
+rc_at_start <- function(name, state, start) {
+  checkmate::assert_string(name, min.chars = 1L)
+  checkmate::assert_list(state)
+  checkmate::assert_list(start)
+  parts <- switch(name, focus = c("kinds", "statuses", "values"), folded = c("stages", "lanes"), NULL)
+  if (is.null(parts)) {
+    return(setequal(state[[name]], start[[name]]))
+  }
+  all(vapply(parts, function(part) setequal(state[[name]][[part]], start[[name]][[part]]), logical(1)))
+}
+
+# Why each card can be disabled, by card id: the data's own `reason`, then the reason the Disable verb of `verbs` gives.
+rc_reasons <- function(parts, verbs) {
+  checkmate::assert_list(parts, names = "unique")
+  checkmate::assert_list(verbs)
+  cards <- recipes$recipe_read(parts)$tables$cards
+  why <- if (is.null(cards$reason)) {
+    character()
+  } else {
+    stats::setNames(as.character(cards$reason), as.character(cards$id))
+  }
+  for (verb in Filter(function(verb) identical(verb$fn, "sm_disable"), verbs)) {
+    why[[as.character(verb$args[[1L]])]] <- verb$args$reason
+  }
+  why[!is.na(why)]
+}
+
+# The entries for what changed from `old` to `new`, both as rc_followed_state() gives them. `start`, given while a map
+# just drawn has not yet been acted on, is what it is drawn with (rc_start_state()): a field that only comes to that is
+# no change. `reasons` (rc_reasons()) says why each card is disabled.
+rc_state_events <- function(old, new, start = NULL, reasons = character()) {
   checkmate::assert_list(old)
   checkmate::assert_list(new)
+  checkmate::assert_list(start, null.ok = TRUE)
+  checkmate::assert_character(reasons)
+  news <- function(name) {
+    !identical(old[[name]], new[[name]]) && (is.null(start) || !rc_at_start(name, new, start))
+  }
   out <- list()
-  if (!identical(old$focus, new$focus)) {
+  if (news("focus")) {
     set <- Filter(length, new$focus)
     value <- if (length(set) == 0L) "nothing focused on" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
     out <- c(out, list(rc_event("input$map_state$focus", value, rc_proxy_call("sm_focus", set))))
   }
-  if (!identical(old$folded, new$folded)) {
+  if (news("folded")) {
     set <- Filter(length, new$folded)
     value <- if (length(set) == 0L) "nothing folded" else sub("^list\\((.*)\\)$", "\\1", recipes$recipe_text(set))
     changed <- function(from, to) {
@@ -1213,26 +1296,72 @@ rc_state_events <- function(old, new) {
       list(rc_event("input$map_state$folded", value, if (length(drive) > 0L) paste(drive, collapse = "\n")))
     )
   }
-  if (!identical(old$full_screen, new$full_screen)) {
-    out <- c(out, list(rc_event("input$map_state$full_screen", recipes$recipe_text(new$full_screen))))
+  # No verb opens full screen or pauses the dots.
+  for (name in c("full_screen", "paused")) {
+    if (news(name)) {
+      out <- c(out, list(rc_event(paste0("input$map_state$", name), recipes$recipe_text(isTRUE(new[[name]])))))
+    }
+  }
+  for (name in c("moment", "variant")) {
+    if (news(name)) {
+      id <- new[[name]]
+      value <- if (length(id) == 0L) "none" else recipes$recipe_text(id)
+      # sm_moment(NULL) goes back to the start; a map always shows a variant.
+      drive <- if (length(id) == 1L) {
+        rc_proxy_call(paste0("sm_", name), list(id))
+      } else if (identical(name, "moment")) {
+        rc_proxy_call("sm_moment", list(NULL))
+      }
+      out <- c(out, list(rc_event(paste0("input$map_state$", name), value, drive)))
+    }
+  }
+  # A moment hides and shows cards of its own, so what changes with it is not a verb's doing: its own entry says it.
+  moved <- !identical(old$moment, new$moment)
+  if (news("hidden") && !moved) {
+    added <- setdiff(new$hidden, old$hidden)
+    gone <- setdiff(old$hidden, new$hidden)
+    drive <- c(
+      if (length(added) > 0L) rc_proxy_call("sm_hide", list(added)),
+      if (length(gone) > 0L) rc_proxy_call("sm_show", list(gone))
+    )
+    value <- if (length(new$hidden) == 0L) "none" else recipes$recipe_text(new$hidden)
+    out <- c(out, list(rc_event("input$map_state$hidden", value, paste(drive, collapse = "\n"))))
+  }
+  if (news("disabled")) {
+    added <- setdiff(new$disabled, old$disabled)
+    gone <- setdiff(old$disabled, new$disabled)
+    # One call for each reason; a card whose reason the app does not know gets no call, since sm_disable() needs one.
+    known <- added[added %in% names(reasons)]
+    drive <- c(
+      vapply(
+        split(known, unname(reasons[known])),
+        function(ids) rc_proxy_call("sm_disable", list(ids, reason = unname(reasons[[ids[[1L]]]]))),
+        character(1)
+      ),
+      if (length(gone) > 0L) rc_proxy_call("sm_enable", list(gone))
+    )
+    value <- if (length(new$disabled) == 0L) "none" else recipes$recipe_text(new$disabled)
+    drive <- if (length(drive) > 0L) paste(drive, collapse = "\n")
+    out <- c(out, list(rc_event("input$map_state$disabled", value, drive)))
   }
   out
 }
 
-# The tip above the map: the map makes stage names buttons only in the grid layout, and only when a stage has a text, a
-# overline or a snippet, or the map has moments.
+# The tip above the map: stage names are buttons only where the map picks a stage (recipe_stages_open()).
 rc_map_tip <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
-  stages <- parts$tables$stages
-  told <- vapply(
-    intersect(c("text", "overline", "snippet"), names(stages)),
-    function(column) any(!is.na(stages[[column]])),
-    logical(1)
-  )
-  moments <- parts$tables$moments
-  buttons <- identical(parts$args$layout %||% "grid", "grid") &&
-    (any(told) || (is.data.frame(moments) && nrow(moments) > 0L))
-  if (buttons) "Click a card or a stage name." else "Click a card."
+  if (recipes$recipe_stages_open(parts)) "Click a card or a stage name." else "Click a card."
+}
+
+# The two inputs that follow the reader without a pick, as the map reports them now: the selected cards and the card
+# under the pointer. They are shown as they stand, not listed, since a pointer changes one all the time.
+rc_reports_html <- function(selected, hovered) {
+  checkmate::assert_character(selected, any.missing = FALSE)
+  checkmate::assert_character(hovered, any.missing = FALSE)
+  line <- function(input, value) {
+    tags$div(tags$code(input), " ", tags$code(class = "rc-value", recipes$recipe_text(value)))
+  }
+  tags$div(class = "rc-reports", line("input$map_selected", selected), line("input$map_hovered", hovered))
 }
 
 # The Events tab as HTML, the newest entry first.
@@ -1268,23 +1397,35 @@ rc_result_cards <- function(cards, ids) {
 }
 
 # The Shiny verbs the Verbs tab offers for the recipe `parts`, each `list(id, label, fn, args)`: the call
-# `sm_proxy("map") |> <fn>(<args>)` it sends to the map, with the recipe's own cards, stages, moments and variants.
-# A verb that has nothing to act on (no moments, one variant, a layout that does not fold) is left out.
+# `sm_proxy("map") |> <fn>(<args>)` it sends to the map, with the recipe's own cards, stages, lanes, links, moments and
+# variants. A verb that has nothing to act on (no moments, one variant, a layout that does not fold or draws no links)
+# is left out.
 rc_verbs <- function(parts) {
   checkmate::assert_list(parts, names = "unique")
-  tables <- parts$tables
-  ids <- as.character(tables$cards$id)
+  tables <- recipes$recipe_read(parts)$tables
+  # What a verb acts on is in the picture when the map opens, so that what it does can be seen.
+  drawn <- recipes$recipe_drawn(parts)
+  ids <- drawn$cards
   first <- ids[[1L]]
   last <- ids[[length(ids)]]
   verb <- function(id, label, fn, args) list(id = id, label = label, fn = fn, args = args)
   status <- as.character(tables$cards$status)
   status <- status[!is.na(status)]
-  stages <- if (is.data.frame(tables$stages)) {
-    as.character(tables$stages$id)
-  } else {
-    unique(as.character(tables$cards$stage))
+  stages <- drawn$stages
+  layout <- parts$args$layout %||% "grid"
+  folds <- identical(layout, "grid") && length(stages) > 0L
+  lanes <- drawn$lanes
+  # The dates layout draws no links. A link is named as the map names it: its own id, else its row number.
+  linked <- !identical(layout, "dates") && length(drawn$links) > 0L
+  row <- if (linked) drawn$links[[1L]]
+  link <- if (linked) recipes$recipe_link_id(tables$links, row)
+  ends <- if (linked) c(as.character(tables$links$from[[row]]), as.character(tables$links$to[[row]]))
+  kind <- if (linked) {
+    utils::head(as.character(tables$links$kind[drawn$links][!is.na(tables$links$kind[drawn$links])]), 1L)
   }
-  folds <- identical(parts$args$layout %||% "grid", "grid") && length(stages) > 0L
+  column <- parts$args$focus_column
+  held <- if (!is.null(column)) tables$cards[[column]][as.character(tables$cards$id) %in% ids]
+  word <- utils::head(as.character(held[!is.na(held)]), 1L)
   moments <- as.character(tables$moments$id)
   variants <- as.character(tables$variants$id)
   Filter(
@@ -1292,14 +1433,24 @@ rc_verbs <- function(parts) {
     list(
       verb("highlight", "Light two cards", "sm_highlight", list(utils::head(ids, 2L))),
       verb("select", "Select a card", "sm_select", list(first)),
+      if (recipes$recipe_stages_open(parts) && length(stages) > 0L) {
+        verb("stage", "Select a stage", "sm_select", list(stage = stages[[1L]]))
+      },
+      if (linked) verb("link", "Select a link", "sm_select", list(link = link)),
+      if (linked) verb("light_link", "Light a link", "sm_highlight", list(ends, links = link)),
       verb("hide", "Hide a card", "sm_hide", list(last)),
       verb("show", "Show it again", "sm_show", list(last)),
       verb("disable", "Disable a card", "sm_disable", list(first, reason = "Waits for a signature")),
       verb("enable", "Enable it again", "sm_enable", list(first)),
       if (length(status) > 0L) verb("focus", "Focus on a status", "sm_focus", list(statuses = status[[1L]])),
-      if (length(status) > 0L) verb("unfocus", "Focus on all", "sm_focus", list()),
+      if (length(kind) > 0L) verb("kind", "Focus on a kind of link", "sm_focus", list(kinds = kind)),
+      if (length(word) > 0L) verb("value", paste("Focus on", word), "sm_focus", list(values = word)),
+      if (length(status) > 0L || length(kind) > 0L || length(word) > 0L) {
+        verb("unfocus", "Focus on all", "sm_focus", list())
+      },
       if (folds) verb("fold", "Fold a stage", "sm_fold", list(stages = stages[[1L]])),
-      if (folds) verb("unfold", "Unfold every stage", "sm_unfold", list(stages = TRUE)),
+      if (folds && length(lanes) > 0L) verb("fold_lane", "Fold a lane", "sm_fold", list(lanes = lanes[[1L]])),
+      if (folds) verb("unfold", "Unfold everything", "sm_unfold", list(stages = TRUE, lanes = TRUE)),
       if (length(moments) > 0L) verb("moment", "Show the last moment", "sm_moment", list(moments[[length(moments)]])),
       if (length(variants) > 1L) {
         # A variant other than the one the map starts on, so the map changes.
@@ -1343,12 +1494,13 @@ rc_gap_titles <- c(
 )
 
 # One section of the Checks tab: a title, the R call that gave it and its cards. A later check adds a section.
-rc_section <- function(title, call = NULL, cards = NULL, note = NULL) {
+rc_section <- function(title, call = NULL, cards = NULL, note = NULL, code = NULL) {
   checkmate::assert_string(title, min.chars = 1L)
   checkmate::assert_string(call, null.ok = TRUE)
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   checkmate::assert_string(note, null.ok = TRUE)
-  list(title = title, call = call, cards = cards, note = note)
+  checkmate::assert_character(code, any.missing = FALSE, null.ok = TRUE)
+  list(title = title, call = call, cards = cards, note = note, code = code)
 }
 
 # The question before the edits of a recipe are dropped, when `asked`; else NULL.
@@ -1431,8 +1583,10 @@ rc_check_sections <- function(parts) {
         found_gaps,
         list(orphans),
         missing,
-        rc_compare_sections(map, tables),
-        rc_path_sections(map, tables)
+        rc_kind_sections(map, tables),
+        rc_compare_sections(map, tables, parts$args$variant),
+        rc_path_sections(map, tables),
+        rc_read_back_sections(map, tables)
       )
     },
     error = function(error) {
@@ -1441,9 +1595,47 @@ rc_check_sections <- function(parts) {
   )
 }
 
+# The cards with no link of the first kind the links name, as sm_unlinked() gives them with `kinds`; none when no link
+# has a kind the kinds table names. `tables` is sm_tables(map).
+rc_kind_sections <- function(map, tables) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(tables, names = "unique")
+  kind <- utils::head(as.character(tables$links$kind[!is.na(tables$links$kind)]), 1L)
+  if (length(kind) == 0L) {
+    return(list())
+  }
+  label <- as.character(tables$kinds$label)[match(kind, as.character(tables$kinds$id))]
+  list(rc_section(
+    sprintf('Cards with no link of the kind "%s"', if (length(label) == 1L && !is.na(label)) label else kind),
+    sprintf("sm_unlinked(map, kinds = %s)", recipes$recipe_text(kind)),
+    rc_result_cards(tables$cards, stagemap::sm_unlinked(map, kinds = kind)$id)
+  ))
+}
+
+# The map read back: what sm_tables() holds and the call sm_code() writes from the widget alone.
+rc_read_back_sections <- function(map, tables) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(tables, names = "unique")
+  held <- Filter(is.data.frame, tables)
+  rows <- vapply(held, nrow, integer(1))
+  list(
+    rc_section(
+      "The tables, read back from the map",
+      "sm_tables(map)",
+      note = paste(sprintf("%s: %d row%s", names(held), rows, ifelse(rows == 1L, "", "s")), collapse = "; ")
+    ),
+    rc_section(
+      "The call, written again from the map",
+      "sm_code(map)",
+      code = as.character(stagemap::sm_code(map))
+    )
+  )
+}
+
 # The cards the second variant of `map` adds to the first and those it takes away, as sm_compare() gives them; none
 # for a map with fewer than two variants. `tables` is sm_tables(map).
-rc_compare_sections <- function(map, tables) {
+rc_compare_sections <- function(map, tables, opens = NULL) {
+  checkmate::assert_string(opens, null.ok = TRUE)
   checkmate::assert_class(map, "stagemap_widget")
   checkmate::assert_list(tables, names = "unique")
   variants <- tables$variants
@@ -1455,13 +1647,23 @@ rc_compare_sections <- function(map, tables) {
   compared <- stagemap::sm_compare(map, ids[[1L]], ids[[2L]])
   call <- sprintf("sm_compare(map, %s, %s)", recipes$recipe_text(ids[[1L]]), recipes$recipe_text(ids[[2L]]))
   cards <- compared$cards
-  lapply(c("added", "removed"), function(change) {
+  # The checks above look at the variant the map opens on; this one looks at another.
+  all_ids <- as.character(variants$id)
+  other <- setdiff(all_ids, opens %||% all_ids[[1L]])[[1L]]
+  gaps <- suppressMessages(stagemap::sm_check(map, variant = other))
+  in_other <- rc_section(
+    sprintf("sm_check() in %s", as.character(variants$label)[match(other, all_ids)]),
+    sprintf("sm_check(map, variant = %s)", recipes$recipe_text(other)),
+    rc_result_cards(tables$cards, unique(as.character(gaps$id)))
+  )
+  changes <- lapply(c("added", "removed"), function(change) {
     rc_section(
       sprintf("Cards %s %s %s", labels[[2L]], if (change == "added") "adds to" else "takes from", labels[[1L]]),
       call,
       rc_result_cards(tables$cards, as.character(cards$id[cards$change == change]))
     )
   })
+  c(changes, list(in_other))
 }
 
 # The shortest path, by links, from the first card of `tables$cards` to the last, as sm_path() gives it; none when the
@@ -1509,7 +1711,13 @@ rc_trace_result <- function(parts, id, direction) {
         found,
         if (nrow(found) == 0L) "No card is linked that way."
       )
-      list(sections = list(section), ids = as.character(traced$id))
+      near <- stagemap::sm_trace(map, id, direction = "both", max_distance = 1)
+      nearby <- rc_section(
+        sprintf("One link from %s, either way", label),
+        sprintf('sm_trace(map, %s, direction = "both", max_distance = 1)', recipes$recipe_text(id)),
+        rc_result_cards(cards, near$id[near$id != id])
+      )
+      list(sections = list(section, nearby), ids = as.character(traced$id))
     },
     error = function(error) {
       note <- cli::ansi_strip(conditionMessage(error))
@@ -1535,7 +1743,16 @@ rc_checks_html <- function(result) {
         class = "rc-result-section",
         tags$h4(section$title, if (!is.null(section$cards)) tags$span(class = "rc-count", found)),
         if (!is.null(section$call)) tags$code(class = "rc-call", section$call),
-        if (!is.null(section$note)) {
+        if (!is.null(section$code)) {
+          tags$pre(
+            class = "rc-result-code",
+            role = "region",
+            tabindex = "0",
+            `aria-label` = paste("What", section$call, "writes"),
+            tags$code(paste(section$code, collapse = "\n"), .noWS = "outside"),
+            .noWS = "inside"
+          )
+        } else if (!is.null(section$note)) {
           tags$p(class = "rc-empty", section$note)
         } else if (found == 0L && !is.null(section$cards)) {
           tags$p(class = "rc-empty", "None.")
@@ -1565,14 +1782,15 @@ rc_card_ui <- function(id, parts, drawing) {
   checkmate::assert_string(id, min.chars = 1L)
   checkmate::assert_list(parts, names = "unique")
   checkmate::assert_count(drawing, positive = TRUE)
-  cards <- parts$tables$cards
+  read <- recipes$recipe_read(parts)$tables
+  cards <- read$cards
   card <- cards[match(id, as.character(cards$id)), , drop = FALSE]
   named <- function(column, table) {
     value <- as.character(card[[column]])
     if (length(value) == 0L || is.na(value)) {
       return(NULL)
     }
-    rows <- parts$tables[[table]]
+    rows <- read[[table]]
     label <- as.character(rows$label)[match(value, as.character(rows$id))]
     if (length(label) == 1L && !is.na(label)) label else value
   }
@@ -1814,7 +2032,14 @@ ui <- fluidPage(
             `aria-controls` = "rc-sidebar-body"
           )
         ),
-        div(id = "rc-events", role = "region", tabindex = "0", `aria-label` = "Events", uiOutput("events")),
+        div(
+          id = "rc-events",
+          role = "region",
+          tabindex = "0",
+          `aria-label` = "Events",
+          uiOutput("reports"),
+          uiOutput("events")
+        ),
         div(
           id = "rc-checks",
           role = "region",
@@ -1906,6 +2131,9 @@ server <- function(input, output, session) {
   checked <- reactiveVal(NULL)
   events <- reactiveVal(list())
   seen_state <- reactiveVal(NULL)
+  # TRUE from the drawing of a map until the reader or a verb changes it: until then, a state that comes to what the map
+  # is drawn with is no change.
+  redrawn <- reactiveVal(FALSE)
   highlight <- function(ids) {
     stagemap::sm_highlight(stagemap::sm_proxy("map"), ids)
   }
@@ -2301,13 +2529,14 @@ server <- function(input, output, session) {
       return(tagList(tabs, note, tags$p(class = "rc-data-empty", "Click a table in the code to see it here.")))
     }
     marks <- recipes$recipe_column_marks(parts, name)
-    tagList(tabs, note, rc_table_html(tables[[name]], name, id_columns, marks))
+    read <- recipes$recipe_read_names(parts, name)
+    tagList(tabs, note, rc_table_html(tables[[name]], name, id_columns, marks, read))
   })
 
   observeEvent(
     input$rc_hover,
     {
-      ids <- rc_hover_cards(input$rc_hover, tables_rv())
+      ids <- rc_hover_cards(input$rc_hover, recipes$recipe_read(isolate(parts_rv()))$tables)
       highlight(if (length(ids) > 0L) ids else lit())
     },
     ignoreNULL = FALSE,
@@ -2380,10 +2609,10 @@ server <- function(input, output, session) {
   # What an app would receive from the map. A card the reader picks also opens in the Inspector.
   observeEvent(input$map_pick, {
     pick <- input$map_pick
-    entry <- rc_pick_event(pick, tables_rv()$cards)
-    # A map drawn with other cards says it let go of a pick it no longer has: nothing the reader did, and nothing in it.
-    gone <- function() length(unlist(if (identical(pick$kind, "stage")) pick$stage else pick$ids)) == 0L
-    if (is.null(entry) || (identical(pick$by, "data") && gone())) {
+    entry <- rc_pick_event(pick)
+    # A map drawn again reports, by "data", the pick it keeps or has let go of: nothing the reader did, and the app sets
+    # no pick on the map of its own.
+    if (is.null(entry) || identical(pick$by, "data")) {
       return()
     }
     first <- length(events()) == 0L
@@ -2402,13 +2631,19 @@ server <- function(input, output, session) {
       next_drawing()
     }
   })
+  observeEvent(parts_rv(), redrawn(TRUE), ignoreInit = TRUE, priority = 5)
   observeEvent(input$map_state, {
     now <- rc_followed_state(input$map_state)
     before <- seen_state()
     seen_state(now)
     if (!is.null(before)) {
       first <- length(events()) == 0L
-      entries <- rc_state_events(before, now)
+      start <- if (redrawn()) rc_start_state(parts_rv())
+      entries <- rc_state_events(before, now, start, rc_reasons(parts_rv(), verbs()))
+      drawn <- function() all(vapply(names(start), rc_at_start, logical(1), state = now, start = start))
+      if (!is.null(start) && (length(entries) > 0L || drawn())) {
+        redrawn(FALSE)
+      }
       add_events(entries)
       if (first && length(entries) > 0L) {
         open_sidebar("events", auto = TRUE)
@@ -2447,6 +2682,9 @@ server <- function(input, output, session) {
       tags$p(class = "rc-code-note rc-note", code_note())
     }
   })
+  output$reports <- renderUI({
+    rc_reports_html(as.character(unlist(input$map_selected)), as.character(unlist(input$map_hovered)))
+  })
   output$events <- renderUI(rc_events_html(events()))
   output$checks <- renderUI(rc_checks_html(checked()))
   # The verbs for the recipe shown, and the call the last one sent.
@@ -2460,6 +2698,7 @@ server <- function(input, output, session) {
       found <- Filter(function(verb) identical(verb$id, input$rc_verb), verbs())
       req(length(found) == 1L)
       verb <- found[[1L]]
+      redrawn(FALSE)
       do.call(getExportedValue("stagemap", verb$fn), c(list(stagemap::sm_proxy("map")), verb$args))
       ran(rc_proxy_call(verb$fn, verb$args))
     },
@@ -2489,6 +2728,7 @@ server <- function(input, output, session) {
     "code",
     "inspector",
     "data",
+    "reports",
     "events",
     "checks",
     "verbs",

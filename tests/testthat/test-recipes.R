@@ -100,6 +100,7 @@ describe("recipes_all()", {
         "samples",
         "manufacturing",
         "validation",
+        "columns",
         paste0("learn_", 1:11),
         "scheduler"
       )
@@ -1350,5 +1351,63 @@ describe("edits made on a relay", {
     picked$tables$cards$owner <- "Ann"
     picked$args$focus_column <- "owner"
     expect_identical(unname(recipes$recipe_column_marks(picked, "cards")[["owner"]]), "drawn")
+  })
+})
+
+describe("recipe_read_names() and recipe_read()", {
+  parts <- recipes$recipes_all()$columns$parts
+
+  it("name each column as the map reads it: column_names first, then the common names it takes", {
+    expect_identical(
+      recipes$recipe_read_names(parts, "cards"),
+      c("id", "label", "stage", "lane", "subtitle", "status")
+    )
+    expect_identical(recipes$recipe_read_names(parts, "links"), c("from", "to"))
+    expect_named(recipes$recipe_read(parts)$tables$cards, c("id", "label", "stage", "lane", "subtitle", "status"))
+    expect_identical(recipes$recipe_read_names(parts, "zones"), character())
+  })
+
+  it("mark a column taken by its common name as needed, under the name the table keeps", {
+    marks <- recipes$recipe_column_marks(parts, "cards")
+    expect_identical(unname(marks[c("name", "phase", "team")]), rep("needed", 3L))
+    expect_identical(marks[["owner"]], "drawn")
+  })
+
+  it("leave the team column to the recipe on a relay, which has no lanes", {
+    relay <- recipes$recipe_set_kind(parts, "relay")
+    expect_identical(recipes$recipe_column_marks(relay, "cards")[["team"]], "own")
+  })
+})
+
+describe("recipe_link_id()", {
+  it("gives a link its own id, else its row number", {
+    links <- data.frame(id = c("x", NA), from = "a", to = "b")
+    expect_identical(recipes$recipe_link_id(links, 1L), "x")
+    expect_identical(recipes$recipe_link_id(links, 2L), "2")
+  })
+})
+
+describe("recipe_drawn(), recipe_stages_open() and recipe_focus_labels()", {
+  parts_of <- function(id) recipes$recipes_all()[[id]]$parts
+
+  it("leave out of what a verb can act on the cards a map folds away or hides when it opens", {
+    drawn <- recipes$recipe_drawn(parts_of("manufacturing"))
+    expect_false("req" %in% drawn$stages)
+    expect_false("d_req" %in% drawn$cards)
+    links <- parts_of("manufacturing")$tables$links
+    expect_true(all(links$from[drawn$links] %in% drawn$cards & links$to[drawn$links] %in% drawn$cards))
+    expect_false("reg" %in% recipes$recipe_drawn(parts_of("submission"))$lanes)
+  })
+
+  it("say a stage can be picked only where the map has a stage panel to open", {
+    expect_true(recipes$recipe_stages_open(parts_of("overnight")))
+    expect_false(recipes$recipe_stages_open(parts_of("sample")))
+    expect_false(recipes$recipe_stages_open(recipes$recipe_set_kind(parts_of("overnight"), "relay")))
+  })
+
+  it("label a focus column the map reads under another name with the recipe's own", {
+    choices <- recipes$recipe_focus_labels(parts_of("columns"))
+    expect_identical(unname(choices[["subtitle (your owner)"]]), "subtitle")
+    expect_null(names(recipes$recipe_focus_labels(parts_of("sample"))))
   })
 })

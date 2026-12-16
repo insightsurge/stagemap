@@ -203,15 +203,16 @@ code_map_refused <- list(
 # and `selected`; see sm_start.R), each `list(fn, args)`, in that order, after the layers that add what they name.
 code_map_start_calls <- function(tables, args) {
   checkmate::assert_list(args)
+  # Read with `[[`: `$` also matches the start of a name, so `args$focus` would read `focus_column`.
   calls <- list()
   call_of <- function(fn, fn_args) list(list(fn = fn, args = fn_args))
-  if (!is.null(args$variant)) {
-    calls <- c(calls, call_of("sm_variant", list(args$variant)))
+  if (!is.null(args[["variant"]])) {
+    calls <- c(calls, call_of("sm_variant", list(args[["variant"]])))
   }
-  if (!is.null(args$moment)) {
-    calls <- c(calls, call_of("sm_moment", list(args$moment)))
+  if (!is.null(args[["moment"]])) {
+    calls <- c(calls, call_of("sm_moment", list(args[["moment"]])))
   }
-  folded <- args$folded
+  folded <- args[["folded"]]
   if (!is.null(folded)) {
     rows <- widget_folded(c(tables, list(options = list())))
     target <- list(stages = folded$stages %||% character(), lanes = folded$lanes %||% character())
@@ -229,11 +230,11 @@ code_map_start_calls <- function(tables, args) {
       calls <- c(calls, call_of("sm_fold", folds))
     }
   }
-  if (!is.null(args$focus)) {
-    focus <- args$focus[intersect(c("kinds", "statuses", "values", "column"), names(args$focus))]
+  if (!is.null(args[["focus"]])) {
+    focus <- args[["focus"]][intersect(c("kinds", "statuses", "values", "column"), names(args[["focus"]]))]
     calls <- c(calls, call_of("sm_focus", focus))
   }
-  selected <- args$selected
+  selected <- args[["selected"]]
   if (!is.null(selected)) {
     # The short forms sm_select() builds (cards with a stage beside them, a stage, one link with a stage beside it)
     # are written as such; any other record, a lead card or a link's two cards among them, is written whole.

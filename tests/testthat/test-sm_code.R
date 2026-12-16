@@ -419,3 +419,11 @@ describe("sm_code() of the maps with a function of their own", {
     expect_match(first_call(map), "^date_map\\(cards, stages")
   })
 })
+
+describe("code_map()", {
+  it("writes no state call for an argument whose name only starts like a state's", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", owner = "Ann")
+    lines <- code_map(list(tables = list(cards = cards), args = list(focus_column = "owner")))
+    expect_false(any(grepl("sm_focus", lines, fixed = TRUE)))
+  })
+})

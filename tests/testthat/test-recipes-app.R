@@ -1164,42 +1164,52 @@ describe("rc_proxy_call() and rc_event()", {
 })
 
 describe("rc_pick_event()", {
-  cards <- data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"))
-
   it("gives the pick as the app receives it and the call that picks the same", {
-    entry <- app$rc_pick_event(list(kind = "card", ids = list("a"), by = "reader"), cards)
+    entry <- app$rc_pick_event(list(kind = "card", ids = list("a"), by = "reader"))
     expect_identical(entry$input, "input$map_pick")
     expect_identical(entry$value, "kind = \"card\", ids = \"a\", by = \"reader\"")
     expect_match(entry$drive, "sm_select(\"a\")", fixed = TRUE)
   })
 
-  it("lights a stage's cards for a stage, lets go for neither, and says nothing for no pick", {
-    expect_match(
-      app$rc_pick_event(list(kind = "stage", ids = list(), stage = "t"), cards)$drive,
-      "sm_highlight(\"b\")",
-      fixed = TRUE
-    )
-    expect_null(app$rc_pick_event(list(kind = "stage", stage = "empty"), cards)$drive)
+  it("picks a stage by the verb that takes one, lets go for neither, and says nothing for no pick", {
     expect_identical(
-      app$rc_pick_event(list(kind = "stage", stage = "t", by = "reader"), cards)$value,
+      app$rc_pick_event(list(kind = "stage", stage = "t", by = "reader"))$value,
       "kind = \"stage\", stage = \"t\", by = \"reader\""
     )
     expect_match(
-      app$rc_pick_event(list(kind = "all", ids = list()), cards)$drive,
+      app$rc_pick_event(list(kind = "all", ids = list()))$drive,
       "sm_select(NULL)",
       fixed = TRUE
     )
     for (kind in c("card", "all")) {
-      let_go <- app$rc_pick_event(list(kind = kind, ids = list()), cards)
+      let_go <- app$rc_pick_event(list(kind = kind, ids = list()))
       expect_match(let_go$drive, "sm_select(NULL)", fixed = TRUE)
     }
     expect_match(
-      app$rc_pick_event(list(kind = "stage", stage = "t"), cards)$drive,
-      "No verb picks a stage",
+      app$rc_pick_event(list(kind = "stage", stage = "t"))$drive,
+      'sm_select(stage = "t")',
       fixed = TRUE
     )
-    expect_null(app$rc_pick_event("card", cards))
-    expect_null(app$rc_pick_event(list(kind = 1), cards))
+    expect_null(app$rc_pick_event("card"))
+    expect_null(app$rc_pick_event(list(kind = 1)))
+  })
+
+  it("picks a link by its id, an item by the pick's own record and a bundle by its cards", {
+    link <- app$rc_pick_event(list(kind = "link", links = list("2"), ids = list("a", "b")))
+    expect_match(link$value, "links = \"2\"", fixed = TRUE)
+    expect_match(link$drive, "sm_select(link = \"2\")", fixed = TRUE)
+    item <- app$rc_pick_event(list(kind = "item", items = list("box"), ids = list("a")))
+    expect_match(item$value, "items = \"box\"", fixed = TRUE)
+    expect_match(item$drive, "sm_select(list(kind = \"item\", ids = \"a\", items = \"box\"))", fixed = TRUE)
+    bundle <- app$rc_pick_event(list(kind = "bundle", links = list("1", "2"), ids = list("a", "b")))
+    expect_match(bundle$drive, "sm_select(list(kind = \"bundle\", ids = c(\"a\", \"b\")))", fixed = TRUE)
+  })
+
+  it("lets go with sm_select(NULL) after a stage, link or item pick that was let go", {
+    for (kind in c("stage", "link", "item", "bundle", "all")) {
+      let_go <- app$rc_pick_event(list(kind = kind, ids = list(), cleared = TRUE))
+      expect_match(let_go$drive, "sm_select(NULL)", fixed = TRUE)
+    }
   })
 })
 
@@ -1209,8 +1219,8 @@ describe("rc_followed_state() and rc_state_events()", {
     app$rc_followed_state(list(focus = focus, folded = folded, full_screen = full, highlight = list(ids = "a")))
   }
 
-  it("follows the focus, the folds and full screen, and no lit card", {
-    expect_named(state(), c("focus", "folded", "full_screen"))
+  it("follows the focus, the folds, full screen, the moment, the variant and the cards put away, and no lit card", {
+    expect_named(state(), c("focus", "folded", "full_screen", "paused", "moment", "variant", "hidden", "disabled"))
     expect_identical(app$rc_state_events(state(), state()), list())
     expect_identical(app$rc_followed_state(NULL)$full_screen, FALSE)
   })
@@ -1237,6 +1247,75 @@ describe("rc_followed_state() and rc_state_events()", {
     full <- app$rc_state_events(state(), state(full = TRUE))[[1]]
     expect_identical(full$value, "TRUE")
     expect_null(full$drive)
+  })
+
+  it("writes the moment and variant verbs, and hide, show, disable and enable for the cards put away", {
+    base <- state()
+    put_away <- utils::modifyList(base, list(variant = "v2", hidden = "a", disabled = "b"))
+    now <- utils::modifyList(put_away, list(moment = "m1"))
+    # The moment on its own: what a moment hides is not listed beside it.
+    why <- c(b = "Broken")
+    entries <- c(app$rc_state_events(put_away, now), app$rc_state_events(base, put_away, reasons = why))
+    expect_identical(
+      vapply(entries, function(entry) entry$input, ""),
+      paste0("input$map_state$", c("moment", "variant", "hidden", "disabled"))
+    )
+    drives <- vapply(entries, function(entry) entry$drive, "")
+    expect_match(drives[[1L]], "sm_moment(\"m1\")", fixed = TRUE)
+    expect_match(drives[[2L]], "sm_variant(\"v2\")", fixed = TRUE)
+    expect_match(drives[[3L]], "sm_hide(\"a\")", fixed = TRUE)
+    expect_match(drives[[4L]], "sm_disable(\"b\", reason = \"Broken\")", fixed = TRUE)
+    # A card disabled for a reason the app does not know gets no call: sm_disable() needs one.
+    expect_null(app$rc_state_events(base, utils::modifyList(base, list(disabled = "c")))[[1L]]$drive)
+    back <- c(app$rc_state_events(now, put_away), app$rc_state_events(put_away, base, reasons = why))
+    expect_identical(back[[1L]]$value, "none")
+    expect_match(back[[1L]]$drive, "sm_moment(NULL)", fixed = TRUE)
+    expect_match(back[[3L]]$drive, "sm_show(\"a\")", fixed = TRUE)
+    expect_match(back[[4L]]$drive, "sm_enable(\"b\")", fixed = TRUE)
+  })
+
+  it("lists a moment alone when it hides or shows cards with it", {
+    base <- state()
+    moved <- utils::modifyList(base, list(moment = "m1", hidden = "a"))
+    entries <- app$rc_state_events(base, moved)
+    expect_identical(vapply(entries, function(entry) entry$input, ""), "input$map_state$moment")
+  })
+
+  it("says nothing of a state that only comes to what a map just drawn starts with", {
+    for (id in c("validation", "submission", "manufacturing", "learn_10")) {
+      parts <- parts_of(id)
+      start <- app$rc_start_state(parts)
+      held <- utils::modifyList(state(), list(hidden = "elsewhere", variant = "other"))
+      expect_identical(app$rc_state_events(held, start, start), list(), info = id)
+    }
+    expect_identical(app$rc_start_state(parts_of("submission"))$folded$lanes, "reg")
+    expect_identical(app$rc_start_state(parts_of("manufacturing"))$folded$stages, "req")
+    expect_gt(length(app$rc_start_state(parts_of("learn_10"))$hidden), 0L)
+    expect_gt(length(app$rc_start_state(parts_of("learn_10"))$disabled), 0L)
+    # A grid's folds are not there on a relay
+    relay <- app$recipes$recipe_set_kind(parts_of("manufacturing"), "relay")
+    expect_identical(app$rc_start_state(relay)$folded$stages, character())
+  })
+
+  it("lists what the reader changes from that start, also a start fold opened", {
+    start <- app$rc_start_state(parts_of("manufacturing"))
+    opened <- utils::modifyList(start, list(folded = list(stages = character())))
+    entries <- app$rc_state_events(start, opened, start)
+    expect_identical(vapply(entries, function(entry) entry$input, ""), "input$map_state$folded")
+    expect_match(entries[[1L]]$drive, "sm_unfold(stages = \"req\")", fixed = TRUE)
+  })
+
+  it("lists the dots paused, with no call", {
+    entry <- app$rc_state_events(state(), utils::modifyList(state(), list(paused = TRUE)))[[1L]]
+    expect_identical(entry$input, "input$map_state$paused")
+    expect_null(entry$drive)
+  })
+
+  it("says why the data and the Disable verb disable a card", {
+    parts <- parts_of("learn_10")
+    why <- app$rc_reasons(parts, app$rc_verbs(parts))
+    expect_true("Waiting for the system" %in% why)
+    expect_true("Waits for a signature" %in% why)
   })
 
   it("clears the focus and the folds of a followed state, and keeps full screen", {
@@ -1397,7 +1476,8 @@ describe("a card in the Inspector", {
     expect_match(html, "<dd>Build</dd>", fixed = TRUE)
     expect_match(html, 'id="rc_up_4"', fixed = TRUE)
     expect_match(html, 'id="rc_down_4"', fixed = TRUE)
-    bare <- list(tables = list(cards = data.frame(id = "a", label = "A", stage = "s", lane = NA, subtitle = "Ann")))
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = NA, subtitle = "Ann")
+    bare <- list(tables = list(cards = cards), args = list())
     html <- as.character(app$rc_card_ui("a", bare, 1))
     expect_match(html, "<dd>Ann</dd>", fixed = TRUE)
     expect_false(grepl("<dt>Lane</dt>", html, fixed = TRUE))
@@ -1492,10 +1572,11 @@ describe("the server's results and events", {
       expect_length(events(), 0L)
       session$setInputs(map_state = state(TRUE))
       expect_identical(events()[[1]]$input, "input$map_state$full_screen")
-      session$setInputs(map_pick = list(kind = "card", ids = "code_fn", by = "data"))
+      session$setInputs(map_pick = list(kind = "card", ids = "code_fn", by = "reader"))
       expect_identical(events()[[1]]$input, "input$map_pick")
-      expect_null(sel())
       session$setInputs(map_pick = "nonsense")
+      # What a map drawn again says it keeps or let go of is nothing the reader did: no entry.
+      session$setInputs(map_pick = list(kind = "card", ids = "test_fn", by = "data"))
       session$setInputs(map_pick = list(kind = "card", ids = list(), by = "data"))
       expect_length(events(), 2L)
       for (i in seq_len(60)) {
@@ -1882,7 +1963,12 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
   it("finds a path, and the cards one variant adds to another", {
     map <- app$recipes$recipe_build(parts_of("validation"))
     tables <- sm_tables(map)
-    expect_length(app$rc_compare_sections(map, tables), 2L)
+    compared <- app$rc_compare_sections(map, tables)
+    expect_length(compared, 3L)
+    expect_match(compared[[3L]]$call, "sm_check(map, variant = ", fixed = TRUE)
+    opens <- parts_of("validation")$args$variant
+    other <- app$rc_compare_sections(map, tables, opens)[[3L]]
+    expect_no_match(other$call, paste0('"', opens, '"'), fixed = TRUE)
     expect_length(
       app$rc_compare_sections(
         app$recipes$recipe_build(parts_of("sample")),
@@ -2019,5 +2105,61 @@ describe("recipe_theme_set() and recipe_theme_contrast()", {
     dark <- recipes$recipe_theme_contrast(map_theme(mode = "dark", roles = list(ink = "#111111")))
     expect_identical(dark$role, "ink")
     expect_equal(recipes$recipe_contrast("#000000", "#ffffff"), 21)
+  })
+})
+
+describe("what the app shows of the package", {
+  verb_calls <- function(id) {
+    verbs <- app$rc_verbs(parts_of(id))
+    vapply(verbs, function(verb) app$rc_proxy_call(verb$fn, verb$args), "")
+  }
+
+  it("offers the verbs that pick a stage, a link, a kind, a value and a lane where the recipe has them", {
+    calls <- paste(verb_calls("manufacturing"), collapse = "\n")
+    # The first stage is folded at the start, so the verbs act on what follows it.
+    expect_match(calls, 'sm_select(stage = "design")', fixed = TRUE)
+    expect_match(calls, 'sm_select(link = "4")', fixed = TRUE)
+    expect_match(calls, 'sm_highlight(c("d_case", "v_drop"), links = "4")', fixed = TRUE)
+    expect_match(calls, 'sm_focus(kinds = "tested")', fixed = TRUE)
+    expect_match(calls, 'sm_focus(values = "Engineering")', fixed = TRUE)
+    expect_match(calls, 'sm_fold(lanes = "mech")', fixed = TRUE)
+    plain <- paste(verb_calls("sample"), collapse = "\n")
+    # No links, kinds or focus column, and no stage the map can pick.
+    expect_no_match(plain, "link|kinds|values|stage = ")
+  })
+
+  it("reads the map back and follows one kind of link in the checks", {
+    sections <- app$rc_check_sections(parts_of("manufacturing"))
+    calls <- vapply(sections, function(section) section$call %||% "", "")
+    expect_true(all(c("sm_tables(map)", "sm_code(map)", 'sm_unlinked(map, kinds = "flows")') %in% calls))
+    expect_match(sections[[match("sm_tables(map)", calls)]]$note, "cards: 19 rows", fixed = TRUE)
+    expect_match(paste(sections[[match("sm_code(map)", calls)]]$code, collapse = "\n"), "stage_map(", fixed = TRUE)
+    expect_match(as.character(app$rc_checks_html(list(sections = sections, stamp = 1))), "rc-result-code")
+  })
+
+  it("adds the cards one link away, either way, to a trace", {
+    result <- app$rc_trace_result(linked, "code_fn", "upstream")
+    expect_length(result$sections, 2L)
+    expect_match(result$sections[[2L]]$call, 'direction = "both", max_distance = 1', fixed = TRUE)
+  })
+
+  it("shows the selected and hovered cards as the map reports them now", {
+    html <- as.character(app$rc_reports_html("a", character()))
+    expect_match(html, "input$map_selected", fixed = TRUE)
+    expect_match(html, "input$map_hovered", fixed = TRUE)
+    expect_match(html, "&quot;a&quot;|\"a\"")
+  })
+
+  it("names beside a column's mark what the map reads it as", {
+    parts <- parts_of("columns")
+    html <- as.character(app$rc_table_html(
+      parts$tables$cards,
+      "cards",
+      app$recipes$recipe_id_columns(),
+      app$recipes$recipe_column_marks(parts, "cards"),
+      app$recipes$recipe_read_names(parts, "cards")
+    ))
+    expect_match(html, "needed, as label", fixed = TRUE)
+    expect_match(html, 'data-id="stages:plan"', fixed = TRUE)
   })
 })
