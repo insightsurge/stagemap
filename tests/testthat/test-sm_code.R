@@ -73,14 +73,6 @@ describe("sm_code()", {
     code <- expect_code_rebuilds(map)
     expect_false(any(grepl("\u202e", code, fixed = TRUE)))
     expect_identical(code_has_bidi(c("a", "b\u2066")), c(FALSE, TRUE))
-    expect_error(code_has_bidi(1), "x")
-  })
-
-  it("checks the arguments of the table writer", {
-    expect_error(code_map_frame("tables", "cards", NULL), "tables")
-    expect_error(code_map_frame(list(), "", NULL), "name")
-    expect_error(code_map_frame(list(), "cards", 1), "focus_column")
-    expect_error(code_frame(data.frame(), keep = 1), "keep")
   })
 
   it("writes the sizes and folds of stages and lanes, and a kind's colour from a card", {
@@ -279,18 +271,6 @@ describe("code_map()", {
     code <- paste(code_map(parts), collapse = "\n")
     expect_no_match(code, "kinds|changes|intro|highlight")
   })
-
-  it("checks its arguments", {
-    expect_error(code_map("x"), "parts")
-    expect_error(code_map(list(tables = list(1), args = list())), "tables")
-    expect_error(code_map(list(tables = list(), args = 1)), "args")
-    expect_error(code_map_given(1, stage_map), "args")
-    expect_error(code_map_given(list(), "f"), "fn")
-    expect_error(code_map_table_args("x"), "call")
-    expect_error(code_map_node("x", list(), character()), "call")
-    expect_error(code_map_node(list(), "x", character()), "tables")
-    expect_error(code_map_node(list(), list(), 1), "variables")
-  })
 })
 
 describe("sm_code() in a C locale", {
@@ -437,11 +417,5 @@ describe("sm_code() of the maps with a function of their own", {
   it("writes a date map's stages even when they are the ones its cards name", {
     map <- date_map(cards, days)
     expect_match(first_call(map), "^date_map\\(cards, stages")
-  })
-
-  it("checks the arguments of its helpers", {
-    expect_error(map_made_by(list(), "date_map"), "stagemap_widget")
-    expect_error(map_made_by(slim(), "pie_map"), "pie_map")
-    expect_error(map_maker("map"), "stagemap_widget")
   })
 })

@@ -59,7 +59,6 @@ describe("the join checks", {
         data.frame(id = "v1", label = "V1")
       )
     )
-    expect_error(column_ids("a", NA), "split")
   })
 
   it("refuses a link kind that the kinds lack, and a kind given with no kinds", {

@@ -23,7 +23,12 @@ four kinds of test file, their first lines, where each runs, how to run them): `
   `test-trace-extended.R` for long, detailed tests and checks too slow for CRAN when it has them (the next bullets);
   `describe("sm_trace()", { it("follows a link downstream", { ... }) })`, with `describe()` naming the function or
   behaviour and `it()` stating the expected behaviour in plain words; `# Given / # When / # Then` where it helps. Cover
-  the happy path, every checkmate assertion (a test that it fails with a clear message), edge cases and every bug fix.
+  the happy path, edge cases, every bug fix and every argument check of an exported function (a test that it fails
+  with a clear message), wherever the check is written. A plain checkmate type or choice check that only package code
+  can trip, in an internal helper or in a helper of the recipes example app, needs no such test: no user reads its
+  message and the test changes only when the assertion does. The assertion itself stays ([R code](r-code.md)). A
+  refusal that is part of what a helper does (bad data, a step the map cannot take, an argument the app keeps) is
+  behaviour and is tested.
 - **house:** `expect_snapshot()` for printed output, generated HTML and error messages; review snapshot changes
   in the PR like code. Keep snapshots small (text, not images).
 - **house:** `shiny::testServer()` for server logic; **shinytest2** for every behaviour a user sees (renders,

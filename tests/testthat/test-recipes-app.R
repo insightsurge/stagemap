@@ -357,11 +357,6 @@ describe("rc_split_key()", {
     expect_equal(app$rc_split_key("1:title:x")$arg, "title:x")
     expect_true(is.na(app$rc_split_key("3")$arg))
   })
-
-  it("names the argument in the error for a key that is not one string", {
-    expect_error(app$rc_split_key(NULL), "key")
-    expect_error(app$rc_split_key(c("1", "2")), "key")
-  })
 })
 
 describe("rc_control()", {
@@ -385,11 +380,6 @@ describe("rc_control()", {
   it("gives no control for a table or a kept argument", {
     expect_null(app$rc_control(row("statuses"), NULL, 1L))
     expect_null(app$rc_control(row("width"), NULL, 1L))
-  })
-
-  it("fails with a clear message for a drawing that is not a positive count", {
-    expect_error(app$rc_control(row("title"), "A", 0L), "drawing")
-    expect_error(app$rc_control(row("title"), "A", "1"), "drawing")
   })
 })
 
@@ -477,11 +467,6 @@ describe("rc_inspector_ui()", {
     expect_match(ui("1:routing", "samples"), "Nothing to edit here", fixed = TRUE)
     expect_match(ui("1:orientation", "samples"), "Nothing to edit here", fixed = TRUE)
     expect_match(ui("1:orientation", "submission"), 'value="portrait"', fixed = TRUE)
-  })
-
-  it("fails with a clear message for a drawing that is not a positive count", {
-    parts <- parts_of("submission")
-    expect_error(app$rc_inspector_ui(list(type = "none"), parts, app$rc_args_of(parts), 0L), "drawing")
   })
 })
 
@@ -1176,14 +1161,6 @@ describe("rc_proxy_call() and rc_event()", {
     expect_identical(app$rc_proxy_call("sm_focus"), "sm_proxy(\"map\") |> sm_focus()")
     expect_identical(app$rc_event("input$x", "1"), list(input = "input$x", value = "1", drive = NULL))
   })
-
-  it("check their arguments", {
-    expect_error(app$rc_proxy_call(""), "fn")
-    expect_error(app$rc_proxy_call("a", "b"), "args")
-    expect_error(app$rc_event("", "1"), "input")
-    expect_error(app$rc_event("input$x", 1), "value")
-    expect_error(app$rc_event("input$x", "1", 2), "drive")
-  })
 })
 
 describe("rc_pick_event()", {
@@ -1223,7 +1200,6 @@ describe("rc_pick_event()", {
     )
     expect_null(app$rc_pick_event("card", cards))
     expect_null(app$rc_pick_event(list(kind = 1), cards))
-    expect_error(app$rc_pick_event(list(), "cards"), "cards")
   })
 })
 
@@ -1271,13 +1247,6 @@ describe("rc_followed_state() and rc_state_events()", {
     )
     cleared <- app$rc_cleared_state(held)
     expect_identical(cleared, state(full = TRUE))
-    expect_error(app$rc_cleared_state("a"), "state")
-  })
-
-  it("check their arguments", {
-    expect_error(app$rc_followed_state("state"), "state")
-    expect_error(app$rc_state_events("a", list()), "old")
-    expect_error(app$rc_state_events(list(), "b"), "new")
   })
 })
 
@@ -1290,7 +1259,6 @@ describe("rc_map_tip()", {
       c("overnight", "trial", "manufacturing", "validation", "learn_2", "learn_7", "scheduler")
     )
     expect_setequal(unname(named), c("Click a card or a stage name.", "Click a card."))
-    expect_error(app$rc_map_tip("parts"), "parts")
   })
 })
 
@@ -1302,7 +1270,6 @@ describe("rc_events_html()", {
     expect_match(html, "&lt;b&gt;", fixed = TRUE)
     expect_equal(lengths(regmatches(html, gregexpr("Drives the map back", html, fixed = TRUE))), 1L)
     expect_match(html, "No proxy call does this.", fixed = TRUE)
-    expect_error(app$rc_events_html("a"), "events")
   })
 })
 
@@ -1369,7 +1336,6 @@ describe("rc_check_sections()", {
     broken <- linked
     broken$tables$links$from[[1L]] <- "nowhere"
     expect_identical(app$rc_check_sections(broken)[[1]]$title, "The map cannot be checked")
-    expect_error(app$rc_check_sections("parts"), "parts")
   })
 })
 
@@ -1389,12 +1355,6 @@ describe("rc_trace_result()", {
     gone <- app$rc_trace_result(linked, "nobody", "upstream")
     expect_identical(gone$ids, character())
     expect_identical(gone$sections[[1]]$title, "The card cannot be traced")
-  })
-
-  it("checks its arguments", {
-    expect_error(app$rc_trace_result("parts", "a", "upstream"), "parts")
-    expect_error(app$rc_trace_result(linked, "", "upstream"), "id")
-    expect_error(app$rc_trace_result(linked, "a", "sideways"), "direction")
   })
 })
 
@@ -1416,16 +1376,6 @@ describe("rc_section(), rc_result_cards() and rc_checks_html()", {
     many <- data.frame(id = as.character(seq_len(103)), label = "x")
     long <- app$rc_section("Found", cards = many)
     expect_match(as.character(app$rc_checks_html(list(sections = list(long), stamp = 1))), "3 more", fixed = TRUE)
-  })
-
-  it("check their arguments", {
-    expect_error(app$rc_section(""), "title")
-    expect_error(app$rc_section("a", call = 1), "call")
-    expect_error(app$rc_section("a", cards = "a"), "cards")
-    expect_error(app$rc_section("a", note = 1), "note")
-    expect_error(app$rc_result_cards("cards", "a"), "cards")
-    expect_error(app$rc_result_cards(cards, 1), "ids")
-    expect_error(app$rc_checks_html("a"), "result")
   })
 })
 
@@ -1451,26 +1401,6 @@ describe("a card in the Inspector", {
     html <- as.character(app$rc_card_ui("a", bare, 1))
     expect_match(html, "<dd>Ann</dd>", fixed = TRUE)
     expect_false(grepl("<dt>Lane</dt>", html, fixed = TRUE))
-  })
-
-  it("checks its arguments", {
-    expect_error(app$rc_card_ui("", linked, 1), "id")
-    expect_error(app$rc_card_ui("a", "parts", 1), "parts")
-    expect_error(app$rc_card_ui("a", linked, 0), "drawing")
-  })
-})
-
-describe("the parts of the page", {
-  it("check their arguments", {
-    expect_error(app$rc_section_head("", "A", "b"), "name")
-    expect_error(app$rc_section_head("a", "", "b"), "label")
-    expect_error(app$rc_section_head("a", "A", ""), "controls")
-    expect_error(app$rc_button("", "A"), "id")
-    expect_error(app$rc_button("a", ""), "label")
-    expect_error(app$rc_grip("", "vertical", "a", "A"), "id")
-    expect_error(app$rc_grip("a", "diagonal", "a", "A"), "orientation")
-    expect_error(app$rc_grip("a", "vertical", "", "A"), "controls")
-    expect_error(app$rc_grip("a", "vertical", "a", ""), "label")
   })
 })
 
@@ -1587,8 +1517,6 @@ describe("a chip's call in another chain, and the question before a reset", {
     expect_identical(app$rc_token_in("2:note", from, to), "3:note")
     expect_null(app$rc_token_in("2:note", to, from[1L, ]))
     expect_null(app$rc_token_in("x", from, to))
-    expect_error(app$rc_token_in("1:a", "a", to), "from")
-    expect_error(app$rc_token_in("1:a", from, "a"), "to")
   })
 
   it("asks only when asked to, with buttons the server hears", {
@@ -1597,9 +1525,6 @@ describe("a chip's call in another chain, and the question before a reset", {
     expect_match(html, 'id="rc_yes" type="button" class="rc-btn action-button"', fixed = TRUE)
     expect_match(html, "Keep my changes", fixed = TRUE)
     expect_null(app$rc_confirm_ui(FALSE))
-    expect_error(app$rc_confirm_ui(NA), "asked")
-    expect_error(app$rc_action("", "Go"), "id")
-    expect_error(app$rc_action("go", 1), "label")
   })
 })
 
@@ -1769,28 +1694,18 @@ describe("recipe_module_text()", {
     expect_true(any(grepl("add_zones(zones)", app$recipes$recipe_module_text(back), fixed = TRUE)))
   })
 
-  it("writes a long signature one argument to a line, and checks its own arguments", {
+  it("writes a long signature one argument to a line", {
     expect_identical(app$recipes$recipe_wrap("f(", c("a", "b"), ")"), "f(a, b)")
     long <- app$recipes$recipe_wrap("f(", rep(strrep("x", 30L), 3L), ")", 2L)
     expect_identical(long[c(1L, 5L)], c("  f(", "  )"))
-    expect_error(app$recipes$recipe_wrap(1, "a", ")"), "open")
-    expect_error(app$recipes$recipe_wrap("f(", character(), ")"), "items")
-    expect_error(app$recipes$recipe_wrap("f(", "a", 1), "close")
-    expect_error(app$recipes$recipe_wrap("f(", "a", ")", -1), "indent")
-    expect_error(app$recipes$recipe_module_text(list()), "parts")
-    expect_error(app$recipes$recipe_layout(all_recipes[[1L]]$parts, -1), "indent")
   })
 })
 
 describe("the bar's copy buttons", {
-  it("name the hidden element each copies from, and check their arguments", {
+  it("name the hidden element each copies from", {
     html <- as.character(app$rc_copy_button("rc-copy", "Copy code", "rc-copy-text"))
     expect_match(html, 'data-copy="rc-copy-text">Copy code</button>', fixed = TRUE)
     expect_match(as.character(app$rc_copy_source("rc-module-text")), 'class="rc-copytext', fixed = TRUE)
-    expect_error(app$rc_copy_button("", "a", "b"), "id")
-    expect_error(app$rc_copy_button("a", 1, "b"), "label")
-    expect_error(app$rc_copy_button("a", "b", ""), "source")
-    expect_error(app$rc_copy_source(1), "id")
   })
 
   it("holds the module script in the server, with every edit", {
@@ -1918,15 +1833,12 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
     )
     expect_match(as.character(app$rc_compare_html(c("stage", "relay"), TRUE)), 'aria-pressed="true"', fixed = TRUE)
     expect_null(app$rc_compare_html("stage", FALSE))
-    expect_error(app$rc_compare_html("stage", "yes"), "compare")
-    expect_error(app$rc_kinds_html(kinds, "stage", "stage", character(), "yes", NULL), "compare")
   })
 
   it("presses the look on show, and none for a theme of the recipe's own", {
     looks <- app$recipes$recipe_looks
     expect_match(as.character(app$rc_looks_html(looks, "plain")), 'data-look="plain" aria-pressed="true"', fixed = TRUE)
     expect_no_match(as.character(app$rc_looks_html(looks, NA_character_)), 'aria-pressed="true"', fixed = TRUE)
-    expect_error(app$rc_looks_html(looks, 1), "current")
   })
 
   it("offers the verbs the recipe has something for", {
@@ -1948,8 +1860,6 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
       'sm_proxy("map") |&gt; sm_disable("draw", reason = "Waits for a signature")',
       fixed = TRUE
     )
-    expect_error(app$rc_verbs("parts"), "parts")
-    expect_error(app$rc_verbs_html("verbs"), "verbs")
   })
 
   it("marks the head of each column with what the map does with it", {
@@ -1984,8 +1894,6 @@ describe("rc_kinds_html(), rc_looks_html() and rc_verbs()", {
     expect_length(app$rc_path_sections(one, sm_tables(one)), 0L)
     apart <- stage_map(data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l"))
     expect_length(app$rc_path_sections(apart, sm_tables(apart)), 0L)
-    expect_error(app$rc_compare_sections("map", tables), "map")
-    expect_error(app$rc_path_sections(map, "tables"), "tables")
   })
 })
 
@@ -2041,7 +1949,6 @@ describe("the Theme panel", {
     # A font of the recipe's own is offered too.
     own <- as.character(app$rc_theme_panel_html(map_theme(font = "Inter"), 1L, app$recipes$recipe_looks, NA_character_))
     expect_match(own, '<option value="Inter" selected>Inter</option>', fixed = TRUE)
-    expect_error(app$rc_theme_panel_html("theme", 1L, list(), NA_character_), "theme")
   })
 
   it("sets one part a change names, drops a change from an older panel, and says why a colour is refused", {
@@ -2097,8 +2004,6 @@ describe("recipe_theme_set() and recipe_theme_contrast()", {
     expect_identical(recipes$recipe_theme_set(theme, "radius", "12")$radius, 12)
     expect_null(recipes$recipe_theme_set(theme, "accent", NULL)$accent)
     expect_error(recipes$recipe_theme_set(theme, "bg", "nocolour"), "colour")
-    expect_error(recipes$recipe_theme_set(theme, "roles.nope", "#fff"), "part")
-    expect_error(recipes$recipe_theme_set(theme, "size", "1"), "part")
   })
 
   it("names the roles that stand out too little from the page", {
@@ -2114,6 +2019,5 @@ describe("recipe_theme_set() and recipe_theme_contrast()", {
     dark <- recipes$recipe_theme_contrast(map_theme(mode = "dark", roles = list(ink = "#111111")))
     expect_identical(dark$role, "ink")
     expect_equal(recipes$recipe_contrast("#000000", "#ffffff"), 21)
-    expect_error(recipes$recipe_contrast(1, "#fff"), "a")
   })
 })

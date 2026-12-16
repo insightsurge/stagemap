@@ -96,20 +96,6 @@ describe("date_map()", {
   })
 })
 
-describe("the helpers of the maps with a function of their own", {
-  it("check_map_dots() checks its arguments", {
-    expect_error(check_map_dots("dots", c(layout = "why"), environment()), "dots")
-    expect_error(check_map_dots(list(), "why", environment()), "why")
-    expect_error(check_map_dots(list(), c(layout = "why"), "call"), "call")
-  })
-
-  it("date_map_check_stages() and date_map_day_problems() check their arguments", {
-    expect_error(date_map_check_stages("days", environment()), "stages")
-    expect_error(date_map_check_stages(days, "call"), "call")
-    expect_error(date_map_day_problems(1), "date")
-  })
-})
-
 describe("the maps with a function of their own and warnings", {
   it("name the function called in a warning of stage_map()", {
     odd <- c(odd = "x")

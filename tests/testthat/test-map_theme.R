@@ -143,18 +143,11 @@ describe("map_theme() arguments and heading_font", {
       expect_match(conditionMessage(error), sprintf("accent = \"%s\"", trimws(colour)), fixed = TRUE, info = colour)
     }
     expect_no_match(conditionMessage(expect_error(map_theme("ink"), class = "stagemap_error_dots")), "name it")
-    expect_error(theme_looks_like_colour(1), "value")
   })
 
   it("refuses a font or heading_font of nothing but spaces", {
     expect_error(map_theme(font = "  "), "font", class = "stagemap_error_theme")
     expect_error(map_theme(heading_font = " \t"), "heading_font", class = "stagemap_error_theme")
-  })
-
-  it("checks the arguments of theme_font()", {
-    expect_error(theme_font(1, "font", environment()), "value")
-    expect_error(theme_font("Inter", "", environment()), "what")
-    expect_error(theme_font("Inter", "font", "call"), "call")
   })
 
   it("sends heading_font as the engine's display and title fonts, and font as the rest", {

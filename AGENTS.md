@@ -29,7 +29,7 @@ what, what to update and which test catches a miss.
   no load side effects; all assets in `inst/` (no CDN).
 - **house:** check arguments with checkmate, use cli for messages and `pkg::fn()` for dependencies.
 - **CRAN:** every export has `@returns` and offline `@examples`, written in roxygen2.
-- **house:** BDD and Shiny tests, argument checks tested, coverage at least 70%.
+- **house:** BDD and Shiny tests, argument checks of exports tested, coverage at least 70%.
 - **house:** the engine is plain, unminified, deterministic JS/CSS in `inst/`; meaning never carried by colour alone;
   `prefers-reduced-motion` honoured.
 - **house:** docs and UI use plain British English without hype, unmeasured numbers or version comparisons.

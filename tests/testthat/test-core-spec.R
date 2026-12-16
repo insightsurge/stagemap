@@ -83,11 +83,6 @@ describe("sm_required_for()", {
     expect_false(out$cards$fields$lane$required)
     expect_true(sm_required_for(sm_spec()$fields, list(layout = "grid"))$lanes$required)
   })
-
-  it("checks its arguments", {
-    expect_error(sm_required_for("x", NULL), "fields")
-    expect_error(sm_required_for(fields, "relay"), "options")
-  })
 })
 
 describe("local_spec()", {

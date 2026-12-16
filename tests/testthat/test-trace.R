@@ -788,7 +788,6 @@ describe("the variant of the trace functions", {
     rows <- data.frame(variants = c(NA, "", "a", "a, b", "b", " , "))
     expect_identical(in_variant(rows, "a"), c(TRUE, TRUE, TRUE, TRUE, FALSE, TRUE))
     expect_identical(in_variant(data.frame(id = 1:2), "a"), c(TRUE, TRUE))
-    expect_error(in_variant("a", "a"), "rows")
   })
 })
 
