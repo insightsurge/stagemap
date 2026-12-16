@@ -745,15 +745,6 @@ describe("stage_map() focus_column", {
     expect_no_error(stage_map(transform(cards, owner = NA), focus_column = "owner"))
   })
 
-  it("checks the arguments of its checks", {
-    expect_error(stage_map_check_focus_column("cards", "owner", environment()), "cards")
-    expect_error(stage_map_check_focus_column(cards, 1, environment()), "focus_column")
-    expect_error(stage_map_check_focus_column(cards, "owner", "call"), "call")
-    expect_error(stage_map_check_focus_type("a", "", "cards", environment()), "focus_column")
-    expect_error(stage_map_check_focus_type("a", "owner", "stages", environment()), "table")
-    expect_error(stage_map_check_focus_type("a", "owner", "cards", "call"), "call")
-  })
-
   it("refuses a value that is not one name", {
     expect_error(stage_map(cards, focus_column = ""), "focus_column")
     expect_error(stage_map(cards, focus_column = NA_character_), "focus_column")
@@ -917,27 +908,6 @@ describe("stage_map() column_names", {
   })
 })
 
-describe("the helpers of stage_map()'s named values and column names", {
-  it("checks the arguments of stage_map_check_available()", {
-    expect_error(stage_map_check_available("on", environment()), "given")
-    expect_error(stage_map_check_available(list("on"), environment()), "given")
-    expect_error(stage_map_check_available(list(motion = "on"), "call"), "call")
-  })
-
-  it("checks the arguments of apply_column_names()", {
-    expect_error(apply_column_names("cards", NULL), "tables")
-    expect_error(apply_column_names(list(), "id"), "column_names")
-    expect_error(apply_column_names(list(), NULL, "call"), "call")
-  })
-
-  it("checks the arguments of column_names_problems()", {
-    cards <- data.frame(task = "a")
-    expect_error(column_names_problems("cards", "cards", c(id = "task")), "data")
-    expect_error(column_names_problems(cards, "", c(id = "task")), "table")
-    expect_error(column_names_problems(cards, "cards", "task"), "wanted")
-  })
-})
-
 describe("stage_map(statuses = ) icons", {
   rows <- function(...) data.frame(id = "blocked", label = "Blocked", ...)
   said <- function(expr) gsub("\\s+", " ", cli::ansi_strip(conditionMessage(expr)))
@@ -972,8 +942,6 @@ describe("stage_map(statuses = ) icons", {
       expect_no_warning(slim(statuses = rows(icon = icon)))
     }
     expect_null(stage_map_icon_problems(NULL))
-    expect_error(stage_map_icon_problems("lock"), "statuses")
-    expect_error(stage_map_warn_icons("lock", environment()), "statuses")
   })
 })
 

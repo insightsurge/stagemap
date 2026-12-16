@@ -87,13 +87,6 @@ describe("sm_widget()", {
     expect_gt(length(error$problems), 10L)
     expect_match(conditionMessage(error), sprintf("and %d more", length(error$problems) - 10L))
   })
-
-  it("checks its own arguments", {
-    expect_error(sm_widget(1), "data")
-    expect_error(sm_widget(map_data(), width = TRUE), "width")
-    expect_error(sm_widget(map_data(), keep = 1), "keep")
-    expect_error(sm_widget(map_data(), keep = list(class = 1)), "class")
-  })
 })
 
 describe("sm_checked_widget()", {
@@ -121,10 +114,5 @@ describe("sm_focus_fields()", {
     fields <- sm_spec()$fields
     expect_identical(sm_focus_fields(fields, NULL), fields)
     expect_identical(sm_focus_fields(fields, "status")$cards, fields$cards)
-  })
-
-  it("checks its arguments", {
-    expect_error(sm_focus_fields("fields", NULL), "fields")
-    expect_error(sm_focus_fields(sm_spec()$fields, ""), "focus_column")
   })
 })

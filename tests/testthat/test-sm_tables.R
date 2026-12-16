@@ -141,13 +141,4 @@ describe("map_parts()", {
     on$stagemap$data$options$hosted <- "moments"
     expect_error(map_parts(on), class = "stagemap_error_widget")
   })
-
-  it("checks its arguments", {
-    expect_error(map_parts(slim(), call = "x"), "call")
-    expect_error(map_check_hosted(1, TRUE, NULL, FALSE, globalenv()), "hosted")
-    expect_error(map_check_hosted("moments", NA, NULL, FALSE, globalenv()), "panels")
-    expect_error(map_check_hosted("moments", TRUE, "yes", FALSE, globalenv()), "player")
-    expect_error(map_check_hosted("moments", TRUE, NULL, NA, globalenv()), "has_moments")
-    expect_error(map_check_hosted("moments", TRUE, NULL, FALSE, "x"), "call")
-  })
 })

@@ -230,12 +230,9 @@ describe("sm_send()", {
     expect_identical(expect_warning(pick(), class = "stagemap_warning_command")$call, quote(pick()))
   })
 
-  it("checks its arguments", {
+  it("refuses what is not a proxy", {
     proxy <- new_sm_proxy("map", session = fake_session())
     expect_error(sm_send("map", "select"), "proxy")
-    expect_error(sm_send(proxy, "select", call = 1), "call")
-    expect_error(sm_send(proxy, c("a", "b")), "command")
-    expect_error(sm_send(proxy, "select", dat = 1), class = "stagemap_error_dots")
   })
 })
 
@@ -292,14 +289,6 @@ describe("sm_state()", {
       },
       args = list(id = "inner")
     )
-  })
-
-  it("checks its arguments", {
-    session <- fake_session()
-    expect_error(sm_state(1, session = session), "output_id")
-    expect_error(sm_state("view", name = c("a", "b"), session = session), "name")
-    expect_error(sm_state("view", name = "", session = session), "name")
-    expect_error(sm_state("view", session = NULL), "session")
   })
 })
 

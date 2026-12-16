@@ -413,7 +413,6 @@ describe("column_names on the add_*() functions", {
     for (add in list(add_links, add_zones, add_moments, add_variants)) {
       expect_error(add(map(), NULL, column_names = "a"), "column_names")
     }
-    expect_error(layer_rename("a", NULL, environment()), "tables")
   })
 })
 

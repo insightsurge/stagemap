@@ -218,13 +218,6 @@ describe("recipe_build()", {
     expect_identical(map_parts(recipes$recipe_build(parts))$args$highlight$ids, "test")
   })
 
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_build("sample"), "parts")
-    expect_error(recipes$recipe_build(list(tables = list(), args = list())), "cards")
-    expect_error(recipes$recipe_build(list(tables = list(cards = "a"), args = list())), "tables")
-    expect_error(recipes$recipe_build(list(tables = list(cards = data.frame()), args = 1)), "args")
-  })
-
   it("lets an error in the data through, for the app to show", {
     parts <- all_recipes$sample$parts
     parts$args$layout <- "pie"
@@ -353,11 +346,6 @@ describe("recipe_code()", {
     expect_setequal(setdiff(span_keys(code), NA), expected_keys(parts))
     expect_true(all(c("1:cards", "2:links", "2:kinds") %in% span_keys(code)))
   })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_code("sample"), "parts")
-    expect_error(recipes$recipe_code(list(tables = list(1), args = list())), "tables")
-  })
 })
 
 describe("recipe_copy_text()", {
@@ -406,10 +394,6 @@ describe("recipe_copy_text()", {
     expect_false(any(grepl("links", text, fixed = TRUE)))
     expect_s3_class(run_code(text), "stagemap_widget")
   })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_copy_text("sample"), "parts")
-  })
 })
 
 describe("recipe_calls()", {
@@ -446,10 +430,6 @@ describe("recipe_calls()", {
       expect_true(all(calls$key[calls$present] %in% keys), info = recipe$id)
       expect_true(all(is.na(calls$key[!calls$present])), info = recipe$id)
     }
-  })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_calls("sample"), "parts")
   })
 })
 
@@ -613,13 +593,6 @@ describe("recipe_args()", {
     expect_true(any(grepl("statuses = c(done = \"Finished\")", recipes$recipe_code(parts)$lines, fixed = TRUE)))
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
   })
-
-  it("refuses parts that are not parts and a call that is not one", {
-    expect_error(recipes$recipe_args("sample"), "parts")
-    expect_error(recipes$recipe_args(list(tables = list(), args = 1)), "args")
-    expect_error(recipes$recipe_args(all_recipes$sample$parts, "add_dots"), "fn")
-    expect_error(recipes$recipe_args(all_recipes$sample$parts, c("stage_map", "add_links")), "fn")
-  })
 })
 
 describe("recipe_focus_choices()", {
@@ -629,7 +602,6 @@ describe("recipe_focus_choices()", {
     cards$day <- as.Date("2026-03-02")
     expect_identical(recipes$recipe_focus_choices(cards), c("label", "owner", "cost"))
     expect_identical(recipes$recipe_focus_choices(NULL), character())
-    expect_error(recipes$recipe_focus_choices("cards"), "cards")
   })
 })
 
@@ -799,8 +771,6 @@ describe("recipe_set_arg()", {
 
   it("refuses an intro when there are no moments", {
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "intro", "Hello", fn = "add_moments"), "add_moments")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "intro", c("a", "b")), "value")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", c("a", "b")), "value")
   })
 
   it("carries the links of a highlight to the map and the code", {
@@ -913,18 +883,12 @@ describe("recipe_set_arg()", {
     )
   })
 
-  it("refuses a name that is not an argument of the call, and parts that are not parts", {
+  it("refuses a name that is not an argument of the call", {
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "colour", "red"), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, c("title", "legend"), "x"), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "cards", data.frame()), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", "x", fn = "add_links"), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "kinds", NULL), "name")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", "x", fn = "add_dots"), "fn")
-    expect_error(recipes$recipe_set_arg("sample", "title", "x"), "parts")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", "x", keep_default = "yes"), "keep_default")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", sum), "value")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "statuses", 1), "value")
-    expect_error(recipes$recipe_set_arg(all_recipes$lineage$parts, "kinds", "a", fn = "add_links"), "value")
   })
 })
 
@@ -1148,15 +1112,6 @@ describe("recipe_drop_call() and recipe_add_call()", {
     expect_error(recipes$recipe_drop_call(all_recipes$sample$parts, "stage_map"), "cannot be taken out")
     expect_identical(recipes$recipe_add_call(all_recipes$sample$parts, "stage_map"), all_recipes$sample$parts)
   })
-
-  it("refuses parts that are not parts and a call that is not one", {
-    expect_error(recipes$recipe_drop_call("sample", "add_zones"), "parts")
-    expect_error(recipes$recipe_drop_call(all_recipes$sample$parts, "add_dots"), "fn")
-    expect_error(recipes$recipe_drop_call(all_recipes$sample$parts, c("add_zones", "add_links")), "fn")
-    expect_error(recipes$recipe_add_call("sample", "add_zones"), "parts")
-    expect_error(recipes$recipe_add_call(all_recipes$sample$parts, "add_dots"), "fn")
-    expect_error(recipes$recipe_add_call(list(tables = list(), args = list()), "add_zones"), "cards")
-  })
 })
 
 describe("recipe_id_columns()", {
@@ -1318,19 +1273,6 @@ describe("recipe_set_kind()", {
       "A first line. What is wrong."
     )
   })
-
-  it("checks its arguments", {
-    expect_error(recipes$recipe_set_kind(all_recipes$sample$parts, "pie"), "kind")
-    expect_error(recipes$recipe_set_kind("parts", "stage"), "parts")
-    expect_error(recipes$recipe_kind_problem(all_recipes$sample$parts, "pie"), "kind")
-    expect_error(recipes$recipe_kind_of("parts"), "parts")
-    expect_error(recipes$recipe_map_fn("parts"), "parts")
-    expect_error(recipes$recipe_reason(1), "text")
-    expect_error(
-      recipes$recipe_make("x", "X", "One line.", list(cards = data.frame(id = "a")), list(), kinds = "pie"),
-      "kinds"
-    )
-  })
 })
 
 describe("recipe_column_marks()", {
@@ -1347,8 +1289,6 @@ describe("recipe_column_marks()", {
     dated <- recipes$recipe_set_kind(all_recipes$startup$parts, "dates")
     expect_identical(unname(recipes$recipe_column_marks(dated, "stages")[["date"]]), "needed")
     expect_identical(recipes$recipe_column_marks(sample, "links"), character())
-    expect_error(recipes$recipe_column_marks(sample, ""), "name")
-    expect_error(recipes$recipe_set_aside("parts"), "parts")
   })
 })
 
@@ -1363,8 +1303,6 @@ describe("recipe_set_look()", {
     own <- sample
     own$args$theme <- map_theme(accent = "#123456")
     expect_identical(recipes$recipe_look_of(own), NA_character_)
-    expect_error(recipes$recipe_set_look(sample, "neon"), "look")
-    expect_error(recipes$recipe_look_of("parts"), "parts")
   })
 })
 

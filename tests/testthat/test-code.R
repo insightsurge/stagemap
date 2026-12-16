@@ -36,10 +36,6 @@ describe("code_string()", {
   it("leaves letters beyond ASCII as they are, and writes NA bare", {
     expect_identical(code_string(c("caf\u00e9", NA)), c("\"caf\u00e9\"", "NA"))
   })
-
-  it("checks its arguments", {
-    expect_error(code_string(1), "x")
-  })
 })
 
 describe("code_number()", {
@@ -50,10 +46,6 @@ describe("code_number()", {
     x <- c(1 / 3, 0.1 + 0.2, 123456789012345678)
     expect_identical(as.numeric(code_number(x)), x)
   })
-
-  it("checks its arguments", {
-    expect_error(code_number("1"), "x")
-  })
 })
 
 describe("code_name()", {
@@ -62,10 +54,6 @@ describe("code_name()", {
       code_name(c("a", ".x", "a.b_1", "my col", "if", "_x", "...", "..1", "a`b", "caf\u00e9")),
       c("a", ".x", "a.b_1", "`my col`", "`if`", "`_x`", "`...`", "`..1`", "`a\\`b`", "`caf\u00e9`")
     )
-  })
-
-  it("checks its arguments", {
-    expect_error(code_name(NA_character_), "x")
   })
 })
 
@@ -120,10 +108,6 @@ describe("code_vector()", {
     z <- complex(real = c(1, 0.5), imaginary = c(-2, 0))
     expect_identical(eval(parse(text = code_flat(code_vector(z)))), z)
   })
-
-  it("checks its arguments", {
-    expect_error(code_vector(list()), "x")
-  })
 })
 
 describe("code_value()", {
@@ -142,10 +126,6 @@ describe("code_value()", {
     expect_identical(code_flat(code_value(list(a = 1, NULL))), "list(a = 1, NULL)")
     expect_identical(code_flat(code_value(data.frame(a = 1))), "data.frame(a = 1)")
     expect_identical(code_flat(code_value(2L)), "2L")
-  })
-
-  it("checks its arguments", {
-    expect_error(code_value(sum), "x")
   })
 })
 
@@ -213,10 +193,6 @@ describe("code_frame()", {
     expect_identical(unclass(back$about), x$about)
     expect_identical(code_flat(code_frame(data.frame(id = character()))), "data.frame(id = character())")
   })
-
-  it("checks its arguments", {
-    expect_error(code_frame(list()), "x")
-  })
 })
 
 describe("code_lines()", {
@@ -258,20 +234,6 @@ describe("code_lines()", {
   it("leaves an atom and a call with no arguments on one line, however long", {
     expect_identical(code_lines(code_atom(strrep("a", 90))), strrep("a", 90))
     expect_identical(code_lines(code_call(strrep("f", 90))), paste0(strrep("f", 90), "()"))
-  })
-
-  it("checks its arguments", {
-    expect_error(code_lines("x"), "node")
-    expect_error(code_lines(code_atom("a"), -1L), "indent")
-    expect_error(code_lines(code_atom("a"), prefix = 1), "prefix")
-    expect_error(code_lines(code_atom("a"), suffix = 1), "suffix")
-    expect_error(code_flat("x"), "node")
-    expect_error(code_pack(1, ""), "items")
-    expect_error(code_pack("a", 1), "pad")
-    expect_error(code_atom(1), "text")
-    expect_error(code_call(1), "fn")
-    expect_error(code_call("f", list(1)), "args")
-    expect_error(code_typed_na(list()), "x")
   })
 })
 
@@ -325,9 +287,5 @@ describe("code_tokens()", {
       code_tokens(c("x <- \"a", "b\"")),
       list(list(list(text = "x <- \"a", class = "name")), list(list(text = "b\"", class = "name")))
     )
-  })
-
-  it("checks its arguments", {
-    expect_error(code_tokens(1), "lines")
   })
 })

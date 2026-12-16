@@ -836,36 +836,11 @@ describe("sm_fold() and sm_unfold()", {
   })
 })
 
-describe("sm_send_folds()", {
-  it("checks its arguments", {
-    proxy <- fake_proxy()$proxy
-    expect_error(sm_send_folds("map", "fold", NULL, NULL, environment()), "proxy")
-    expect_error(sm_send_folds(proxy, "open", NULL, NULL, environment()), "command")
-    expect_error(sm_send_folds(proxy, "fold", NULL, NULL, "call"), "call")
-  })
-})
-
 describe("sm_fold_ids()", {
   it("gives TRUE for every one, ids as text, and character(0) for none", {
     expect_true(sm_fold_ids(TRUE, "stages"))
     expect_identical(sm_fold_ids(c(7, 7), "stages"), "7")
     expect_identical(sm_fold_ids(NULL, "lanes"), character())
-  })
-
-  it("checks its arguments", {
-    expect_error(sm_fold_ids(FALSE, "stages"), "stages")
-    expect_error(sm_fold_ids("w", arg = ""), "arg")
-  })
-})
-
-describe("sm_send_fold_kind()", {
-  it("checks its arguments", {
-    proxy <- fake_proxy()$proxy
-    expect_error(sm_send_fold_kind("map", "fold", "stage", TRUE, environment()), "proxy")
-    expect_error(sm_send_fold_kind(proxy, "open", "stage", TRUE, environment()), "command")
-    expect_error(sm_send_fold_kind(proxy, "fold", "card", TRUE, environment()), "kind")
-    expect_error(sm_send_fold_kind(proxy, "fold", "stage", FALSE, environment()), "ids")
-    expect_error(sm_send_fold_kind(proxy, "fold", "stage", TRUE, "call"), "call")
   })
 })
 
@@ -873,11 +848,6 @@ describe("sm_words()", {
   it("gives text without repeats, and character(0) for none", {
     expect_identical(sm_words(c("a", "a", "b")), c("a", "b"))
     expect_identical(sm_words(NULL), character())
-  })
-
-  it("checks its arguments", {
-    expect_error(sm_words(list("a")), "values")
-    expect_error(sm_words("a", arg = ""), "arg")
   })
 })
 

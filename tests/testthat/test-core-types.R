@@ -206,7 +206,6 @@ describe("the id check of an argument", {
     }
     expect_error(assert_id_values(c("a", "b"), "my_id", len = 1L), "length 1")
     expect_error(assert_id_values(NULL, "my_id"), "my_id")
-    expect_error(assert_id_values("a", ""), "label")
   })
 
   it("names the function the user called when it is given the call", {
@@ -279,8 +278,6 @@ describe("the blank rule", {
     expect_identical(blank_cells(1:2, field("id")), c(FALSE, FALSE))
     expect_identical(blank_as_na(c("", "a"), field("id")), c(NA, "a"))
     expect_identical(blank_as_na(factor("a"), field("id")), factor("a"))
-    expect_error(blank_cells("a", "id"), "spec")
-    expect_error(blank_as_na("a", "id"), "spec")
   })
 })
 

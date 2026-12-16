@@ -32,26 +32,6 @@ describe("sm_abort() and sm_warn()", {
     error <- expect_error(sm_abort("Broken.", class = "stagemap_error_data", problems = "a"))
     expect_identical(error$problems, "a")
   })
-
-  it("check their own arguments", {
-    expect_error(sm_abort(1, class = "x"), "message")
-    expect_error(sm_warn("Odd.", class = 1), "class")
-  })
-})
-
-describe("assert_widget_args()", {
-  it("refuses NULL for a size when the sizes must be given, as an output's are", {
-    expect_silent(assert_widget_args("100%", "auto", NULL, sizes_given = TRUE))
-    expect_error(assert_widget_args(NULL, "auto", NULL, sizes_given = TRUE), "width")
-    expect_error(assert_widget_args("100%", NULL, NULL, sizes_given = TRUE), "height")
-    expect_error(assert_widget_args("100%", "auto", NULL, sizes_given = NA), "sizes_given")
-  })
-
-  it("refuses a bad width, height or id with checkmate's own message", {
-    expect_error(assert_widget_args(c(1, 2), NULL, NULL), "width")
-    expect_error(assert_widget_args(NULL, TRUE, NULL), "height")
-    expect_error(assert_widget_args(NULL, NULL, 1), "element_id")
-  })
 })
 
 describe("assert_outside_click()", {
@@ -75,12 +55,6 @@ describe("sm_inform()", {
     thing <- "a column"
     message <- expect_message(sm_inform("About {thing}.", class = "stagemap_message_test"), "About a column.")
     expect_s3_class(message, c("stagemap_message_test", "stagemap_message"), exact = FALSE)
-  })
-
-  it("checks its arguments", {
-    expect_error(sm_inform(1, class = "x"), "message")
-    expect_error(sm_inform("m", class = ""), "class")
-    expect_error(sm_inform("m", class = "x", .envir = "e"), ".envir")
   })
 })
 

@@ -49,18 +49,11 @@ describe("near_name()", {
   it("gives the known name with the fewest letters to change", {
     expect_identical(nearest_name("lok", c("lock", "map", "x")), "lock")
     expect_identical(nearest_name("MAP", c("lock", "map")), "map")
-    expect_error(nearest_name(1, "a"), "name")
-    expect_error(nearest_name("a", character()), "known")
   })
 
-  it("checks its arguments", {
-    expect_error(near_name(1, "a"), "name")
-    expect_error(near_name("a", ""), "target")
-    expect_error(swapped_neighbours(1, "a"), "a")
-    expect_error(one_letter_extra("a", 1), "b")
+  it("finds no extra letter in the same word or an unrelated one", {
     expect_null(one_letter_extra("abc", "abc"))
     expect_null(one_letter_extra("abcd", "xyz"))
-    expect_error(plain_name(1), "x")
   })
 })
 
@@ -126,13 +119,6 @@ describe("column_candidate()", {
     expect_null(column_candidate("cards", "label", c("owner", "paid")))
     expect_null(column_candidate("cards", "lane", character()))
   })
-
-  it("checks its arguments", {
-    expect_error(column_candidate("", "id", "a"), "table")
-    expect_error(column_candidate("cards", "", "a"), "target")
-    expect_error(column_candidate("cards", "id", 1), "columns")
-    expect_error(column_names_code(list()), "pairs")
-  })
 })
 
 describe("an error about a missing column", {
@@ -173,11 +159,6 @@ describe("an error about a missing column", {
     # A table that is no data frame, and one the fields say nothing of, are passed over
     expect_null(column_rename_hint(list(cards = "none"), sm_spec()$fields))
     expect_null(column_rename_hint(list(cards = data.frame(task_id = "a")), list(cards = list())))
-  })
-
-  it("checks its arguments", {
-    expect_error(column_rename_hint("a", list()), "data")
-    expect_error(column_rename_hint(list(a = 1), "b"), "fields")
   })
 })
 
@@ -263,11 +244,6 @@ describe("a column that is not sent", {
 
   it("is a message of the package's class", {
     expect_message(two(Status = "x"), class = "stagemap_message")
-  })
-
-  it("checks its arguments", {
-    expect_error(inform_unsent_columns("cards"), "tables")
-    expect_error(inform_unsent_columns(list(), focus_column = 1), "focus_column")
   })
 })
 

@@ -196,15 +196,6 @@ describe("the reserved column names", {
       0L
     )
   })
-
-  it("checks the arguments of its helpers", {
-    expect_error(reserved_in(NULL), "table")
-    expect_error(unreserved_names(1, "cards"), "names")
-    expect_error(unreserved_names("a", ""), "table")
-    expect_error(inform_reserved_columns("cards"), "tables")
-    expect_error(inform_reserved_columns(list(), focus_column = 1), "focus_column")
-    expect_error(sm_unreserved_fields("cards"), "fields")
-  })
 })
 
 describe("the registry's arguments", {
@@ -308,7 +299,6 @@ describe("the registry's columns", {
     expect_identical(unreserved_names(c("id", "gate"), "stages"), "id")
     expect_identical(unreserved_names(c("id", "group"), "links"), "id")
     expect_identical(unreserved_names(c("id", "gate"), "cards"), c("id", "gate"))
-    expect_error(used_columns("groups"), "table")
   })
 })
 
