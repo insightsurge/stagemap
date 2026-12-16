@@ -31,8 +31,9 @@ whose values are yours, such as \code{list(cards = c(id = "task_id"))}. The colu
 checked, and the widget keeps them under the map's names, so \code{\link[=sm_tables]{sm_tables()}} and \code{\link[=sm_code]{sm_code()}} give them so. A table
 that was not given, a name that is not a column of that table, a column the table lacks and a name the table
 already holds are errors of class \code{stagemap_error_data} that name both. Each \verb{add_*()} function has a
-\code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
-renames a column likely meant. \code{NULL}, the default, renames nothing.}
+\code{column_names} of its own, for the tables it takes. A required column still missing after it may be taken from a
+column with a common name for it (see "Details"). An error about a missing column offers the \code{column_names} that
+renames a column likely meant. \code{NULL}, the default, renames nothing of its own.}
 }
 \value{
 The widget \code{\link[=stage_map]{stage_map()}} returns. A call without \code{stages}, \code{stages} without a \code{date} column (or with one

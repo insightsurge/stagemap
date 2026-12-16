@@ -123,17 +123,18 @@ describe("column_candidate()", {
 
 describe("an error about a missing column", {
   it("gives the column_names that renames the likely columns, and the call it gives works", {
-    cards <- data.frame(task_id = "a", Name = "A", stage_id = "s", lane = "l")
+    # `title` is a word the hint suggests for `label`, but the map never takes on its own
+    cards <- data.frame(task_id = "a", title = "A", stage_id = "s", lane = "l")
     message <- refusal(stage_map(cards))
-    code <- "column_names = list(cards = c(id = \"task_id\", label = \"Name\", stage = \"stage_id\"))"
+    code <- "column_names = list(cards = c(id = \"task_id\", label = \"title\", stage = \"stage_id\"))"
     expect_match(message, code, fixed = TRUE)
-    fixed <- list(cards = c(id = "task_id", label = "Name", stage = "stage_id"))
+    fixed <- list(cards = c(id = "task_id", label = "title", stage = "stage_id"))
     expect_s3_class(stage_map(cards, column_names = fixed), "stagemap_widget")
   })
 
   it("does the same for a layer's tables", {
-    message <- refusal(add_links(two(), data.frame(source = "a", target = "b")))
-    expect_match(message, "column_names = list(links = c(from = \"source\", to = \"target\"))", fixed = TRUE)
+    message <- refusal(add_links(two(), data.frame(source_id = "a", target_id = "b")))
+    expect_match(message, "column_names = list(links = c(from = \"source_id\", to = \"target_id\"))", fixed = TRUE)
   })
 
   it("is still the data error when a column holds a brace, offered for a rename or not", {
@@ -289,5 +290,176 @@ describe("a column the map reads under a new name", {
   it("says nothing of an old name when the table has the new column too", {
     stages <- data.frame(id = "s", label = "S", overline = "O", kicker = "K")
     expect_identical(said(stage_map(cards, stages = stages)), "")
+  })
+})
+
+# The value of `expr` and the messages that name columns picked up by their own names, each on one line.
+picked <- function(expr) {
+  seen <- character()
+  value <- withCallingHandlers(expr, stagemap_message_used_column = function(cnd) {
+    seen <<- c(seen, cli::ansi_strip(conditionMessage(cnd)))
+    rlang::cnd_muffle(cnd)
+  })
+  list(value = value, messages = gsub("\\s+", " ", seen))
+}
+
+describe("a column picked up by its own name", {
+  own <- data.frame(id = c("a", "b"), name = c("Draw", "Check"), phase = c("Collect", "Test"), team = "Lab")
+
+  it("draws a map from name, phase and team, and says once which columns it used", {
+    # Given cards with none of label, stage and lane
+    out <- picked(stage_map(own))
+    # Then one message names all three, and the map holds them under its own names
+    expect_length(out$messages, 1L)
+    for (part in c("name as label", "phase as stage", "team as lane", "cards", "column_names")) {
+      expect_match(out$messages, part, fixed = TRUE)
+    }
+    expect_identical(sm_tables(out$value)$cards$label, c("Draw", "Check"))
+    expect_identical(sm_tables(out$value)$stages$id, c("Collect", "Test"))
+    expect_identical(sm_tables(out$value)$lanes$id, "Lab")
+  })
+
+  it("gives the column_names that chooses the same columns, which draws the same map without a word", {
+    out <- picked(stage_map(own))
+    code <- "column_names = list(cards = c(label = \"name\", stage = \"phase\", lane = \"team\"))"
+    expect_match(out$messages, code, fixed = TRUE)
+    again <- picked(stage_map(own, column_names = list(cards = c(label = "name", stage = "phase", lane = "team"))))
+    expect_length(again$messages, 0L)
+    expect_identical(again$value$x$data, out$value$x$data)
+  })
+
+  it("takes the columns of a table with no rows too, without a word, so a filtered pipeline still draws", {
+    out <- picked(stage_map(own[0L, ]))
+    expect_length(out$messages, 0L)
+    expect_identical(names(sm_tables(out$value)$cards), c("id", "label", "stage", "lane"))
+  })
+
+  it("reads the word in any capitals and with separators", {
+    cards <- data.frame(id = "a", Name = "A", PHASE = "s", te_am = "l")
+    expect_identical(names(sm_tables(picked(stage_map(cards))$value)$cards), c("id", "label", "stage", "lane"))
+  })
+
+  it("never replaces a column the table has", {
+    cards <- data.frame(id = "a", label = "A", name = "other", stage = "s", phase = "p", lane = "l")
+    out <- picked(stage_map(cards))
+    expect_length(out$messages, 0L)
+    expect_identical(sm_tables(out$value)$cards$name, "other")
+    expect_identical(sm_tables(out$value)$cards$label, "A")
+  })
+
+  it("lets the user's column_names win", {
+    cards <- data.frame(id = "a", name = "picked", heading = "chosen", stage = "s", lane = "l")
+    out <- picked(stage_map(cards, column_names = list(cards = c(label = "heading"))))
+    expect_length(out$messages, 0L)
+    expect_identical(sm_tables(out$value)$cards$label, "chosen")
+    expect_identical(sm_tables(out$value)$cards$name, "picked")
+  })
+
+  it("does not take the column focus_column names", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", team = "Lab")
+    expect_match(refusal(stage_map(cards, focus_column = "team")), "lane", fixed = TRUE)
+  })
+
+  it("leaves a relay's team column alone, since a relay needs no lane", {
+    cards <- data.frame(id = "a", name = "A", phase = "s", team = "Lab")
+    out <- picked(relay_map(cards, data.frame(id = "s", name = "S")))
+    expect_length(out$messages, 1L)
+    expect_no_match(out$messages, "lane", fixed = TRUE)
+    expect_identical(sm_tables(out$value)$cards$team, "Lab")
+    expect_identical(sm_tables(out$value)$stages$label, "S")
+  })
+
+  it("works the same through date_map(), for the cards and the stages", {
+    stages <- data.frame(id = c("Collect", "Test"), name = c("C", "T"), date = c("2026-03-02", "2026-03-03"))
+    out <- picked(date_map(own, stages))
+    expect_length(out$messages, 1L)
+    expect_identical(sm_tables(out$value)$stages$label, c("C", "T"))
+    expect_identical(sm_tables(out$value)$cards$lane, c("Lab", "Lab"))
+  })
+
+  it("names each table it renamed, in the one message", {
+    out <- picked(stage_map(own, data.frame(id = c("Collect", "Test"), name = c("C", "T"))))
+    expect_length(out$messages, 1L)
+    expect_match(out$messages, "stages", fixed = TRUE)
+    expect_match(out$messages, "cards", fixed = TRUE)
+  })
+
+  it("leaves a word that two columns hold, a word it only suggests and a close spelling to the error", {
+    two_names <- data.frame(id = "a", name = "A", NAME = "B", stage = "s", lane = "l")
+    expect_match(refusal(stage_map(two_names)), "label", fixed = TRUE)
+    titled <- data.frame(id = "a", title = "A", stage = "s", lane = "l")
+    expect_match(refusal(stage_map(titled)), "label = \"title\"", fixed = TRUE)
+    near <- data.frame(id = "a", label = "A", Stage = "s", lane = "l")
+    expect_match(refusal(stage_map(near)), "stage = \"Stage\"", fixed = TRUE)
+  })
+
+  it("leaves the word alone where the hint ranks another column first, and the error offers that column", {
+    # A near spelling or <column>_id comes before a word, in the hint and here alike
+    cases <- list(
+      list(data.frame(id = "a", label = "L", stage_id = "S1", phase = "P1", lane = "l"), "stage = \"stage_id\""),
+      list(data.frame(id = "a", Label = "L", name = "N", stage = "s", lane = "l"), "label = \"Label\""),
+      list(data.frame(id = "a", label = "L", Stage = "S", phase = "P", lane = "l"), "stage = \"Stage\""),
+      list(data.frame(id = "a", label = "L", stage = "s", Lane = "L", team = "T"), "lane = \"Lane\""),
+      list(data.frame(id = "a", label = "L", stage = "s", lane_id = "L", team = "T"), "lane = \"lane_id\"")
+    )
+    for (case in cases) {
+      expect_match(refusal(stage_map(case[[1L]])), case[[2L]], fixed = TRUE)
+    }
+    map <- stage_map(data.frame(id = c("a", "b"), label = "L", stage = "s", lane = "l"))
+    links <- data.frame(from_id = "a", source = "b", to = "a")
+    expect_match(refusal(add_links(map, links)), "from = \"from_id\"", fixed = TRUE)
+  })
+
+  it("still needs an id column", {
+    cards <- data.frame(name = "A", phase = "s", team = "l")
+    picked(expect_match(refusal(stage_map(cards)), "`cards` needs a column `id`", fixed = TRUE))
+  })
+
+  it("picks up source and target for add_links(), and name for every other layer's table", {
+    map <- picked(stage_map(own))$value
+    links <- picked(add_links(map, data.frame(source = "a", target = "b"), kinds = NULL))
+    expect_match(links$messages, "source as from", fixed = TRUE)
+    expect_identical(sm_tables(links$value)$links$to, "b")
+    kinded <- picked(add_links(
+      map,
+      data.frame(from = "a", to = "b", kind = "k"),
+      kinds = data.frame(id = "k", name = "Next")
+    ))
+    expect_identical(sm_tables(kinded$value)$kinds$label, "Next")
+    zoned <- picked(add_zones(map, data.frame(id = "z", name = "Zone")))
+    expect_identical(sm_tables(zoned$value)$zones$label, "Zone")
+    played <- picked(add_moments(map, data.frame(id = "one", name = "One")))
+    expect_identical(sm_tables(played$value)$moments$label, "One")
+    varied <- picked(add_variants(map, data.frame(id = "v", name = "V")))
+    expect_identical(sm_tables(varied$value)$variants$label, "V")
+  })
+
+  it("says nothing for a layer's table with no rows", {
+    map <- picked(stage_map(own))$value
+    out <- picked(add_links(map, data.frame(source = character(), target = character())))
+    expect_length(out$messages, 0L)
+  })
+
+  it("does not take a links column focus_column names", {
+    map <- picked(stage_map(cbind(own, source = "x"), focus_column = "source"))$value
+    expect_match(refusal(add_links(map, data.frame(source = "a", to = "b"))), "from", fixed = TRUE)
+  })
+
+  it("writes code with the map's names, which says nothing when it runs", {
+    map <- picked(stage_map(own))$value
+    again <- picked(run_code(sm_code(map)))
+    expect_length(again$messages, 0L)
+    expect_identical(again$value$x$data, map$x$data)
+  })
+})
+
+describe("used_column_words_help()", {
+  it("lists the words the map takes, and none it only suggests", {
+    help <- used_column_words_help()
+    for (pair in c("`name` for `label`", "`phase` for `stage`", "`team` for `lane`", "`source` for `from`")) {
+      expect_match(help, pair, fixed = TRUE)
+    }
+    expect_match(help, " and `target` for `to`$")
+    expect_no_match(help, "title|state|day")
   })
 })

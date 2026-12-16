@@ -19,7 +19,8 @@ only with \code{items}: \code{stays} without items is an error of class \code{st
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"items"} or \code{"stays"}), each
 item a character vector whose names are the map's columns and whose values are yours, such as \code{list(stays = c(item = "parcel"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the tables and the
-map's column names are checked all the same. \code{NULL}, the default, renames nothing.}
+map's column names are checked all the same. No column of these tables is taken from a common name, as
+\code{\link[=stage_map]{stage_map()}} takes some: none of their required columns has one. \code{NULL}, the default, renames nothing.}
 }
 \value{
 The widget, with the items added. A widget that has items already is an error of class

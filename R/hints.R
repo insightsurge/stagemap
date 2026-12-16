@@ -1,14 +1,18 @@
-# What a developer's own column names may have meant: the columns a call does not send, and the column to rename when
-# one is missing. Callers: assert_sm_data() and date_map() (a missing column), stage_map() and
-# sm_add_data() (a column that is not sent).
+# What a developer's own column names may have meant: the column to use or to rename when a required one is missing,
+# and the columns a call does not send. Callers: apply_column_names() (a column picked up by its own name),
+# assert_sm_data() and date_map() (a missing column), stage_map() and sm_add_data() (a column that is not sent).
 
-# Other words a developer may use for a column, as plain names (see plain_name()).
+# Other words a developer may use for a column, as plain names (see plain_name()). TRUE: a column of that name is used
+# where the table lacks the required column (see use_column_words()). FALSE: an error about the missing column only
+# suggests it.
 column_words <- list(
-  label = c("name", "title"),
-  from = c("source", "sourceid", "fromid"),
-  to = c("target", "targetid", "toid"),
-  status = "state",
-  date = "day"
+  label = c(name = TRUE, title = FALSE),
+  stage = c(phase = TRUE),
+  lane = c(team = TRUE),
+  from = c(source = TRUE, sourceid = FALSE, fromid = FALSE),
+  to = c(target = TRUE, targetid = FALSE, toid = FALSE),
+  status = c(state = FALSE),
+  date = c(day = FALSE)
 )
 
 # `x` in lower case without spaces, `_`, `-` and `.`.
@@ -100,7 +104,7 @@ column_candidate <- function(table, target, columns) {
     ending <- grepl("[^a-z]id$|[a-z]_id$|[a-z]Id$|[a-z]ID$", columns) & !plain %in% others
     found <- first(plain == paste0(row, "id")) %||% (if (sum(ending) == 1L) columns[ending])
   }
-  found %||% first(plain %in% column_words[[target]])
+  found %||% first(plain %in% names(column_words[[target]]))
 }
 
 # The `column_names` argument that renames `pairs` (a list by table of character vectors, the map's names naming the
@@ -117,6 +121,125 @@ column_names_code <- function(pairs) {
   paste0("column_names = list(", paste0(names(pairs), " = ", tables, collapse = ", "), ")")
 }
 
+# For each required column of `fields` that the data frame `rows` lacks, the column that `find(target, others)` picks
+# among those the table has no field for, as c(<the map's name> = "<column>"); no name is picked twice. Callers:
+# use_column_words() and column_rename_hint().
+missing_column_matches <- function(rows, fields, find) {
+  checkmate::assert_data_frame(rows)
+  checkmate::assert_list(fields, names = "unique", null.ok = TRUE)
+  checkmate::assert_function(find)
+  wanted <- character()
+  for (target in names(Filter(function(field) isTRUE(field$required), fields))) {
+    if (target %in% names(rows)) {
+      next
+    }
+    # A column without a name (NA) is never offered: plain_name() refuses NA.
+    found <- find(target, setdiff(names(rows), c(names(fields), wanted, NA)))
+    if (!is.null(found)) {
+      wanted[[target]] <- found
+    }
+  }
+  wanted
+}
+
+# The fields whose required columns use_column_words() fills, for a map of the layout `layout`, or NULL for a layer's
+# tables (no layout changes what they require): the fields of a map's data, with each column the layout leaves
+# optional made so, and without the lanes for a relay, which draws none.
+required_fields <- function(layout = NULL) {
+  checkmate::assert_string(layout, min.chars = 1L, null.ok = TRUE)
+  fields <- sm_required_for(sm_spec()$fields, list(layout = layout))
+  if (identical(layout, "relay")) {
+    fields$lanes <- NULL
+  }
+  fields
+}
+
+# `tables` (a list by table, NULL for one left out) with each required column it lacks taken from the column the error
+# hint ranks first for it (column_candidate()), when that column's name is a word column_words marks to use and no other
+# column has the same plain name; any other candidate is left to the error about the missing column. The fields that
+# say which columns are required are those of `layout` (see required_fields()); the column `focus_column` names is left
+# where it is sent. A table with no rows is renamed too, so a filtered pipeline still runs, but is not named in the
+# message (see inform_used_columns()). Caller: apply_column_names().
+use_column_words <- function(tables, layout = NULL, focus_column = NULL) {
+  checkmate::assert_list(tables, names = "unique")
+  checkmate::assert_string(layout, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
+  fields <- required_fields(layout)
+  used <- list()
+  for (table in intersect(names(tables), map_table_names)) {
+    rows <- tables[[table]]
+    if (!is.data.frame(rows)) {
+      next
+    }
+    kept <- if (table %in% focus_tables(focus_column)) focus_column
+    wanted <- missing_column_matches(rows, fields[[table]]$fields, function(target, others) {
+      others <- setdiff(others, kept)
+      found <- column_candidate(table, target, others)
+      use <- column_words[[target]]
+      if (
+        !is.null(found) && plain_name(found) %in% names(use)[use] && sum(plain_name(others) == plain_name(found)) == 1L
+      ) {
+        found
+      }
+    })
+    if (length(wanted) > 0L) {
+      names(tables[[table]])[match(wanted, names(rows))] <- names(wanted)
+      if (nrow(rows) > 0L) {
+        used[[table]] <- wanted
+      }
+    }
+  }
+  if (length(used) > 0L) {
+    inform_used_columns(used)
+  }
+  tables
+}
+
+# Says, in one message of class `stagemap_message_used_column`, which of the developer's columns use_column_words() took
+# for which of the map's columns, and gives the `column_names` that chooses the same columns. `used` is a list by table
+# of character vectors, the map's names naming the developer's columns.
+inform_used_columns <- function(used) {
+  checkmate::assert_list(used, types = "character", names = "unique", min.len = 1L)
+  lines <- vapply(
+    names(used),
+    function(table) {
+      wanted <- used[[table]]
+      pairs <- vapply(
+        seq_along(wanted),
+        function(i) cli::format_inline("{.field {wanted[[i]]}} as {.field {names(wanted)[[i]]}}"),
+        character(1)
+      )
+      paste0(
+        cli::format_inline("{.field {table}}"),
+        ": ",
+        cli::ansi_collapse(pairs, sep2 = " and ", last = " and "),
+        "."
+      )
+    },
+    character(1)
+  )
+  code <- column_names_code(used)
+  give <- cli::format_inline("{.code {x}}", .envir = list2env(list(x = code), parent = baseenv()))
+  sm_inform(
+    c(
+      "The map used these columns of yours for the ones it needs:",
+      bullets(cli_escape(unname(lines)), "*"),
+      "i" = cli_escape(paste0("To choose the columns yourself, give ", give, "."))
+    ),
+    class = "stagemap_message_used_column"
+  )
+}
+
+# The words that column_words marks to use, as the help of stage_map() lists them, such as "`name` for `label` and
+# `phase` for `stage`".
+used_column_words_help <- function() {
+  pairs <- unlist(lapply(names(column_words), function(target) {
+    use <- column_words[[target]]
+    sprintf("`%s` for `%s`", names(use)[use], rep(target, sum(use)))
+  }))
+  cli::ansi_collapse(pairs, sep2 = " and ", last = " and ")
+}
+
 # A hint for the required columns that the tables of `data` lack, where a column of the table is likely meant: one
 # line that gives the `column_names` that renames them; NULL when there is none. `fields` are the fields of a map's
 # data.
@@ -130,16 +253,7 @@ column_rename_hint <- function(data, fields) {
     if (!is.data.frame(rows) || is.null(inner)) {
       next
     }
-    wanted <- character()
-    for (target in names(Filter(function(field) isTRUE(field$required), inner))) {
-      if (target %in% names(rows)) {
-        next
-      }
-      found <- column_candidate(table, target, setdiff(names(rows), c(names(inner), wanted)))
-      if (!is.null(found)) {
-        wanted[[target]] <- found
-      }
-    }
+    wanted <- missing_column_matches(rows, inner, function(target, others) column_candidate(table, target, others))
     if (length(wanted) > 0L) {
       pairs[[table]] <- wanted
     }
