@@ -103,12 +103,13 @@ that makes a change and fires the action without waiting in between, then checks
 ## One app for the tests of a file
 
 Starting a Shiny app for a browser test costs an R process and a page, often more than the test itself. A file whose
-tests drive the same app shares one with `shared_app()` (`helper-shiny.R`): the app starts when the first test asks
-for it and stops when the file ends, and every later test gets it opened afresh. Opening afresh loads the page again
-from the same R process, so the server starts a new session and the page keeps nothing: no elements, script state,
-focus or scroll. What the browser itself would keep is set back too: the page's storage, the window size, emulated
-media features (colour scheme, forced colours) and the pointer; a page that asks before it is left is answered yes;
-and `page_console()` reads only what the new page wrote. The tests of such a file must pass in any order.
+tests drive the same app shares one with `shared_app()` (`helper-shiny.R`): the app starts when the first test asks for
+it and stops when the file ends, and every later test gets it opened afresh. Opening afresh loads the page again from
+the same R process, so the server starts a new session and the page keeps nothing: no elements, script state, focus or
+scroll. What the browser itself would keep is set back too: the page's storage, the window size, emulated media features
+(colour scheme, forced colours) and the pointer; a page that asks before it is left is answered yes; and
+`page_console()` reads only what the new page wrote. An app that does not open afresh is replaced by a new one, with a
+warning in the log saying why. The tests of such a file must pass in any order.
 
 A test keeps an app of its own when sharing would hide what it checks: "do X, then Y at once" (above), a leak count
 over many rounds, what happens as an app starts, and a test that stops its app. So does any app that keeps state in its
