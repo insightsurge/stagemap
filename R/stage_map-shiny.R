@@ -350,7 +350,8 @@ sm_proxy <- function(
 #' @param link The id of a link to select, given like `stage`: a link's `id` in [add_links()], else its row number
 #'   there. A link is selected with its two cards, so `ids` must be left out or empty; a `stage` may go beside it.
 #'   `NULL`, the default, for none.
-#' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there. It
+#' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there (an
+#'   arrow from the `after` column of the cards is numbered after those rows, see [stage_map()]). It
 #'   lights exactly those links instead of every link between two lit cards. Both ends of each must be in `ids`, so
 #'   `links` with no `ids` is an error; `NULL`, the default, or a vector of length zero lights every link between two
 #'   lit cards. The `links` of `input$<id>_state$highlight` can be given back as they are.
@@ -887,7 +888,7 @@ sm_highlight_widget <- function(map, ids, links, call) {
   checkmate::assert_character(ids, any.missing = FALSE)
   checkmate::assert_character(links, any.missing = FALSE, null.ok = TRUE)
   checkmate::assert_environment(call)
-  data <- sm_widget_data(map)
+  data <- map_read_data(map)
   widget_check_ids(data, "cards", ids, "card", "ids", call)
   widget_check_ids(data, "links", as.character(links), "link", "links", call)
   known <- map_link_ids(data)

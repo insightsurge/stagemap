@@ -212,7 +212,8 @@ items_warn_no_groups <- function(data, call) {
 }
 
 # Says, in one message of class `stagemap_message_lone_item`, which items are on no link and in no stay, once the map
-# has both items and links (whichever of add_items() and add_links() comes second). `data` is the map's R data.
+# has both items and links of add_links() (whichever of the two calls comes second). The arrows of the `after` column do
+# not count: no item travels along them. `data` is the map's R data.
 items_inform_lone <- function(data) {
   checkmate::assert_list(data, names = "named")
   if (!is.data.frame(data$items) || !is.data.frame(data$links)) {

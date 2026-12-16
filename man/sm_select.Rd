@@ -40,7 +40,8 @@ the default, for none. Not with a pick record in \code{ids}, which names its own
 there. A link is selected with its two cards, so \code{ids} must be left out or empty; a \code{stage} may go beside it.
 \code{NULL}, the default, for none.}
 
-\item{links}{The ids of links, given like \code{ids}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number there. It
+\item{links}{The ids of links, given like \code{ids}: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number there (an
+arrow from the \code{after} column of the cards is numbered after those rows, see \code{\link[=stage_map]{stage_map()}}). It
 lights exactly those links instead of every link between two lit cards. Both ends of each must be in \code{ids}, so
 \code{links} with no \code{ids} is an error; \code{NULL}, the default, or a vector of length zero lights every link between two
 lit cards. The \code{links} of \verb{input$<id>_state$highlight} can be given back as they are.}

@@ -23,6 +23,9 @@ map_table_names <- c(
 #' functions, with every column (also the columns the engine does not read). Use it to look at a map's data in R, or to
 #' change a table and build the map again.
 #'
+#' The arrows that the `after` column of `cards` makes (see [stage_map()]) are not rows of `links`: the column comes
+#' back with the cards, and `links` holds what [add_links()] was given.
+#'
 #' The list holds only the tables the map has, in the order `cards`, `stages`, `lanes`, `statuses`, `links`, `kinds`,
 #' `zones`, `moments`, `changes`, `variants`, `items` and `stays`. `stages` is always there, and so is `lanes` but on a
 #' relay map, which has none: when [stage_map()] was not given them, they are the tables it took from the cards.

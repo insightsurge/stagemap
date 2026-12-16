@@ -25,6 +25,7 @@ stage_map_joins <- list(
   list(table = "cards", column = "stage", to = "stages"),
   list(table = "cards", column = "lane", to = "lanes"),
   list(table = "cards", column = "zone", to = "zones"),
+  list(table = "cards", column = "after", to = "cards"),
   list(table = "cards", column = "variants", to = "variants", split = TRUE),
   list(table = "links", column = "from", to = "cards"),
   list(table = "links", column = "to", to = "cards"),

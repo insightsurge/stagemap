@@ -256,3 +256,7 @@ An entry is a heading with the date and the reason, then one line for each thing
 ## 2026-12-15: map_theme(preset =) leaves the first release
 
 - `map_theme()`: the argument `preset` is gone (removed or renamed).
+
+## 2026-12-17: cards$after comes into use: it draws an arrow from the card it names (#296). The name was not reserved first, by the package creator's decision, as this is before 0.1.0.
+
+- The column `cards$after` was free and is now in use: a developer's own column of that name would be read. A name is reserved first, and comes into use later.

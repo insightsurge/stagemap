@@ -55,7 +55,8 @@ none_if_empty <- function(x) {
 #' Add links between cards to a stage map
 #'
 #' Draws an arrow, or another kind of line, from one card to another: what leads to what, or what
-#' passes from one to the next.
+#' passes from one to the next. Plain arrows where each card follows at most one other can also come from the `after`
+#' column of the cards (see [stage_map()]); this function adds to them.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.

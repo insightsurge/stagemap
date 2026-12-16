@@ -108,7 +108,7 @@ sm_trace <- function(
     )
   }
 
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   start_text <- if (is.null(ids)) character() else unique(as_text(ids))
   check_known_ids(start_text, as_text(whole$cards$id), "card id", "ids", "The map has no cards.", call)
   kinds <- trace_check_kinds(kinds, whole, call)
@@ -241,7 +241,7 @@ sm_unlinked <- function(map, ..., stages = NULL, linked_to = NULL, kinds = NULL,
   assert_id_values(kinds, "kinds", null_ok = TRUE, call = call)
   check_dots(..., call = call)
 
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   known_stages <- if (is.data.frame(whole$stages)) as_text(whole$stages$id) else character()
   for (arg in c("stages", "linked_to")) {
     value <- get(arg)
@@ -322,7 +322,7 @@ sm_path <- function(map, from, to, ..., kinds = NULL, variant = NULL) {
   assert_id_values(kinds, "kinds", null_ok = TRUE, call = call)
   check_dots(..., call = call)
 
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   ends <- c(as_text(from), as_text(to))
   check_known_ids(ends[[1]], as_text(whole$cards$id), "card id", "from", "The map has no cards.", call)
   check_known_ids(ends[[2]], as_text(whole$cards$id), "card id", "to", "The map has no cards.", call)

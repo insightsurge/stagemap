@@ -19,6 +19,9 @@ functions, with every column (also the columns the engine does not read). Use it
 change a table and build the map again.
 }
 \details{
+The arrows that the \code{after} column of \code{cards} makes (see \code{\link[=stage_map]{stage_map()}}) are not rows of \code{links}: the column comes
+back with the cards, and \code{links} holds what \code{\link[=add_links]{add_links()}} was given.
+
 The list holds only the tables the map has, in the order \code{cards}, \code{stages}, \code{lanes}, \code{statuses}, \code{links}, \code{kinds},
 \code{zones}, \code{moments}, \code{changes}, \code{variants}, \code{items} and \code{stays}. \code{stages} is always there, and so is \code{lanes} but on a
 relay map, which has none: when \code{\link[=stage_map]{stage_map()}} was not given them, they are the tables it took from the cards.

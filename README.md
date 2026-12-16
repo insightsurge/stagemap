@@ -23,7 +23,23 @@ pak::pak("insightsurge/stagemap")
 
 ## A first map
 
-Six small tables describe the map: the cards, the links between them, the kinds of link, the stages, the moments of the player and the changes each moment makes to the cards.
+Where each card follows at most one other, one table makes a map: the `after` column of the cards holds the id of the card this one follows, and each draws a plain arrow. `add_links()` adds arrows with a kind or a label, arrows that go back and a second arrow into a card.
+
+```r
+library(stagemap)
+
+cards <- data.frame(
+  id = c("draw", "label", "test", "report"),
+  label = c("Take the blood sample", "Label the tube", "Run the test", "Send the result"),
+  stage = c("Collect", "Collect", "Test", "Report"),
+  lane = c("Clinic", "Clinic", "Lab", "Clinic"),
+  after = c(NA, "draw", "label", "test")
+)
+
+stage_map(cards)
+```
+
+A larger map takes more tables. Six small tables describe the map: the cards, the links between them, the kinds of link, the stages, the moments of the player and the changes each moment makes to the cards.
 
 ```r
 library(stagemap)

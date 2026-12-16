@@ -11,6 +11,11 @@ sm_support <- function(table, field, drawn_as) {
   checkmate::assert_string(table, min.chars = 1L)
   checkmate::assert_string(field, min.chars = 1L)
   checkmate::assert_string(drawn_as, min.chars = 1L)
+  # The arrows of the `after` column are drawn where links are.
+  if (table == "cards" && field == "after") {
+    table <- "links"
+    field <- "from"
+  }
   contract <- sm_read("stage-map.json")
   fields <- if (table == "options") contract$options$fields else contract$data[[table]]$fields
   cells <- fields[[field]]$layouts

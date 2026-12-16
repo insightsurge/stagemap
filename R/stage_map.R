@@ -50,7 +50,8 @@
 #'   `"tint"` (a wash in the status's colour), `"dashed"` (a dashed edge), `"strikethrough"` (the name struck) and
 #'   `"fill"` (a wash in the card's own tone), separated by spaces or commas in one string, or one word per item of a
 #'   list column; `"plain"` stands alone), `item_rows` (relay maps only: whether the card lists its items, `TRUE`,
-#'   `FALSE` or `"aligned"`; see [relay_map()]). A relay's cards need no `lane`.
+#'   `FALSE` or `"aligned"`; see [relay_map()]), `after` (the id of the card this one follows, see "Arrows from a column
+#'   of cards"). A relay's cards need no `lane`.
 #' * `stages`: `id*`, `label*`, `overline`, `subtitle` (a second line under the stage's name in its head), `text`,
 #'   `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown on the stage's head, such as `"Stuck"`),
 #'   `tone` (the flag's colour), `snippet_title`, `snippet` (a text such as a file's, shown in the side panel under
@@ -82,6 +83,24 @@
 #'
 #' A `tone` is one of `"accent"`, `"good"`, `"warn"`, `"bad"`, `"muted"`, `"orange"`, `"blue"`, `"violet"`, `"pink"`,
 #' `"gold"` or `"grey"`.
+#'
+#' @section Arrows from a column of cards:
+#' Where each card follows at most one other, one table makes the map: give the column `after` in `cards`, and each id
+#' in it draws a plain arrow from that card to the card of the row.
+#'
+#' * One cell holds one id. `NA` or a blank cell means none.
+#' * An id that no card has is an error of class `stagemap_error_data`, as a `from` of [add_links()] is. A card that
+#'   names itself gets an arrow back to itself, as with [add_links()].
+#' * Add [add_links()] beside it for an arrow with a kind or a label, an arrow that goes back, or a second arrow into a
+#'   card. An arrow given both ways is drawn once, as its row of [add_links()] says, with all the columns of that row
+#'   (so a row with `variants` draws it in those variants only).
+#' * Items travel along the links of [add_links()] only, not along these arrows (see [add_items()]).
+#' * The trace and check functions follow these arrows as any link. [sm_tables()] gives the column back with the cards,
+#'   and `links` holds only the rows of [add_links()].
+#' * An arrow from `after` has no `id` of its own. It is named by a row number: they are numbered after the rows of
+#'   [add_links()], in the order of the cards.
+#'
+#' No other column name is taken for `after`; `column_names` can name yours, as in `list(cards = c(after = "needs"))`.
 #'
 #' @section Statuses:
 #' A card's `status` is the id of a status. Five are built in: `"done"`, `"active"`, `"waiting"`, `"failed"` and
@@ -239,6 +258,18 @@
 #'   add_links(data.frame(from = "pack", to = "unpack"))
 #' class(map)
 #' sm_code(map)
+#'
+#' # The same arrow from a column of the cards, with no table of links
+#' stage_map(
+#'   data.frame(
+#'     id = c("pack", "unpack"),
+#'     label = c("Pack the books", "Unpack the books"),
+#'     stage = c("old", "new"),
+#'     lane = "books",
+#'     after = c(NA, "pack")
+#'   )
+#' ) |>
+#'   sm_trace("pack")
 #' @examplesIf interactive()
 #' map
 #' @export

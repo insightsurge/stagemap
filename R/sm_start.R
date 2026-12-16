@@ -9,7 +9,7 @@ widget_ids <- function(data, table) {
   checkmate::assert_choice(table, c("cards", "stages", "lanes", "links", "kinds", "statuses", "moments", "variants"))
   switch(
     table,
-    links = map_link_ids(data),
+    links = map_link_ids(map_drawn(data)),
     statuses = stage_map_status_ids(data),
     if (is.data.frame(data[[table]])) as_text(data[[table]]$id) else character()
   )
