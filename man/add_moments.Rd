@@ -33,7 +33,9 @@ class \code{stagemap_message_unsent_column}.}
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"moments"} or \code{"changes"}),
 each item a character vector whose names are the map's columns and whose values are yours, such as \code{list(changes = c(card = "card_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the
-tables and the map's column names are checked all the same. \code{NULL}, the default, renames nothing.}
+tables and the map's column names are checked all the same. A required column still missing is taken from a column
+with a common name for it, as in \code{\link[=stage_map]{stage_map()}}: \code{name} for a moment's \code{label}. \code{NULL}, the default, renames nothing
+of its own.}
 }
 \value{
 The widget, with the moments added. A widget that has moments already is an error of class

@@ -16,7 +16,8 @@ as \code{data.frame()}), adds no variants.}
 
 \item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"variants"}), each item a
 character vector whose names are the map's columns and whose values are yours, such as \code{list(variants = c(id = "variant_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the tables and
-the map's column names are checked all the same. \code{NULL}, the default, renames nothing.}
+the map's column names are checked all the same. A required column still missing is taken from a column with a
+common name for it, as in \code{\link[=stage_map]{stage_map()}}: \code{name} for \code{label}. \code{NULL}, the default, renames nothing of its own.}
 }
 \value{
 The widget, with the variants added. A widget that has variants already is an error of class

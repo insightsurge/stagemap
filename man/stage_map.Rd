@@ -48,8 +48,9 @@ whose values are yours, such as \code{list(cards = c(id = "task_id"))}. The colu
 checked, and the widget keeps them under the map's names, so \code{\link[=sm_tables]{sm_tables()}} and \code{\link[=sm_code]{sm_code()}} give them so. A table
 that was not given, a name that is not a column of that table, a column the table lacks and a name the table
 already holds are errors of class \code{stagemap_error_data} that name both. Each \verb{add_*()} function has a
-\code{column_names} of its own, for the tables it takes. An error about a missing column offers the \code{column_names} that
-renames a column likely meant. \code{NULL}, the default, renames nothing.}
+\code{column_names} of its own, for the tables it takes. A required column still missing after it may be taken from a
+column with a common name for it (see "Details"). An error about a missing column offers the \code{column_names} that
+renames a column likely meant. \code{NULL}, the default, renames nothing of its own.}
 
 \item{title}{The map's title, as one string, drawn above it. \code{NULL} draws no title.}
 
@@ -151,6 +152,14 @@ an option, such as an entry of \code{statuses} that is not a built-in status, is
 column but free text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so
 \code{7} and \code{"7"} are the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank
 id in a required column is an error of class \code{stagemap_error_data} that names it.
+
+A required column that a table still lacks after \code{column_names} is taken from a column of yours with a common name
+for it: \code{name} for \code{label}, \code{phase} for \code{stage}, \code{team} for \code{lane}, \code{source} for \code{from} and \code{target} for \code{to} (\code{from} and \code{to} are the links' ends). The name may differ in case and in \verb{_},
+\code{-}, \code{.} or spaces, such as \code{Team}. Such a column is taken only when exactly one column of the table has the name and
+no column looks more likely (a near spelling such as \code{Stage}, or \code{stage_id}), never in place of a column the table
+has or the column \code{focus_column} names. One message of class \code{stagemap_message_used_column} says which columns each
+call took, and gives the \code{column_names} that chooses them; a table with no rows is renamed without a word. Other
+likely names, such as \code{title} for \code{label}, are only offered in the error about the missing column.
 }
 \section{Columns}{
 

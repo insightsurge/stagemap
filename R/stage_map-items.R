@@ -44,7 +44,8 @@
 #' @param column_names Your own column names, as in [stage_map()]: a list named by table (`"items"` or `"stays"`), each
 #'   item a character vector whose names are the map's columns and whose values are yours, such as `list(stays = c(item
 #'   = "parcel"))`. In a table that adds nothing (`NULL` or no rows) your columns are not looked for; the tables and the
-#'   map's column names are checked all the same. `NULL`, the default, renames nothing.
+#'   map's column names are checked all the same. No column of these tables is taken from a common name, as
+#'   [stage_map()] takes some: none of their required columns has one. `NULL`, the default, renames nothing.
 #' @returns The widget, with the items added. A widget that has items already is an error of class
 #'   `stagemap_error_layer`. These are errors of class `stagemap_error_data` that name the ids or rows: an id given
 #'   twice in `items`; an `item` of a link or of `stays` that is not in `items`; a `card` of `stays` that is not a card
