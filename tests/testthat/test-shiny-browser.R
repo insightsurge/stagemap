@@ -264,6 +264,13 @@ describe("a map that first arrives from renderUI()", {
   }
 })
 
+# Loads the page again with the slot's map and the modules' maps of the kind `kind`.
+open_kind <- function(app, kind) {
+  app$run_js(sprintf("window.__old = true; location.search = '?kind=%s'", kind))
+  wait_page(app, "window.__old === undefined && document.querySelector('#main [data-card]') !== null")
+  dump_wait(app, "d.selected.main_selected")
+}
+
 describe("a map drawn and removed over and over leaves nothing behind", {
   expect_same_after <- function(change, times = 10L, env = parent.frame()) {
     app <- open_counted(change, env = env)
@@ -327,6 +334,25 @@ describe("a map drawn and removed over and over leaves nothing behind", {
     expect_identical(page_holds(app), before)
     expect_identical(page_console(app), character())
   })
+
+  for (kind in c("relay", "dates")) {
+    map_fn <- paste0(kind, "_map()")
+    it(paste("across 10 renderUI() redraws and 10 rounds of a run-time module, also for", map_fn), {
+      app <- open_practices(fresh = TRUE)
+      open_kind(app, kind)
+      tell(app, "toggle_rich")
+      app$run_js(counter_js)
+      for (change in list(draw_slot, add_and_remove_module)) {
+        change(app)
+        before <- page_holds(app)
+        for (i in seq_len(10L)) {
+          change(app)
+        }
+        expect_identical(page_holds(app), before)
+      }
+      expect_identical(page_console(app), character())
+    })
+  }
 
   it("would show a leak: a listener planted in what each redraw replaces is counted 10 times more", {
     leaky <- function(app) draw_slot(app, "leak")
@@ -484,13 +510,14 @@ describe("a map in a tab that is not shown when the page loads", {
 describe("a map in a container that is hidden", {
   containers <- list(
     list(name = "a conditionalPanel()", id = "cond", title = "Conditional", open = "#show"),
-    list(name = "a collapsed box", id = "folded", title = "Collapsed", open = "#unfold_box")
+    list(name = "a collapsed box", id = "folded", title = "Collapsed", open = "#unfold_box"),
+    list(name = "an accordion panel", id = "panelled", title = "Accordion", open = "#unfold_panel")
   )
   for (box in containers) {
     it(paste("shows what the server drew last, at the box's width, when it is opened:", box$name), {
       app <- open_practices()
       click_now(app, "#containers")
-      wait_page(app, "document.getElementById('fold_box') !== null")
+      wait_page(app, "document.getElementById('map_panel') !== null")
       # Given a new render while the box is shut
       tell(app, "retitle")
       page_settle(app)
