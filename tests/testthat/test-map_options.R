@@ -76,6 +76,36 @@ describe("stage_map(options =) and the option stagemap.options", {
     withr::local_options(stagemap.options = list(motion = "off"))
     expect_error(one_card(), "stagemap.options", class = "stagemap_error_options")
   })
+
+  # An object made by hand, past the checks of map_options().
+  by_hand <- function(...) structure(list(...), class = "stagemap_options")
+
+  it("refuses a hand-built object with a wrong value for any switch, naming the switch and where it came from", {
+    # Given a value that no switch takes, for each switch of map_options()
+    for (switch in setdiff(names(formals(map_options)), "...")) {
+      bad <- structure(stats::setNames(list(-1), switch), class = "stagemap_options")
+      expect_error(one_card(options = bad), paste0("`options`.*", switch), class = "stagemap_error_options")
+      withr::with_options(list(stagemap.options = bad), {
+        expect_error(one_card(), paste0("stagemap\\.options.*", switch), class = "stagemap_error_options")
+      })
+    }
+  })
+
+  it("refuses a hand-built value the map cannot draw yet, an unnamed or twice-named value and a non-list", {
+    wrong <- list(
+      by_hand(motion = "once"),
+      by_hand("off"),
+      by_hand(legend = TRUE, legend = FALSE),
+      structure("off", class = "stagemap_options")
+    )
+    for (object in wrong) {
+      expect_error(one_card(options = object), "options", class = "stagemap_error_options")
+    }
+  })
+
+  it("takes a hand-built object whose values map_options() takes", {
+    expect_false(sent(one_card(options = by_hand(legend = FALSE, motion = NULL)))$legend)
+  })
 })
 
 describe("sm_code() and the switches", {

@@ -37,6 +37,16 @@ is_blank_text <- function(x) {
   !is.na(text) & grepl(blank_pattern, text, perl = TRUE)
 }
 
+# The words of each string of `x`, as a list: split at white space, the no-break space included, and with `commas` at
+# commas too, as the engine splits a string of words. Callers: normalise_class() and prepare_frame().
+split_words <- function(x, commas = FALSE) {
+  checkmate::assert_character(x)
+  checkmate::assert_flag(commas)
+  # The byte order mark is written as itself, so the pattern is UTF-8 and PCRE reads it in UTF mode.
+  at <- paste0("(*UCP)[\\s\\p{Z}", "\ufeff", if (commas) ",", "]+")
+  lapply(strsplit(mark_utf8(x), at, perl = TRUE), function(words) words[nzchar(words)])
+}
+
 # The one rule for an id, in a table and in an argument: text that is not blank, or a whole number of any size (the
 # check on a number is not capped at the largest integer, as checkmate's integerish checks are). A factor is its text.
 # `id_bad()` says which non-missing values of a column are not ids; `check_id_values()` and `assert_id_values()` judge

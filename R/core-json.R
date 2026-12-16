@@ -69,7 +69,11 @@ prepare_frame <- function(x, spec, label, dropped) {
     if (field$type %in% c("object", "list", vector_types)) {
       cells <- column_cells(frame[[name]])
       frame[[name]] <- lapply(seq_along(cells), function(i) {
-        prepare_cell(cells[[i]], field, sprintf("%s[%d]", label_name, i), dropped)
+        cell <- cells[[i]]
+        if (name %in% spaced_word_columns && !empty_cell(cell)) {
+          cell <- as.character(unlist(split_words(as.character(cell), commas = TRUE)))
+        }
+        prepare_cell(cell, field, sprintf("%s[%d]", label_name, i), dropped)
       })
     } else if (identical(field$type, "enum") && length(field$flags) > 0L) {
       frame[[name]] <- enum_cells(blank_as_na(frame[[name]], field), field)
