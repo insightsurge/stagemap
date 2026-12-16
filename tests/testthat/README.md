@@ -27,11 +27,14 @@ One test file per R file (`R/trace.R` is tested in `tests/testthat/test-trace.R`
 - **Helpers** live in `tests/testthat/helper-<name>.R`, which testthat loads before every file: `helper-extended.R`
   (`skip_unless_extended()`), `helper-chrome.R` (`skip_without_chrome()` and the shared Chromes), `helper-wait.R` (the
   waits every browser test shares, below), `helper-page.R` (drawing a widget on a page in that Chrome, and real key
-  presses), `helper-stage_map.R` (the stage map's made-up data), `helper-structure.R` (a drawn map's structure, and
-  what changed in it), `helper-kit.R` (the names the package relies on in the bundled engine, and where to find its
-  files) and `helper-surface.R` (what a developer's code can depend on, compared with `_surface/baseline.json`; also
-  read by `tools/surface-accept.R` and `tools/check-release.R`, so it calls nothing of testthat). A helper used by one
-  file only stays at the top of that file.
+  presses), `helper-shiny.R` (a fake Shiny session for the proxy; for the Shiny test apps, reading and waiting on the
+  JSON a test app writes of what its server saw, a card's click, the console's errors, and one app shared by the tests
+  of a file, below), `helper-recipes.R` (what the recipes app's browser files share), `helper-stage_map.R` (the stage
+  map's made-up data), `helper-structure.R` (a drawn map's structure, and what changed in it), `helper-kit.R` (the names
+  the package relies on in the bundled engine, and where to find its files) and `helper-surface.R` (what a developer's
+  code can depend on, compared with `_surface/baseline.json`; also read by `tools/surface-accept.R` and
+  `tools/check-release.R`, so it calls nothing of testthat). A helper used by one file only stays at the top of that
+  file.
 - **Layout check.** `test-helper-layout.R` keeps each file to its kind: it fails a browser or extended file that
   doesn't start with its skip, a `skip_on_cran()` or a browser call in a plain file (also written as `pkg::fn()` or
   `pkg::Class$new()`), an `expect_snapshot*()` outside a `-snap.R` file, and a snapshot file with a test that doesn't
@@ -96,6 +99,23 @@ that makes a change and fires the action without waiting in between, then checks
    `skip_unless_extended()`.
 3. Its browser tests in `test-<name>-browser.R`, starting with `skip_without_chrome()`; its snapshot tests in
    `test-<name>-snap.R`. A Shiny app or view gets one "do X, then Y at once" test for each action (above).
+
+## One app for the tests of a file
+
+Starting a Shiny app for a browser test costs an R process and a page, often more than the test itself. A file whose
+tests drive the same app shares one with `shared_app()` (`helper-shiny.R`): the app starts when the first test asks for
+it and stops when the file ends, and every later test gets it opened afresh. Opening afresh loads the page again from
+the same R process, so the server starts a new session and the page keeps nothing: no elements, script state, focus or
+scroll. What the browser itself would keep is set back too: the page's storage, the window size, emulated media features
+(colour scheme, forced colours) and the pointer; a page that asks before it is left is answered yes; and
+`page_console()` reads only what the new page wrote. An app that does not open afresh is replaced by a new one, with a
+warning in the log saying why; past two such restarts in a file the test fails instead. A file that shares several apps
+keeps one running at a time (`stop = TRUE`). The tests of such a file must pass in any order.
+
+A test keeps an app of its own when sharing would hide what it checks: "do X, then Y at once" (above), a leak count
+over many rounds, what happens as an app starts, and a test that stops its app. So does any app that keeps state in its
+R process outside `server()`, which a new session does not clear. The recipes app shows both: its layout and controls
+files share one app each, and its races file starts one per test.
 
 ## Waiting in browser tests
 
