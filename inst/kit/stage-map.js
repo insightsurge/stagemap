@@ -8457,6 +8457,48 @@
         g.append('rect').attr('class', 'sm-chip-bg').attr('x', r1(right - w)).attr('y', y).attr('width', r1(w)).attr('height', 17).attr('rx', rxOf(m, 'badge'));
         g.append('text').attr('class', 'sm-chip-txt').attr('x', r1(right - w / 2)).attr('y', y + 12.2).attr('text-anchor', 'middle').text(word);
       }
+      const LANE_LETTER = 7.2;
+      const STAGE_LETTER = 7.4;
+      function nameLines(m, name, room, letter, lines, cls) {
+        const max = Math.max(1, Math.floor(room / letter));
+        const drawn = (t) => (m.nameWidth ? m.nameWidth(t, cls) : cellsOf(t) * letter);
+        const long = new Set();
+        let cut = false;
+        const words = piecesOf(name)
+          .map(({ piece, space }) => {
+            let word = piece;
+            if (cellsOf(word) > max) {
+              if (drawn(word) > room) {
+                const letters = lettersOf(word);
+                while (letters.length > 1 && drawn(`${letters.join('')}…`) > room) letters.pop();
+                word = `${letters.join('')}…`;
+                cut = true;
+              }
+              long.add(word);
+            }
+            return `${space ? ' ' : ''}${word}`;
+          })
+          .join('');
+        const all = wrapTo(words, max, (t) => (long.has(t) ? Math.min(max, cellsOf(t)) : cellsOf(t)));
+        const kept = all.slice(0, lines);
+        if (all.length > lines) {
+          const last = kept[kept.length - 1];
+          kept[kept.length - 1] = long.has(last) && drawn(`${last}…`) <= room ? `${last}…` : `${cutTo(last, Math.max(1, max - 1)).trimEnd()}…`;
+          cut = true;
+        }
+        return { lines: kept.length ? kept : [''], cut };
+      }
+      function nameColumn(m, P, width, portrait) {
+        const usual = width < 560 ? P.sizes.labelWNarrow : P.sizes.labelW;
+        if (!m.nameWidth) return usual;
+        const spare = 18 + FOLD_ROOM;
+        const [list, cls, letter] = portrait ? [m.stages, 'v-sm-stage', STAGE_LETTER] : [m.lanes ?? [], 'v-sm-lane', LANE_LETTER];
+        const fitting = Math.floor((usual - spare) / (letter * P.zoomSmall));
+        const long = list.flatMap((x) => piecesOf(x.label ?? '')).filter(({ piece }) => cellsOf(piece) > fitting);
+        const need = Math.max(0, ...long.map(({ piece }) => Math.ceil(m.nameWidth(piece, cls)) + spare));
+        return Math.max(usual, Math.min(Math.round(P.sizes.labelW * 1.5), need));
+      }
+
       const headName = (m, s) => `Stage ${s.i + 1} of ${m.stages.length}: ${s.label}${text(s.subtitle) ? `, ${text(s.subtitle)}` : ''}${s.flag ? `, ${s.flag}` : ''}`;
 
       const LABEL_CHARS = 9;
@@ -8696,15 +8738,14 @@
           }
           return m.leftHead.names;
         }
-        const column = Math.max(densityOf(m, P).minCard, Math.floor((m.boxWidth - P.sizes.labelW) / Math.max(1, m.stages.length)) - densityOf(m, P).gutter);
-        const room = Math.floor((column - 20 - FOLD_ROOM) / (7.4 * P.zoomSmall));
-        return Math.max(1, ...m.stages.map((s) => (cellsOf(s.label) <= room ? 1 : Math.min(3, whole(s.label, room).length))));
+        const column = Math.max(densityOf(m, P).minCard, Math.floor((m.boxWidth - Math.max(P.sizes.labelW, nameColumn(m, P, m.boxWidth, false))) / Math.max(1, m.stages.length)) - densityOf(m, P).gutter);
+        return Math.max(1, ...m.stages.map((s) => nameLines(m, s.label, column - 20 - FOLD_ROOM, STAGE_LETTER * P.zoomSmall, 3, 'v-sm-stage').lines.length));
       }
       const headLines = (m, P) => (m.headProfile?.profile === P ? m.headProfile.names : 1);
       const headRoom = (span, flagW) => span - (flagW ? flagW + 16 : 4);
       function columnSpans(m, P) {
         const D = densityOf(m, P);
-        const column = Math.max(D.minCard, Math.floor((m.boxWidth - P.sizes.labelW) / Math.max(1, m.stages.length)) - D.gutter);
+        const column = Math.max(D.minCard, Math.floor((m.boxWidth - Math.max(P.sizes.labelW, nameColumn(m, P, m.boxWidth, false))) / Math.max(1, m.stages.length)) - D.gutter);
         return m.stages.map(() => column - FOLD_ROOM);
       }
       function relayHeadSpans(m, P) {
@@ -8716,8 +8757,8 @@
       const headWords = (m, label, room, P) =>
         wrapTo(label, Math.max(24, room), m.textWidth ? (t) => m.textWidth(t, 'v-sm-stage v-sm-stageleft') : (t) => cellsOf(t) * 8.2 * P.zoomSmall);
       function laneNameLines(m, P) {
-        const room = Math.floor((densityOf(m, P).minCard - 18 - FOLD_ROOM) / (7.2 * P.zoomSmall));
-        return Math.max(1, ...(m.lanes ?? []).map((lane) => (cellsOf(lane.label) <= room ? 1 : Math.min(3, whole(lane.label, room).length))));
+        const room = densityOf(m, P).minCard - 18 - FOLD_ROOM;
+        return Math.max(1, ...(m.lanes ?? []).map((lane) => nameLines(m, lane.label, room, LANE_LETTER * P.zoomSmall, 3, 'v-sm-lane').lines.length));
       }
       function profileOf(m) {
         const scaled = scaledProfile(visual._profile || PROFILE_DEFAULT, m?.scale ?? 1);
@@ -8766,7 +8807,7 @@
         const D = densityOf(m, P);
         const portrait = isPortrait(m);
         const orientation = portrait ? 'portrait' : 'landscape';
-        const laneW = Math.max(width < 560 ? P.sizes.labelWNarrow : P.sizes.labelW, portrait && m.stages.some((s) => text(s.subtitle)) ? PORTRAIT_SUB : 0);
+        const laneW = Math.max(nameColumn(m, P, width, portrait), portrait && m.stages.some((s) => text(s.subtitle)) ? PORTRAIT_SUB : 0);
         const nameRoom = portrait ? zoneNameRoom(m, P, D) : 0;
         const zp = P.zone ?? PROFILE_DEFAULT.zone;
         const pr = P.route ?? PROFILE_DEFAULT.route;
@@ -11252,10 +11293,11 @@
             s.append('rect').attr('class', 'v-sm-band').attr('aria-hidden', 'true').attr('x', b.x).attr('y', b.y).attr('width', b.w).attr('height', b.h).attr('rx', rxOf(m, 'band', rxSpan));
           const one = names.append('g');
           const label = one.append('text').attr('class', 'v-sm-lane').attr('aria-hidden', 'true');
-          const lines = fit(lane.label, Math.floor(textRoom / (7.2 * P.zoomSmall)), maxLines);
+          const { lines, cut } = nameLines(m, lane.label, textRoom, LANE_LETTER * P.zoomSmall, maxLines, 'v-sm-lane');
           lines.forEach((line, k) => {
             label.append('tspan').attr('x', textX).attr('y', textY + k * 15 * P.zoomSmall).text(line);
           });
+          if (cut) label.append('title').text(lane.label);
           drawFoldButton(ctx, one, 'lane', lane, fold[0], fold[1], m);
           lane.nameH = 22 + (lines.length - 1) * 15 + 8;
           lane.nameEl = one.node();
@@ -11338,12 +11380,13 @@
             const subH = subLines(s, bg.w - 34, P) * P.rows.sub;
             const stacks = flagH + subH > 0;
             const most = stacks ? Math.floor((bg.h - flagH - subH - 2) / pitch) : Math.floor(bg.h / pitch) - 2;
-            const lines = fit(s.label, Math.floor((bg.w - 26) / (7.4 * P.zoomSmall)), Math.max(1, Math.min(4, most)));
+            const { lines, cut } = nameLines(m, s.label, bg.w - 26, STAGE_LETTER * P.zoomSmall, Math.max(1, Math.min(4, most)), 'v-sm-stage');
             const t = g.append('text').attr('class', 'v-sm-stage');
             const under = mid - (lines.length * pitch + flagH + subH) / 2 + lines.length * pitch;
             const first = stacks ? under - lines.length * pitch + 11 * P.zoomSmall : mid - 3 - Math.max(0, lines.length - 2) * (pitch / 2);
             if (lines.length === 1) t.attr('x', 30).attr('y', stacks ? first : mid + 4).text(lines[0]);
             else for (const [k, line] of lines.entries()) t.append('tspan').attr('x', 30).attr('y', first + k * pitch).text(line);
+            if (cut) t.append('title').text(s.label);
             drawFlag(g, s, flag, 30 + flag.w, under + 2, m);
             subtitle(g, s, 30, under + flagH + 11 * P.zoomSmall, bg.w - 34, 'start', P);
           });
@@ -11358,11 +11401,12 @@
             .append('text')
             .attr('class', left ? 'v-sm-stage v-sm-stageleft' : 'v-sm-stage')
             .each(function (s) {
-              const lines = left
-                ? headWords(m, s.label, headRoom(s.x + s.w - wordX(s), flagged(s).w), P)
-                : fit(s.label, Math.floor((s.w - 20 - FOLD_ROOM - flagged(s).w) / (7.4 * P.zoomSmall)), reserved);
+              const { lines, cut } = left
+                ? { lines: headWords(m, s.label, headRoom(s.x + s.w - wordX(s), flagged(s).w), P) }
+                : nameLines(m, s.label, s.w - 20 - FOLD_ROOM - flagged(s).w, STAGE_LETTER * P.zoomSmall, reserved, 'v-sm-stage');
               const words = lined(d3.select(this), lines, wordX(s), P.sizes.head - sub - 14 * P.zoomSmall - (reserved - 1) * P.rows.sub, P.rows.sub);
               words.attr('text-anchor', left ? 'start' : 'middle');
+              if (cut) words.append('title').text(s.label);
             });
           heads.each(function (s) {
             drawFlag(d3.select(this), s, flagged(s), s.x + s.w - 12, 7.5, m);
@@ -16159,6 +16203,7 @@
         m.source = source;
         m.stacked = !m.levels && !m.dates && !m.relay && ctx.width < STACK_BELOW;
         if (m.relay || lookOf(m).head === 'left' || lookOf(m).text === 'lines') m.textWidth = measured(ctx.root);
+        m.nameWidth = measured(ctx.root);
         if (lookOf(m).marks === 'circles') for (const [id, st] of m.statusLookup) if (CIRCLE_MARKS[id] && st.glyph === GLYPH[id]) st.glyph = CIRCLE_MARKS[id];
         const P = profileOf(m);
         m.profile = P;
