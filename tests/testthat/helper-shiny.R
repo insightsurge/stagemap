@@ -169,7 +169,7 @@ shared_app_alive <- function(app) {
 }
 
 # Opens the page of `app` at `url` again, as shinytest2 opens it the first time. What the browser keeps across pages
-# is set back first: the page's storage, the media features, the window size and the pointer (moved to the corner, off
+# is set back: the page's storage, the media features, the window size and the pointer (moved to the corner, off
 # anything a test points at). The page goes by a blank one, so the browser restores no scroll position, and then
 # shinytest2's tracer is put in again and the new session waited for.
 shared_app_open <- function(app, url, width, height) {
@@ -182,9 +182,6 @@ shared_app_open <- function(app, url, width, height) {
     "(() => { localStorage.clear(); sessionStorage.clear(); return Shiny.shinyapp.config.sessionId; })()"
   )
   session$Emulation$setEmulatedMedia(media = "", features = list(), timeout_ = limit)
-  if (!all(unlist(app$get_window_size()) == c(width, height))) {
-    app$set_window_size(width, height)
-  }
   session$Input$dispatchMouseEvent(type = "mouseMoved", x = 0, y = 0, timeout_ = limit)
   # A page holding an edit asks before it is left (beforeunload): the answer is yes.
   stop_answering <- session$Page$javascriptDialogOpening(
@@ -207,6 +204,11 @@ shared_app_open <- function(app, url, width, height) {
   session$Runtime$evaluate(paste(readLines(tracer, warn = FALSE), collapse = "\n"), timeout_ = limit)
   app$wait_for_js("window.shinytest2 && window.shinytest2.ready === true")
   wait_page(app, sprintf("Shiny.shinyapp?.config?.sessionId && Shiny.shinyapp.config.sessionId !== '%s'", before))
+  # The window size last, on the new page: shinytest2 waits for Shiny after a resize with the script it puts in each
+  # page, which a page a test opened itself (`location.search = ...`) does not have.
+  if (!all(unlist(app$get_window_size()) == c(width, height))) {
+    app$set_window_size(width, height)
+  }
   page_settle(app)
   invisible(app)
 }
