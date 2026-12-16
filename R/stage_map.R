@@ -4,9 +4,10 @@
 #' `options = map_options(orientation = "portrait")` draws the stages as rows and the lanes as columns. `stage_map()`
 #' draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side panel for the
 #' selected stage and the notes of the zones. It shows no title unless given one, and no player unless it has moments.
-#' Add the rest with the pipe: links with [add_links()], zones with [add_zones()], moments to play through with
-#' [add_moments()] (which brings the player) and variants with [add_variants()]. Light some cards from the first draw
-#' with [sm_highlight()]; in a Shiny app, [sm_output()] shows the map.
+#' Add the rest with the pipe: links with [add_links()] (or plain arrows from the cards' `after` column, see "Arrows
+#' from a column of cards"), zones with [add_zones()], moments to play through with [add_moments()] (which brings the
+#' player) and variants with [add_variants()]. Light some cards from the first draw with [sm_highlight()]; in a Shiny
+#' app, [sm_output()] shows the map.
 #'
 #' Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
 #' frames: a card's `stage` and `lane` name a stage id and a lane id. R checks each join, and an id given twice in a
@@ -92,13 +93,15 @@
 #' * An id that no card has is an error of class `stagemap_error_data`, as a `from` of [add_links()] is. A card that
 #'   names itself gets an arrow back to itself, as with [add_links()].
 #' * Add [add_links()] beside it for an arrow with a kind or a label, an arrow that goes back, or a second arrow into a
-#'   card. An arrow given both ways is drawn once, as its row of [add_links()] says, with all the columns of that row
-#'   (so a row with `variants` draws it in those variants only).
+#'   card. An arrow that is in both `after` and [add_links()] is drawn once, as its row of [add_links()] says, with all
+#'   the columns of that row (so a row with `variants` draws it in those variants only).
 #' * Items travel along the links of [add_links()] only, not along these arrows (see [add_items()]).
 #' * The trace and check functions follow these arrows as any link. [sm_tables()] gives the column back with the cards,
 #'   and `links` holds only the rows of [add_links()].
-#' * An arrow from `after` has no `id` of its own. It is named by a row number: they are numbered after the rows of
-#'   [add_links()], in the order of the cards.
+#' * An arrow from `after` is named `after:<from>:<to>`, from the ids of its two cards, such as `after:draw:label`:
+#'   that is what [sm_select()], [sm_highlight()] and `input$<id>_pick` call it, however the rows are ordered. Where a
+#'   link of [add_links()] has that `id`, or two arrows would, the arrow is named by a row number instead. An arrow that
+#'   is also a row of [add_links()] is named as that row is, and a pick made before [add_links()] follows it.
 #'
 #' No other column name is taken for `after`; `column_names` can name yours, as in `list(cards = c(after = "needs"))`.
 #'

@@ -280,7 +280,7 @@ describe("the registry's columns", {
       contract <- names(current_fields(sm_read("stage-map.json")$data[[table]]$fields))
       expect_setequal(
         names(states[[table]])[states[[table]] == "in use"],
-        setdiff(c(contract, r_columns[[table]]), reserved[[table]])
+        setdiff(c(contract, names(r_columns[[table]])), reserved[[table]])
       )
       expect_setequal(names(states[[table]])[states[[table]] == "reserved"], as.character(reserved[[table]]))
     }

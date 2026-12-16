@@ -141,11 +141,13 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   }
   # The kinds belong to the links: with no links there is nothing to name, so none are added (a later call can).
   kinds <- if (!is.null(links)) none_if_empty(kinds)
+  before <- if (inherits(map, "stagemap_widget")) map_read_data(map)
   added <- sm_add_data(map, list(links = links, kinds = kinds), call = call)
   # After the data's own checks, so a wrong type or a missing column comes first.
   stage_map_check_data(sm_widget_data(added), call)
   if (!is.null(links)) {
     items_inform_lone(sm_widget_data(added))
+    added <- after_keep_picks(added, before, call)
   }
   added
 }

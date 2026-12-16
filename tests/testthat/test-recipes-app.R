@@ -1407,6 +1407,17 @@ describe("rc_check_sections()", {
     expect_false(any(grepl("linked_to", calls, fixed = TRUE)))
   })
 
+  it("checks the arrows of the after column when add_links() is taken out", {
+    after <- app$recipes$recipe_drop_call(app$recipes$recipes_all()$after$parts, "add_links")
+    expect_null(after$tables$links)
+    sections <- app$rc_check_sections(after)
+    calls <- vapply(sections, function(section) section$call %||% "", "")
+    expect_identical(calls[[2L]], "summary(map)")
+    expect_match(sections[[2L]]$note, "links 5", fixed = TRUE)
+    expect_true(all(c("sm_unlinked(map)", 'sm_path(map, "book", "collect")') %in% calls))
+    expect_identical(sum(grepl("linked_to", calls, fixed = TRUE)), 4L)
+  })
+
   it("says in one line that a map with no links has nothing to check, and why a map cannot be checked", {
     sections <- app$rc_check_sections(unlinked)
     expect_length(sections, 1L)

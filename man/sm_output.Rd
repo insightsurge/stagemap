@@ -78,8 +78,9 @@ card and a stage are let go together; more values may be added later), \code{id}
 whose details show, else \code{NULL}), \code{ids} (the cards selected: for a card pick the lead last, for a link its two cards,
 for a bundle or an item their cards), \code{items} (the ids of the items behind the pick), \code{links} (the ids of the
 selected links: a link's \code{id} in \code{\link[=add_links]{add_links()}}, else its row number, or \code{"row:<n>"} while another link has that
-number as its \code{id}) and \code{stage} (the selected stage's id). \code{id} and \code{ids} hold card ids only and \code{stage} a stage id
-only, so a stage pick has no \code{id} and no \code{ids}.
+number as its \code{id}; \code{"after:<from>:<to>"} for an arrow of the cards' \code{after} column, see \code{\link[=stage_map]{stage_map()}}) and
+\code{stage} (the selected stage's id). \code{id} and \code{ids} hold card ids only and \code{stage} a stage id only, so a stage pick
+has no \code{id} and no \code{ids}.
 \itemize{
 \item \code{input$map_selected}: the \code{ids} of the pick record: the cards selected, as above. It changes when they change,
 whether the reader, a verb or new data changed them, and it is \code{character(0)} while no card is selected. When the

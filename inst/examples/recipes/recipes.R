@@ -3236,7 +3236,7 @@ recipe_column_marks <- function(parts, name) {
         return("needed")
       }
       # `after` of the cards is not a field of the map's own: its arrows are drawn as links are (see sm_support()).
-      if (is.null(field) && !column %in% r_columns[[name]]) {
+      if (is.null(field) && !column %in% names(r_columns[[name]])) {
         # A column of the cards the reader picks by (focus_column) is sent to the map; any other is the recipe's own.
         return(if (identical(name, "cards") && identical(column, parts$args$focus_column)) "drawn" else "own")
       }

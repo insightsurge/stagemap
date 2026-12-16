@@ -127,9 +127,10 @@ A stage map places cards in stages and lanes, each card with a status. The stage
 \code{options = map_options(orientation = "portrait")} draws the stages as rows and the lanes as columns. \code{stage_map()}
 draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side panel for the
 selected stage and the notes of the zones. It shows no title unless given one, and no player unless it has moments.
-Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with
-\code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw
-with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
+Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}} (or plain arrows from the cards' \code{after} column, see "Arrows
+from a column of cards"), zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with \code{\link[=add_moments]{add_moments()}} (which brings the
+player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny
+app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
@@ -220,13 +221,15 @@ in it draws a plain arrow from that card to the card of the row.
 \item An id that no card has is an error of class \code{stagemap_error_data}, as a \code{from} of \code{\link[=add_links]{add_links()}} is. A card that
 names itself gets an arrow back to itself, as with \code{\link[=add_links]{add_links()}}.
 \item Add \code{\link[=add_links]{add_links()}} beside it for an arrow with a kind or a label, an arrow that goes back, or a second arrow into a
-card. An arrow given both ways is drawn once, as its row of \code{\link[=add_links]{add_links()}} says, with all the columns of that row
-(so a row with \code{variants} draws it in those variants only).
+card. An arrow that is in both \code{after} and \code{\link[=add_links]{add_links()}} is drawn once, as its row of \code{\link[=add_links]{add_links()}} says, with all
+the columns of that row (so a row with \code{variants} draws it in those variants only).
 \item Items travel along the links of \code{\link[=add_links]{add_links()}} only, not along these arrows (see \code{\link[=add_items]{add_items()}}).
 \item The trace and check functions follow these arrows as any link. \code{\link[=sm_tables]{sm_tables()}} gives the column back with the cards,
 and \code{links} holds only the rows of \code{\link[=add_links]{add_links()}}.
-\item An arrow from \code{after} has no \code{id} of its own. It is named by a row number: they are numbered after the rows of
-\code{\link[=add_links]{add_links()}}, in the order of the cards.
+\item An arrow from \code{after} is named \verb{after:<from>:<to>}, from the ids of its two cards, such as \code{after:draw:label}:
+that is what \code{\link[=sm_select]{sm_select()}}, \code{\link[=sm_highlight]{sm_highlight()}} and \verb{input$<id>_pick} call it, however the rows are ordered. Where a
+link of \code{\link[=add_links]{add_links()}} has that \code{id}, or two arrows would, the arrow is named by a row number instead. An arrow that
+is also a row of \code{\link[=add_links]{add_links()}} is named as that row is, and a pick made before \code{\link[=add_links]{add_links()}} follows it.
 }
 
 No other column name is taken for \code{after}; \code{column_names} can name yours, as in \code{list(cards = c(after = "needs"))}.

@@ -23,7 +23,7 @@ pak::pak("insightsurge/stagemap")
 
 ## A first map
 
-Where each card follows at most one other, one table makes a map: the `after` column of the cards holds the id of the card this one follows, and each draws a plain arrow. `add_links()` adds arrows with a kind or a label, arrows that go back and a second arrow into a card.
+Where each card follows at most one other, one table makes a map: in the cards, `after` holds the id of the card that a card follows, and each id there draws a plain arrow from that card. `add_links()` adds arrows with a kind or a label, arrows that go back and a second arrow into a card.
 
 ```r
 library(stagemap)

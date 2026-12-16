@@ -52,8 +52,9 @@
 #'   of the map; a `status` that is not a status of the map; a `moment` or `until_moment` of `stays` that is not a
 #'   moment of the map, once the map has moments; and a stay that ends before it
 #'   starts. A link's `item` is checked when the items arrive, in either order; a map without items takes a link's
-#'   `item` as the item's name. An item that is on no link and in no stay, once the map has links, is named in a message
-#'   of class `stagemap_message_lone_item`. With `map_options(item_bands = TRUE)`, items with no `group` are a warning
+#'   `item` as the item's name. An item that is on no link and in no stay, once the map has links of [add_links()] (the
+#'   arrows of the cards' `after` column carry no items), is named in a message of class
+#'   `stagemap_message_lone_item`. With `map_options(item_bands = TRUE)`, items with no `group` are a warning
 #'   of class `stagemap_warning_no_groups`.
 #' @family stage map
 #' @examples

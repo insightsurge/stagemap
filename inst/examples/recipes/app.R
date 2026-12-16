@@ -1533,7 +1533,8 @@ rc_check_sections <- function(parts) {
     {
       map <- recipes$recipe_build(parts)
       tables <- stagemap::sm_tables(map)
-      if (is.null(tables$links) || nrow(tables$links) == 0L) {
+      # The drawn links: the arrows of the cards' `after` column are not rows of sm_tables(map)$links.
+      if (is.null(recipes$recipe_links(parts))) {
         return(list(rc_section("Nothing to check", note = "The map has no links, so there is nothing to check.")))
       }
       stages <- as.character(tables$stages$id)

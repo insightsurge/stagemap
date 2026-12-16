@@ -19,10 +19,14 @@ links_of <- function(map) canonical(data_of(map)$links)
 
 arrow <- function(from, to, ...) list(from = from, to = to, ...)
 
+# The same arrow as the column gives it, with its id.
+followed_arrow <- function(from, to) arrow(from, to, id = paste0("after:", from, ":", to))
+
 describe("cards$after", {
-  it("draws a plain arrow to each card from the card it names, as add_links() would", {
+  it("draws a plain arrow to each card from the card it names, with an id from both cards", {
     map <- stage_map(followed())
-    expect_identical(map$x$data, linked()$x$data)
+    expect_identical(links_of(map), list(followed_arrow("draw", "label"), followed_arrow("label", "check")))
+    expect_identical(lapply(links_of(map), function(link) link[c("from", "to")]), links_of(linked()))
   })
 
   it("is left out of the checks of a spec with no links", {
@@ -42,15 +46,15 @@ describe("cards$after", {
   })
 
   it("reads a factor and numeric ids as a link's from is read", {
-    expect_identical(links_of(stage_map(followed(factor(c("", "draw", NA))))), list(arrow("draw", "label")))
+    expect_identical(links_of(stage_map(followed(factor(c("", "draw", NA))))), list(followed_arrow("draw", "label")))
     cards <- followed(c(NA, 100000, 2))
     cards$id <- c(100000, 2, 3)
-    expect_identical(links_of(stage_map(cards)), list(arrow("100000", "2"), arrow("2", "3")))
+    expect_identical(links_of(stage_map(cards)), list(followed_arrow("100000", "2"), followed_arrow("2", "3")))
   })
 
   it("lets a card name itself, as add_links() does", {
     map <- stage_map(followed(c("draw", NA, NA)))
-    expect_identical(links_of(map), list(arrow("draw", "draw")))
+    expect_identical(links_of(map), list(followed_arrow("draw", "draw")))
     expect_identical(sm_check(map, checks = "loop")$id, "draw")
   })
 
@@ -61,6 +65,7 @@ describe("cards$after", {
     expect_match(message, "gone", fixed = TRUE)
     expect_match(message, "draw, label", fixed = TRUE)
     expect_no_match(message, "links$from", fixed = TRUE)
+    expect_match(gsub("\\s+", " ", message), "rename a column of your own that holds something else", fixed = TRUE)
   })
 
   it("refuses a column that does not hold ids", {
@@ -76,7 +81,7 @@ describe("cards$after", {
     cards <- followed()
     names(cards)[[5]] <- "needs"
     map <- stage_map(cards, column_names = list(cards = c(after = "needs")))
-    expect_identical(map$x$data, linked()$x$data)
+    expect_identical(map$x$data, stage_map(followed())$x$data)
     for (name in c("needs", "previous", "depends_on", "parent_id")) {
       names(cards)[[5]] <- name
       expect_null(data_of(stage_map(cards))$links)
@@ -92,7 +97,7 @@ describe("cards$after", {
 
   it("draws the arrows on a relay and on a date map", {
     days <- data.frame(id = c("collect", "test"), label = c("C", "T"), date = c("2026-01-05", "2026-01-06"))
-    want <- list(arrow("draw", "label"), arrow("label", "check"))
+    want <- list(followed_arrow("draw", "label"), followed_arrow("label", "check"))
     expect_identical(links_of(relay_map(followed()[c("id", "label", "stage", "after")])), want)
     expect_identical(links_of(date_map(followed(), days)), want)
   })
@@ -109,8 +114,8 @@ describe("add_links() beside cards$after", {
       links_of(map),
       list(
         arrow("check", "draw", kind = "again", label = "Wrong label"),
-        arrow("draw", "label"),
-        arrow("label", "check")
+        followed_arrow("draw", "label"),
+        followed_arrow("label", "check")
       )
     )
   })
@@ -120,7 +125,7 @@ describe("add_links() beside cards$after", {
     map <- stage_map(followed()) |> add_links(rows)
     expect_identical(
       links_of(map),
-      list(arrow("draw", "label", label = "Same day", id = "same"), arrow("label", "check"))
+      list(arrow("draw", "label", label = "Same day", id = "same"), followed_arrow("label", "check"))
     )
   })
 
@@ -151,6 +156,7 @@ describe("reading a map with cards$after", {
     expect_identical(sm_trace(map, "draw")$id, c("draw", "label", "check"))
     expect_identical(sm_trace(map, "draw", variant = "short")$id, c("draw", "label"))
     expect_identical(sm_compare(map, "full", "short")$links$from, "label")
+    expect_identical(sm_compare(map, "full", "short")$links$id, "after:label:check")
     covered <- add_links(map, data.frame(from = "draw", to = "label", variants = "full"))
     expect_identical(sm_trace(covered, "draw", variant = "short")$id, "draw")
   })
@@ -164,7 +170,7 @@ describe("reading a map with cards$after", {
       stage = c(NA, "test")
     )
     map <- stage_map(followed()) |> add_moments(moments, changes = changes)
-    expect_identical(links_of(map), links_of(linked()))
+    expect_identical(links_of(map), links_of(stage_map(followed())))
     expect_identical(sm_trace(map, "draw")$id, c("draw", "label", "check"))
     expect_identical(eval(parse(text = format(sm_code(map))))$x$data, map$x$data)
   })
@@ -180,25 +186,78 @@ describe("reading a map with cards$after", {
   it("writes code that builds the same map, lit and picked arrows too", {
     map <- stage_map(followed()) |>
       add_links(data.frame(from = "check", to = "draw")) |>
-      sm_select(link = "3") |>
-      sm_highlight(c("label", "check"), links = "3")
+      sm_select(link = "after:label:check") |>
+      sm_highlight(c("label", "check"), links = "after:label:check")
     code <- format(sm_code(map))
     expect_match(paste(code, collapse = "\n"), "after = c(NA, \"draw\", \"label\")", fixed = TRUE)
     again <- eval(parse(text = code))
     expect_identical(again$x$data, map$x$data)
   })
 
-  it("lights and picks an arrow by its row number, after the rows of add_links()", {
-    map <- stage_map(followed())
-    lit <- sm_highlight(map, c("draw", "label"), links = "1")
-    expect_identical(data_of(lit)$options$highlight$links, list("1"))
-    expect_error(sm_highlight(map, c("draw", "check"), links = "2"), class = "stagemap_error_data")
-    expect_error(sm_select(map, link = "3"), class = "stagemap_error_id")
-  })
-
   it("is not stored as links by a verb that draws the map again", {
     map <- stage_map(followed()) |> sm_select("draw")
     expect_null(sm_tables(map)$links)
     expect_identical(data_of(add_links(map, data.frame(from = "check", to = "draw")))$links[[1]]$from, "check")
+  })
+})
+
+describe("the id of an arrow from cards$after", {
+  picked <- function(map) {
+    options <- data_of(map)$options
+    list(selected = unlist(options$selected$links), highlight = unlist(options$highlight$links))
+  }
+  lit <- function(map, id = "after:label:check") {
+    map |>
+      sm_select(link = id) |>
+      sm_highlight(c("label", "check"), links = id)
+  }
+  back <- data.frame(from = "check", to = "draw")
+
+  it("stays when add_links() comes after a pick and a highlight, and sm_code() writes the same map", {
+    map <- lit(stage_map(followed())) |> add_links(back)
+    expect_identical(picked(map), list(selected = "after:label:check", highlight = "after:label:check"))
+    expect_identical(eval(parse(text = format(sm_code(map))))$x$data, map$x$data)
+  })
+
+  it("stays when the cards are reordered", {
+    map <- stage_map(followed()[3:1, ])
+    expect_identical(map_link_ids(map_read_data(map)), c("after:label:check", "after:draw:label"))
+    expect_identical(picked(lit(map)), picked(lit(stage_map(followed()))))
+  })
+
+  it("gives way to a row of add_links() for the same arrow, and a pick made before follows it", {
+    for (row in list(
+      data.frame(from = "label", to = "check"),
+      data.frame(from = "label", to = "check", id = "mine")
+    )) {
+      name <- if (is.null(row$id)) "1" else row$id
+      map <- lit(stage_map(followed())) |> add_links(row)
+      expect_identical(picked(map), list(selected = name, highlight = name))
+      expect_identical(eval(parse(text = format(sm_code(map))))$x$data, map$x$data)
+    }
+  })
+
+  it("follows a pick record that names the arrow as its id", {
+    map <- stage_map(followed()) |>
+      sm_select(list(kind = "link", id = "after:label:check")) |>
+      add_links(data.frame(from = "label", to = "check"))
+    expect_identical(data_of(map)$options$selected$id, "1")
+  })
+
+  it("refuses an arrow that is not there, and one whose ends are not lit", {
+    map <- stage_map(followed())
+    expect_error(sm_select(map, link = "after:draw:check"), class = "stagemap_error_id")
+    expect_error(sm_highlight(map, c("draw", "check"), links = "after:label:check"), class = "stagemap_error_data")
+  })
+
+  it("is a number where a link of add_links() or another arrow has it", {
+    map <- stage_map(followed()) |> add_links(data.frame(back, id = "after:draw:label"))
+    expect_identical(map_link_ids(map_read_data(map)), c("after:draw:label", "2", "after:label:check"))
+    expect_identical(after_link_ids(c("a:b", "a"), c("c", "b:c"), character()), c("after:a:b:c", NA))
+  })
+
+  it("leaves a link's own numeric id as it was", {
+    map <- stage_map(followed()) |> add_links(data.frame(back, id = 100000))
+    expect_identical(map_link_ids(map_read_data(map))[[1L]], "100000")
   })
 })

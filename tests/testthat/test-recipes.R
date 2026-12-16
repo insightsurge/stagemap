@@ -1124,7 +1124,7 @@ describe("recipe_id_columns()", {
     fields <- sm_spec()$fields
     for (i in seq_len(nrow(columns))) {
       expect_true(
-        columns$column[[i]] %in% c(names(fields[[columns$table[[i]]]]$fields), r_columns[[columns$table[[i]]]]),
+        columns$column[[i]] %in% c(names(fields[[columns$table[[i]]]]$fields), names(r_columns[[columns$table[[i]]]])),
         info = paste(columns$table[[i]], columns$column[[i]])
       )
     }

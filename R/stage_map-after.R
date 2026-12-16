@@ -5,9 +5,9 @@
 
 # The map's R data `data` as it is drawn and read: `links` holds the rows of add_links(), then one row for each card
 # whose `after` names a card, in the order of the cards, but for an arrow the rows of add_links() already give (the same
-# `from` and `to`: the row wins, with all its columns). An added row has only `from` and `to`, so it is named by its row
-# number (see map_link_ids()). With no arrow to add, `data` comes back as it is. An id that is no card's is passed over:
-# stage_map_check_data() refuses it.
+# `from` and `to`: the row wins, with all its columns). An added row has `from`, `to` and the `id` of after_link_ids(),
+# so its name stays when rows are added or cards move. With no arrow to add, `data` comes back as it is. An id
+# that is no card's is passed over: stage_map_check_data() refuses it.
 map_drawn <- function(data) {
   checkmate::assert_list(data, names = "named")
   cards <- data$cards
@@ -23,16 +23,79 @@ map_drawn <- function(data) {
   if (nrow(added) == 0L) {
     return(data)
   }
+  own <- if (is.null(links[["id"]])) rep(NA_character_, nrow(given)) else as_text(links[["id"]])
+  added$id <- after_link_ids(added$from, added$to, own)
   if (is.null(links)) {
     links <- added
   } else {
     links <- links[c(seq_len(nrow(links)), rep(NA_integer_, nrow(added))), , drop = FALSE]
     links$from <- c(given$from, added$from)
     links$to <- c(given$to, added$to)
+    links$id <- c(own, added$id)
   }
   rownames(links) <- NULL
   data$links <- links
   data
+}
+
+# The ids of the arrows from the cards `from` to the cards `to`: `after:<from>:<to>`, made of both cards, so each arrow
+# into a card has its own. NA, which leaves the arrow to be named by its row number, where a link of add_links() (`own`
+# are their ids) or an arrow before it has that id already.
+after_link_ids <- function(from, to, own) {
+  checkmate::assert_character(from, any.missing = FALSE)
+  checkmate::assert_character(to, any.missing = FALSE, len = length(from))
+  checkmate::assert_character(own)
+  ids <- sprintf("after:%s:%s", from, to)
+  ids[ids %in% own | duplicated(ids)] <- NA_character_
+  ids
+}
+
+# The widget `map`, to which add_links() has just added links, with each link that its start options name kept: an arrow
+# of the `after` column that a row of add_links() now gives is named as that row is. `before` is the map's drawn data
+# from before the call; `call` is add_links().
+after_keep_picks <- function(map, before, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_list(before, names = "named")
+  checkmate::assert_environment(call)
+  data <- sm_widget_data(map)
+  now <- map_drawn(data)
+  old <- map_link_ids(before)
+  new <- map_link_ids(now)
+  ends <- function(links) data.frame(from = as_text(links$from), to = as_text(links$to))
+  renamed <- function(ids) {
+    vapply(
+      as.character(unlist(ids)),
+      function(id) {
+        at <- match(id, old)
+        if (id %in% new || is.na(at)) {
+          return(id)
+        }
+        arrow <- ends(before$links)[at, ]
+        new[[which(ends(now$links)$from == arrow$from & ends(now$links)$to == arrow$to)[[1L]]]]
+      },
+      "",
+      USE.NAMES = FALSE
+    )
+  }
+  options <- as.list(data$options)
+  changed <- FALSE
+  for (name in c("selected", "highlight")) {
+    option <- options[[name]]
+    fields <- c("links", if (identical(option$kind, "link")) "id")
+    for (field in intersect(fields, names(option))) {
+      ids <- renamed(option[[field]])
+      if (!identical(ids, as.character(unlist(option[[field]])))) {
+        option[[field]] <- if (inherits(option[[field]], "AsIs")) I(ids) else ids
+        changed <- TRUE
+      }
+    }
+    options[[name]] <- option
+  }
+  if (!changed) {
+    return(map)
+  }
+  data$options <- options
+  sm_rebuild(map, data, call = call)
 }
 
 # The data of the widget `map` with the arrows of the `after` column among its links (see map_drawn()): what the
