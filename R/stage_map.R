@@ -39,9 +39,9 @@
 #'   `variants` (variant ids separated by commas, such as `"full, short"`; left out, the card is in every variant; see
 #'   [add_variants()]), `appearance` (how the card is drawn, over its status's `appearance`: words from `"plain"`,
 #'   `"tint"` (a wash in the status's colour), `"dashed"` (a dashed edge), `"strikethrough"` (the name struck) and
-#'   `"fill"` (a wash in the card's own tone), separated by spaces; `"plain"` stands alone), `item_rows` (relay maps
-#'   only: whether the card lists its items, `TRUE`, `FALSE` or `"aligned"`; see [relay_map()]). A relay's cards need
-#'   no `lane`.
+#'   `"fill"` (a wash in the card's own tone), separated by spaces or commas in one string, or one word per item of a
+#'   list column; `"plain"` stands alone), `item_rows` (relay maps only: whether the card lists its items, `TRUE`,
+#'   `FALSE` or `"aligned"`; see [relay_map()]). A relay's cards need no `lane`.
 #' * `stages`: `id*`, `label*`, `overline`, `subtitle` (a second line under the stage's name in its head), `text`,
 #'   `date` (a `Date`, or text like `"2026-03-02"`), `flag` (a word shown on the stage's head, such as `"Stuck"`),
 #'   `tone` (the flag's colour), `snippet_title`, `snippet` (a text such as a file's, shown in the side panel under
@@ -186,8 +186,8 @@
 #'   legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
 #'   does, the player, the panels and how links are routed. `NULL`, the default, sets none: each switch then comes from
 #'   the option
-#'   `stagemap.options` when it sets it, else takes its default (see [map_options()]). A value made otherwise is an
-#'   error of class `stagemap_error_options`.
+#'   `stagemap.options` when it sets it, else takes its default (see [map_options()]). An object made otherwise, or one
+#'   holding a switch or a value [map_options()] does not take, is an error of class `stagemap_error_options`.
 #' @param theme The map's colours, fonts and corner radius, from [map_theme()]. The default takes the option
 #'   `stagemap.theme`, so a theme set once with `options(stagemap.theme = map_theme(...))` reaches every map; with no
 #'   option set, and with `NULL`, the map follows the colours and font of the page and keeps its own corners. In a Shiny
@@ -497,10 +497,7 @@ normalise_class <- function(class, call = rlang::caller_env()) {
   if (length(class) == 0L) {
     return(NULL)
   }
-  # Split on any space the engine trims, the no-break space included (see is_blank_text()).
-  found <- lapply(strsplit(mark_utf8(class), "(*UCP)[\\s\\p{Z}\ufeff]+", perl = TRUE), function(parts) {
-    parts[nzchar(parts)]
-  })
+  found <- split_words(class)
   blank <- which(lengths(found) == 0L)
   if (length(blank) > 0L) {
     sm_abort(

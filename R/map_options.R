@@ -266,12 +266,13 @@ map_option_defaults <- list(
 
 # The switches of a map: `map` (stage_map()'s `options`) over `global` (the option `stagemap.options`), switch by
 # switch, then the defaults. A list of `values` (every switch, NULL where none applies) and `from`, a named character
-# vector saying where each value came from: "map", "global" or "default". Either may be NULL; anything else is an
-# error of class `stagemap_error_options` naming where it came from. `call` is stage_map().
+# vector saying where each value came from: "map", "global" or "default". Either may be NULL; anything else, or an
+# object holding a name or a value map_options() does not take, is an error of class `stagemap_error_options` naming
+# where it came from. `call` is stage_map().
 map_options_merge <- function(map, global, call) {
   checkmate::assert_environment(call)
   check <- function(value, what) {
-    if (!is.null(value) && !inherits(value, "stagemap_options")) {
+    if (!is.null(value) && !(inherits(value, "stagemap_options") && is.list(value))) {
       sm_abort(
         c(
           "{what} must be made by {.fn map_options}.",
@@ -295,6 +296,24 @@ map_options_merge <- function(map, global, call) {
       )
     }
   }
+  # An object made otherwise may hold a value map_options() refuses, so each is put through it again.
+  check_values <- function(value, what) {
+    if (!is.null(value)) {
+      tryCatch(
+        do.call(map_options, unclass(value), quote = TRUE),
+        error = function(error) {
+          sm_abort(
+            "{what} holds a value {.fn map_options} does not take.",
+            class = "stagemap_error_options",
+            parent = error,
+            call = call
+          )
+        }
+      )
+    }
+  }
+  check_values(map, cli::format_inline("{.arg options}"))
+  check_values(global, cli::format_inline("The option {.code stagemap.options}"))
   names <- names(map_option_defaults)
   from <- vapply(
     names,

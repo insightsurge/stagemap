@@ -91,8 +91,8 @@ server.}
 legend, summary tiles, cell columns, merged links, flowing dots, density, full screen button, what a click outside
 does, the player, the panels and how links are routed. \code{NULL}, the default, sets none: each switch then comes from
 the option
-\code{stagemap.options} when it sets it, else takes its default (see \code{\link[=map_options]{map_options()}}). A value made otherwise is an
-error of class \code{stagemap_error_options}.}
+\code{stagemap.options} when it sets it, else takes its default (see \code{\link[=map_options]{map_options()}}). An object made otherwise, or one
+holding a switch or a value \code{\link[=map_options]{map_options()}} does not take, is an error of class \code{stagemap_error_options}.}
 
 \item{theme}{The map's colours, fonts and corner radius, from \code{\link[=map_theme]{map_theme()}}. The default takes the option
 \code{stagemap.theme}, so a theme set once with \code{options(stagemap.theme = map_theme(...))} reaches every map; with no
@@ -163,9 +163,9 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \code{variants} (variant ids separated by commas, such as \code{"full, short"}; left out, the card is in every variant; see
 \code{\link[=add_variants]{add_variants()}}), \code{appearance} (how the card is drawn, over its status's \code{appearance}: words from \code{"plain"},
 \code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
-\code{"fill"} (a wash in the card's own tone), separated by spaces; \code{"plain"} stands alone), \code{item_rows} (relay maps
-only: whether the card lists its items, \code{TRUE}, \code{FALSE} or \code{"aligned"}; see \code{\link[=relay_map]{relay_map()}}). A relay's cards need
-no \code{lane}.
+\code{"fill"} (a wash in the card's own tone), separated by spaces or commas in one string, or one word per item of a
+list column; \code{"plain"} stands alone), \code{item_rows} (relay maps only: whether the card lists its items, \code{TRUE},
+\code{FALSE} or \code{"aligned"}; see \code{\link[=relay_map]{relay_map()}}). A relay's cards need no \code{lane}.
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{subtitle} (a second line under the stage's name in its head), \code{text},
 \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown on the stage's head, such as \code{"Stuck"}),
 \code{tone} (the flag's colour), \code{snippet_title}, \code{snippet} (a text such as a file's, shown in the side panel under
