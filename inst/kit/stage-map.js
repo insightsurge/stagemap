@@ -12312,16 +12312,21 @@
           let gathered = 0;
           layers.forEach((layer, li) => {
             for (const n of layer) n.bandNo = bandNo.get(n.band);
-            const byBand = [...layer].sort((a, b) => a.bandNo - b.bandNo || layer.indexOf(a) - layer.indexOf(b));
+            const byBand = [...layer].sort((a, b) => a.bandNo - b.bandNo);
             const out = [];
             let k = 0;
             while (k < byBand.length) {
               const band = byBand[k].bandNo;
               const run = [];
               while (k < byBand.length && byBand[k].bandNo === band) run.push(byBand[k++]);
-              const size = new Map();
-              for (const n of run) if (n.group !== null) size.set(n.group, (size.get(n.group) ?? 0) + 1);
-              for (const n of run) n.gkey = n.group !== null && size.get(n.group) > 1 ? `${band}\u0000${n.group}` : null;
+              const members = new Map();
+              for (const n of run) {
+                if (n.group === null) continue;
+                if (!members.has(n.group)) members.set(n.group, []);
+                members.get(n.group).push(n);
+              }
+              for (const n of run)
+                n.gkey = n.group !== null && members.get(n.group).length > 1 ? `${band}\u0000${n.group}` : null;
               const held = new Set(run.filter((n) => n.fixed && n.gkey !== null).map((n) => n.gkey));
               for (const n of run) n.frozen = n.fixed || (n.gkey !== null && held.has(n.gkey));
               const done = new Set();
@@ -12329,7 +12334,7 @@
                 if (n.gkey === null) out.push(n);
                 else if (!done.has(n.gkey)) {
                   done.add(n.gkey);
-                  for (const o of run) if (o.gkey === n.gkey) out.push(o);
+                  for (const o of members.get(n.group)) out.push(o);
                 }
               }
             }
@@ -12450,21 +12455,19 @@
           if (segs.length < 2) return 0;
           const lk = (s) => s.u.pos + s.uf;
           const rk = (s) => s.v.pos + s.vf;
-          const rights = [...new Set(segs.map(rk))].sort((x, y) => x - y);
+          const rights = [...new Set(segs.map(rk))].sort((x, y) => y - x);
           const at = new Map(rights.map((v, i) => [v, i + 1]));
           segs.sort((x, y) => lk(x) - lk(y) || rk(x) - rk(y));
           const tree = new Float64Array(rights.length + 1);
           let total = 0;
-          let all = 0;
           for (const s of segs) {
             const r = at.get(rk(s));
-            let upTo = 0;
-            for (let i = r; i > 0; i -= i & -i) upTo += tree[i];
-            total += s.w * (all - upTo);
+            let above = 0;
+            for (let i = r - 1; i > 0; i -= i & -i) above += tree[i];
+            total += s.w * above;
             for (let i = r; i <= rights.length; i += i & -i) tree[i] += s.w;
-            all += s.w;
           }
-          return total;
+          return Number.isFinite(total) ? total : Number.NaN;
         }
         const crossAll = (L) => {
           let c = 0;
