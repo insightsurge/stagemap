@@ -26,8 +26,9 @@
 #' an option, such as an entry of `statuses` that is not a built-in status, is dropped with a warning that names it. An
 #' `NA` in an optional column counts as left out, and so does a blank cell (`""` or only spaces) in every optional
 #' column but free text: the columns of text and Markdown, and the lists of words or ids. Ids are written as text, so
-#' `7` and `"7"` are the same id; an id is text that is not blank, or a whole number of any size, and an empty or blank
-#' id in a required column is an error of class `stagemap_error_data` that names it.
+#' `7` and `"7"` are the same id; an id is text that is not blank, or a whole number below `2^53` (about 9 quadrillion;
+#' give a larger id as text, since a number that large is not exact in R), and an empty or blank id in a required column
+#' is an error of class `stagemap_error_data` that names it.
 #'
 #' A required column that a table still lacks after `column_names` is taken from a column of yours with a common name
 #' for it: `r used_column_words_help()` (`from` and `to` are the links' ends). The name may differ in case and in `_`,

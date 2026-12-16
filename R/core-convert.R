@@ -65,7 +65,13 @@ vector_problems <- function(x, spec, label, scalar) {
   if (any(bad)) {
     word <- as.character(x[bad][[1]])
     got <- encodeString(word, quote = "\"")
-    hint <- if (spec$type == "enum") near_word_hint(word, spec$values) else ""
+    hint <- if (spec$type == "enum") {
+      near_word_hint(word, spec$values)
+    } else if (spec$type %in% c("id", "ids")) {
+      large_id_hint(x[bad])
+    } else {
+      ""
+    }
     out <- c(out, sprintf("`%s` must be %s, not %s.%s", at(which(bad)), rule$want(spec), got, hint))
   }
   out
