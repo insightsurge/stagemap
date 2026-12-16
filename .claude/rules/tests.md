@@ -64,6 +64,11 @@ four kinds of test file, their first lines, where each runs, how to run them): `
   Example: set a colour input and click Copy in one `app$run_js()` call, then expect the copied code to have the new
   colour. A test that waits for each step to settle can't catch these bugs. To widen the gap, hold back what the page
   sends or what the server answers (how: `tests/testthat/README.md`).
+- **house:** the tests of a browser file that drive one app may share it with `shared_app()` (`helper-shiny.R`),
+  which opens it afresh for each test; they must then pass in any order (check: run them reversed and shuffled). A "do
+  X, then Y at once" test, a leak count, a test of how an app starts and one that stops its app start their own, and so
+  does an app that keeps state in its R process outside `server()` (`tests/testthat/README.md`, "One app for the tests
+  of a file").
 - **CRAN:** no shinytest2 or chromote test runs on CRAN or without Chrome: its file starts with
   `skip_without_chrome()` (`helper-chrome.R`: it skips on CRAN, without chromote or withr, and when
   `chromote::find_chrome()` is `NULL`), and a shinytest2 test also skips without shinytest2. CRAN has asked that no

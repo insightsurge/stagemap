@@ -2,8 +2,9 @@
 # server: the page that is sent first has none, so the widget's files arrive with the first renderUI(). Each button does
 # one thing to the page, and the text output "dump" writes what the server saw as JSON (a vector is always an array).
 # The query "?csp=" adds a Content-Security-Policy to the page, "&fixed=1" one map output that is in the page from the
-# start, "?static=1" two nested modules that are in the page from the start, and "?empty=1" a page that starts with no
-# map at all. The app can be bookmarked in its URL.
+# start, "?static=1" two nested modules that are in the page from the start, "?empty=1" a page that starts with no
+# map at all, and "?tabs=1" three maps in tabs not shown when the page loads (one of 150 cards, and one drawn although
+# hidden). The app can be bookmarked in its URL.
 library(shiny)
 library(stagemap)
 
@@ -33,6 +34,15 @@ build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
   }
   map
 }
+
+# A map with 150 cards, to send it more commands than the page keeps for a map that is not drawn yet ("?tabs=1").
+many_ids <- sprintf("c%03d", 1:150)
+many_map <- stage_map(
+  data.frame(id = many_ids, label = many_ids, stage = "s1", lane = "l"),
+  data.frame(id = "s1", label = "One"),
+  data.frame(id = "l", label = "L"),
+  options = map_options(outside_click = "keep")
+)
 
 # The policies "?csp=" can name.
 policies <- c(script = "script-src 'self'", style = "style-src 'self'")
@@ -114,6 +124,13 @@ ui <- function(request) {
   policy <- policies[query$csp %||% character()]
   empty <- !is.null(query$empty)
   static <- !is.null(query$static)
+  hidden_tabs <- if (!is.null(query$tabs)) {
+    list(
+      tabPanel("Hidden", sm_output("hidden_map", height = "300px")),
+      tabPanel("Many", sm_output("many_map", height = "300px")),
+      tabPanel("Eager", sm_output("eager_map", height = "300px"))
+    )
+  }
   fluidPage(
     if (length(policy) == 1L && !is.na(policy)) {
       tags$head(
@@ -154,6 +171,8 @@ ui <- function(request) {
     actionButton("select_main", "Select b"),
     actionButton("many", "Draw many maps"),
     actionButton("bookmark", "Bookmark"),
+    actionButton("select_hidden", "Select b in the hidden map"),
+    actionButton("hide_many", "Hide every card of the many map"),
     tags$div(
       class = "dropdown",
       tags$button(
@@ -169,10 +188,16 @@ ui <- function(request) {
     tags$div(id = "placeholder"),
     tags$div(id = "modules"),
     tags$div(id = "by_js"),
-    tabsetPanel(
-      id = "tabs",
-      tabPanel("One", if (!empty) uiOutput("slot") else tags$p(id = "empty_start", "Empty")),
-      tabPanel("Two", "Nothing here.")
+    do.call(
+      tabsetPanel,
+      c(
+        list(
+          id = "tabs",
+          tabPanel("One", if (!empty) uiOutput("slot") else tags$p(id = "empty_start", "Empty")),
+          tabPanel("Two", "Nothing here.")
+        ),
+        hidden_tabs
+      )
     ),
     uiOutput("contained"),
     uiOutput("direct_p_slot"),
@@ -208,6 +233,18 @@ server <- function(input, output, session) {
     build_map(paste("Fixed", n), theme = th, rich = n > 0L)
   })
   observeEvent(input$select_main, sm_select(sm_proxy("main"), "b"))
+
+  # The maps in tabs not shown when the page loads ("?tabs=1"). The eager one is drawn although its tab is hidden.
+  tabs_page <- !is.null(parseQueryString(isolate(session$clientData$url_search))$tabs)
+  output$hidden_map <- sm_render(build_map("Hidden"))
+  output$many_map <- sm_render(many_map)
+  output$eager_map <- sm_render({
+    req(tabs_page)
+    build_map("Eager")
+  })
+  outputOptions(output, "eager_map", suspendWhenHidden = FALSE)
+  observeEvent(input$select_hidden, sm_select(sm_proxy("hidden_map"), "b"))
+  observeEvent(input$hide_many, sm_hide(sm_proxy("many_map"), many_ids))
   observeEvent(input$own, session$sendCustomMessage("command", list(n = as.integer(input$own))))
 
   output$extra <- sm_render(build_map("Extra"))
@@ -312,6 +349,8 @@ server <- function(input, output, session) {
         selected = all[grepl("_selected$", names(all))],
         cond = list(pick = input$cond_pick, state = input$cond_state),
         modal = list(selected = input$modal_map_selected, pick = input$modal_map_pick),
+        many_hidden = if (!is.null(input$many_map_state)) jsonlite::unbox(length(input$many_map_state$hidden)),
+        eager_state = input$eager_map_state$ids,
         counts = lapply(
           all[c(
             "redraw",

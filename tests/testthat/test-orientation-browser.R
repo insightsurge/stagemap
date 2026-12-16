@@ -37,25 +37,9 @@ orientation_app_dir <- function(widget, env = parent.frame()) {
   dir
 }
 
-# Reads the JSON dump emitted by orientation_app_dir().
-orientation_seen <- function(app) {
-  jsonlite::fromJSON(app$get_js("document.getElementById('dump').textContent"), simplifyVector = FALSE)
-}
-
-# Waits until `condition` holds on the parsed dump `d`.
-orientation_wait <- function(app, condition) {
-  wait_page(
-    app,
-    sprintf(
-      "(() => { try { const d = JSON.parse(document.getElementById('dump').textContent); return Boolean(%s); } catch (e) { return false; } })()",
-      condition
-    )
-  )
-}
-
 # Clicks a target selector inside `#map` using real mouse events at wait_spot() and waits for `picks` to advance.
 orientation_click <- function(app, selector) {
-  before <- orientation_seen(app)$picks
+  before <- dump_read(app)$picks
   spot <- wait_spot(app, selector)
   session <- app$get_chromote_session()
   for (type in c("mousePressed", "mouseReleased")) {
@@ -67,10 +51,10 @@ orientation_click <- function(app, selector) {
       clickCount = 1L
     )
   }
-  orientation_wait(app, sprintf("d.picks === %d", before + 1L))
+  dump_wait(app, sprintf("d.picks === %d", before + 1L))
   page_settle(app)
   list(
-    seen = orientation_seen(app),
+    seen = dump_read(app),
     say = app$get_js("document.querySelector('#map .v-sm-say')?.textContent.trim() || ''"),
     detail = app$get_js("document.querySelector('#map .sm-detail')?.textContent.trim() || ''")
   )
@@ -81,7 +65,7 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
   dir <- orientation_app_dir(widget, env = env)
   app <- app_driver(dir, env = env, width = 1200, height = 900)
   wait_page(app, "document.querySelectorAll('#map [data-card]').length > 0")
-  orientation_wait(app, "d.state !== null")
+  dump_wait(app, "d.state !== null")
 
   structure <- read_structure(list(session = app$get_chromote_session()), id = "map")
   lanes_boxes <- jsonlite::fromJSON(
@@ -132,8 +116,7 @@ run_orientation_case <- function(widget, script, arrows, env = parent.frame()) {
     "[...document.querySelectorAll('#map .v-sm-linkpick')].filter((n) => n.tabIndex >= 0 && n.getClientRects().length > 0).length"
   )
 
-  logs <- app$get_logs()
-  errors <- logs$message[logs$level %in% c("error", "warning") & logs$location == "chromote"]
+  errors <- page_console(app, c("error", "warning"))
   list(
     structure = structure,
     line_marks = line_marks,
