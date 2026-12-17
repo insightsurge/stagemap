@@ -1418,10 +1418,12 @@ rc_verbs <- function(parts) {
   # The dates layout draws no links. A link is named as the map names it: its own id, else its row number.
   linked <- !identical(layout, "dates") && length(drawn$links) > 0L
   row <- if (linked) drawn$links[[1L]]
-  link <- if (linked) recipes$recipe_link_id(tables$links, row)
-  ends <- if (linked) c(as.character(tables$links$from[[row]]), as.character(tables$links$to[[row]]))
+  # With the arrows of the cards' `after` column, which the map draws as links.
+  links <- recipes$recipe_links(parts)
+  link <- if (linked) recipes$recipe_link_id(links, row)
+  ends <- if (linked) c(as.character(links$from[[row]]), as.character(links$to[[row]]))
   kind <- if (linked) {
-    utils::head(as.character(tables$links$kind[drawn$links][!is.na(tables$links$kind[drawn$links])]), 1L)
+    utils::head(as.character(links$kind[drawn$links][!is.na(links$kind[drawn$links])]), 1L)
   }
   column <- parts$args$focus_column
   held <- if (!is.null(column)) tables$cards[[column]][as.character(tables$cards$id) %in% ids]
@@ -1531,7 +1533,8 @@ rc_check_sections <- function(parts) {
     {
       map <- recipes$recipe_build(parts)
       tables <- stagemap::sm_tables(map)
-      if (is.null(tables$links) || nrow(tables$links) == 0L) {
+      # The drawn links: the arrows of the cards' `after` column are not rows of sm_tables(map)$links.
+      if (is.null(recipes$recipe_links(parts))) {
         return(list(rc_section("Nothing to check", note = "The map has no links, so there is nothing to check.")))
       }
       stages <- as.character(tables$stages$id)

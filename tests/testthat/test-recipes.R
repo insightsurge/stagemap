@@ -100,6 +100,7 @@ describe("recipes_all()", {
         "samples",
         "manufacturing",
         "validation",
+        "after",
         "columns",
         paste0("learn_", 1:11),
         "scheduler"
@@ -1123,7 +1124,7 @@ describe("recipe_id_columns()", {
     fields <- sm_spec()$fields
     for (i in seq_len(nrow(columns))) {
       expect_true(
-        columns$column[[i]] %in% names(fields[[columns$table[[i]]]]$fields),
+        columns$column[[i]] %in% c(names(fields[[columns$table[[i]]]]$fields), names(r_columns[[columns$table[[i]]]])),
         info = paste(columns$table[[i]], columns$column[[i]])
       )
     }
@@ -1290,6 +1291,25 @@ describe("recipe_column_marks()", {
     dated <- recipes$recipe_set_kind(all_recipes$startup$parts, "dates")
     expect_identical(unname(recipes$recipe_column_marks(dated, "stages")[["date"]]), "needed")
     expect_identical(recipes$recipe_column_marks(sample, "links"), character())
+  })
+})
+
+describe("the recipe with arrows from a column of cards", {
+  after <- all_recipes$after$parts
+
+  it("marks the after column as drawn, and as details on dates", {
+    expect_identical(unname(recipes$recipe_column_marks(after, "cards")[["after"]]), "drawn")
+    dated <- after
+    dated$args$layout <- "dates"
+    expect_identical(unname(recipes$recipe_column_marks(dated, "cards")[["after"]]), "details")
+  })
+
+  it("draws the column's arrows after the row of add_links()", {
+    links <- recipes$recipe_links(after)
+    expect_identical(links$from, c("ride", "book", "inspect", "quote", "fit", "ride"))
+    expect_identical(links$to, c("fit", "inspect", "quote", "fit", "ride", "collect"))
+    expect_identical(recipes$recipe_drawn(after)$links, 1:6)
+    expect_length(data_of(recipes$recipe_build(after))$links, 6L)
   })
 })
 

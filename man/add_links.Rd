@@ -34,7 +34,8 @@ class, and the items on no link and in no stay are named in a message of class \
 }
 \description{
 Draws an arrow, or another kind of line, from one card to another: what leads to what, or what
-passes from one to the next.
+passes from one to the next. Plain arrows where each card follows at most one other can also come from the \code{after}
+column of the cards (see \code{\link[=stage_map]{stage_map()}}); this function adds to them.
 }
 \section{Columns}{
 

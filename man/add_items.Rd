@@ -29,8 +29,9 @@ twice in \code{items}; an \code{item} of a link or of \code{stays} that is not i
 of the map; a \code{status} that is not a status of the map; a \code{moment} or \code{until_moment} of \code{stays} that is not a
 moment of the map, once the map has moments; and a stay that ends before it
 starts. A link's \code{item} is checked when the items arrive, in either order; a map without items takes a link's
-\code{item} as the item's name. An item that is on no link and in no stay, once the map has links, is named in a message
-of class \code{stagemap_message_lone_item}. With \code{map_options(item_bands = TRUE)}, items with no \code{group} are a warning
+\code{item} as the item's name. An item that is on no link and in no stay, once the map has links of \code{\link[=add_links]{add_links()}} (the
+arrows of the cards' \code{after} column carry no items), is named in a message of class
+\code{stagemap_message_lone_item}. With \code{map_options(item_bands = TRUE)}, items with no \code{group} are a warning
 of class \code{stagemap_warning_no_groups}.
 }
 \description{

@@ -278,7 +278,10 @@ describe("the registry's columns", {
     expect_identical(names(states), c(map_table_names, later_tables()))
     for (table in map_table_names) {
       contract <- names(current_fields(sm_read("stage-map.json")$data[[table]]$fields))
-      expect_setequal(names(states[[table]])[states[[table]] == "in use"], setdiff(contract, reserved[[table]]))
+      expect_setequal(
+        names(states[[table]])[states[[table]] == "in use"],
+        setdiff(c(contract, names(r_columns[[table]])), reserved[[table]])
+      )
       expect_setequal(names(states[[table]])[states[[table]] == "reserved"], as.character(reserved[[table]]))
     }
     for (table in later_tables()) {

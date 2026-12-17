@@ -168,8 +168,9 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' whose details show, else `NULL`), `ids` (the cards selected: for a card pick the lead last, for a link its two cards,
 #' for a bundle or an item their cards), `items` (the ids of the items behind the pick), `links` (the ids of the
 #' selected links: a link's `id` in [add_links()], else its row number, or `"row:<n>"` while another link has that
-#' number as its `id`) and `stage` (the selected stage's id). `id` and `ids` hold card ids only and `stage` a stage id
-#' only, so a stage pick has no `id` and no `ids`.
+#' number as its `id`; `"after:<from>:<to>"` for an arrow of the cards' `after` column, see [stage_map()]) and
+#' `stage` (the selected stage's id). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage pick
+#' has no `id` and no `ids`.
 #'
 #' * `input$map_selected`: the `ids` of the pick record: the cards selected, as above. It changes when they change,
 #'   whether the reader, a verb or new data changed them, and it is `character(0)` while no card is selected. When the
@@ -348,9 +349,11 @@ sm_proxy <- function(
 #' @param stage The id of a stage to select, as one string or whole number, alone or beside the cards of `ids`; `NULL`,
 #'   the default, for none. Not with a pick record in `ids`, which names its own stage.
 #' @param link The id of a link to select, given like `stage`: a link's `id` in [add_links()], else its row number
-#'   there. A link is selected with its two cards, so `ids` must be left out or empty; a `stage` may go beside it.
+#'   there, or `"after:<from>:<to>"` for an arrow of the cards' `after` column. A link is
+#'   selected with its two cards, so `ids` must be left out or empty; a `stage` may go beside it.
 #'   `NULL`, the default, for none.
-#' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there. It
+#' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there, or
+#'   `"after:<from>:<to>"` for an arrow of the cards' `after` column (see [stage_map()]). It
 #'   lights exactly those links instead of every link between two lit cards. Both ends of each must be in `ids`, so
 #'   `links` with no `ids` is an error; `NULL`, the default, or a vector of length zero lights every link between two
 #'   lit cards. The `links` of `input$<id>_state$highlight` can be given back as they are.
@@ -887,7 +890,7 @@ sm_highlight_widget <- function(map, ids, links, call) {
   checkmate::assert_character(ids, any.missing = FALSE)
   checkmate::assert_character(links, any.missing = FALSE, null.ok = TRUE)
   checkmate::assert_environment(call)
-  data <- sm_widget_data(map)
+  data <- map_read_data(map)
   widget_check_ids(data, "cards", ids, "card", "ids", call)
   widget_check_ids(data, "links", as.character(links), "link", "links", call)
   known <- map_link_ids(data)

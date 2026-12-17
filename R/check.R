@@ -1,5 +1,5 @@
 # The checks of a map's data and the comparison of two variants: sm_check(), sm_compare() and the summary() method.
-# They read the map's R data (sm_widget_data()), as the trace functions in R/trace.R do, and share their helpers.
+# They read the map's R data (map_read_data()), as the trace functions in R/trace.R do, and share their helpers.
 
 # The checks sm_check() knows, in the order of its help.
 check_names <- c("unlinked", "dead_end", "loop", "done_before_input")
@@ -62,7 +62,7 @@ sm_check <- function(
   done <- factor_text(done)
   assert_id_values(done, "done", call = call)
   check_dots(..., call = call)
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   done <- as_text(done)
   check_known_ids(done, stage_map_status_ids(whole), "status", "done", "The map has no statuses.", call, "statuses")
   data <- trace_in_variant(whole, variant, call)
@@ -217,7 +217,7 @@ sm_compare <- function(map, from, to, ...) {
   assert_id_values(factor_text(from), "from", len = 1L, call = call)
   assert_id_values(factor_text(to), "to", len = 1L, call = call)
   check_dots(..., call = call)
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   one <- trace_in_variant(whole, from, call, "from")
   other <- trace_in_variant(whole, to, call, "to")
   card_ids <- as_text(whole$cards$id)
@@ -260,7 +260,8 @@ map_link_ids_of <- function(part, whole) {
 
 #' Summarise a stage map
 #'
-#' Counts what a map holds: the rows of each of its tables, the cards of each status, and the cards each check of
+#' Counts what a map holds: the rows of each of its tables (`links` counts every arrow, those from the `after` column of
+#' the cards among them), the cards of each status, and the cards each check of
 #' [sm_check()] names, in the variant the reader sees first.
 #'
 #' @param object A [stage_map()] widget.
@@ -289,7 +290,7 @@ summary.stagemap_widget <- function(object, ...) {
   call <- rlang::current_env()
   assert_trace_map(object, arg = "object", call = call)
   check_dots(..., call = call)
-  data <- sm_widget_data(object)
+  data <- map_read_data(object)
   tables <- vapply(
     map_table_names,
     function(table) if (is.data.frame(data[[table]])) nrow(data[[table]]) else 0L,

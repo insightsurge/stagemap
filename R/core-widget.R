@@ -22,7 +22,8 @@ assert_sm_data <- function(data, fields, call) {
       "The data cannot be turned into what the stage-map engine reads.",
       bullets(shown, "x"),
       if (more > 0L) c("i" = sprintf("... and %d more.", more)),
-      bullets(cli_escape(as.character(column_rename_hint(data, fields))), "i")
+      bullets(cli_escape(as.character(column_rename_hint(data, fields))), "i"),
+      bullets(cli_escape(r_column_notes(problems)), "i")
     ),
     class = "stagemap_error_data",
     problems = problems,
@@ -68,11 +69,11 @@ sm_widget <- function(
   spec <- sm_spec()
   options <- as.list(data$options)
   fields <- sm_required_for(sm_focus_fields(sm_unreserved_fields(spec$fields), options[["focus_column"]]), options)
-  assert_sm_data(data, fields, call)
+  assert_sm_data(data, after_checked_fields(fields), call)
   x <- list(
     v = 1L,
     engine = list(global = spec$global, prefix = spec$prefix, visual = spec$name),
-    data = convert_json(data, fields, call = call),
+    data = convert_json(map_drawn(data), fields, call = call),
     look = theme_look(keep$theme),
     class = keep$class
   )

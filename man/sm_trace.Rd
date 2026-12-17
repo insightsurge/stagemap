@@ -61,9 +61,10 @@ with \code{stagemap_error_id}.
 }
 \description{
 Walks links breadth first from one or more start cards. Rows are ordered by \code{distance}, then the order of \code{cards} in
-the map. When several links reach a card at the same distance, the first in \code{links} order wins. It reads the map's
-data, not the picture: every card and link of a variant counts (see \code{variant}), in every layout, and hidden cards and
-the changes of \code{\link[=add_moments]{add_moments()}} are ignored. \code{variant} keeps the cards and links of one variant.
+the map. When several links reach a card at the same distance, the first in \code{links} order wins (the rows of
+\code{\link[=add_links]{add_links()}}, then the arrows of the cards' \code{after} column). It reads the map's data, not the picture: every card
+and link of a variant counts (see \code{variant}), in every layout, and hidden cards and the changes of \code{\link[=add_moments]{add_moments()}}
+are ignored. \code{variant} keeps the cards and links of one variant.
 }
 \details{
 With \code{direction = "both"}, the downstream and upstream walks run apart from the start cards and are joined, so a

@@ -125,6 +125,7 @@ recipes_all <- function() {
       recipe_samples(),
       recipe_manufacturing(),
       recipe_validation(),
+      recipe_after(),
       recipe_columns()
     ),
     recipe_learn(),
@@ -151,6 +152,7 @@ recipe_groups <- function() {
       "samples",
       "manufacturing",
       "validation",
+      "after",
       "columns"
     ),
     "Learn step by step" = paste0("learn_", 1:11),
@@ -1023,6 +1025,36 @@ t5|so_study|done
       )
     ),
     args = list(title = "Clinical trial analysis", intro = "From mismatch to sign-off")
+  )
+}
+
+# A bicycle repair told in one table: each card names the one it follows, and add_links() brings the way back.
+recipe_after <- function() {
+  recipe_make(
+    id = "after",
+    title = "A bicycle repair, card by card",
+    about = "Each card names the one it follows in its after column, and add_links() adds the way back with a label.",
+    kinds = c("stage", "relay"),
+    tables = list(
+      cards = data.frame(
+        id = c("book", "inspect", "quote", "fit", "ride", "collect"),
+        label = c(
+          "Book the bicycle in",
+          "Inspect the brakes",
+          "Agree the price",
+          "Fit the new pads",
+          "Take a test ride",
+          "Hand it back"
+        ),
+        stage = c("In", "Check", "Check", "Repair", "Test", "Out"),
+        lane = c("Desk", "Bench", "Desk", "Bench", "Bench", "Desk"),
+        status = c("done", "done", "done", "active", "waiting", "waiting"),
+        after = c(NA, "book", "inspect", "quote", "fit", "ride")
+      ),
+      links = data.frame(from = "ride", to = "fit", kind = "again", label = "Still loose"),
+      kinds = data.frame(id = "again", label = "Do again", line = "dashed")
+    ),
+    args = list(title = "A bicycle repair")
   )
 }
 
@@ -3131,6 +3163,13 @@ recipe_flagged <- function(table, column) {
   if (is.null(table[[column]])) character() else as.character(table$id[which(as.logical(table[[column]]))])
 }
 
+# The links the map of `parts` draws: the rows of its links table, under the map's names, then the arrows of the `after`
+# column of its cards (see map_drawn()). NULL when there are none.
+recipe_links <- function(parts) {
+  recipe_assert_parts(parts, cards = FALSE)
+  map_drawn(recipe_read(parts)$tables)$links
+}
+
 # What the map of `parts` draws when it opens: `cards`, `stages` and `lanes` the ids in the picture and not folded away
 # or hidden, `links` the rows of the links table that join two such cards. Only the grid folds. The verbs of the app
 # act on these, so that what they do can be seen.
@@ -3154,7 +3193,7 @@ recipe_drawn <- function(parts) {
     in_fold <- c(in_fold, as.character(cards$id[as.character(cards$lane) %in% folded_lanes]))
   }
   ids <- setdiff(ids, c(away, in_fold))
-  links <- tables$links
+  links <- recipe_links(parts)
   drawn_links <- if (is.data.frame(links)) which(links$from %in% ids & links$to %in% ids) else integer()
   list(cards = ids, stages = stages, lanes = lanes, links = drawn_links)
 }
@@ -3196,7 +3235,8 @@ recipe_column_marks <- function(parts, name) {
       if (paste0(name, "$", column) %in% needs) {
         return("needed")
       }
-      if (is.null(field)) {
+      # `after` of the cards is not a field of the map's own: its arrows are drawn as links are (see sm_support()).
+      if (is.null(field) && !column %in% names(r_columns[[name]])) {
         # A column of the cards the reader picks by (focus_column) is sent to the map; any other is the recipe's own.
         return(if (identical(name, "cards") && identical(column, parts$args$focus_column)) "drawn" else "own")
       }
@@ -3707,7 +3747,7 @@ recipe_id_columns <- function() {
     data.frame(table = table, column = names(refers), refers = unname(refers), stringsAsFactors = FALSE)
   }
   out <- rbind(
-    columns("cards", id = "cards", stage = "stages", lane = "lanes", zone = "zones"),
+    columns("cards", id = "cards", stage = "stages", lane = "lanes", zone = "zones", after = "cards"),
     columns("stages", id = "stages"),
     columns("lanes", id = "lanes"),
     columns("links", from = "cards", to = "cards", kind = "kinds", moment = "moments", item = "items"),

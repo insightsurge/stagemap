@@ -20,7 +20,8 @@ first, in its order, then the built-in ones, then any other, and \code{"(none)"}
 few lines. A wrong \code{object} stops with \code{stagemap_error_widget}.
 }
 \description{
-Counts what a map holds: the rows of each of its tables, the cards of each status, and the cards each check of
+Counts what a map holds: the rows of each of its tables (\code{links} counts every arrow, those from the \code{after} column of
+the cards among them), the cards of each status, and the cards each check of
 \code{\link[=sm_check]{sm_check()}} names, in the variant the reader sees first.
 }
 \examples{

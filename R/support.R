@@ -11,6 +11,12 @@ sm_support <- function(table, field, drawn_as) {
   checkmate::assert_string(table, min.chars = 1L)
   checkmate::assert_string(field, min.chars = 1L)
   checkmate::assert_string(drawn_as, min.chars = 1L)
+  # A column R reads itself is drawn as the field it stands for.
+  like <- r_columns[[table]][[field]]$as
+  if (!is.null(like)) {
+    table <- like[[1L]]
+    field <- like[[2L]]
+  }
   contract <- sm_read("stage-map.json")
   fields <- if (table == "options") contract$options$fields else contract$data[[table]]$fields
   cells <- fields[[field]]$layouts

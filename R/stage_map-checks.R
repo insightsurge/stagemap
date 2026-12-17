@@ -25,6 +25,7 @@ stage_map_joins <- list(
   list(table = "cards", column = "stage", to = "stages"),
   list(table = "cards", column = "lane", to = "lanes"),
   list(table = "cards", column = "zone", to = "zones"),
+  list(table = "cards", column = "after", to = "cards"),
   list(table = "cards", column = "variants", to = "variants", split = TRUE),
   list(table = "links", column = "from", to = "cards"),
   list(table = "links", column = "to", to = "cards"),
@@ -116,6 +117,9 @@ stage_map_join_problems <- function(data) {
     if (length(bad) == 0L) {
       return(NULL)
     }
+    own <- r_columns[[join$table]][[join$column]]
+    # A cell that lists ids in a column that takes one.
+    note <- c(own$note, if (any(grepl(",", bad, fixed = TRUE))) own$several)
     check_lines(
       paste0(field, " has ids that ", target_ids, cli::format_inline(" lacks: {.val {bad}}.")),
       paste0(
@@ -125,7 +129,8 @@ stage_map_join_problems <- function(data) {
         stage_map_table_words[[to]]$row,
         " to ",
         stage_map_table_words[[to]]$given,
-        "."
+        ".",
+        if (length(note) > 0L) paste0(" ", paste(note, collapse = " "))
       )
     )
   })

@@ -127,9 +127,10 @@ A stage map places cards in stages and lanes, each card with a status. The stage
 \code{options = map_options(orientation = "portrait")} draws the stages as rows and the lanes as columns. \code{stage_map()}
 draws the cards, stages and lanes, with a legend, the details of the card under the pointer, a side panel for the
 selected stage and the notes of the zones. It shows no title unless given one, and no player unless it has moments.
-Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}}, zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with
-\code{\link[=add_moments]{add_moments()}} (which brings the player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw
-with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny app, \code{\link[=sm_output]{sm_output()}} shows the map.
+Add the rest with the pipe: links with \code{\link[=add_links]{add_links()}} (or plain arrows from the cards' \code{after} column, see "Arrows
+from a column of cards"), zones with \code{\link[=add_zones]{add_zones()}}, moments to play through with \code{\link[=add_moments]{add_moments()}} (which brings the
+player) and variants with \code{\link[=add_variants]{add_variants()}}. Light some cards from the first draw with \code{\link[=sm_highlight]{sm_highlight()}}; in a Shiny
+app, \code{\link[=sm_output]{sm_output()}} shows the map.
 }
 \details{
 Each list in the picture is one data frame, one row per record, and ids join the lists the way a key joins two data
@@ -175,7 +176,8 @@ you add with \code{statuses}), \code{tone}, \code{text} (shown in the card's det
 \code{"tint"} (a wash in the status's colour), \code{"dashed"} (a dashed edge), \code{"strikethrough"} (the name struck) and
 \code{"fill"} (a wash in the card's own tone), separated by spaces or commas in one string, or one word per item of a
 list column; \code{"plain"} stands alone), \code{item_rows} (relay maps only: whether the card lists its items, \code{TRUE},
-\code{FALSE} or \code{"aligned"}; see \code{\link[=relay_map]{relay_map()}}). A relay's cards need no \code{lane}.
+\code{FALSE} or \code{"aligned"}; see \code{\link[=relay_map]{relay_map()}}), \code{after} (the id of the card this one follows, see "Arrows from a column
+of cards"). A relay's cards need no \code{lane}.
 \item \code{stages}: \verb{id*}, \verb{label*}, \code{overline}, \code{subtitle} (a second line under the stage's name in its head), \code{text},
 \code{date} (a \code{Date}, or text like \code{"2026-03-02"}), \code{flag} (a word shown on the stage's head, such as \code{"Stuck"}),
 \code{tone} (the flag's colour), \code{snippet_title}, \code{snippet} (a text such as a file's, shown in the side panel under
@@ -208,6 +210,29 @@ Names are also reserved for tables that no function takes yet: \code{groups} (\c
 
 A \code{tone} is one of \code{"accent"}, \code{"good"}, \code{"warn"}, \code{"bad"}, \code{"muted"}, \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"},
 \code{"gold"} or \code{"grey"}.
+}
+
+\section{Arrows from a column of cards}{
+
+Where each card follows at most one other, one table makes the map: give the column \code{after} in \code{cards}, and each id
+in it draws a plain arrow from that card to the card of the row.
+\itemize{
+\item One cell holds one id. \code{NA} or a blank cell means none.
+\item An id that no card has is an error of class \code{stagemap_error_data}, as a \code{from} of \code{\link[=add_links]{add_links()}} is. A card that
+names itself gets an arrow back to itself, as with \code{\link[=add_links]{add_links()}}.
+\item Add \code{\link[=add_links]{add_links()}} beside it for an arrow with a kind or a label, an arrow that goes back, or a second arrow into a
+card. An arrow that is in both \code{after} and \code{\link[=add_links]{add_links()}} is drawn once, as its row of \code{\link[=add_links]{add_links()}} says, with all
+the columns of that row (so a row with \code{variants} draws it in those variants only).
+\item Items travel along the links of \code{\link[=add_links]{add_links()}} only, not along these arrows (see \code{\link[=add_items]{add_items()}}).
+\item The trace and check functions follow these arrows as any link. \code{\link[=sm_tables]{sm_tables()}} gives the column back with the cards,
+and \code{links} holds only the rows of \code{\link[=add_links]{add_links()}}.
+\item An arrow from \code{after} is named \verb{after:<from>:<to>}, from the ids of its two cards, such as \code{after:draw:label}:
+that is what \code{\link[=sm_select]{sm_select()}}, \code{\link[=sm_highlight]{sm_highlight()}} and \verb{input$<id>_pick} call it, however the rows are ordered. Where a
+link of \code{\link[=add_links]{add_links()}} has that \code{id}, or two arrows would, the arrow is named by a row number instead. An arrow that
+is also a row of \code{\link[=add_links]{add_links()}} is named as that row is, and a pick made before \code{\link[=add_links]{add_links()}} follows it.
+}
+
+No other column name is taken for \code{after}; \code{column_names} can name yours, as in \code{list(cards = c(after = "needs"))}.
 }
 
 \section{Statuses}{
@@ -277,6 +302,7 @@ A layout leaves some settings and columns out. In this table "yes" means it is d
    \code{cards$text} \tab in words \tab in words \tab in words \tab in words \cr
    \code{cards$reason} \tab in words \tab in words \tab in words \tab in words \cr
    \code{cards$item_rows} \tab no \tab no \tab no \tab yes \cr
+   \code{cards$after} \tab yes \tab yes \tab in words \tab yes \cr
    \code{stages$overline} \tab in words \tab in words \tab in words \tab in words \cr
    \code{stages$date} \tab no \tab no \tab yes \tab no \cr
    \code{stages$shade} \tab yes \tab yes \tab no \tab yes \cr
@@ -360,6 +386,18 @@ map <- stage_map(
   add_links(data.frame(from = "pack", to = "unpack"))
 class(map)
 sm_code(map)
+
+# The same arrow from a column of the cards, with no table of links
+stage_map(
+  data.frame(
+    id = c("pack", "unpack"),
+    label = c("Pack the books", "Unpack the books"),
+    stage = c("old", "new"),
+    lane = "books",
+    after = c(NA, "pack")
+  )
+) |>
+  sm_trace("pack")
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
 \dontshow{\}) # examplesIf}

@@ -190,11 +190,24 @@ unreserved_names <- function(names, table) {
   setdiff(names, reserved_in(table))
 }
 
-# The columns of the map's table `table` that are in use: the fields the engine's contract gives it, less the names
-# reserved in it.
+# The columns R reads itself and turns into something the engine takes, by table: `as`, the table and field of the
+# engine each is drawn as, and `note`, what an error about its content adds, as a table may have a column of that name
+# with something else in it. `after` of the cards makes links (see map_drawn()).
+r_columns <- list(
+  cards = list(
+    after = list(
+      as = c("links", "from"),
+      note = "`after` draws an arrow from the card it names: rename a column of your own that holds something else.",
+      several = "One id per cell: add a second arrow with `add_links()`."
+    )
+  )
+)
+
+# The columns of the map's table `table` that are in use: the fields the engine's contract gives it and those R reads
+# itself (see r_columns), less the names reserved in it.
 used_columns <- function(table) {
   checkmate::assert_choice(table, map_table_names)
-  unreserved_names(as.character(names(sm_spec()$fields[[table]]$fields)), table)
+  unreserved_names(c(as.character(names(sm_spec()$fields[[table]]$fields)), names(r_columns[[table]])), table)
 }
 
 # The state of every column that has one, as a list by table of character vectors named by column: "in use" or

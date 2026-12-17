@@ -34,7 +34,8 @@ it). With no path, the data frame has zero rows and the same column types. A wro
 \description{
 Follows links in their direction, from \code{from} to \code{to}, and gives the cards of the shortest path: the fewest links.
 Where two paths are as short, each card on the way is reached by the first link, in \code{links} order, that reaches it
-at its distance from \code{from}. For the way back, swap \code{from} and \code{to}.
+at its distance from \code{from}; that order is the rows of \code{\link[=add_links]{add_links()}}, then the arrows of the cards' \code{after} column.
+For the way back, swap \code{from} and \code{to}.
 It reads the map's data, not the picture: every card and link of a variant counts (see \code{variant}), in every layout,
 and hidden cards and the changes of \code{\link[=add_moments]{add_moments()}} are ignored.
 }

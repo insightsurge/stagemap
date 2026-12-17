@@ -1,9 +1,10 @@
 #' Trace links from start cards
 #'
 #' Walks links breadth first from one or more start cards. Rows are ordered by `distance`, then the order of `cards` in
-#' the map. When several links reach a card at the same distance, the first in `links` order wins. It reads the map's
-#' data, not the picture: every card and link of a variant counts (see `variant`), in every layout, and hidden cards and
-#' the changes of [add_moments()] are ignored. `variant` keeps the cards and links of one variant.
+#' the map. When several links reach a card at the same distance, the first in `links` order wins (the rows of
+#' [add_links()], then the arrows of the cards' `after` column). It reads the map's data, not the picture: every card
+#' and link of a variant counts (see `variant`), in every layout, and hidden cards and the changes of [add_moments()]
+#' are ignored. `variant` keeps the cards and links of one variant.
 #'
 #' With `direction = "both"`, the downstream and upstream walks run apart from the start cards and are joined, so a
 #' trace never follows one link downstream and the next upstream. A card reached by both walks (in a loop, or between
@@ -108,7 +109,7 @@ sm_trace <- function(
     )
   }
 
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   start_text <- if (is.null(ids)) character() else unique(as_text(ids))
   check_known_ids(start_text, as_text(whole$cards$id), "card id", "ids", "The map has no cards.", call)
   kinds <- trace_check_kinds(kinds, whole, call)
@@ -241,7 +242,7 @@ sm_unlinked <- function(map, ..., stages = NULL, linked_to = NULL, kinds = NULL,
   assert_id_values(kinds, "kinds", null_ok = TRUE, call = call)
   check_dots(..., call = call)
 
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   known_stages <- if (is.data.frame(whole$stages)) as_text(whole$stages$id) else character()
   for (arg in c("stages", "linked_to")) {
     value <- get(arg)
@@ -276,7 +277,8 @@ sm_unlinked <- function(map, ..., stages = NULL, linked_to = NULL, kinds = NULL,
 #'
 #' Follows links in their direction, from `from` to `to`, and gives the cards of the shortest path: the fewest links.
 #' Where two paths are as short, each card on the way is reached by the first link, in `links` order, that reaches it
-#' at its distance from `from`. For the way back, swap `from` and `to`.
+#' at its distance from `from`; that order is the rows of [add_links()], then the arrows of the cards' `after` column.
+#' For the way back, swap `from` and `to`.
 #' It reads the map's data, not the picture: every card and link of a variant counts (see `variant`), in every layout,
 #' and hidden cards and the changes of [add_moments()] are ignored.
 #'
@@ -322,7 +324,7 @@ sm_path <- function(map, from, to, ..., kinds = NULL, variant = NULL) {
   assert_id_values(kinds, "kinds", null_ok = TRUE, call = call)
   check_dots(..., call = call)
 
-  whole <- sm_widget_data(map)
+  whole <- map_read_data(map)
   ends <- c(as_text(from), as_text(to))
   check_known_ids(ends[[1]], as_text(whole$cards$id), "card id", "from", "The map has no cards.", call)
   check_known_ids(ends[[2]], as_text(whole$cards$id), "card id", "to", "The map has no cards.", call)

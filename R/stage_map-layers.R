@@ -55,7 +55,8 @@ none_if_empty <- function(x) {
 #' Add links between cards to a stage map
 #'
 #' Draws an arrow, or another kind of line, from one card to another: what leads to what, or what
-#' passes from one to the next.
+#' passes from one to the next. Plain arrows where each card follows at most one other can also come from the `after`
+#' column of the cards (see [stage_map()]); this function adds to them.
 #'
 #' @section Columns:
 #' Required columns are marked with an asterisk.
@@ -140,11 +141,13 @@ add_links <- function(map, links, ..., kinds = NULL, column_names = NULL) {
   }
   # The kinds belong to the links: with no links there is nothing to name, so none are added (a later call can).
   kinds <- if (!is.null(links)) none_if_empty(kinds)
+  before <- if (inherits(map, "stagemap_widget")) map_read_data(map)
   added <- sm_add_data(map, list(links = links, kinds = kinds), call = call)
   # After the data's own checks, so a wrong type or a missing column comes first.
   stage_map_check_data(sm_widget_data(added), call)
   if (!is.null(links)) {
     items_inform_lone(sm_widget_data(added))
+    added <- after_keep_picks(added, before, call)
   }
   added
 }
