@@ -89,6 +89,7 @@
     }
     byId('rc-events').hidden = tab !== 'events';
     byId('rc-checks').hidden = tab !== 'checks';
+    byId('rc-verbs').hidden = tab !== 'verbs';
     resized();
   };
 
@@ -142,6 +143,21 @@
     }
   };
 
+  // The map over the whole window, the second map with it while Compare is on. The button stays where it is, pressed;
+  // Escape brings the page back too. The maps are told their new size.
+  const setFull = (on) => {
+    const block = byId('rc-mapblock');
+    const button = byId('rc-full');
+    if (!block || !button) {
+      return;
+    }
+    block.classList.toggle('rc-full', on);
+    document.body.classList.toggle('rc-has-full', on);
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? 'Exit full screen' : 'Full screen';
+    resized();
+  };
+
   const onClick = (event) => {
     if (!(event.target instanceof Element)) {
       return;
@@ -170,6 +186,14 @@
       if (!open && !stacked()) {
         keepFocus(byId('rc-side'), byId('rc-rail').querySelector('button'));
       }
+    } else if (button.id === 'rc-theme-btn') {
+      setTheme(button.getAttribute('aria-expanded') !== 'true');
+    } else if (button.id === 'rc-theme-close') {
+      setTheme(false);
+    } else if (button.dataset.openTheme) {
+      setTheme(true);
+    } else if (button.id === 'rc-full') {
+      setFull(button.getAttribute('aria-pressed') !== 'true');
     } else if (button.id === 'rc-bottom-fold') {
       setBottom(button.getAttribute('aria-expanded') !== 'true');
     } else if (button.id === 'rc-sidebar-open') {
@@ -345,6 +369,25 @@
     });
   };
 
+  // The Theme panel beside the map: its button says whether it is open, the maps are told their new room, and focus
+  // goes into it when it opens and back to its button when it closes.
+  const setTheme = (open) => {
+    const panel = byId('rc-theme-panel');
+    const button = byId('rc-theme-btn');
+    if (!panel || !button) {
+      return;
+    }
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    resized();
+    if (open) {
+      panel.querySelector('input, select, button:not(#rc-theme-close)')?.focus({ preventScroll: true });
+    } else {
+      button.focus({ preventScroll: true });
+    }
+  };
+  window.rcOpenTheme = () => setTheme(true);
+
   // For recipes.js: T on a map card opens the Inspector when it is closed.
   window.rcOpenInspector = () => {
     if (byId('rc-shell').classList.contains('rc-side-off')) {
@@ -357,6 +400,16 @@
 
   const start = () => {
     document.addEventListener('click', onClick);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('#rc-theme-panel')) {
+        setTheme(false);
+        return;
+      }
+      if (event.key === 'Escape' && byId('rc-mapblock')?.classList.contains('rc-full')) {
+        setFull(false);
+        byId('rc-full')?.focus();
+      }
+    });
     watchFirstDraw();
     for (const [id, spec] of Object.entries(GRIPS)) {
       watchGrip(byId(id), spec);

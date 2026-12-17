@@ -6,9 +6,17 @@ skip_unless_extended()
 describe("sm_code() on many maps", {
   it("rebuilds every combination of arguments worth having", {
     cases <- list(
-      list(title = "T", layout = "levels", target = "a"),
-      list(layout = "dates"),
-      list(motion = FALSE, legend = FALSE, bundle_links = TRUE, dismiss = "any"),
+      list(title = "T", layout = "relay", lanes = NULL),
+      list(
+        layout = "dates",
+        stages = data.frame(
+          id = c("write", "check", "ship"),
+          label = c("Write", "Check", "Ship"),
+          date = c("2026-03-02", "2026-03-03", "2026-03-04")
+        )
+      ),
+      list(subtitle = "Under *the* title", alt = "A small map"),
+      list(motion = "off", legend = FALSE, bundle_links = "trunk", outside_click = "keep"),
       list(cell_columns = "auto"),
       list(cell_columns = 6L),
       list(player = TRUE, panels = FALSE),
@@ -28,7 +36,7 @@ describe("sm_code() on many maps", {
       label = sprintf("Card number %d", seq_len(n)),
       stage = sprintf("s%d", (seq_len(n) - 1L) %% 8L),
       lane = sprintf("l%d", (seq_len(n) - 1L) %/% 8L),
-      status = rep(c("done", "running", "waiting"), length.out = n)
+      status = rep(c("done", "active", "waiting"), length.out = n)
     )
     links <- data.frame(from = cards$id[-n], to = cards$id[-1])
     map <- stage_map(cards) |> add_links(links)
@@ -97,13 +105,13 @@ describe("sm_code() on many maps", {
       label = c("A", "B"),
       stage = "s",
       lane = "l",
-      sub = NA,
+      subtitle = NA,
       `owner name` = c("Ann", "Bo"),
       check.names = FALSE
     )
     map <- stage_map(cards)
     code <- expect_code_rebuilds(map, exact = FALSE)
-    expect_identical(names(sm_tables(run_code(code))$cards), setdiff(names(cards), "sub"))
+    expect_identical(names(sm_tables(run_code(code))$cards), setdiff(names(cards), "subtitle"))
   })
 
   it("rebuilds I() and list columns with letters beyond ASCII, in a C locale", {

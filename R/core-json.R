@@ -10,10 +10,10 @@
 
 # Returns the names of a container to keep: those the spec has a field for. An unknown column of a data frame is left
 # out of what is sent, quietly: it stays in the R data (`sm_widget_data()`), for the functions that read the map in R
-# and for Shiny events, so a table with many columns draws without a warning. An unknown name inside an object or a
-# record (a misspelt option) is noted in `dropped`, an environment filled while converting, for one warning; the row
-# number is left out of the path so that every row of a column adds to one entry. `what` is "column" for a data frame
-# and "name" for an object.
+# and for Shiny events, so a table with many columns draws without a warning (inform_unsent_columns() says which look
+# meant to be sent). An unknown name inside an object or a record (a misspelt option) is noted in `dropped`, an
+# environment filled while converting, for one warning; the row number is left out of the path so that every row of a
+# column adds to one entry. `what` is "column" for a data frame and "name" for an object.
 drop_unknown <- function(found, spec_fields, label, dropped, what = "name") {
   unknown <- setdiff(found, names(spec_fields))
   if (length(unknown) == 0L) {
@@ -69,10 +69,16 @@ prepare_frame <- function(x, spec, label, dropped) {
     if (field$type %in% c("object", "list", vector_types)) {
       cells <- column_cells(frame[[name]])
       frame[[name]] <- lapply(seq_along(cells), function(i) {
-        prepare_cell(cells[[i]], field, sprintf("%s[%d]", label_name, i), dropped)
+        cell <- cells[[i]]
+        if (name %in% spaced_word_columns && !empty_cell(cell)) {
+          cell <- as.character(unlist(split_words(as.character(cell), commas = TRUE)))
+        }
+        prepare_cell(cell, field, sprintf("%s[%d]", label_name, i), dropped)
       })
+    } else if (identical(field$type, "enum") && length(field$flags) > 0L) {
+      frame[[name]] <- enum_cells(blank_as_na(frame[[name]], field), field)
     } else {
-      frame[[name]] <- type_rules[[field$type]]$to(frame[[name]])
+      frame[[name]] <- type_rules[[field$type]]$to(blank_as_na(frame[[name]], field))
     }
   }
   frame
@@ -96,7 +102,16 @@ prepare_field <- function(x, spec, label, dropped) {
     },
     words = ,
     ids = type_rules[[spec$type]]$to(x),
-    jsonlite::unbox(unname(type_rules[[spec$type]]$to(x)))
+    {
+      # A blank optional value is left out (see blank_cells()); prepare_object() drops the NULL.
+      if (any(blank_cells(x, spec))) {
+        return(NULL)
+      }
+      if (identical(spec$type, "enum") && length(spec$flags) > 0L) {
+        return(enum_cells(x, spec)[[1L]])
+      }
+      jsonlite::unbox(unname(type_rules[[spec$type]]$to(x)))
+    }
   )
 }
 

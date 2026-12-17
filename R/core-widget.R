@@ -21,7 +21,9 @@ assert_sm_data <- function(data, fields, call) {
     c(
       "The data cannot be turned into what the stage-map engine reads.",
       bullets(shown, "x"),
-      if (more > 0L) c("i" = sprintf("... and %d more.", more))
+      if (more > 0L) c("i" = sprintf("... and %d more.", more)),
+      bullets(cli_escape(as.character(column_rename_hint(data, fields))), "i"),
+      bullets(cli_escape(r_column_notes(problems)), "i")
     ),
     class = "stagemap_error_data",
     problems = problems,
@@ -29,18 +31,19 @@ assert_sm_data <- function(data, fields, call) {
   )
 }
 
-# The fields of a map's data when its `lens` option names a column: the engine reads that column on every card and link
-# row, though its own lists need not name it, so it is added to both, as text or numbers, and sent. A column the engine
-# has a field for keeps that field.
-sm_lens_fields <- function(fields, lens) {
+# The fields of a map's data when its `focus_column` option names a column: the engine reads that column on every card
+# and link row, though its own lists need not name it, so it is added to both, as text or numbers, and sent; to the
+# links only where the name is not reserved in them (see focus_tables()). A column the engine has a field for keeps that
+# field.
+sm_focus_fields <- function(fields, focus_column) {
   checkmate::assert_list(fields, names = "named")
-  checkmate::assert_string(lens, min.chars = 1L, null.ok = TRUE)
-  if (is.null(lens)) {
+  checkmate::assert_string(focus_column, min.chars = 1L, null.ok = TRUE)
+  if (is.null(focus_column)) {
     return(fields)
   }
-  for (table in c("cards", "links")) {
-    if (is.null(fields[[table]]$fields[[lens]])) {
-      fields[[table]]$fields[[lens]] <- list(type = "scalar", required = FALSE)
+  for (table in focus_tables(focus_column)) {
+    if (is.null(fields[[table]]$fields[[focus_column]])) {
+      fields[[table]]$fields[[focus_column]] <- list(type = "scalar", required = FALSE)
     }
   }
   fields
@@ -64,12 +67,13 @@ sm_widget <- function(
   assert_widget_args(width, height, element_id)
   checkmate::assert_environment(call)
   spec <- sm_spec()
-  fields <- sm_lens_fields(spec$fields, as.list(data$options)[["lens"]])
-  assert_sm_data(data, fields, call)
+  options <- as.list(data$options)
+  fields <- sm_required_for(sm_focus_fields(sm_unreserved_fields(spec$fields), options[["focus_column"]]), options)
+  assert_sm_data(data, after_checked_fields(fields), call)
   x <- list(
     v = 1L,
     engine = list(global = spec$global, prefix = spec$prefix, visual = spec$name),
-    data = convert_json(data, fields, call = call),
+    data = convert_json(map_drawn(data), fields, call = call),
     look = theme_look(keep$theme),
     class = keep$class
   )
@@ -101,7 +105,7 @@ sm_widget <- function(
 # widget. A promise (a render that runs in the background) is checked when it resolves. In a Shiny session it stamps
 # the render with its number, which the page writes as data-stagemap-stamp so that tests can wait for their own render,
 # and it asks the engine to follow the light or dark mode of the page (look mode "host"), with the widget's theme, if
-# it has one, inside that mode.
+# it has one, inside that mode. A theme that fixes its mode (map_theme(mode = "light" or "dark")) keeps it.
 sm_checked_widget <- function(widget) {
   if (is.null(widget)) {
     return(NULL)

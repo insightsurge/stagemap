@@ -4,7 +4,7 @@
 \alias{add_zones}
 \title{Add zones to a stage map}
 \usage{
-add_zones(map, zones, ...)
+add_zones(map, zones, ..., column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -13,6 +13,11 @@ add_zones(map, zones, ...)
 \code{data.frame()}), adds no zones.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"zones"}), each item a
+character vector whose names are the map's columns and whose values are yours, such as \code{list(zones = c(id = "zone_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the tables and the
+map's column names are checked all the same. A required column still missing is taken from a column with a common
+name for it, as in \code{\link[=stage_map]{stage_map()}}: \code{name} for \code{label}. \code{NULL}, the default, renames nothing of its own.}
 }
 \value{
 The widget, with the zones added. A widget that has zones already is an error of class
@@ -20,24 +25,40 @@ The widget, with the zones added. A widget that has zones already is an error of
 class \code{stagemap_error_data} that name the ids.
 }
 \description{
-Draws a labelled outline around a group of cards, such as "Needs sign-off". A card joins a zone through its \code{zone}
-column. The map shows the zone notes beside the picture unless \code{\link[=stage_map]{stage_map()}} was given \code{panels = FALSE}.
+Draws a labelled outline around a group of cards, such as "On loan". A card joins a zone through its \code{zone}
+column. The map shows the zone notes beside the picture unless \code{\link[=map_options]{map_options()}} has \code{panels = FALSE}.
+}
+\details{
+In a grid, one outline cannot step over a card: where a lane has a card that is not in the zone in a stage between
+two of the zone's cards, the call is an error of class \code{stagemap_error_data}. Only cards that are sure to be drawn
+count: not a hidden card, one in a stage or lane whose \code{folded} column starts it folded, or one that belongs to some
+variants only. Folding with \code{\link[=sm_fold]{sm_fold()}} does not count, so give the \code{folded} column where a zone needs it; and
+\code{\link[=sm_show]{sm_show()}} or \code{\link[=sm_unfold]{sm_unfold()}} that brings such a card back stops with the same error.
+Where the drawing still cannot make one outline (several lanes, a fold, a variant, a moment), it draws several,
+each with the zone's name.
 }
 \section{Columns}{
 
 Required columns are marked with an asterisk.
 \itemize{
-\item \code{zones}: \verb{id*}, \verb{label*}, \code{text}, \code{note}, \code{tone}.
+\item \code{zones}: \verb{id*}, \verb{label*}, \code{text}, \code{tone}.
 }
 }
 
 \examples{
+# A museum: a vase another museum has lent for a show
 map <- stage_map(
-  cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", zone = "sign"),
-  stages = data.frame(id = "w", label = "Write"),
-  lanes = data.frame(id = "docs", label = "Docs")
+  cards = data.frame(
+    id = "vase",
+    label = "Blue vase",
+    stage = "show",
+    lane = "hall",
+    zone = "lent"
+  ),
+  stages = data.frame(id = "show", label = "On show"),
+  lanes = data.frame(id = "hall", label = "East hall")
 ) |>
-  add_zones(data.frame(id = "sign", label = "Needs sign-off"))
+  add_zones(data.frame(id = "lent", label = "On loan"))
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
@@ -45,13 +66,14 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

@@ -2,62 +2,97 @@
 % Please edit documentation in R/map_theme.R
 \name{map_theme}
 \alias{map_theme}
-\title{Set a map's colours and font}
+\title{Set a map's colours, fonts and corner radius}
 \usage{
 map_theme(
   ...,
   accent = NULL,
   bg = NULL,
-  text = NULL,
+  fg = NULL,
   font = NULL,
-  roles = NULL
+  heading_font = NULL,
+  mono_font = NULL,
+  radius = NULL,
+  roles = NULL,
+  mode = c("page", "light", "dark")
 )
 }
 \arguments{
-\item{...}{Must stay empty. Every argument is given by name.}
+\item{...}{Must stay empty. It makes every argument after it a named argument: a colour given first, by position,
+stops with an error of class \code{stagemap_error_dots} that says to name it, as in \code{accent = "#b03a2e"}.}
 
-\item{accent}{The main colour, used for the chosen card, the focus ring, buttons and the first link kind. One
+\item{accent}{The main colour, used for the selected card, the focus ring, buttons and the first link kind. One
 colour: a hex code such as \code{"#b03a2e"} or \code{"#b3e"}, or a name R knows, such as \code{"firebrick"}. \code{NULL}, the default,
 keeps the page's.}
 
 \item{bg}{The background colour, written like \code{accent}. \code{NULL} keeps the page's.}
 
-\item{text}{The colour of the words, written like \code{accent}. \code{NULL} keeps the page's.}
+\item{fg}{The colour of the words and lines, written like \code{accent}. \code{NULL} keeps the page's.}
 
 \item{font}{The name of one font family for the map's words, such as \code{"Inter"}, without quotes. \code{NULL} keeps the
 page's font.}
 
+\item{heading_font}{The name of one font family for the map's title and stage headers, written like \code{font}. \code{NULL},
+the default, uses \code{font}.}
+
+\item{mono_font}{The name of one font family for the map's fixed-width text (the code of a snippet and the small
+numbers beside names), written like \code{font}. \code{NULL}, the default, keeps the page's.}
+
+\item{radius}{The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
+square corners. No shape is drawn rounder than half its height. \code{NULL}, the default, keeps the map's own.}
+
 \item{roles}{Single colours, as a named list: each name is a colour role (\code{good} or \code{card_line}; \verb{_} and \code{-} both
 work; the names are listed above) and each value is one colour for light and dark, or a character vector
 \code{c(light = , dark = )} with a colour for each mode. \code{NULL}, the default, sets none.}
+
+\item{mode}{Which light or dark mode the map draws in. \code{"page"}, the default, follows the page: in a Shiny app the
+map changes with the page's light or dark switch, and outside Shiny it is drawn light, or dark when the page's
+\verb{<html>} element has \code{data-stagemap-mode="dark"} or \code{bg} is dark. \code{"light"} or \code{"dark"} keeps that mode whatever
+the page or its dark switch does, in a Shiny app and outside it, with the theme's \code{accent}, \code{bg}, \code{fg} and \code{roles}
+worked into that mode. \code{NULL} is \code{"page"}, as \code{NULL} keeps the page's colours for the other arguments. One of the
+three words, or \code{NULL}.}
 }
 \value{
 A list of class \code{stagemap_theme}, with the colours as lower-case six-digit hex codes. It prints as the
-colours and font it sets.
+colours, fonts, radius and mode it sets.
 }
 \description{
-\code{map_theme()} gives a stage map its own colours and font. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to any function
-that ends in it (\code{\link[=board_map]{board_map()}}, \code{\link[=level_map]{level_map()}}, \code{\link[=date_map]{date_map()}}). Without a theme, a map follows the colours of the page
-it is drawn on.
+\code{map_theme()} gives a stage map its own colours, fonts and corner radius. Pass it as \verb{theme =} to \code{\link[=stage_map]{stage_map()}} or to
+any function that ends in it (\code{\link[=date_map]{date_map()}}, \code{\link[=relay_map]{relay_map()}}). Without a theme, a map follows the colours
+of the page it is drawn on.
 }
 \details{
-Three colours are enough: from \code{accent}, \code{bg} and \code{text} the engine works out every other colour of the map (its
-panels, lines, muted text, status colours and the colours of link kinds), for light and dark, and moves a derived
-colour until it reads on the surfaces it sits on. Give one, two or all three; a colour left out keeps the page's.
-\code{bg} and \code{text} belong to the mode their lightness suits (a light \code{bg} to light mode), and the other mode takes their
-hue at its own lightness.
+Three colours are enough: from \code{accent}, \code{bg} and \code{fg} the engine works out every other colour of the map (its
+panels, lines, muted text, status colours and the colours of link kinds; the first link colour follows the accent),
+for light and dark, and moves a derived colour until it reads on the surfaces it sits on. Give one, two or all
+three; a colour left out keeps the page's. \code{bg} and \code{fg} belong to the mode their lightness suits (a light \code{bg} to
+light mode), and the other mode takes their hue at its own lightness.
+
+A themed map follows the page's light or dark mode: in a Shiny app, it changes with the page's light or dark switch.
+To keep a map in one mode whatever the page does, for a dark map on a light page, say, set \code{mode = "dark"} (or
+\code{"light"}): the seeds are then worked into that mode, in a Shiny app and outside it. In a Shiny app \code{bg} is a colour
+seed and does not decide the mode: a dark \code{bg} with the default \code{mode} still follows the page. Outside Shiny, a map
+with the default \code{mode} is drawn light, unless the page's \verb{<html>} element has the attribute
+\code{data-stagemap-mode="dark"} or \code{bg} is dark; the browser's colour scheme, the page's own background and a Bootstrap
+\code{data-bs-theme} do not change it. Set \code{mode} to settle it.
 
 \code{roles} sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
 behind it (3:1 for a mark, 4.5:1 for words) gives one warning in the browser's console, with the role, the mode, the
 ratio and the colours, and the colour is kept. The names, with \verb{_} or \code{-} between words (\code{card_line} or \code{card-line}):
 \itemize{
-\item Statuses: \code{good} (done), \code{warn}, \code{bad} (failed), and the soft fill behind each, \code{good_soft}, \code{warn_soft},
-\code{bad_soft}.
-\item Links: \code{cat_1} to \code{cat_8}, the colours of the link kinds in order (the first follows \code{accent}); \code{seq_lo},
-\code{seq_hi}, \code{div_lo}, \code{div_mid} and \code{div_hi} for scales.
+\item Statuses: \code{good} (done), \code{warn}, \code{bad} (failed), \code{info} (a blue the status \code{"active"} takes), and the soft fill
+behind the first three, \code{good_soft}, \code{warn_soft}, \code{bad_soft}.
+\item Tones: the colours a \code{tone} column names, on cards, lanes, stage flags and link kinds. \code{cat_1} is the accent tone
+and follows \code{accent}; \code{cat_2} to \code{cat_6} are \code{"orange"}, \code{"blue"}, \code{"violet"}, \code{"pink"} and \code{"gold"}, and \code{cat_8}
+is \code{"grey"}, which is also the colour of the link kind \code{"other"}. These six stay as the theme gives them under any
+\code{accent}, so a tone looks the same under every accent. If \code{bg} or \code{fg} is also set, a tone may move a little in
+lightness, never in hue, to keep its contrast. The accent can equal a tone's colour: the key's word and the
+card's mark still tell them apart. \code{cat_7} and the scale colours \code{seq_lo}, \code{seq_hi}, \code{div_lo}, \code{div_mid} and
+\code{div_hi} are taken too, but no map uses them today.
 \item Cards, the map's own: \code{card_fill} (the fill of cards and targets), \code{card_line} (a card's edge), \code{band} (a lane's
-band), \code{selected}, \code{hover}, \code{disabled} and \code{target} (the card the levels flow into). A \code{card_fill} must keep the
+band), \code{selected}, \code{hover}, \code{disabled}, \code{active} (the status \code{"active"}), \code{fg} (the map's words and lines);
+\code{into} is taken too, but no map uses it today. A \code{card_fill} must keep the
 words readable, at 4.5:1 or more with both \code{ink} and \code{muted}; the map does not check this.
 \item Text: \code{ink} (words), \code{muted} (quieter words), \code{accent_ink} (words in the accent colour), \code{on_accent} (words on an
 accent fill).
@@ -65,9 +100,9 @@ accent fill).
 \code{mark_muted}, \code{accent}, \code{accent_soft}, \code{accent_line} and \code{focus} (the focus ring).
 }
 
-A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
-the CSS variable \code{--stagemap-stage-map-card-radius} to a length in the page's CSS, with the \code{class} argument of
-\code{\link[=stage_map]{stage_map()}} to give it to one map.
+A name not in this list is an error that suggests the closest name. The corner radius is not a colour: set it with
+\code{radius}. For one part of the map alone, set its CSS variable, such as \code{--stagemap-stage-map-chip-radius}, in the
+page's CSS, with the \code{class} argument of \code{\link[=stage_map]{stage_map()}} to give it to one map.
 
 To theme every map of a document or an app, set the option once: \code{options(stagemap.theme = map_theme(...))}. A
 map's own \verb{theme =} wins over it, and \code{theme = NULL} follows the page again. In a Shiny app the option holds for
@@ -81,25 +116,29 @@ its mark.
 theme <- map_theme(accent = "#b03a2e", font = "Inter")
 theme
 
+# A bakery's morning: the dough is mixed and the loaves are in the oven
 cards <- data.frame(
-  id = c("draft", "review"),
-  label = c("Draft", "Review"),
-  stage = c("write", "check"),
-  lane = "docs",
-  status = c("done", "running")
+  id = c("dough", "loaf"),
+  label = c("Mix the dough", "Bake the loaves"),
+  stage = c("mix", "bake"),
+  lane = "bread",
+  status = c("done", "active")
 )
 map <- stage_map(cards, theme = theme)
 
-# The same theme on a board, with two colours set by name.
-board_map(
+# Another theme, with two colours set by name.
+stage_map(
   cards,
   theme = map_theme(
     bg = "#101418",
-    text = "#e8eef2",
+    fg = "#e8eef2",
     accent = "#4cc9f0",
     roles = list(good = c(light = "#1a7f37", dark = "#57d07a"))
   )
 )
+
+# A dark map that stays dark on a light page, and in a Shiny app when the page switches to light
+map_theme(accent = "#4cc9f0", bg = "#101418", fg = "#e8eef2", mode = "dark")
 
 # Every map after this line takes the theme, until the option is set back.
 old <- options(stagemap.theme = map_theme(accent = "darkgreen"))
@@ -113,13 +152,14 @@ map
 \code{\link[=stage_map]{stage_map()}}, whose \code{theme} argument takes it.
 
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

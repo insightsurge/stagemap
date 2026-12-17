@@ -2,8 +2,10 @@
 # server: the page that is sent first has none, so the widget's files arrive with the first renderUI(). Each button does
 # one thing to the page, and the text output "dump" writes what the server saw as JSON (a vector is always an array).
 # The query "?csp=" adds a Content-Security-Policy to the page, "&fixed=1" one map output that is in the page from the
-# start, "?static=1" two nested modules that are in the page from the start, and "?empty=1" a page that starts with no
-# map at all. The app can be bookmarked in its URL.
+# start, "?static=1" two nested modules that are in the page from the start, "?kind=relay" or "?kind=dates" makes the
+# slot's map and the maps of modules added while the app runs of that kind, "?empty=1" a page that starts with no
+# map at all, and "?tabs=1" three maps in tabs not shown when the page loads (one of 150 cards, and one drawn although
+# hidden). The app can be bookmarked in its URL.
 library(shiny)
 library(stagemap)
 
@@ -12,28 +14,45 @@ cards <- data.frame(
   label = c("A", "B", "C"),
   stage = c("s1", "s1", "s2"),
   lane = "l",
-  status = c("done", "running", "waiting"),
+  status = c("done", "active", "waiting"),
   owner = c("Ann", "Bo", "Ann")
 )
 
-theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
-theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", text = "#1a2a28", font = "Georgia")
+days <- data.frame(id = c("s1", "s2"), label = c("One", "Two"), date = c("2026-03-02", "2026-03-03"))
 
-build_map <- function(title = "Map", theme = NULL, rich = FALSE) {
-  map <- stage_map(
-    cards,
+theme_a <- map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
+theme_b <- map_theme(accent = "#1b6b5a", bg = "#f4f8f7", fg = "#1a2a28", font = "Georgia")
+
+build_map <- function(title = "Map", theme = NULL, rich = FALSE, kind = "grid") {
+  # The dates layout draws no links, so nothing flows there.
+  flow <- if (rich && kind != "dates") "on" else "off"
+  given <- list(
     title = title,
-    flow = rich,
-    lens = if (rich) "owner",
-    full_screen = TRUE,
-    theme = theme
+    focus_column = if (rich) "owner",
+    theme = theme,
+    options = map_options(flow = flow, full_screen = TRUE, outside_click = "keep")
+  )
+  map <- switch(
+    kind,
+    grid = do.call(stage_map, c(list(cards), given)),
+    relay = do.call(relay_map, c(list(cards[names(cards) != "lane"]), given)),
+    dates = do.call(date_map, c(list(cards, days), given))
   ) |>
     add_links(data.frame(from = c("a", "b"), to = c("c", "c")))
   if (rich) {
-    map <- add_steps(map, data.frame(id = "step1", label = "Step 1", stage = "s1"))
+    map <- add_moments(map, data.frame(id = "step1", label = "Moment 1", stage = "s1"))
   }
   map
 }
+
+# A map with 150 cards, to send it more commands than the page keeps for a map that is not drawn yet ("?tabs=1").
+many_ids <- sprintf("c%03d", 1:150)
+many_map <- stage_map(
+  data.frame(id = many_ids, label = many_ids, stage = "s1", lane = "l"),
+  data.frame(id = "s1", label = "One"),
+  data.frame(id = "l", label = "L"),
+  options = map_options(outside_click = "keep")
+)
 
 # The policies "?csp=" can name.
 policies <- c(script = "script-src 'self'", style = "style-src 'self'")
@@ -54,13 +73,13 @@ nested_ui <- function(id) {
   )
 }
 
-nested_server <- function(id, theme = NULL) {
+nested_server <- function(id, theme = NULL, kind = "grid") {
   moduleServer(id, function(input, output, session) {
-    output$map <- sm_render(build_map("Nested", theme = theme, rich = !is.null(theme)))
+    output$map <- sm_render(build_map("Nested", theme = theme, rich = !is.null(theme), kind = kind))
     proxy <- sm_proxy("map")
     observeEvent(input$pick, sm_select(proxy, "c"))
     observeEvent(input$light, sm_highlight(proxy, c("a", "c")))
-    observeEvent(input$filter_ann, sm_filter(proxy, values = "Ann"))
+    observeEvent(input$filter_ann, sm_focus(proxy, values = "Ann"))
     output$dump <- renderText(
       as.character(jsonlite::toJSON(
         list(
@@ -88,9 +107,9 @@ module_ui <- function(id) {
   )
 }
 
-module_server <- function(id, outer_theme = NULL, inner_theme = NULL) {
+module_server <- function(id, outer_theme = NULL, inner_theme = NULL, kind = "grid") {
   moduleServer(id, function(input, output, session) {
-    output$map <- sm_render(build_map("Module", theme = outer_theme, rich = !is.null(outer_theme)))
+    output$map <- sm_render(build_map("Module", theme = outer_theme, rich = !is.null(outer_theme), kind = kind))
     proxy <- sm_proxy("map")
     observeEvent(input$pick, sm_select(proxy, "a"))
     observeEvent(input$hide_b, sm_hide(proxy, "b"))
@@ -106,7 +125,7 @@ module_server <- function(id, outer_theme = NULL, inner_theme = NULL) {
         null = "null"
       ))
     )
-    nested_server("inner", theme = inner_theme)
+    nested_server("inner", theme = inner_theme, kind = kind)
   })
 }
 
@@ -115,6 +134,13 @@ ui <- function(request) {
   policy <- policies[query$csp %||% character()]
   empty <- !is.null(query$empty)
   static <- !is.null(query$static)
+  hidden_tabs <- if (!is.null(query$tabs)) {
+    list(
+      tabPanel("Hidden", sm_output("hidden_map", height = "300px")),
+      tabPanel("Many", sm_output("many_map", height = "300px")),
+      tabPanel("Eager", sm_output("eager_map", height = "300px"))
+    )
+  }
   fluidPage(
     if (length(policy) == 1L && !is.na(policy)) {
       tags$head(
@@ -155,6 +181,8 @@ ui <- function(request) {
     actionButton("select_main", "Select b"),
     actionButton("many", "Draw many maps"),
     actionButton("bookmark", "Bookmark"),
+    actionButton("select_hidden", "Select b in the hidden map"),
+    actionButton("hide_many", "Hide every card of the many map"),
     tags$div(
       class = "dropdown",
       tags$button(
@@ -170,10 +198,16 @@ ui <- function(request) {
     tags$div(id = "placeholder"),
     tags$div(id = "modules"),
     tags$div(id = "by_js"),
-    tabsetPanel(
-      id = "tabs",
-      tabPanel("One", if (!empty) uiOutput("slot") else tags$p(id = "empty_start", "Empty")),
-      tabPanel("Two", "Nothing here.")
+    do.call(
+      tabsetPanel,
+      c(
+        list(
+          id = "tabs",
+          tabPanel("One", if (!empty) uiOutput("slot") else tags$p(id = "empty_start", "Empty")),
+          tabPanel("Two", "Nothing here.")
+        ),
+        hidden_tabs
+      )
     ),
     uiOutput("contained"),
     uiOutput("direct_p_slot"),
@@ -197,11 +231,12 @@ server <- function(input, output, session) {
       if (now$leak) tags$script(HTML("document.addEventListener('planted', () => {});"))
     )
   })
+  kind <- parseQueryString(isolate(session$clientData$url_search))$kind %||% "grid"
   rich <- reactiveVal(FALSE)
   observeEvent(input$toggle_rich, rich(!rich()))
   output$main <- sm_render({
     use_rich <- rich()
-    build_map("Map", theme = if (use_rich) theme_a, rich = use_rich)
+    build_map("Map", theme = if (use_rich) theme_a, rich = use_rich, kind = kind)
   })
   output$fixed <- sm_render({
     n <- input$inplace
@@ -209,6 +244,18 @@ server <- function(input, output, session) {
     build_map(paste("Fixed", n), theme = th, rich = n > 0L)
   })
   observeEvent(input$select_main, sm_select(sm_proxy("main"), "b"))
+
+  # The maps in tabs not shown when the page loads ("?tabs=1"). The eager one is drawn although its tab is hidden.
+  tabs_page <- !is.null(parseQueryString(isolate(session$clientData$url_search))$tabs)
+  output$hidden_map <- sm_render(build_map("Hidden"))
+  output$many_map <- sm_render(many_map)
+  output$eager_map <- sm_render({
+    req(tabs_page)
+    build_map("Eager")
+  })
+  outputOptions(output, "eager_map", suspendWhenHidden = FALSE)
+  observeEvent(input$select_hidden, sm_select(sm_proxy("hidden_map"), "b"))
+  observeEvent(input$hide_many, sm_hide(sm_proxy("many_map"), many_ids))
   observeEvent(input$own, session$sendCustomMessage("command", list(n = as.integer(input$own))))
 
   output$extra <- sm_render(build_map("Extra"))
@@ -223,7 +270,7 @@ server <- function(input, output, session) {
     id <- paste0("run-time-", input$add_module)
     use_rich <- rich()
     insertUI("#modules", ui = tags$div(id = paste0(id, "-wrap"), module_ui(id)))
-    module_server(id, outer_theme = if (use_rich) theme_a, inner_theme = if (use_rich) theme_b)
+    module_server(id, outer_theme = if (use_rich) theme_a, inner_theme = if (use_rich) theme_b, kind = kind)
   })
   observeEvent(input$remove_module, {
     id <- paste0("run-time-", input$add_module)
@@ -259,11 +306,40 @@ server <- function(input, output, session) {
         `data-target` = "#fold_box",
         "Open the collapsed box"
       ),
-      tags$div(id = "fold_box", class = "collapse", sm_output("folded"))
+      tags$div(id = "fold_box", class = "collapse", sm_output("folded")),
+      # An accordion: opening one panel shuts the other.
+      tags$div(
+        id = "accordion",
+        class = "panel-group",
+        tags$div(
+          class = "panel panel-default",
+          tags$button(
+            type = "button",
+            `data-toggle` = "collapse",
+            `data-parent` = "#accordion",
+            `data-target` = "#first_panel",
+            "First panel"
+          ),
+          tags$div(id = "first_panel", class = "panel-collapse collapse in", "Open at the start.")
+        ),
+        tags$div(
+          class = "panel panel-default",
+          tags$button(
+            id = "unfold_panel",
+            type = "button",
+            `data-toggle` = "collapse",
+            `data-parent` = "#accordion",
+            `data-target` = "#map_panel",
+            "Second panel"
+          ),
+          tags$div(id = "map_panel", class = "panel-collapse collapse", sm_output("panelled"))
+        )
+      )
     )
   })
   output$cond <- sm_render(build_map(paste("Conditional", input$retitle), theme = theme_a))
   output$folded <- sm_render(build_map(paste("Collapsed", input$retitle)))
+  output$panelled <- sm_render(build_map(paste("Accordion", input$retitle)))
   observeEvent(input$select_cond, sm_select(sm_proxy("cond"), "b"))
 
   output$modal_map <- sm_render(build_map(paste("Modal", input$open_modal), theme = theme_a))
@@ -313,6 +389,8 @@ server <- function(input, output, session) {
         selected = all[grepl("_selected$", names(all))],
         cond = list(pick = input$cond_pick, state = input$cond_state),
         modal = list(selected = input$modal_map_selected, pick = input$modal_map_pick),
+        many_hidden = if (!is.null(input$many_map_state)) jsonlite::unbox(length(input$many_map_state$hidden)),
+        eager_state = input$eager_map_state$ids,
         counts = lapply(
           all[c(
             "redraw",

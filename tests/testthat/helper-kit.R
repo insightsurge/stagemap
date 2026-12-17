@@ -7,15 +7,17 @@ kit_relied_on <- list(
     "select",
     "highlight",
     "size",
-    "history",
+    "moments",
     "show",
     "hide",
     "disable",
     "enable",
     "state",
-    "filter",
+    "focus",
     "fold",
-    "unfold"
+    "unfold",
+    "moment",
+    "variant"
   ),
   # What the engine announces, with the package's prefix.
   events = c(
@@ -23,42 +25,75 @@ kit_relied_on <- list(
     "stagemap:size",
     "stagemap:hover",
     "stagemap:link",
-    "stagemap:filter",
+    "stagemap:focus",
     "stagemap:open",
-    "stagemap:close"
+    "stagemap:close",
+    "stagemap:variant",
+    "stagemap:moment"
   ),
   # The options the package sends or checks, by their names in the contract's `options`.
   options = c(
     "layout",
+    "orientation",
     "title",
+    "subtitle",
+    "alt",
     "intro",
     "motion",
-    "target",
     "variant",
-    "statuses",
+    "status_labels",
     "legend",
     "cell_columns",
+    "card_order",
+    "item_rows",
+    "item_rows_max",
+    "item_bands",
+    "tone_labels",
+    "tone_labels_at",
     "bundle_links",
     "highlight",
-    "dismiss",
+    "outside_click",
     "hosted",
     "flow",
-    "lens",
+    "focus_column",
     "density",
-    "full_screen"
+    "routing",
+    "full_screen",
+    "selected",
+    "focus",
+    "folded",
+    "moment"
   ),
-  # The fields of an event the page hands to R, as the contract names them: the seven of `input$<id>_pick`, the three
+  # The fields of an event the page hands to R, as the contract names them: the ten of `input$<id>_pick`, the three
   # that the browser tests check are empty on a lone map (`via`, `at` and `seq`), and the two of a hover that
   # `input$<id>_hovered` reads.
   event_fields = list(
-    select = c("kind", "id", "ids", "from", "label", "still", "by", "via", "at", "seq"),
+    select = c("kind", "id", "ids", "stage", "links", "items", "from", "label", "still", "by", "via", "at", "seq"),
     hover = c("kind", "id")
   ),
-  # The other fields of the state R reads, with the filter's own.
-  state_other = c("filter", "folded", "full_screen", "kinds", "statuses", "field", "values", "stages", "lanes"),
-  # The fields of the state that hold ids, and the others R reads (`selected_ids`, `stage`, `step`, `highlighted`,
+  # The other fields of the state R reads, with the focus's own.
+  state_other = c(
+    "`kind`",
+    "`id`",
+    "`items`",
+    "`links`",
+    "`moment`",
+    "`variant`",
+    "flow",
+    "\"paused\"",
+    "focus",
+    "folded",
+    "full_screen",
+    "kinds",
+    "statuses",
+    "column",
+    "values",
+    "stages",
+    "lanes"
+  ),
+  # The fields of the state that hold ids, and the others R reads (`selected`, `stage`, `moment`, `highlight`,
   # `hidden`, `disabled`): the contract says "lists of ids" in the words of the `state` command.
-  state_id_lists = c("selected_ids", "hidden", "disabled", "highlighted"),
+  state_id_lists = c("ids", "hidden", "disabled", "highlight"),
   # How the build is named: the global, the prefix of its attributes, tokens and events, the CSS class prefix and the
   # attribute on the element a map is drawn in.
   names = list(

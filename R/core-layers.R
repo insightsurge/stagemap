@@ -71,7 +71,12 @@ sm_add_data <- function(map, fields, options = list(), call = rlang::caller_env(
   if (length(options) > 0L) {
     data$options[names(options)] <- options
   }
-  sm_rebuild(map, data, call = call)
+  widget <- sm_rebuild(map, data, call = call)
+  # Only the tables this call adds, so each call speaks of its own once.
+  inform_reserved_columns(fields, as.list(data$options)[["focus_column"]])
+  inform_unsent_columns(fields, as.list(data$options)[["focus_column"]])
+  inform_not_drawn(fields, as.list(data$options))
+  widget
 }
 
 # Refuses a name the spec lacks, or one the data already holds. `prefix` is the path shown before the name.

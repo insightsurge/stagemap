@@ -7,10 +7,11 @@
 sm_ids <- function(ids, arg = "ids", unique = TRUE) {
   checkmate::assert_string(arg, min.chars = 1L)
   checkmate::assert_flag(unique)
-  if (length(ids) == 0L) {
+  if (is.null(ids)) {
     return(character())
   }
-  # A factor is its labels, as it is in the cards' table.
+  # The type first, so an empty value of another type (`list()`, `logical(0)`) is refused too. A factor is its labels,
+  # as it is in the cards' table.
   assert_id_values(ids, arg)
   text <- as_text(ids)
   if (unique) base::unique(text) else text
@@ -55,11 +56,16 @@ sm_map_kind <- function(map, widget_ok, call) {
 # that is not blank, or a finite number, never `NA`; a number is written as the cards' column writes it.
 sm_words <- function(words, arg = "values") {
   checkmate::assert_string(arg, min.chars = 1L)
-  if (length(words) == 0L) {
+  if (is.null(words)) {
     return(character())
   }
   if (is.factor(words)) {
     words <- as.character(words)
+  }
+  # The type first, so an empty value of another type (`list()`, `logical(0)`) is refused too; checkmate takes a
+  # logical with no values as numbers, so it is refused here.
+  if (is.logical(words)) {
+    checkmate::makeAssertion(words, "Must be text or numbers, not 'logical'", paste(arg, "(text or numbers)"), NULL)
   }
   checkmate::assert(
     checkmate::check_character(words, any.missing = FALSE),
@@ -67,7 +73,9 @@ sm_words <- function(words, arg = "values") {
     .var.name = paste(arg, "(text or numbers)")
   )
   text <- as_text(words)
-  checkmate::assert_character(trimws(text), min.chars = 1L, .var.name = paste(arg, "(not blank)"))
+  if (any(is_blank_text(text))) {
+    checkmate::makeAssertion(text, "Must not hold a blank (empty or only spaces)", paste(arg, "(not blank)"), NULL)
+  }
   unique(text)
 }
 
@@ -129,59 +137,78 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' Show a stage map in a Shiny app
 #'
 #' `sm_output()` puts a map in the user interface and `sm_render()` draws a [stage_map()] in it from the
-#' server. `sm_proxy()` makes the proxy that the verbs ([sm_select()], [sm_highlight()],
-#' [sm_show()], [sm_hide()], [sm_enable()], [sm_disable()], [sm_filter()],
-#' [sm_fold()] and [sm_unfold()]) send their commands through, so the map changes without being drawn
-#' again.
+#' server. `sm_proxy()` makes the proxy that the verbs ([sm_select()], [sm_highlight()], [sm_show()], [sm_hide()],
+#' [sm_enable()], [sm_disable()], [sm_focus()], [sm_fold()], [sm_unfold()], [sm_moment()] and [sm_variant()]) send
+#' their commands through, so the map changes without being drawn again.
 #'
-#' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. The reader's pick
-#' stays while its card is still in the new map, and is let go when the card is gone: `input$map_pick` then reports it
-#' with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that over what the new
-#' map says, for as long as the card is in it, and is forgotten once the card is gone (a card that comes back has the
-#' new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that the new map
-#' has are lit; the ones left out are lit again if they come back. A filter stays too, without the kinds and statuses
-#' the new map lacks (and, when the new map names another `lens` column or none, without the values picked in the old
-#' one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab that is not
-#' shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a module or a
-#' modal works as it does anywhere else.
-#' In a module, give the output `ns("map")` and the proxy `"map"` (the plain or the namespaced id both work); the inputs
-#' below keep the module's own names, so the server reads `input$map_selected`.
+#' The map is drawn again whenever the expression of `sm_render()` gives a new map, in place. A selected card stays
+#' selected while it is still in the new map, folded away or not, and is let go when the card is gone: `input$map_pick`
+#' then reports it with `by = "data"`. What a verb set stays too: a card hidden, shown, disabled or enabled keeps that
+#' over what the new map says, for as long as the card is in it, and is forgotten once the card is gone (a card that
+#' comes back has the new map's own state). Lit cards from [sm_highlight()] stay lit, but only the cards and links that
+#' the new map has are lit; the ones left out are lit again if they come back. A focus stays too, without the kinds and
+#' statuses the new map lacks (and, when the new map names another `focus_column` or none, without the values focused on
+#' in the old one), and a fold stays until the new map gives that stage or lane another `folded` value. A map in a tab
+#' that is not shown yet is drawn when the tab is shown, and one inside [shiny::renderUI()], [shiny::insertUI()], a
+#' module or a modal works as it does anywhere else. In a module, give the output `ns("map")` and the proxy `"map"` (the
+#' plain or the namespaced id both work); the inputs below keep the module's own names, so the server reads
+#' `input$map_selected`.
 #'
 #' @section Inputs:
-#' For an output with the id `map`, the server reads these inputs. A value that holds ids is a character vector, and
-#' no ids is `character(0)`: `req(input$map_selected)` waits until something is selected.
-#' Until the map has been drawn in the browser, every input is `NULL`; `input$map_pick` stays `NULL` until the reader
-#' picks or lets go of something, or new data changes the pick.
+#' For an output with the id `map`, the server reads these inputs. A set of ids is a character vector, and no ids is
+#' `character(0)`: `req(input$map_selected)` waits until something is selected. A single value that is not there is
+#' `NULL`. Until the map has been drawn in the browser, every input is `NULL`; `input$map_pick` stays `NULL` until the
+#' reader picks or lets go of something, or new data changes the pick.
 #'
-#' * `input$map_selected`: the ids of the selected cards, the lead (the one whose details show) last. It changes when
-#'   the selection changes, whether the reader, a verb or new data changed it, and it is `character(0)` while nothing
-#'   is selected. When the reader picks a card, `input$map_pick` changes in the same message, so an observer of the
-#'   pick reads the new selection.
+#' The pick record, which `input$map_pick` and `input$map_state` both start with, is a list of `kind` (what is selected:
+#' `"card"`, `"stage"`, `"link"` (one link, from its label or a card's details), `"bundle"` (the links a trunk or a fold
+#' stands for) or `"item"` (an item a link carries, or one that only `stays` rows place; a press on its row on a relay
+#' card picks it, and pointing at the row only lights its chain, with no pick); in a pick also `"all"`, when a
+#' card and a stage are let go together; more values may be added later), `id` (the lead card of a card pick, the one
+#' whose details show, else `NULL`), `ids` (the cards selected: for a card pick the lead last, for a link its two cards,
+#' for a bundle or an item their cards), `items` (the ids of the items behind the pick), `links` (the ids of the
+#' selected links: a link's `id` in [add_links()], else its row number, or `"row:<n>"` while another link has that
+#' number as its `id`; `"after:<from>:<to>"` for an arrow of the cards' `after` column, see [stage_map()]) and
+#' `stage` (the selected stage's id). `id` and `ids` hold card ids only and `stage` a stage id only, so a stage pick
+#' has no `id` and no `ids`.
+#'
+#' * `input$map_selected`: the `ids` of the pick record: the cards selected, as above. It changes when they change,
+#'   whether the reader, a verb or new data changed them, and it is `character(0)` while no card is selected. When the
+#'   reader picks, `input$map_pick` changes in the same message, so an observer of the pick reads the new cards. A
+#'   selected card that is folded away stays selected, and so does one that a moment hides in the grid layout.
 #' * `input$map_hovered` `r lifecycle::badge("experimental")`: the id of the card under the pointer, or `character(0)`
 #'   when there is none. A stage under the pointer is not reported.
-#' * `input$map_pick`: the reader's last pick, as a list of `kind` (`"card"`, `"stage"` or `"all"` when the reader let
-#'   go of everything; more values may be added later), `id` (the lead card, or the stage), `ids` (the picked cards, the
-#'   lead last, or the stage's id), `from` (the id that was picked before), `label`, `still` and `by` (`"reader"`, or
-#'   `"data"` when new data changed the pick). A field with nothing to say is `NULL`, and `ids` is `character(0)`;
-#'   `still` is `NULL`, or a list of `kind`, `id` and `ids` for the pick that stays when the reader lets go of the other
-#'   kind (a card stays picked when the stage is let go). It changes when the reader picks or lets go, and when new data
-#'   changes the pick, never for a verb. Fields may be added later and none will be removed. `ids` belongs with `kind`:
-#'   for a stage pick it holds the stage's id, so read the selected cards from `input$map_selected`.
-#' * `input$map_state`: what the map holds now, as a list of `selected` (the selected card ids, the lead last), `stage`
-#'   (the chosen stage's id, or `character(0)`), `step` (the step the player shows, counting from 1; `0` at the start or
-#'   without a player), `highlighted` (a list of `ids` and `links`, a data frame with the columns `from`, `to` and
-#'   `kind`, with no rows when none), `hidden` and `disabled` (card ids), and, experimental
-#'   (`r lifecycle::badge("experimental")`), `filter` (a list of `kinds`, `statuses`, `values` and `by`, the column the
-#'   values are read in, as the legend, the `lens` list or [sm_filter()] left it; `character(0)` for what is not
-#'   filtered), `folded` (a list of `stages` and `lanes`, the ids folded now) and `full_screen` (`TRUE` while the map is
-#'   over the whole window). It changes when any of them changes, whether the reader or a verb changed it. Fields may be
-#'   added later and, but for the experimental ones, none will be removed. `sm_highlight(proxy,
-#'   state$highlighted$ids, links = state$highlighted$links)` puts back the lit cards, and `sm_filter(proxy,
-#'   kinds = state$filter$kinds, statuses = state$filter$statuses, values = state$filter$values, by = state$filter$by)`
-#'   puts back the filter.
+#' * `input$map_pick`: the reader's last pick: the pick record, then `previous` (the id that was picked before),
+#'   `label`, `kept`, `by` (`"reader"`, or `"data"` when new data changed the pick) and `cleared` (`TRUE` when the pick
+#'   leaves nothing selected, card, link, item or stage). A let-go keeps the `kind` it let go of (letting go of a card
+#'   is a pick of kind `"card"` with no cards), so `cleared` is the test for "nothing is selected now", as in
+#'   `observeEvent(input$map_pick, if (isTRUE(input$map_pick$cleared)) shown(NULL))`. `kept` is `NULL`, or, when the
+#'   reader lets go of one kind while another stays selected (a card stays selected when the stage is let go), the pick
+#'   record of what stays. The pick changes when the reader picks or lets go, and when new data changes it, never for a
+#'   verb sent through a proxy. A pick that [sm_select()] set on the widget before the first draw is reported once,
+#'   with `by = "data"`. Folding or unfolding a stage or lane changes no pick, and neither does the player in the grid
+#'   layout for a selected card (see [add_moments()]); it lets go of a selected stage, as a pick of kind `"stage"` with
+#'   no stage.
+#'   Fields may be added later and none will be removed.
+#' * `input$map_state`: what the map holds now: the pick record, then `moment` (the id of the moment the player shows;
+#'   `NULL` at the start or without a player), `variant` (the id of the variant shown), `highlight` (a list of `ids`,
+#'   `links` and `items`, the lit cards, link ids and item ids), `hidden` and `disabled` (card ids), and, experimental
+#'   (`r lifecycle::badge("experimental")`), `focus` (a list of `kinds`, `statuses`, `values` and `column`, the column
+#'   the values are read in, as the legend, the `focus_column` list or [sm_focus()] left it; `character(0)` or `NULL`
+#'   for what is not focused on), `folded` (a list of `stages` and `lanes`, the ids folded now), `full_screen` (`TRUE`
+#'   while the map is over the whole window) and `paused` (`TRUE` while the reader has the dots of `flow` paused). It
+#'   changes when any of them changes, whether the reader or a verb changed it. Fields may be added later and, but for
+#'   the experimental ones, none will be removed.
+#'   `sm_highlight(proxy, state$highlight$ids, links = state$highlight$links)` puts back the lit cards and links,
+#'   and `sm_focus(proxy, kinds = state$focus$kinds, statuses = state$focus$statuses, values = state$focus$values,
+#'   column = state$focus$column)` puts back the focus.
 #'
-#' Bookmarking in Shiny does not save the map's selection, filter or folds, or what a verb changed. To restore them,
-#' save `input$map_selected` yourself and give it to [sm_select()] when the app is restored.
+#' Bookmarking in Shiny does not save the map's selection, focus or folds, or what a verb changed. To restore them,
+#' save the pick record of `input$map_state` yourself and give it to [sm_select()] when the app is restored: a card,
+#' an item, a link or a stage comes back as it was selected. [sm_select()] opens the
+#' stage and lane of a card inside a fold, so put folds back after the selection. It does not open them while a moment
+#' hides the card, and it takes a card that the data hides (`hidden` in `cards`) only while a moment shows it: a
+#' selection saved there can be restored only at that moment.
 #'
 #' @param output_id The output's id, as one string. In a module, give `ns("map")` to `sm_output()`; the proxy
 #'   takes the plain `"map"` or the namespaced id.
@@ -205,25 +232,26 @@ sm_send_each <- function(proxy, command, ids, extra = list(), call = rlang::call
 #' class(sm_output("map", "100%", "480px"))
 #' @examplesIf interactive()
 #' library(shiny)
+#' # A hill walk from the car park to the summit
 #' cards <- data.frame(
-#'   id = c("draft", "review", "publish"),
-#'   label = c("Draft", "Review", "Publish"),
-#'   stage = c("write", "check", "ship"),
-#'   lane = "docs"
+#'   id = c("car_park", "ridge", "summit"),
+#'   label = c("Car park", "Ridge", "Summit"),
+#'   stage = c("start", "climb", "top"),
+#'   lane = "path"
 #' )
 #' ui <- fluidPage(
 #'   sm_output("map", height = "420px"),
-#'   verbatimTextOutput("picked"),
-#'   actionButton("publish", "Select Publish")
+#'   verbatimTextOutput("selected"),
+#'   actionButton("summit", "Select the summit")
 #' )
 #' server <- function(input, output, session) {
 #'   output$map <- sm_render(
-#'     stage_map(cards, title = "A small piece of work") |>
-#'       add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+#'     stage_map(cards, title = "A hill walk") |>
+#'       add_links(data.frame(from = c("car_park", "ridge"), to = c("ridge", "summit")))
 #'   )
-#'   output$picked <- renderPrint(input$map_selected)
-#'   observeEvent(input$publish, {
-#'     sm_proxy("map") |> sm_select("publish")
+#'   output$selected <- renderPrint(input$map_selected)
+#'   observeEvent(input$summit, {
+#'     sm_proxy("map") |> sm_select("summit")
 #'   })
 #' }
 #' shinyApp(ui, server)
@@ -270,86 +298,111 @@ sm_proxy <- function(
   new_sm_proxy(output_id, session, defer_until_flush)
 }
 
-#' Change a stage map in Shiny without drawing it again
+#' Select, light, show, hide and disable the cards of a stage map
 #'
-#' Verbs that select, light, show, hide and disable cards on a map already on the page, through a proxy from
-#' [sm_proxy()]; [sm_filter()], [sm_fold()] and [sm_unfold()] filter and fold it. Each
-#' takes the proxy first and returns it invisibly, so calls pipe. They change what the reader sees and what
-#' `input$<id>_selected` and `input$<id>_state` report (see [sm_output()]); a verb never changes
-#' `input$<id>_pick`, which is the reader's.
+#' Verbs that select, light, show, hide and disable cards; [sm_focus()], [sm_fold()] and [sm_unfold()] focus and fold
+#' a map. Each takes the map first and returns it, so calls pipe. Given a proxy from [sm_proxy()], a verb changes a map
+#' already on the page and returns the proxy invisibly; it changes what the reader sees and what
+#' `input$<id>_selected` and `input$<id>_state` report (see [sm_output()]), and never `input$<id>_pick`, which is the
+#' reader's. Given a [stage_map()] widget, it sets how the map looks at its first draw and returns the widget; a pick
+#' set so is reported once, by `"data"`.
 #'
-#' * `sm_select()` selects the cards in `ids`, the last as the lead, and lets go of what was selected before.
+#' * `sm_select()` selects the cards in `ids`, the last as the lead, or a `stage` or a `link`, and lets go of what was
+#'   selected before. A `stage` beside cards selects both, as a reader's click on a stage keeps a card. It opens
+#'   the stage and lane of a card inside a fold first; in the grid layout, a card that a moment hides is selected and
+#'   stays hidden until a moment shows it, and its fold stays shut. A card that the data hides (`hidden` in `cards`) is
+#'   taken only while a moment shows it, and is let go of when the moment is left.
 #' * `sm_highlight()` keeps the cards in `ids` and the links between them clear and fades the rest.
 #' * `sm_show()` and `sm_hide()` show a card again and hide it.
+#'   On a widget, `sm_show()` of a card that then stands between a zone's cards is an error of class
+#'   `stagemap_error_data` (see [add_zones()]).
 #' * `sm_enable()` and `sm_disable()` take a card out of use and put it back. A disabled card is greyed
 #'   out, the reader cannot select it, and the map shows the `reason`.
 #'
-#' `sm_highlight()` also takes a [stage_map()] widget, to light cards from the first draw: it checks the ids
-#' against the map, replaces what an earlier call lit, and returns the widget. The other five need a map that is
-#' drawn, so a widget is an error of class `stagemap_error_widget`.
+#' A selected card that `sm_hide()` or `sm_disable()` takes is let go of, folded away or not.
+#'
+#' On a widget, each verb checks its ids against the map, so the verb goes after the `add_*()` call that adds what it
+#' names. `sm_select()` and `sm_highlight()` replace what an earlier call set; `sm_show()`, `sm_hide()`, `sm_enable()`
+#' and `sm_disable()` set the cards' own `hidden`, `disabled` and `reason` columns, as [sm_tables()] then shows, and a
+#' card hidden or disabled so is let go of. The first draw opens no fold for a selected card: a card inside a fold
+#' stays there, and the pill that stands for the fold shows it, so unfold it with [sm_unfold()] to show it open.
 #'
 #' Ids are text that is not blank, or whole numbers, and are compared as text, so `7` and `"7"` are one id. `ids` has no
-#' default, so a forgotten argument is an error and never a silent clear. `NULL` and a vector of length zero mean no
-#' ids: `sm_select()` and `sm_highlight()` let go, and the other four do nothing. A card the map does not
-#' have is not an error for a proxy, which does not know the map: the page writes a warning to the browser's console and
+#' default, so a forgotten argument is an error and never a silent clear (`sm_select()` may leave it out when it has a
+#' `stage` or a `link`). `NULL` and a vector of length zero mean no ids: `sm_select()` and `sm_highlight()` let go,
+#' and the other four do nothing. A card the map does not have is not an error for a proxy, which does not know the
+#' map: the page writes a warning to the browser's console and
 #' changes nothing. `sm_show()`, `sm_hide()`, `sm_enable()` and `sm_disable()` send one
 #' command for each id.
 #'
 #' `r lifecycle::badge("experimental")` `sm_show()`, `sm_hide()`, `sm_enable()` and
 #' `sm_disable()` may change.
 #'
-#' @param map A proxy made by [sm_proxy()]. `sm_highlight()` also takes a [stage_map()] widget.
+#' @param map A proxy made by [sm_proxy()], for a map on the page, or a [stage_map()] widget, for its first draw.
 #' @param ids The ids of the cards, as text that is not blank or whole numbers, with none missing; `NULL` or a vector of
-#'   length zero for none. It has no default.
+#'   length zero for none. It has no default. `sm_select()` also takes a pick record, as `input$<id>_pick` and
+#'   `input$<id>_state` give it (see [sm_output()]): a named list of `kind`, `id`, `ids`, `items`, `links` and `stage`,
+#'   its other fields passed over. It picks again what the record names: an item, a link or a stage as itself, a bundle
+#'   as its cards, and a record of kind `"all"` lets go. A named list without a known `kind` is an error that names
+#'   `ids`: give `NULL` to let go.
 #' @param ... Must stay empty. It makes every argument after it a named argument.
-#' @param links A data frame with the columns `from` and `to` (card ids) and, if wanted, `kind`, or `NULL`. It lights
-#'   exactly those links instead of every link between two lit cards; a link with no `kind` lights every link of that
-#'   pair. Both ends must be in `ids`, so `links` with no `ids` is an error; a data frame with no rows counts as
-#'   `NULL`. The `links` of `input$<id>_state$highlighted` can be given back as they are.
+#' @param stage The id of a stage to select, as one string or whole number, alone or beside the cards of `ids`; `NULL`,
+#'   the default, for none. Not with a pick record in `ids`, which names its own stage.
+#' @param link The id of a link to select, given like `stage`: a link's `id` in [add_links()], else its row number
+#'   there, or `"after:<from>:<to>"` for an arrow of the cards' `after` column. A link is
+#'   selected with its two cards, so `ids` must be left out or empty; a `stage` may go beside it.
+#'   `NULL`, the default, for none.
+#' @param links The ids of links, given like `ids`: a link's `id` in [add_links()], else its row number there, or
+#'   `"after:<from>:<to>"` for an arrow of the cards' `after` column (see [stage_map()]). It
+#'   lights exactly those links instead of every link between two lit cards. Both ends of each must be in `ids`, so
+#'   `links` with no `ids` is an error; `NULL`, the default, or a vector of length zero lights every link between two
+#'   lit cards. The `links` of `input$<id>_state$highlight` can be given back as they are.
 #' @param reason Why the card is disabled, shown to the reader: one string for all the ids, or one for each id. It has
 #'   no default and cannot be blank.
 #'
-#' @returns The `map`: a proxy is returned invisibly, a widget (`sm_highlight()` only) as it is, with the
-#'   highlight set. An id that a widget does not have is an error of class `stagemap_error_id`, a link that does not
-#'   join `ids` an error of class `stagemap_error_data`, and a `map` of the wrong kind an error of class
+#' @returns The `map`: a proxy invisibly, a widget as it is, changed. An id that a widget does not have is an error of
+#'   class `stagemap_error_id`; a link that does not join `ids`, `ids` with a `link`, `sm_select()` with neither `ids`
+#'   nor `stage` nor `link`, a pick record with `stage` or `link` and a link pick of more than one link are errors of
+#'   class `stagemap_error_data`; and a `map` that is neither a proxy nor a widget an error of class
 #'   `stagemap_error_widget`.
 #' @family shiny
 #' @examples
+#' # A river from its spring to the sea
 #' map <- stage_map(
 #'   cards = data.frame(
-#'     id = c("draft", "review", "publish"),
-#'     label = c("Draft", "Review", "Publish"),
-#'     stage = c("write", "check", "ship"),
-#'     lane = "docs"
+#'     id = c("spring", "mill", "harbour"),
+#'     label = c("Spring", "Mill", "Harbour"),
+#'     stage = c("hills", "valley", "coast"),
+#'     lane = "river"
 #'   )
 #' ) |>
-#'   add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+#'   add_links(data.frame(from = c("spring", "mill"), to = c("mill", "harbour")))
 #' # Light two cards from the first draw; the link between them stays clear and the rest fades.
-#' lit <- sm_highlight(map, c("draft", "review"))
+#' lit <- sm_highlight(map, c("spring", "mill"))
 #' class(lit)
 #' @examplesIf interactive()
 #' library(shiny)
 #' cards <- data.frame(
-#'   id = c("draft", "review", "publish"),
-#'   label = c("Draft", "Review", "Publish"),
-#'   stage = c("write", "check", "ship"),
-#'   lane = "docs"
+#'   id = c("spring", "mill", "harbour"),
+#'   label = c("Spring", "Mill", "Harbour"),
+#'   stage = c("hills", "valley", "coast"),
+#'   lane = "river"
 #' )
 #' ui <- fluidPage(
 #'   sm_output("map", height = "420px"),
-#'   actionButton("hide", "Hide Review"),
-#'   actionButton("show", "Show Review"),
-#'   actionButton("block", "Disable Publish")
+#'   actionButton("hide", "Hide the mill"),
+#'   actionButton("show", "Show the mill"),
+#'   actionButton("block", "Close the harbour")
 #' )
 #' server <- function(input, output, session) {
 #'   output$map <- sm_render(
 #'     stage_map(cards) |>
-#'       add_links(data.frame(from = c("draft", "review"), to = c("review", "publish")))
+#'       add_links(data.frame(from = c("spring", "mill"), to = c("mill", "harbour")))
 #'   )
 #'   proxy <- sm_proxy("map")
-#'   observeEvent(input$hide, sm_hide(proxy, "review"))
-#'   observeEvent(input$show, sm_show(proxy, "review"))
-#'   observeEvent(input$block, sm_disable(proxy, "publish", reason = "Waiting for the review"))
+#'   observeEvent(input$hide, sm_hide(proxy, "mill"))
+#'   observeEvent(input$show, sm_show(proxy, "mill"))
+#'   observeEvent(input$block, sm_disable(proxy, "harbour", reason = "Closed for repairs"))
 #'   # Light the cards that are selected, and let go when nothing is.
 #'   observeEvent(input$map_selected, ignoreNULL = FALSE, {
 #'     sm_highlight(proxy, input$map_selected)
@@ -358,12 +411,121 @@ sm_proxy <- function(
 #' shinyApp(ui, server)
 #' @name sm_select
 #' @export
-sm_select <- function(map, ids) {
+sm_select <- function(map, ids, ..., stage = NULL, link = NULL) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
-  ids <- sm_ids(ids)
-  sm_send(map, "select", data = if (length(ids) > 0L) list(kind = "card", ids = I(ids)), call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  check_dots(...)
+  assert_id_values(stage, "stage", len = 1L, null_ok = TRUE, call = call)
+  assert_id_values(link, "link", len = 1L, null_ok = TRUE, call = call)
+  sm_need(
+    missing(ids) && is.null(stage) && is.null(link),
+    "ids",
+    "Give the cards to select, or {.code NULL} to let go.",
+    call
+  )
+  ids <- if (!missing(ids)) ids
+  record <- is.list(ids) && !is.data.frame(ids) && !is.null(names(ids))
+  if (record && (!is.null(stage) || !is.null(link))) {
+    sm_abort(
+      "A pick record in {.arg ids} says what it picks: give {.arg stage} and {.arg link} only with card ids.",
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  data <- if (record) sm_select_record(ids, call) else sm_select_data(sm_ids(ids), stage, link, call)
+  if (identical(kind, "widget")) {
+    return(widget_select(map, data, call))
+  }
+  sm_send(map, "select", data = data, call = call)
   invisible(map)
+}
+
+# Stops with `stagemap_error_data` when `missing` is TRUE: the argument `arg` was not given, and `hint` says what to
+# give (cli markup). `call` is the verb.
+sm_need <- function(missing, arg, hint, call) {
+  checkmate::assert_flag(missing)
+  checkmate::assert_string(arg, min.chars = 1L)
+  checkmate::assert_string(hint, min.chars = 1L)
+  checkmate::assert_environment(call)
+  if (missing) {
+    sm_abort(c("{.arg {arg}} is needed.", "i" = hint), class = "stagemap_error_data", call = call)
+  }
+  invisible(NULL)
+}
+
+# The engine's select record for cards `ids` (the last the lead), a stage `stage` and a link `link`: a card pick with
+# the stage beside it, a stage pick, or a link pick. A link is picked alone, so cards with it are refused. NULL lets go.
+sm_select_data <- function(ids, stage, link, call) {
+  checkmate::assert_character(ids, any.missing = FALSE)
+  checkmate::assert_environment(call)
+  stage <- if (!is.null(stage)) as_text(stage)
+  link <- if (!is.null(link)) as_text(link)
+  if (!is.null(link) && length(ids) > 0L) {
+    sm_abort(
+      c("Give {.arg ids} or {.arg link}, not both.", "i" = "A link is picked alone, with its two cards."),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  if (!is.null(link)) {
+    return(drop_nulls(list(kind = "link", links = I(link), stage = stage)))
+  }
+  if (length(ids) > 0L) {
+    return(drop_nulls(list(kind = "card", ids = I(ids), stage = stage)))
+  }
+  if (!is.null(stage)) list(kind = "stage", stage = stage)
+}
+
+# The engine's select record for a saved pick: `record` is the pick record `{kind, id, ids, items, links, stage}` as
+# `input$<id>_pick` and `input$<id>_state` give it (other fields are passed over), sent so that an item, link or stage
+# pick comes back as itself. A bundle comes back as its cards, since the engine picks one link at a time. NULL for a
+# record that picks nothing (kind "all", `cleared`, or nothing named), which lets go; a record without a known kind is
+# refused, and so is a link pick with more than one link. `call` is sm_select().
+sm_select_record <- function(record, call) {
+  checkmate::assert_list(record, names = "named")
+  checkmate::assert_environment(call)
+  kind <- record$kind
+  # A record names what it picks: without a known kind it is no pick record, and is refused rather than read as nothing.
+  checkmate::assert_choice(
+    kind,
+    c("card", "stage", "link", "bundle", "item", "all"),
+    .var.name = "ids$kind"
+  )
+  id <- record[["id"]]
+  stage <- record$stage
+  assert_id_values(id, "ids$id", len = 1L, null_ok = TRUE, call = call)
+  assert_id_values(stage, "ids$stage", len = 1L, null_ok = TRUE, call = call)
+  # A set of ids may come as a list, as a page sends an array.
+  flat <- function(x) if (is.list(x)) unlist(x) else x
+  cards <- sm_ids(flat(record$ids), "ids$ids")
+  items <- sm_ids(flat(record$items), "ids$items")
+  links <- sm_ids(flat(record$links), "ids$links")
+  # A let-go keeps its kind, so a record of nothing picked lets go: `cleared`, kind "all", or nothing named.
+  if (
+    isTRUE(record$cleared) ||
+      identical(kind, "all") ||
+      (is.null(id) && is.null(stage) && length(cards) + length(items) + length(links) == 0L)
+  ) {
+    return(NULL)
+  }
+  if (identical(kind, "link") && length(links) > 1L) {
+    sm_abort(
+      c("A link pick names one link.", "x" = "{.arg ids$links} has {length(links)}: {.val {links}}."),
+      class = "stagemap_error_data",
+      call = call
+    )
+  }
+  if (identical(kind, "bundle")) {
+    return(if (length(cards) > 0L) list(kind = "card", ids = I(cards)))
+  }
+  drop_nulls(list(
+    kind = kind,
+    id = if (!is.null(id)) as_text(id),
+    ids = if (length(cards) > 0L) I(cards),
+    items = if (length(items) > 0L) I(items),
+    links = if (length(links) > 0L) I(links),
+    stage = if (!is.null(stage)) as_text(stage)
+  ))
 }
 
 #' @rdname sm_select
@@ -371,7 +533,6 @@ sm_select <- function(map, ids) {
 sm_highlight <- function(map, ids, ..., links = NULL) {
   call <- rlang::current_env()
   kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
-  checkmate::assert_data_frame(links, null.ok = TRUE)
   check_dots(...)
   ids <- sm_ids(ids)
   links <- sm_highlight_links(links, ids, call)
@@ -387,7 +548,10 @@ sm_highlight <- function(map, ids, ..., links = NULL) {
 #' @export
 sm_show <- function(map, ids) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  if (identical(kind, "widget")) {
+    return(widget_cards(map, sm_ids(ids), "hidden", FALSE, NULL, call))
+  }
   sm_send_each(map, "show", sm_ids(ids), call = call)
 }
 
@@ -395,7 +559,10 @@ sm_show <- function(map, ids) {
 #' @export
 sm_hide <- function(map, ids) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  if (identical(kind, "widget")) {
+    return(widget_cards(map, sm_ids(ids), "hidden", TRUE, NULL, call))
+  }
   sm_send_each(map, "hide", sm_ids(ids), call = call)
 }
 
@@ -403,119 +570,148 @@ sm_hide <- function(map, ids) {
 #' @export
 sm_enable <- function(map, ids) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  if (identical(kind, "widget")) {
+    return(widget_cards(map, sm_ids(ids), "disabled", FALSE, NULL, call))
+  }
   sm_send_each(map, "enable", sm_ids(ids), call = call)
 }
 
 #' @rdname sm_select
 #' @export
-sm_disable <- function(map, ids, reason) {
+sm_disable <- function(map, ids, reason, ...) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  check_dots(...)
   ids <- sm_ids(ids, unique = FALSE)
   # One reason for all the ids, or one for each (counted before a repeated id is dropped); blank means only spaces.
   checkmate::assert_character(reason, any.missing = FALSE, min.len = 1L, len = if (length(reason) > 1L) length(ids))
-  checkmate::assert_character(trimws(reason), min.chars = 1L, .var.name = "reason (not blank)")
+  if (any(is_blank_text(reason))) {
+    checkmate::makeAssertion(reason, "Must not hold a blank (empty or only spaces)", "reason (not blank)", NULL)
+  }
   once <- !duplicated(ids)
-  sm_send_each(map, "disable", ids[once], list(reason = if (length(reason) > 1L) reason[once] else reason), call = call)
+  reason <- if (length(reason) > 1L) reason[once] else reason
+  if (identical(kind, "widget")) {
+    return(widget_cards(map, ids[once], "disabled", TRUE, reason, call))
+  }
+  sm_send_each(map, "disable", ids[once], list(reason = reason), call = call)
 }
 
-#' Filter a stage map in Shiny
+#' Focus a stage map on some of its marks
 #'
-#' `r lifecycle::badge("experimental")` Keeps the marks of a map already on the page clear by link kind, by status or
-#' by the values of a column, and fades the rest; nothing moves. It is the filter the reader changes with the legend and
-#' the `lens` list of [stage_map()], so a call replaces what the reader chose there.
+#' `r lifecycle::badge("experimental")` Keeps the marks of a map clear by link kind, by status or
+#' by the values of a column, and fades the rest; nothing moves. It is the focus the reader changes with the legend and
+#' the `focus_column` list of [stage_map()], so a call replaces what the reader chose there.
 #'
-#' Each call sets the whole filter: an argument that is left out, `NULL` or of length zero filters nothing, and
-#' `sm_filter(proxy)` lets go of everything. A mark stays clear when it passes every argument given. `kinds`
+#' Each call sets the whole focus: an argument that is left out, `NULL` or of length zero keeps every mark clear, and
+#' `sm_focus(proxy)` lets go of everything. A mark stays clear when it passes every argument given. `kinds`
 #' keeps the links of those kinds and the cards they join; `statuses` keeps the cards with those statuses and the links
-#' between two of them; `values` keeps the cards and links that hold one of those words in the column `by`. While cards
-#' are lit with [sm_highlight()], a mark is clear only when both keep it.
+#' between two of them; `values` keeps the cards and links that hold one of those words in the column `column`. While
+#' cards are lit with [sm_highlight()], a mark is clear only when both keep it.
 #'
-#' The proxy does not know the map. For a kind or status the map does not have, or `values` on a map with no `lens` and
-#' no `by`, the page writes a warning to the browser's console and changes nothing. A value that no card holds is not an
-#' error: no card stays clear. `input$<id>_state$filter` reports the filter (see [sm_output()]).
+#' Given a [stage_map()] widget, `sm_focus()` sets the focus of the first draw, and a kind or status the map has not got
+#' is an error of class `stagemap_error_id`. The proxy does not know the map. For a kind or status the map does not
+#' have, or `values` on a map with no `focus_column` and no `column`, the page writes a warning to the browser's console
+#' and changes nothing. A value that no card holds is not an error: no card stays clear. `input$<id>_state$focus`
+#' reports the focus (see [sm_output()]).
 #'
-#' @param map A proxy made by [sm_proxy()].
+#' @param map A proxy made by [sm_proxy()], for a map on the page, or a [stage_map()] widget, for its first draw.
 #' @param ... Must stay empty. It makes every argument after it a named argument.
 #' @param kinds Link kind ids, as text that is not blank or whole numbers, with none missing; `NULL`, the default, or a
 #'   vector of length zero for all.
 #' @param statuses Status ids, given like `kinds`.
 #' @param values The words to keep clear, as text that is not blank or finite numbers, with none missing; `NULL`, the
 #'   default, or a vector of length zero for all.
-#' @param by The name of the column to read `values` in, as one string: the column `lens` of [stage_map()] names, or
-#'   another column the map sends to the page (one the engine has a field for, such as `sub`). `NULL`, the default, or a
-#'   vector of length zero means the map's `lens` column. Without `values` it does nothing.
-#' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
+#' @param column The name of the column to read `values` in, as one string: the column `focus_column` of [stage_map()]
+#'   names, or another column the map sends to the page (one the engine has a field for, such as `subtitle`).
+#'   `NULL`, the default, or a vector of length zero means the map's `focus_column`. Without `values` it does nothing.
+#' @returns The `map`: a proxy invisibly, a widget as it is, changed. A `map` that is neither is an error of class
+#'   `stagemap_error_widget`.
 #' @family shiny
 #' @examplesIf interactive()
 #' library(shiny)
+#' # A school play: who makes what
 #' cards <- data.frame(
-#'   id = c("draft", "review", "publish"),
-#'   label = c("Draft", "Review", "Publish"),
-#'   stage = c("write", "check", "ship"),
-#'   lane = "docs",
-#'   owner = c("Ann", "Bo", "Ann")
+#'   id = c("script", "costumes", "scenery"),
+#'   label = c("Learn the lines", "Sew the costumes", "Paint the scenery"),
+#'   stage = c("autumn", "winter", "winter"),
+#'   lane = "play",
+#'   maker = c("Ann", "Bo", "Ann")
 #' )
 #' ui <- fluidPage(
-#'   selectInput("owner", "Owner", c("Everyone" = "", "Ann", "Bo")),
+#'   selectInput("maker", "Who", c("Everyone" = "", "Ann", "Bo")),
 #'   sm_output("map", height = "420px")
 #' )
 #' server <- function(input, output, session) {
-#'   output$map <- sm_render(stage_map(cards, lens = "owner"))
-#'   observeEvent(input$owner, {
-#'     sm_proxy("map") |> sm_filter(values = if (nzchar(input$owner)) input$owner)
+#'   output$map <- sm_render(stage_map(cards, focus_column = "maker"))
+#'   observeEvent(input$maker, {
+#'     sm_proxy("map") |> sm_focus(values = if (nzchar(input$maker)) input$maker)
 #'   })
 #' }
 #' shinyApp(ui, server)
 #' @export
-sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by = NULL) {
+sm_focus <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, column = NULL) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
   check_dots(...)
-  checkmate::assert_character(by, min.chars = 1L, any.missing = FALSE, max.len = 1L, null.ok = TRUE)
+  # A vector of length zero is the map's own focus_column; one name is checked as text that is not blank.
+  if (length(column) > 0L || !is.character(column)) {
+    assert_text(column, "column", null_ok = TRUE)
+  }
   kinds <- sm_ids(kinds, "kinds")
   statuses <- sm_ids(statuses, "statuses")
   values <- sm_words(values)
   data <- drop_nulls(list(
     kinds = if (length(kinds) > 0L) I(kinds),
     statuses = if (length(statuses) > 0L) I(statuses),
-    field = if (length(values) > 0L && length(by) > 0L) unname(by),
+    column = if (length(values) > 0L && length(column) > 0L) unname(column),
     values = if (length(values) > 0L) I(values)
   ))
-  sm_send(map, "filter", data = if (length(data) > 0L) data, call = call)
+  data <- if (length(data) > 0L) data
+  if (identical(kind, "widget")) {
+    return(widget_focus(map, data, call))
+  }
+  sm_send(map, "focus", data = data, call = call)
   invisible(map)
 }
 
-#' Fold and unfold the stages and lanes of a stage map in Shiny
+#' Fold and unfold the stages and lanes of a stage map
 #'
-#' `r lifecycle::badge("experimental")` `sm_fold()` folds stages and lanes of a map already on the page: their
+#' `r lifecycle::badge("experimental")` `sm_fold()` folds stages and lanes of a map: their
 #' cards are drawn as counts by status, and the links that reached them attach to those. `sm_unfold()` draws the
 #' cards again. The reader can do the same with the buttons on the stage headings and lane names, and
-#' `input$<id>_state$folded` reports what is folded (see [sm_output()]).
+#' `input$<id>_state$folded` reports what is folded (see [sm_output()]). A selected card inside a fold stays selected,
+#' and the pill that stands for the fold shows it.
 #'
 #' `stages = TRUE` folds or unfolds every stage and `lanes = TRUE` every lane, without naming them. Each id sends one
-#' command, and `TRUE` one command for all of that kind. The `"levels"` and `"dates"` layouts have no folds: there, and
-#' for an id the map does not have, the page writes a warning to the browser's console and changes nothing. A map
-#' outside Shiny starts folded through the `folded` column of `stages` and `lanes` in [stage_map()].
+#' command, and `TRUE` one command for all of that kind. The `"dates"` layout has no folds: on a proxy,
+#' there and for an id the map does not have, the page writes a warning to the browser's console and changes nothing.
 #'
-#' @inheritParams sm_filter
+#' Given a [stage_map()] widget, `sm_fold()` and `sm_unfold()` set what is folded at the first draw: they start from
+#' the `folded` column of `stages` and `lanes`, or from an earlier call, add or take away, and check the ids against
+#' the map, so an id it has not got is an error of class `stagemap_error_id`. A dates map is returned as it
+#' is, with a warning of class `stagemap_warning_not_drawn`. `sm_unfold()` that draws a card again between a zone's
+#' cards is an error of class `stagemap_error_data` (see [add_zones()]).
+#'
+#' @inheritParams sm_focus
 #' @param stages,lanes The ids of the stages and lanes, as text that is not blank or whole numbers, with none missing,
 #'   or `TRUE` for every stage or lane; `NULL`, the default, or a vector of length zero for none. With nothing to fold
 #'   or unfold, nothing is sent, so `input$<id>_state$folded` can be given back as it is.
-#' @returns The proxy, invisibly. A `map` that is not a proxy is an error of class `stagemap_error_widget`.
+#' @returns The `map`: a proxy invisibly, a widget as it is, changed. A `map` that is neither is an error of class
+#'   `stagemap_error_widget`.
 #' @family shiny
 #' @examplesIf interactive()
 #' library(shiny)
+#' # A football club's season, match by match
 #' cards <- data.frame(
-#'   id = c("draft", "review", "publish"),
-#'   label = c("Draft", "Review", "Publish"),
-#'   stage = c("write", "check", "ship"),
-#'   lane = "docs"
+#'   id = c("home", "away", "cup"),
+#'   label = c("Home match", "Away match", "Cup final"),
+#'   stage = c("autumn", "winter", "spring"),
+#'   lane = "first_team"
 #' )
 #' ui <- fluidPage(
-#'   actionButton("fold", "Fold Write"),
-#'   actionButton("unfold", "Unfold Write"),
+#'   actionButton("fold", "Fold autumn"),
+#'   actionButton("unfold", "Unfold autumn"),
 #'   actionButton("fold_all", "Fold all stages"),
 #'   actionButton("unfold_all", "Unfold everything"),
 #'   sm_output("map", height = "420px")
@@ -523,8 +719,8 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #' server <- function(input, output, session) {
 #'   output$map <- sm_render(stage_map(cards))
 #'   proxy <- sm_proxy("map")
-#'   observeEvent(input$fold, sm_fold(proxy, stages = "write"))
-#'   observeEvent(input$unfold, sm_unfold(proxy, stages = "write"))
+#'   observeEvent(input$fold, sm_fold(proxy, stages = "autumn"))
+#'   observeEvent(input$unfold, sm_unfold(proxy, stages = "autumn"))
 #'   observeEvent(input$fold_all, sm_fold(proxy, stages = TRUE))
 #'   observeEvent(input$unfold_all, sm_unfold(proxy, stages = TRUE, lanes = TRUE))
 #' }
@@ -532,8 +728,11 @@ sm_filter <- function(map, ..., kinds = NULL, statuses = NULL, values = NULL, by
 #' @export
 sm_fold <- function(map, ..., stages = NULL, lanes = NULL) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
   check_dots(...)
+  if (identical(kind, "widget")) {
+    return(widget_fold(map, TRUE, sm_fold_ids(stages, "stages"), sm_fold_ids(lanes, "lanes"), call))
+  }
   sm_send_folds(map, "fold", stages, lanes, call)
 }
 
@@ -541,22 +740,108 @@ sm_fold <- function(map, ..., stages = NULL, lanes = NULL) {
 #' @export
 sm_unfold <- function(map, ..., stages = NULL, lanes = NULL) {
   call <- rlang::current_env()
-  sm_map_kind(map, widget_ok = FALSE, call = call)
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
   check_dots(...)
+  if (identical(kind, "widget")) {
+    return(widget_fold(map, FALSE, sm_fold_ids(stages, "stages"), sm_fold_ids(lanes, "lanes"), call))
+  }
   sm_send_folds(map, "unfold", stages, lanes, call)
 }
 
-# The `links` of sm_highlight() as the engine reads them: NULL for none (also a data frame with no rows), else
-# the rows with `from` and `to` as text and `kind` as text (left out when no row has one). Both ends of every link
-# must be in `ids`, and a link needs lit cards to join, so links with no ids are refused.
+#' Show a moment or a variant of a stage map
+#'
+#' `sm_moment()` shows one moment of the map's player, as the reader's Next and Back buttons do, and stops a play.
+#' `sm_variant()` shows one variant, as the reader's variant buttons do. Given a proxy from [sm_proxy()], each changes
+#' a map already on the page, and `input$<id>_state` reports the moment and the variant (see [sm_output()]). Given a
+#' [stage_map()] widget, each sets what the first draw shows.
+#'
+#' A moment is an id of the map's moments from [add_moments()], or a stage's id when the map has none, since the player
+#' then plays one moment per stage; `NULL` is the start. A map with fewer than two moments has nothing to play: the
+#' moment is kept but not shown, and the page writes a warning to the browser's console. A variant is an id of the
+#' map's variants from [add_variants()]: a selected card that the variant still holds stays selected, and one it leaves
+#' out is let go of. Without `sm_variant()`, the map starts on its first variant.
+#'
+#' On a widget the ids are checked against the map, so each goes after the `add_*()` call that adds what it names: an
+#' id the map has not got is an error of class `stagemap_error_id`. A proxy does not know the map: for an id it has not
+#' got, the page writes a warning to the browser's console and changes nothing.
+#'
+#' @param map A proxy made by [sm_proxy()], for a map on the page, or a [stage_map()] widget, for its first draw.
+#' @param id The id of the moment or variant, as one string or whole number. `sm_moment()` takes `NULL` for the start;
+#'   `sm_variant()` needs an id.
+#' @returns The `map`: a proxy invisibly, a widget as it is, changed. A `map` that is neither is an error of class
+#'   `stagemap_error_widget`, and on a widget an id the map has not got is an error of class `stagemap_error_id`.
+#' @family shiny
+#' @examples
+#' # A ferry that runs a short route in winter and calls at the island in summer
+#' map <- stage_map(
+#'   data.frame(
+#'     id = c("quay", "island", "harbour"),
+#'     label = c("Town quay", "Island", "Harbour"),
+#'     stage = c("leave", "call", "arrive"),
+#'     lane = "ferry",
+#'     variants = c(NA, "summer", NA)
+#'   )
+#' ) |>
+#'   add_links(data.frame(
+#'     from = c("quay", "island", "quay"),
+#'     to = c("island", "harbour", "harbour")
+#'   )) |>
+#'   add_variants(data.frame(id = c("winter", "summer"), label = c("Winter", "Summer"))) |>
+#'   sm_variant("summer") |>
+#'   sm_moment("call")
+#' class(map)
+#' @examplesIf interactive()
+#' library(shiny)
+#' ui <- fluidPage(
+#'   actionButton("winter", "Winter timetable"),
+#'   actionButton("start", "Back to the start"),
+#'   sm_output("map", height = "420px")
+#' )
+#' server <- function(input, output, session) {
+#'   output$map <- sm_render(map)
+#'   proxy <- sm_proxy("map")
+#'   observeEvent(input$winter, sm_variant(proxy, "winter"))
+#'   observeEvent(input$start, sm_moment(proxy, NULL))
+#' }
+#' shinyApp(ui, server)
+#' @export
+sm_moment <- function(map, id) {
+  call <- rlang::current_env()
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  sm_need(missing(id), "id", "Give the moment's id, or {.code NULL} for the start.", call)
+  assert_id_values(id, "id", len = 1L, null_ok = TRUE, call = call)
+  id <- if (!is.null(id)) as_text(id)
+  if (identical(kind, "widget")) {
+    return(widget_moment(map, id, call))
+  }
+  sm_send(map, "moment", data = if (!is.null(id)) list(id = id), call = call)
+  invisible(map)
+}
+
+#' @rdname sm_moment
+#' @export
+sm_variant <- function(map, id) {
+  call <- rlang::current_env()
+  kind <- sm_map_kind(map, widget_ok = TRUE, call = call)
+  sm_need(missing(id), "id", "Give the variant's id.", call)
+  assert_id_values(id, "id", len = 1L, call = call)
+  id <- as_text(id)
+  if (identical(kind, "widget")) {
+    return(widget_variant(map, id, call))
+  }
+  sm_send(map, "variant", data = list(id = id), call = call)
+  invisible(map)
+}
+
+# The `links` of sm_highlight() as the engine reads them: NULL for none (also a vector of length zero), else the link
+# ids as text. A link needs lit cards to join, so links with no ids are refused.
 sm_highlight_links <- function(links, ids, call) {
-  checkmate::assert_data_frame(links, null.ok = TRUE)
   checkmate::assert_character(ids, any.missing = FALSE)
   checkmate::assert_environment(call)
-  if (is.null(links) || nrow(links) == 0L) {
+  links <- sm_ids(links, "links")
+  if (length(links) == 0L) {
     return(NULL)
   }
-  checkmate::assert_names(names(links), must.include = c("from", "to"), .var.name = "names(links)")
   if (length(ids) == 0L) {
     sm_abort(
       c(
@@ -567,17 +852,50 @@ sm_highlight_links <- function(links, ids, call) {
       call = call
     )
   }
-  # The ends are checked here (none missing, none blank); they are used as given below.
-  sm_ids(links$from, "links$from")
-  sm_ids(links$to, "links$to")
-  out <- data.frame(from = as_text(links$from), to = as_text(links$to))
-  # A link may have no kind (NA, as the state reports it); the kinds it has are ids like the ends.
-  kind <- links$kind
-  if (!is.null(kind) && !all(is.na(kind))) {
-    assert_id_values(kind[!is.na(kind)], "links$kind")
-    out$kind <- as_text(kind)
+  I(links)
+}
+
+# The ids of the links of a map's R data `data`, as the engine names them (its linkIdsOf()): a link's own `id`, kept by
+# the first link that has it; else its row number, or `row:<n>` (and `row:row:<n>`, ...) while another link's own id
+# is that name. A blank or missing `id` counts as none. `character(0)` for a map without links.
+map_link_ids <- function(data) {
+  checkmate::assert_list(data, names = "named")
+  links <- data$links
+  if (!is.data.frame(links) || nrow(links) == 0L) {
+    return(character())
   }
-  outside <- setdiff(c(out$from, out$to), ids)
+  own <- if (is.null(links[["id"]])) rep(NA_character_, nrow(links)) else text_or_na(links[["id"]])
+  own[duplicated(own) & !is.na(own)] <- NA_character_
+  taken <- own[!is.na(own)]
+  vapply(
+    seq_along(own),
+    function(i) {
+      if (!is.na(own[[i]])) {
+        return(own[[i]])
+      }
+      name <- as.character(i)
+      while (name %in% taken) {
+        name <- paste0("row:", name)
+      }
+      name
+    },
+    character(1)
+  )
+}
+
+# The map `map` (a stage_map() widget) drawn again with `ids` and `links` lit, in place of what an earlier call lit:
+# none lets go. The ids must be cards of the map.
+sm_highlight_widget <- function(map, ids, links, call) {
+  checkmate::assert_class(map, "stagemap_widget")
+  checkmate::assert_character(ids, any.missing = FALSE)
+  checkmate::assert_character(links, any.missing = FALSE, null.ok = TRUE)
+  checkmate::assert_environment(call)
+  data <- map_read_data(map)
+  widget_check_ids(data, "cards", ids, "card", "ids", call)
+  widget_check_ids(data, "links", as.character(links), "link", "links", call)
+  known <- map_link_ids(data)
+  ends <- data$links[match(as.character(links), known), , drop = FALSE]
+  outside <- setdiff(c(as_text(ends$from), as_text(ends$to)), ids)
   if (length(outside) > 0L) {
     sm_abort(
       c(
@@ -588,29 +906,5 @@ sm_highlight_links <- function(links, ids, call) {
       call = call
     )
   }
-  out
-}
-
-# The map `map` (a stage_map() widget) drawn again with `ids` and `links` lit, in place of what an earlier call lit:
-# none lets go. The ids must be cards of the map.
-sm_highlight_widget <- function(map, ids, links, call) {
-  checkmate::assert_class(map, "stagemap_widget")
-  checkmate::assert_character(ids, any.missing = FALSE)
-  checkmate::assert_data_frame(links, null.ok = TRUE)
-  checkmate::assert_environment(call)
-  data <- sm_widget_data(map)
-  unknown <- setdiff(ids, as_text(data$cards$id))
-  if (length(unknown) > 0L) {
-    sm_abort(
-      c(
-        "{.arg ids} has cards that the map does not have: {.val {unknown}}.",
-        "i" = "Use an id from {.field cards$id}."
-      ),
-      class = "stagemap_error_id",
-      call = call
-    )
-  }
-  data$options <- as.list(data$options)
-  data$options$highlight <- if (length(ids) > 0L) drop_nulls(list(ids = I(ids), links = links))
-  sm_rebuild(map, data, call = call)
+  widget_set_option(map, "highlight", if (length(ids) > 0L) drop_nulls(list(ids = I(ids), links = links)), call)
 }

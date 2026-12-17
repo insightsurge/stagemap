@@ -10,7 +10,17 @@ slim <- function(...) {
   )
   changes <- list(...)
   args[names(changes)] <- changes
-  do.call(stage_map, args)
+  do.call(stage_map, with_switches(args))
+}
+
+# `args` for stage_map() with the switches of map_options() among them gathered into `options`, so a test can name a
+# switch beside the other arguments. A test of map_options() itself calls it directly.
+with_switches <- function(args) {
+  switches <- names(args) %in% names(formals(map_options))[-1L]
+  if (!any(switches)) {
+    return(args)
+  }
+  c(args[!switches], list(options = do.call(map_options, args[switches])))
 }
 
 # Two cards in one stage and lane, to join with links.
@@ -34,7 +44,7 @@ canonical <- function(x) {
 hosted_of <- function(widget) unlist(data_of(widget)$options$hosted)
 
 # A map with every kind of data in it, for the browser tests: four cards in two stages and two lanes, a stage with a
-# text (so the side panel has something to show), a zone with a note, links with a kind, steps and variants.
+# text (so the side panel has something to show), a zone with a note, links with a kind, moments and variants.
 full_map <- function(...) {
   args <- list(
     cards = data.frame(
@@ -42,7 +52,7 @@ full_map <- function(...) {
       label = c("Draft", "Review", "Publish", "Archive"),
       stage = c("write", "check", "check", "ship"),
       lane = c("docs", "docs", "code", "code"),
-      status = c("done", "running", "waiting", "waiting"),
+      status = c("done", "active", "waiting", "waiting"),
       zone = c(NA, "sign", "sign", NA),
       owner = c("Ann", "Bo", "Cy", "Di")
     ),
@@ -55,11 +65,11 @@ full_map <- function(...) {
   )
   changes <- list(...)
   args[names(changes)] <- changes
-  map <- do.call(stage_map, args)
+  map <- do.call(stage_map, with_switches(args))
   map |>
     add_links(
       data.frame(from = c("a", "b", "c"), to = c("b", "c", "d"), kind = c("hand", "hand", NA)),
       kinds = data.frame(id = "hand", label = "Handed over", line = "dashed")
     ) |>
-    add_zones(data.frame(id = "sign", label = "Needs sign-off", note = "Two people read it."))
+    add_zones(data.frame(id = "sign", label = "Needs sign-off", text = "Two people read it."))
 }

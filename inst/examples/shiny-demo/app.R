@@ -23,10 +23,10 @@ cards <- data.frame(
   ),
   stage = c("plan", "plan", "build", "build", "build", "finish", "check", "check"),
   lane = c("design", "paper", "build", "build", "build", "build", "paper", "paper"),
-  status = c("done", "done", "done", "running", "waiting", "waiting", "waiting", "waiting"),
+  status = c("done", "done", "done", "active", "waiting", "waiting", "waiting", "waiting"),
   zone = c(NA, NA, NA, NA, NA, NA, "signoff", "signoff"),
   variants = c(NA, NA, NA, NA, NA, "full", NA, NA),
-  sub = c("Ana", "Ben", "Cho", "Cho", "Dev", "Eli", "Ben", "Ana")
+  subtitle = c("Ana", "Ben", "Cho", "Cho", "Dev", "Eli", "Ben", "Ana")
 )
 stages <- data.frame(
   id = c("plan", "build", "finish", "check"),
@@ -38,39 +38,60 @@ lanes <- data.frame(id = c("design", "paper", "build"), label = c("Design", "Pap
 links <- data.frame(
   from = c("plan", "plan", "permit", "base", "frame", "roof", "paint", "inspect"),
   to = c("permit", "base", "base", "frame", "roof", "paint", "inspect", "handover"),
-  kind = c("hand", NA, "hand", NA, NA, NA, "check", "check")
+  kind = c("hand", NA, "hand", NA, NA, NA, "check", "check"),
+  # What travels along each link, which the relay layout draws
+  item = c("drawings", NA, "drawings", "shed", "shed", "shed", "shed", "shed")
+)
+items <- data.frame(
+  id = c("drawings", "shed"),
+  label = c("Shed drawings", "The shed"),
+  group = c("Paper", "Building")
 )
 kinds <- data.frame(
   id = c("hand", "check"),
   label = c("Handed over", "Needs a check"),
   line = c("dashed", "dotted")
 )
-steps <- data.frame(
+moments <- data.frame(
   id = c("s1", "s2", "s3"),
   label = c("Start", "Frame goes up", "Finish"),
   stage = c("plan", "build", "check")
 )
-changes <- data.frame(step = c("s2", "s3"), card = c("frame", "roof"), status = c("done", "running"))
-zones <- data.frame(id = "signoff", label = "Needs sign-off", note = "Two people read it before the keys change hands.")
+changes <- data.frame(moment = c("s2", "s3"), card = c("frame", "roof"), status = c("done", "active"))
+zones <- data.frame(id = "signoff", label = "Needs sign-off", text = "Two people read it before the keys change hands.")
 variants <- data.frame(id = c("full", "basic"), label = c("Full finish", "Basic finish"))
 
-# The map for a layout: the grid draws every kind of data; "levels" flows each lane into one card and has variants;
-# "dates" draws a table of lanes by stages, one stage a day.
+# The map for a layout: the grid draws every kind of data; "dates" draws a table of lanes by stages, one stage a day;
+# "relay" has no lanes and lists on each card the items that stay there.
 build_map <- function(layout) {
-  base <- if (identical(layout, "levels")) {
-    stage_map(cards, stages, lanes, title = "Garden shed", layout = "levels", target = "handover", variant = "full")
+  base <- if (identical(layout, "relay")) {
+    relay_map(
+      cards[setdiff(names(cards), "lane")],
+      stages[setdiff(names(stages), "date")],
+      title = "Garden shed",
+      options = map_options(outside_click = "keep", item_rows = TRUE)
+    )
   } else {
-    stage_map(cards, stages, lanes, title = "Garden shed", layout = layout)
+    stage_map(
+      cards,
+      stages,
+      lanes,
+      title = "Garden shed",
+      layout = layout,
+      options = map_options(outside_click = "keep")
+    )
   }
   base |>
     add_links(links, kinds = kinds) |>
     add_zones(zones) |>
-    add_steps(steps, changes = changes) |>
-    add_variants(variants)
+    add_moments(moments, changes = changes) |>
+    add_variants(variants) |>
+    add_items(items) |>
+    sm_variant("full")
 }
 
-# --- Trace questions: sm_trace(), sm_orphans() and sm_missing() -----------------------------------------------------
-# The buttons below light the answers of sm_trace(), sm_orphans() and sm_missing() with sm_highlight().
+# --- Trace questions: sm_trace() and sm_unlinked() ------------------------------------------------------------------
+# The buttons below light the answers of sm_trace() and sm_unlinked() with sm_highlight().
 stage_choices <- setNames(stages$id, stages$label)
 
 # --- The page -------------------------------------------------------------------------------------------------------
@@ -88,7 +109,7 @@ ui <- fluidPage(
     sidebarPanel(
       width = 4,
       h4("Draw"),
-      selectInput("layout", "Layout", c("grid", "levels", "dates")),
+      selectInput("layout", "Layout", c("grid", "dates", "relay")),
       h4("Choose cards"),
       selectInput(
         "ids",
@@ -196,16 +217,16 @@ server <- function(input, output, session) {
   })
   observeEvent(input$orphans, {
     show_errors({
-      loose <- sm_orphans(build_map(input$layout))
+      loose <- sm_unlinked(build_map(input$layout))
       show_trace(loose$id, "No link")
     })
   })
   observeEvent(input$missing, {
     req(input$missing_stage, input$missing_linked)
     show_errors({
-      gaps <- sm_missing(
+      gaps <- sm_unlinked(
         build_map(input$layout),
-        input$missing_stage,
+        stages = input$missing_stage,
         linked_to = input$missing_linked
       )
       show_trace(gaps$id, "Missing a link")

@@ -19,31 +19,41 @@ functions, with every column (also the columns the engine does not read). Use it
 change a table and build the map again.
 }
 \details{
+The arrows that the \code{after} column of \code{cards} makes (see \code{\link[=stage_map]{stage_map()}}) are not rows of \code{links}: the column comes
+back with the cards, and \code{links} holds what \code{\link[=add_links]{add_links()}} was given.
+
 The list holds only the tables the map has, in the order \code{cards}, \code{stages}, \code{lanes}, \code{statuses}, \code{links}, \code{kinds},
-\code{zones}, \code{steps}, \code{changes} and \code{variants}. \code{stages} and \code{lanes} are always there: when \code{\link[=stage_map]{stage_map()}} was not given
-them, they are the tables it took from the cards. \code{statuses} is there only when it was given as a data frame; given
-as a named character vector, it is an argument, not a table. \code{\link[=sm_code]{sm_code()}} gives the code that builds the map
-again.
+\code{zones}, \code{moments}, \code{changes}, \code{variants}, \code{items} and \code{stays}. \code{stages} is always there, and so is \code{lanes} but on a
+relay map, which has none: when \code{\link[=stage_map]{stage_map()}} was not given them, they are the tables it took from the cards.
+\code{statuses} is there only when it was given as a data frame; given as a named character vector, it is an argument, not
+a table. \code{\link[=sm_code]{sm_code()}} gives the code that builds the map again.
 }
 \examples{
+# A beekeeper's year: the hive is checked in summer, the honey jarred in autumn
 map <- stage_map(
-  data.frame(id = c("a", "b"), label = c("Draft", "Review"), stage = c("w", "c"), lane = "docs")
+  data.frame(
+    id = c("hive", "jars"),
+    label = c("Check the hive", "Fill the jars"),
+    stage = c("summer", "autumn"),
+    lane = "bees"
+  )
 ) |>
-  add_links(data.frame(from = "a", to = "b"))
+  add_links(data.frame(from = "hive", to = "jars"))
 tables <- sm_tables(map)
 names(tables)
 tables$stages
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=stage_map]{stage_map()}}
 }

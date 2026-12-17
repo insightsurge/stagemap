@@ -25,6 +25,19 @@ sm_kit_version <- function() {
   sm_read("stage-map.json")$version
 }
 
+# The names of the engine's icons. The contract does not list them, so they are read from the list the engine's script
+# draws from, once.
+sm_icon_names <- function() {
+  if (is.null(spec_cache$icons)) {
+    lines <- readLines(system.file("kit", "stage-map.js", package = "stagemap"), warn = FALSE, encoding = "UTF-8")
+    after <- lines[-seq_len(grep("const ICONS = Object.freeze({", lines, fixed = TRUE)[1L])]
+    block <- after[seq_len(grep("^\\s*\\}\\);", after)[1L] - 1L)]
+    entry <- "^ {4}'?([a-z0-9-]+)'?: '.*$"
+    spec_cache$icons <- sub(entry, "\\1", grep(entry, block, value = TRUE))
+  }
+  spec_cache$icons
+}
+
 # The fields of the contract that this package reads: every one except an old name. The contract marks an old name with
 # `old_name_of` and still lists it, because the engine reads it for a time; R takes and sends only the new name, so a
 # list of old names is not kept here.
@@ -42,13 +55,37 @@ normalise_field <- function(field) {
   if (identical(type, "json")) {
     type <- "any"
   }
+  values <- field$values
   list(
     type = type,
     required = isTRUE(field$required),
-    values = unlist(field$values),
+    required_unless = field$required_unless,
+    values = if (!is.null(values)) vapply(values, as.character, ""),
+    flags = if (!is.null(values)) as.logical(unlist(Filter(is.logical, values))),
     default = field$default,
     fields = if (!is.null(field$fields)) lapply(current_fields(field$fields), normalise_field)
   )
+}
+
+# `fields` (the fields of a map's data, or of one of its tables) with each field the contract requires only unless the
+# options say otherwise (`required_unless`, such as `list(layout = "relay")`) made optional where `options` match every
+# value given there. Caller: sm_widget(), which knows the map's options.
+sm_required_for <- function(fields, options) {
+  checkmate::assert_list(fields, names = "named")
+  checkmate::assert_list(options, null.ok = TRUE)
+  lapply(fields, function(field) {
+    unless <- field$required_unless
+    if (isTRUE(field$required) && length(unless) > 0L) {
+      met <- vapply(names(unless), function(name) identical(as_text(options[[name]]), as_text(unless[[name]])), TRUE)
+      if (all(met)) {
+        field$required <- FALSE
+      }
+    }
+    if (!is.null(field$fields)) {
+      field$fields <- sm_required_for(field$fields, options)
+    }
+    field
+  })
 }
 
 # The fields a widget's data holds. The contract lists the map's `options` beside its `data`, but the engine reads

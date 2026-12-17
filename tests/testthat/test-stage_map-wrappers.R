@@ -7,60 +7,8 @@ flow_cards <- data.frame(
 
 days <- data.frame(id = c("s", "t"), label = c("Monday", "Tuesday"), date = c("2026-03-02", "2026-03-03"))
 
-board_cards <- data.frame(
-  id = c("a", "b", "c"),
-  label = c("A", "B", "C"),
-  lane = "l",
-  status = c("running", "done", "running")
-)
-
 stage_labels <- function(map) vapply(data_of(map)$stages, function(stage) stage$label, "")
 stage_ids <- function(map) vapply(data_of(map)$stages, function(stage) stage$id, "")
-
-describe("level_map()", {
-  it("is stage_map() with the levels layout and the target", {
-    map <- level_map(flow_cards, target = "c", title = "T")
-    expect_s3_class(map, "stagemap_widget")
-    expect_identical(map$x$data, stage_map(flow_cards, title = "T", layout = "levels", target = "c")$x$data)
-  })
-
-  it("takes layers, and its code builds the same map", {
-    map <- level_map(flow_cards, target = "c") |>
-      add_links(data.frame(from = c("a", "b"), to = "c"))
-    code <- expect_code_rebuilds(map)
-    expect_match(paste(code, collapse = " "), "layout = \"levels\"", fixed = TRUE)
-    expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
-  })
-
-  it("needs target, and names it", {
-    expect_error(level_map(flow_cards), "target", class = "stagemap_error_data")
-    expect_error(level_map(flow_cards, target = NULL), "target", class = "stagemap_error_data")
-    expect_error(level_map(flow_cards, target = c("a", "b")), "target")
-    expect_error(level_map(flow_cards, target = "z"), "target", class = "stagemap_error_data")
-  })
-
-  it("refuses layout, an unnamed value, an unknown name and a name given twice, naming itself", {
-    error <- expect_error(level_map(flow_cards, target = "c", layout = "grid"), class = "stagemap_error_dots")
-    expect_match(conditionMessage(error), "layout", fixed = TRUE)
-    expect_identical(error$call[[1]], quote(level_map))
-    expect_error(level_map(flow_cards, NULL, NULL, "x", target = "c"), "without a name", class = "stagemap_error_dots")
-    expect_error(level_map(flow_cards, target = "c", titel = "T"), "titel", class = "stagemap_error_dots")
-    expect_error(level_map(flow_cards, target = "c", title = "a", title = "b"), "once", class = "stagemap_error_dots")
-  })
-
-  it("names itself in an error of stage_map(), and does not offer target among the names to pass on", {
-    error <- expect_error(level_map(flow_cards, target = "z"), class = "stagemap_error_data")
-    expect_identical(error$call[[1]], quote(level_map))
-    error <- expect_error(level_map(flow_cards, target = "c", titel = "T"), class = "stagemap_error_dots")
-    expect_false(grepl("target", conditionMessage(error), fixed = TRUE))
-  })
-
-  it("checks its tables", {
-    expect_error(level_map("cards", target = "c"), "cards")
-    expect_error(level_map(flow_cards, stages = "s", target = "c"), "stages")
-    expect_error(level_map(flow_cards, lanes = "l", target = "c"), "lanes")
-  })
-})
 
 describe("date_map()", {
   it("is stage_map() with the dates layout, from dates written as text", {
@@ -103,7 +51,7 @@ describe("date_map()", {
     for (stages in list(days, transform(days, date = as.Date(date)))) {
       map <- date_map(flow_cards, stages)
       code <- expect_code_rebuilds(map)
-      expect_match(paste(code, collapse = " "), "layout = \"dates\"", fixed = TRUE)
+      expect_match(paste(code, collapse = " "), "date_map(cards, stages)", fixed = TRUE)
     }
   })
 
@@ -121,21 +69,16 @@ describe("date_map()", {
   })
 
   it("names itself in an error of stage_map()", {
-    error <- expect_error(date_map(flow_cards, days, legend = "x"), "legend")
+    error <- expect_error(date_map(flow_cards, days, title = c("a", "b")), "title")
     expect_identical(error$call[[1]], quote(date_map))
   })
 
-  it("says why layout and target cannot be given", {
-    expect_error(date_map(flow_cards, days, target = "a"), "has no target", class = "stagemap_error_dots")
+  it("says why layout cannot be given", {
     expect_error(date_map(flow_cards, days, layout = "grid"), "draws the dates layout", class = "stagemap_error_dots")
-    expect_error(level_map(flow_cards, target = "c", layout = "grid"), "levels layout", class = "stagemap_error_dots")
-    expect_error(board_map(board_cards, target = "a"), "has no target", class = "stagemap_error_dots")
-    expect_error(board_map(board_cards, layout = "grid"), "is a grid", class = "stagemap_error_dots")
-    expect_error(board_map(board_cards, stages = days), "columns", class = "stagemap_error_dots")
   })
 
-  it("refuses layout, target, an unnamed value and an unknown name, naming itself", {
-    for (given in list(list(layout = "grid"), list(target = "a"), list(titel = "T"))) {
+  it("refuses layout, an unnamed value and an unknown name, naming itself", {
+    for (given in list(list(layout = "grid"), list(into = "a"), list(titel = "T"))) {
       error <- expect_error(
         do.call(date_map, c(list(flow_cards, days), given)),
         names(given),
@@ -153,173 +96,12 @@ describe("date_map()", {
   })
 })
 
-describe("board_map()", {
-  it("draws one column for each status present, in the engine's order, with the engine's words", {
-    map <- board_map(board_cards)
-    expect_s3_class(map, "stagemap_widget")
-    expect_identical(stage_ids(map), c("done", "running"))
-    expect_identical(stage_labels(map), c("done", "running"))
-    expect_identical(vapply(data_of(map)$cards, function(card) card$stage, ""), board_cards$status)
-    expect_identical(data_of(map)$options$layout, "grid")
-  })
-
-  it("reads the default words from the engine's contract", {
-    fields <- sm_spec()$fields
-    fields$options$fields$statuses$fields$done$default <- "Finished"
-    local_spec(list(fields = fields))
-    expect_identical(stage_labels(board_map(board_cards)), c("Finished", "running"))
-  })
-
-  it("takes the words and the order from statuses, in either form", {
-    map <- board_map(board_cards, statuses = c(running = "Now", done = "Over"))
-    expect_identical(stage_ids(map), c("running", "done"))
-    expect_identical(stage_labels(map), c("Now", "Over"))
-    cards <- transform(board_cards, status = c("blocked", "done", "held"))
-    rows <- data.frame(id = c("held", "blocked"), label = c(NA, "Blocked"))
-    map <- board_map(cards, statuses = rows)
-    expect_identical(stage_ids(map), c("held", "blocked", "done"))
-    expect_identical(stage_labels(map), c("held", "Blocked", "done"))
-    expect_identical(stage_labels(board_map(cards, statuses = rows["id"])), c("held", "blocked", "done"))
-  })
-
-  it("draws the columns named, in order, with an empty one for a status no card has", {
-    map <- board_map(board_cards, columns = c("waiting", "running", "done"))
-    expect_identical(stage_ids(map), c("waiting", "running", "done"))
-  })
-
-  it("takes the columns from the levels of a factor status, all of them and in order", {
-    cards <- transform(board_cards, status = factor(status, levels = c("waiting", "running", "done")))
-    expect_identical(stage_ids(board_map(cards)), c("waiting", "running", "done"))
-    expect_identical(stage_ids(board_map(cards, statuses = c(done = "Over"))), c("waiting", "running", "done"))
-    expect_identical(stage_ids(board_map(cards, columns = c("done", "running"))), c("done", "running"))
-    odd <- transform(board_cards, status = factor(status, levels = c("running", "done", "odd")))
-    error <- expect_error(board_map(odd), "levels of", class = "stagemap_error_data")
-    expect_match(conditionMessage(error), "odd", fixed = TRUE)
-  })
-
-  it("replaces a stage column, takes factors and lanes, and layers", {
-    cards <- transform(board_cards, stage = "old", status = factor(status))
-    lanes <- data.frame(id = "l", label = "Lane")
-    map <- board_map(cards, lanes = lanes) |> add_links(data.frame(from = "a", to = "b"))
-    expect_identical(data_of(map)$cards[[1]]$stage, "running")
-    expect_identical(data_of(map)$lanes[[1]]$label, "Lane")
-    expect_length(data_of(map)$links, 1L)
-  })
-
-  it("gives code that builds the same map", {
-    map <- board_map(board_cards, columns = c("waiting", "running", "done"), statuses = c(done = "Over")) |>
-      add_links(data.frame(from = "a", to = "b"))
-    code <- expect_code_rebuilds(map)
-    expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
-  })
-
-  it("refuses cards with no status, naming them", {
-    cards <- transform(board_cards, status = c(NA, "done", " "))
-    error <- expect_error(board_map(cards), class = "stagemap_error_data")
-    expect_match(conditionMessage(error), "\"a\"", fixed = TRUE)
-    expect_match(conditionMessage(error), "\"c\"", fixed = TRUE)
-    expect_error(board_map(board_cards[c("id", "label", "lane")]), "\"b\"", class = "stagemap_error_data")
-    expect_error(board_map(data.frame(label = "A", lane = "l")), "1", class = "stagemap_error_data")
-  })
-
-  it("refuses a card whose status is not in columns, naming it", {
-    error <- expect_error(board_map(board_cards, columns = "running"), class = "stagemap_error_data")
-    expect_match(conditionMessage(error), "\"b\"", fixed = TRUE)
-    expect_identical(error$call[[1]], quote(board_map))
-  })
-
-  it("refuses a column that is no status or is named twice, and a status it does not know", {
-    expect_error(
-      board_map(board_cards, columns = c("done", "running", "doen")),
-      "doen",
-      class = "stagemap_error_data"
-    )
-    expect_error(
-      board_map(board_cards, columns = c("done", "running", "done")),
-      "once",
-      class = "stagemap_error_data"
-    )
-    expect_error(
-      board_map(transform(board_cards, status = "odd")),
-      "odd",
-      class = "stagemap_error_data"
-    )
-    expect_error(board_map(board_cards, columns = NA), "columns")
-    expect_error(board_map(board_cards, columns = ""), "columns")
-  })
-
-  it("refuses stages, layout, target, an unnamed value and an unknown name", {
-    for (given in list(list(stages = days), list(layout = "levels"), list(target = "a"), list(titel = "T"))) {
-      expect_error(do.call(board_map, c(list(board_cards), given)), names(given), class = "stagemap_error_dots")
-    }
-    expect_error(board_map(board_cards, days), "without a name", class = "stagemap_error_dots")
-  })
-
-  it("names itself in an error of stage_map()", {
-    error <- expect_error(board_map(transform(board_cards, tone = "purple")), class = "stagemap_error_data")
-    expect_identical(error$call[[1]], quote(board_map))
-    error <- expect_error(board_map(board_cards, legend = "x"), "legend")
-    expect_identical(error$call[[1]], quote(board_map))
-  })
-
-  it("checks its tables and its statuses", {
-    expect_error(board_map("cards"), "cards")
-    expect_error(board_map(board_cards, lanes = "l"), "lanes")
-    expect_error(board_map(board_cards, statuses = 1), "statuses")
-  })
-})
-
-describe("the helpers of the maps with a function of their own", {
-  it("check_map_dots() checks its arguments", {
-    expect_error(check_map_dots("dots", c(layout = "why"), environment()), "dots")
-    expect_error(check_map_dots(list(), "why", environment()), "why")
-    expect_error(check_map_dots(list(), c(layout = "why"), "call"), "call")
-  })
-
-  it("date_map_check_stages() and date_map_day_problems() check their arguments", {
-    expect_error(date_map_check_stages("days", environment()), "stages")
-    expect_error(date_map_check_stages(days, "call"), "call")
-    expect_error(date_map_day_problems(1), "date")
-  })
-
-  it("board_map_cards() checks its arguments", {
-    expect_error(board_map_cards("cards", TRUE), "cards")
-    expect_error(board_map_cards(board_cards, "a"), "rows")
-  })
-
-  it("board_map_statuses() checks its arguments", {
-    expect_error(board_map_statuses("cards", environment()), "cards")
-    expect_error(board_map_statuses(board_cards, "call"), "call")
-  })
-
-  it("board_map_named() and board_map_order() check their arguments", {
-    expect_error(board_map_named(1), "statuses")
-    expect_error(board_map_order(1, NULL), "found")
-  })
-
-  it("board_map_check_columns() checks its arguments", {
-    check <- function(columns = "done", cards = board_cards, found = "done", from = "columns", call = environment()) {
-      board_map_check_columns(columns, cards, found, NULL, from, call)
-    }
-    expect_error(check(columns = 1), "columns")
-    expect_error(check(cards = "cards"), "cards")
-    expect_error(check(found = 1), "found")
-    expect_error(check(from = ""), "from")
-    expect_error(check(call = "call"), "call")
-  })
-
-  it("board_map_words() checks its arguments", {
-    expect_error(board_map_words(1, NULL), "columns")
-  })
-})
-
 describe("the maps with a function of their own and warnings", {
   it("name the function called in a warning of stage_map()", {
     odd <- c(odd = "x")
     for (map in list(
-      quote(level_map(flow_cards, target = "c", statuses = odd)),
       quote(date_map(flow_cards, days, statuses = odd)),
-      quote(board_map(board_cards, statuses = odd))
+      quote(relay_map(flow_cards[c("id", "label", "stage")], statuses = odd))
     )) {
       warnings <- list()
       withCallingHandlers(eval(map), warning = function(w) {
@@ -333,26 +115,12 @@ describe("the maps with a function of their own and warnings", {
   })
 })
 
-describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and date_map()", {
-  it("accept maps from board_map(), level_map() and date_map() in sm_highlight()", {
-    maps <- list(
-      board = board_map(board_cards),
-      level = level_map(flow_cards, target = "c"),
-      date = date_map(flow_cards, days)
-    )
-    for (name in names(maps)) {
-      lit <- sm_highlight(maps[[name]], c("a", "b"))
-      expect_s3_class(lit, "stagemap_widget")
-      expect_identical(data_of(lit)$options$highlight, list(ids = list("a", "b")))
-    }
-  })
-
+describe("sm_highlight() and sm_proxy() verbs on date_map() and relay_map()", {
   it("render each wrapper with sm_render() and send every sm_proxy() verb without error", {
     skip_if_not_installed("shiny")
     maps <- list(
-      board = board_map(board_cards),
-      level = level_map(flow_cards, target = "c"),
-      date = date_map(flow_cards, days)
+      date = date_map(flow_cards, days),
+      relay = relay_map(flow_cards[c("id", "label", "stage")])
     )
     for (name in names(maps)) {
       shiny::testServer(
@@ -368,7 +136,7 @@ describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and da
               sm_show("b") |>
               sm_disable("a", "Wait") |>
               sm_enable("a") |>
-              sm_filter(statuses = "done") |>
+              sm_focus(statuses = "done") |>
               sm_fold(stages = "s") |>
               sm_unfold(stages = "s")
           )
@@ -379,5 +147,107 @@ describe("sm_highlight() and sm_proxy() verbs on board_map(), level_map() and da
         }
       )
     }
+  })
+})
+
+describe("column_names on date_map() and relay_map()", {
+  tasks <- data.frame(task_id = c("a", "c"), label = c("A", "C"), phase = c("s", "t"), lane = "l")
+  names_of <- c(id = "task_id", stage = "phase")
+
+  it("renames the cards and stages of a relay map, and names relay_map() in its error", {
+    stops <- data.frame(stop_id = c("s", "t"), name = c("Depot", "Shop"))
+    parcels <- data.frame(task_id = c("a", "c"), label = c("A", "C"), phase = c("s", "t"))
+    map <- relay_map(
+      parcels,
+      stops,
+      column_names = list(cards = names_of, stages = c(id = "stop_id", label = "name"))
+    )
+    expect_identical(sm_tables(map)$cards$id, c("a", "c"))
+    expect_identical(sm_tables(map)$stages$label, c("Depot", "Shop"))
+    error <- expect_error(relay_map(parcels, column_names = list(cards = c(id = "card_id"))), "card_id")
+    expect_identical(error$call[[1]], quote(relay_map))
+  })
+
+  it("reads the days of a dates map under their own name", {
+    days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), day = c("2026-03-02", "2026-03-03"))
+    map <- date_map(tasks, days, column_names = list(cards = names_of, stages = c(date = "day")))
+    expect_identical(sm_tables(map)$stages$date, days$day)
+    error <- expect_error(date_map(tasks, days, column_names = list(stages = c(date = "when"))), "when")
+    expect_identical(error$call[[1]], quote(date_map))
+  })
+})
+
+describe("orientation on date_map()", {
+  cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", status = "done")
+  stages <- data.frame(id = "s", label = "S", date = "2026-03-02")
+
+  it("warns of portrait on dates, naming the function the user called", {
+    portrait <- map_options(orientation = "portrait")
+    warning <- expect_warning(date_map(cards, stages, options = portrait), class = "stagemap_warning_not_drawn")
+    expect_identical(warning$call[[1]], quote(date_map))
+  })
+})
+
+describe("relay_map()", {
+  # A post office: parcels pass from the counter to the sorting room, then to a van
+  post <- data.frame(
+    id = c("counter", "sort", "van"),
+    label = c("Counter", "Sorting room", "Van"),
+    stage = c("in", "sort", "out")
+  )
+
+  it("is stage_map() with the relay layout and no lanes", {
+    map <- relay_map(post, title = "T")
+    expect_s3_class(map, "stagemap_widget")
+    expect_identical(map$x$data, stage_map(post, title = "T", layout = "relay")$x$data)
+    expect_null(sm_tables(map)$lanes)
+  })
+
+  it("takes layers, and its code builds the same map", {
+    map <- relay_map(post) |>
+      add_links(data.frame(from = c("counter", "sort"), to = c("sort", "van"), item = "parcel")) |>
+      add_items(data.frame(id = "parcel", label = "Small parcel"))
+    code <- expect_code_rebuilds(map)
+    expect_match(paste(code, collapse = " "), "relay_map(cards)", fixed = TRUE)
+    expect_match(paste(code, collapse = " "), "add_items(", fixed = TRUE)
+    expect_identical(eval(parse(text = code[-1L]))$x$data, map$x$data)
+  })
+
+  it("refuses lanes and layout, saying why, and into, which stage_map() does not take, and names itself", {
+    error <- expect_error(relay_map(post, lanes = data.frame(id = "l", label = "L")), class = "stagemap_error_dots")
+    expect_match(conditionMessage(error), "a relay has no lanes", fixed = TRUE)
+    expect_identical(error$call[[1]], quote(relay_map))
+    expect_error(relay_map(post, layout = "grid"), "draws the relay layout", class = "stagemap_error_dots")
+    expect_error(relay_map(post, into = "van"), "no argument", class = "stagemap_error_dots")
+    expect_error(relay_map(post, NULL, "x"), "without a name", class = "stagemap_error_dots")
+    expect_error(relay_map(post, titel = "T"), "titel", class = "stagemap_error_dots")
+  })
+
+  it("names itself in an error of stage_map()", {
+    error <- expect_error(relay_map(post, stages = data.frame(id = "in", label = "In")), class = "stagemap_error_data")
+    expect_identical(error$call[[1]], quote(relay_map))
+  })
+
+  it("reads a card's item_rows as TRUE, FALSE or \"aligned\", from text or logicals, and refuses any other", {
+    cards <- cbind(post, item_rows = c("aligned", "TRUE", "FALSE"))
+    rows <- vapply(data_of(relay_map(cards))$cards, function(card) format(card$item_rows), "")
+    expect_identical(rows, c("aligned", "TRUE", "FALSE"))
+    expect_true(data_of(relay_map(cbind(post, item_rows = TRUE)))$cards[[1]]$item_rows)
+    error <- expect_error(relay_map(cbind(post, item_rows = "maybe")), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "\"aligned\", TRUE, FALSE", fixed = TRUE)
+  })
+
+  it("leaves out what only the grid draws, with one warning", {
+    warning <- expect_warning(
+      relay_map(post, options = map_options(cell_columns = 2, routing = "fast")),
+      class = "stagemap_warning_not_drawn"
+    )
+    expect_identical(warning$not_drawn, c("map_options(cell_columns =)", "map_options(routing =)"))
+  })
+
+  it("checks its tables", {
+    expect_error(relay_map("cards"), "cards")
+    expect_error(relay_map(post, stages = "s"), "stages")
+    expect_error(relay_map(post, column_names = "x"), "column_names")
   })
 })

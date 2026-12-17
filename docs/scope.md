@@ -1,6 +1,6 @@
 # stagemap: scope
 
-stagemap draws **relation maps**: things placed by stage (columns) and, where it helps, by lane (rows), joined by
+stagemap draws **relation maps**: things placed by stage and, where it helps, by lane, joined by
 **typed links** (each kind of link has its own style and a legend entry). The package is an `htmlwidgets` widget: it
 draws the map in the browser with a bundled JavaScript (D3) engine, and R functions trace and check the map. This page
 says what the package does, what is planned but not built, and what it leaves to other tools.
@@ -9,19 +9,21 @@ says what the package does, what is planned but not built, and what it leaves to
 
 | View | How | Examples |
 |---|---|---|
-| Column map and swimlanes | `stage_map()`: stages across, lanes down; links may go backwards | Who built each piece of work and who reviewed it; a study's programming flow across teams; a pull request's path |
-| Traceability map | `stage_map()` with a status on each card; `sm_missing()` lists the gaps | Requirements to specifications, programs, tests and results; endpoints to analyses, datasets and outputs |
-| Board (experimental) | `board_map()`: one column for each status | Where each piece of work stands |
-| Levels (experimental) | `level_map()`: each lane a band flowing into one card | Workstreams that feed one release |
+| Column map and swimlanes | `stage_map()`: stages across and lanes down, or stages down with `map_options(orientation = "portrait")`; links may go backwards | Who built each piece of work and who reviewed it; a study's programming flow across teams; a pull request's path |
+| Traceability map | `stage_map()` with a status on each card; `sm_unlinked()` lists the gaps | Requirements to specifications, programs, tests and results; endpoints to analyses, datasets and outputs |
 | Dates (experimental) | `date_map()`: lanes by days, without links | A study's start-up over a few weeks |
+| Relay (experimental) | `relay_map()` with `add_items()`: items passing from card to card, one line for each pair of cards | Parcels between depots; garments through a laundry; repairs between benches |
 
 ## Questions answered in code
 
 | Question | Function |
 |---|---|
 | What is upstream or downstream of a card, and so what a change to it can affect? | `sm_trace()` |
-| Which cards have no link? | `sm_orphans()` |
-| Which cards of a stage have no direct link to another stage? | `sm_missing()` |
+| Which cards have no link? | `sm_unlinked()` |
+| Which cards of a stage have no direct link to another stage? | `sm_unlinked(stages =, linked_to =)` |
+| How does one card lead to another? | `sm_path()` |
+| Where are the gaps: no link, a dead end, a loop, a card done before its input? | `sm_check()` |
+| What changes between two variants? | `sm_compare()` |
 
 Each returns a data frame, so it can go into a report or a test.
 
@@ -30,12 +32,13 @@ Each returns a data frame, so it can go into a report or a test.
 The R console viewer, Quarto and R Markdown documents, Shiny apps (with inputs the map sends and functions that change
 it from the server) and pkgdown articles. The package works offline: the drawing engine and everything else it draws
 with ship inside it. A map follows the page's colours and font, or takes its own from `map_theme()`; built-in styles
-are planned as presets of that function.
+are planned for a later release.
 
 ## Planned, not built
 
 None of these is in the package:
 
+- a board (a column for each status) and a levels view (each lane flowing into one card), each designed again;
 - a tree or org chart view (levels as columns, one parent for each card);
 - the map as a matrix (the traceability grid, also a printable view);
 - coverage figures, such as the share of requirements whose tests passed;

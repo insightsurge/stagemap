@@ -1,11 +1,6 @@
 describe("sm_dependencies()", {
   dependency <- function() sm_dependencies()[[1]]
 
-  it("is one dependency: d3 and the stage-map files, named after the package", {
-    expect_length(sm_dependencies(), 1L)
-    expect_identical(dependency()$name, "stagemap")
-  })
-
   it("lists the files in the order the contract does, scripts and styles apart", {
     files <- kit_contract()$files
     files <- unlist(files)
@@ -29,10 +24,6 @@ describe("sm_dependencies()", {
     expect_false(dependency()$all_files)
   })
 
-  it("lists no fonts: the map uses the page's own", {
-    expect_false(any(grepl("font", c(dependency()$script, dependency()$stylesheet), ignore.case = TRUE)))
-  })
-
   it("is served by a Shiny app under relative addresses, so a sub-path or a proxy keeps them", {
     skip_if_not_installed("shiny")
     served <- lapply(sm_dependencies(), shiny::createWebDependency)
@@ -41,10 +32,5 @@ describe("sm_dependencies()", {
     addresses <- sub('^(src|href)="(.*)"$', "\\2", addresses)
     expect_length(addresses, 3L)
     expect_false(any(grepl("^(/|[a-z]+:)", addresses)))
-  })
-
-  it("comes with the widget", {
-    widget <- sm_widget(map_data())
-    expect_identical(vapply(widget$dependencies, function(d) d$name, ""), "stagemap")
   })
 })

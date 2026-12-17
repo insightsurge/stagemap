@@ -40,7 +40,7 @@ describe("the bundled stage-map engine", {
       any(vapply(old_paths, function(path) full == path || startsWith(full, paste0(path, ".")), logical(1)))
     }
     skipped <- vapply(rows, under_old, logical(1))
-    expect_true(any(old), label = "the contract marks some old names")
+    # A copy may mark no old names at all: then every row is a field of the spec.
     # The field of the package's spec that a row describes, or NULL
     in_spec <- function(row) {
       path <- strsplit(row$field, ".", fixed = TRUE)[[1]]
@@ -55,7 +55,8 @@ describe("the bundled stage-map engine", {
     for (row in rows[!skipped]) {
       found <- in_spec(row)
       expect_false(is.null(found), info = row$field)
-      expect_identical(found$type, row$kit_type, info = row$field)
+      # The contract's `json` is `any` in R (see normalise_field()).
+      expect_identical(found$type, if (identical(row$kit_type, "json")) "any" else row$kit_type, info = row$field)
     }
     # And no old name is in the spec, so R neither takes nor sends one
     for (row in rows[skipped]) {
@@ -125,7 +126,7 @@ describe("the bundled stage-map engine", {
       expect_match(about, paste0("`", field, "`"), fixed = TRUE, info = field)
     }
     expect_match(about, "(lists of ids)", fixed = TRUE)
-    expect_setequal(setdiff(kit_relied_on$state_id_lists, "highlighted"), state_id_lists)
+    expect_setequal(setdiff(kit_relied_on$state_id_lists, "highlight"), state_id_lists)
   })
 
   it("still describes the filter, the folds and full screen in the state", {

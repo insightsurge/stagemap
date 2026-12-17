@@ -1,4 +1,4 @@
-# Snapshots of the messages a person reads when the stage map's statuses or an add_steps() change are wrong.
+# Snapshots of the messages a person reads when the stage map's statuses or an add_moments() change are wrong.
 describe("stage_map() statuses", {
   it("names the tone it does not know and the ones it knows", {
     expect_snapshot(
@@ -38,18 +38,18 @@ describe("stage_map() arguments", {
   })
 })
 
-describe("add_steps() changes", {
-  it("names the step and the card the data lacks, and the fix", {
+describe("add_moments() changes", {
+  it("names the moment and the card the data lacks, and the fix", {
     map <- stage_map(
       cards = data.frame(id = "a", label = "A", stage = "s", lane = "l"),
       stages = data.frame(id = "s", label = "S"),
       lanes = data.frame(id = "l", label = "L")
     )
     expect_snapshot(
-      add_steps(
+      add_moments(
         map,
         data.frame(id = c("one", "two"), label = c("One", "Two")),
-        changes = data.frame(step = c("one", "three"), card = c("a", "ghost"), status = "done")
+        changes = data.frame(moment = c("one", "three"), card = c("a", "ghost"), status = "done")
       ),
       error = TRUE
     )

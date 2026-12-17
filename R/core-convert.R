@@ -26,6 +26,18 @@ rows_text <- function(index) {
   if (length(index) > 5L) paste0("[", shown, ", ...]") else paste0("[", shown, "]")
 }
 
+# For a `word` that is nearly one of `values` (one or two letters to change, and no more than half of that value's
+# length), the question that names it, with a space before it; else "". A blank is near nothing.
+near_word_hint <- function(word, values) {
+  typed <- trimws(word)
+  if (!nzchar(typed)) {
+    return("")
+  }
+  near <- nearest_name(typed, values)
+  changes <- utils::adist(typed, near, ignore.case = TRUE)[1L, 1L]
+  if (changes > min(2L, nchar(near) %/% 2L)) "" else sprintf(" Did you mean \"%s\"?", near)
+}
+
 # Problems of one column (scalar = FALSE) or one value (scalar = TRUE), judged by its field's type. A vector that is
 # only NA counts as left out, whatever type R gave it (readr types an empty column as logical).
 vector_problems <- function(x, spec, label, scalar) {
@@ -40,8 +52,9 @@ vector_problems <- function(x, spec, label, scalar) {
   if (!blank && !rule$ok(x, spec)) {
     return(sprintf("`%s` must be %s, not %s.", label, rule$want(spec), class(x)[[1]]))
   }
-  # A factor with NA as one of its levels holds NA as a value that is.na() does not see: its text is NA.
-  missing <- is.na(x) | (is.factor(x) & is.na(as.character(x)))
+  # A factor with NA as one of its levels holds NA as a value that is.na() does not see: its text is NA. Blank text in
+  # an optional field is left out, as NA is (see blank_cells()).
+  missing <- is.na(x) | (is.factor(x) & is.na(as.character(x))) | blank_cells(x, spec)
   out <- character()
   at <- function(index) if (scalar) label else paste0(label, rows_text(index))
   if (spec$required && any(missing)) {
@@ -50,8 +63,16 @@ vector_problems <- function(x, spec, label, scalar) {
   bad <- !missing
   bad[bad] <- rule$bad(x[bad], spec)
   if (any(bad)) {
-    got <- encodeString(as.character(x[bad][[1]]), quote = "\"")
-    out <- c(out, sprintf("`%s` must be %s, not %s.", at(which(bad)), rule$want(spec), got))
+    word <- as.character(x[bad][[1]])
+    got <- encodeString(word, quote = "\"")
+    hint <- if (spec$type == "enum") {
+      near_word_hint(word, spec$values)
+    } else if (spec$type %in% c("id", "ids")) {
+      large_id_hint(x[bad])
+    } else {
+      ""
+    }
+    out <- c(out, sprintf("`%s` must be %s, not %s.%s", at(which(bad)), rule$want(spec), got, hint))
   }
   out
 }

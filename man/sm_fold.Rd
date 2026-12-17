@@ -3,14 +3,14 @@
 \name{sm_fold}
 \alias{sm_fold}
 \alias{sm_unfold}
-\title{Fold and unfold the stages and lanes of a stage map in Shiny}
+\title{Fold and unfold the stages and lanes of a stage map}
 \usage{
 sm_fold(map, ..., stages = NULL, lanes = NULL)
 
 sm_unfold(map, ..., stages = NULL, lanes = NULL)
 }
 \arguments{
-\item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}.}
+\item{map}{A proxy made by \code{\link[=sm_proxy]{sm_proxy()}}, for a map on the page, or a \code{\link[=stage_map]{stage_map()}} widget, for its first draw.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
 
@@ -19,32 +19,40 @@ or \code{TRUE} for every stage or lane; \code{NULL}, the default, or a vector of
 or unfold, nothing is sent, so \verb{input$<id>_state$folded} can be given back as it is.}
 }
 \value{
-The proxy, invisibly. A \code{map} that is not a proxy is an error of class \code{stagemap_error_widget}.
+The \code{map}: a proxy invisibly, a widget as it is, changed. A \code{map} that is neither is an error of class
+\code{stagemap_error_widget}.
 }
 \description{
-\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{sm_fold()} folds stages and lanes of a map already on the page: their
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}} \code{sm_fold()} folds stages and lanes of a map: their
 cards are drawn as counts by status, and the links that reached them attach to those. \code{sm_unfold()} draws the
 cards again. The reader can do the same with the buttons on the stage headings and lane names, and
-\verb{input$<id>_state$folded} reports what is folded (see \code{\link[=sm_output]{sm_output()}}).
+\verb{input$<id>_state$folded} reports what is folded (see \code{\link[=sm_output]{sm_output()}}). A selected card inside a fold stays selected,
+and the pill that stands for the fold shows it.
 }
 \details{
 \code{stages = TRUE} folds or unfolds every stage and \code{lanes = TRUE} every lane, without naming them. Each id sends one
-command, and \code{TRUE} one command for all of that kind. The \code{"levels"} and \code{"dates"} layouts have no folds: there, and
-for an id the map does not have, the page writes a warning to the browser's console and changes nothing. A map
-outside Shiny starts folded through the \code{folded} column of \code{stages} and \code{lanes} in \code{\link[=stage_map]{stage_map()}}.
+command, and \code{TRUE} one command for all of that kind. The \code{"dates"} layout has no folds: on a proxy,
+there and for an id the map does not have, the page writes a warning to the browser's console and changes nothing.
+
+Given a \code{\link[=stage_map]{stage_map()}} widget, \code{sm_fold()} and \code{sm_unfold()} set what is folded at the first draw: they start from
+the \code{folded} column of \code{stages} and \code{lanes}, or from an earlier call, add or take away, and check the ids against
+the map, so an id it has not got is an error of class \code{stagemap_error_id}. A dates map is returned as it
+is, with a warning of class \code{stagemap_warning_not_drawn}. \code{sm_unfold()} that draws a card again between a zone's
+cards is an error of class \code{stagemap_error_data} (see \code{\link[=add_zones]{add_zones()}}).
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 library(shiny)
+# A football club's season, match by match
 cards <- data.frame(
-  id = c("draft", "review", "publish"),
-  label = c("Draft", "Review", "Publish"),
-  stage = c("write", "check", "ship"),
-  lane = "docs"
+  id = c("home", "away", "cup"),
+  label = c("Home match", "Away match", "Cup final"),
+  stage = c("autumn", "winter", "spring"),
+  lane = "first_team"
 )
 ui <- fluidPage(
-  actionButton("fold", "Fold Write"),
-  actionButton("unfold", "Unfold Write"),
+  actionButton("fold", "Fold autumn"),
+  actionButton("unfold", "Unfold autumn"),
   actionButton("fold_all", "Fold all stages"),
   actionButton("unfold_all", "Unfold everything"),
   sm_output("map", height = "420px")
@@ -52,8 +60,8 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   output$map <- sm_render(stage_map(cards))
   proxy <- sm_proxy("map")
-  observeEvent(input$fold, sm_fold(proxy, stages = "write"))
-  observeEvent(input$unfold, sm_unfold(proxy, stages = "write"))
+  observeEvent(input$fold, sm_fold(proxy, stages = "autumn"))
+  observeEvent(input$unfold, sm_unfold(proxy, stages = "autumn"))
   observeEvent(input$fold_all, sm_fold(proxy, stages = TRUE))
   observeEvent(input$unfold_all, sm_unfold(proxy, stages = TRUE, lanes = TRUE))
 }
@@ -62,7 +70,8 @@ shinyApp(ui, server)
 }
 \seealso{
 Other shiny:
-\code{\link[=sm_filter]{sm_filter()}},
+\code{\link[=sm_focus]{sm_focus()}},
+\code{\link[=sm_moment]{sm_moment()}},
 \code{\link[=sm_output]{sm_output()}},
 \code{\link[=sm_select]{sm_select()}}
 }

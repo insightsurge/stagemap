@@ -1,0 +1,1442 @@
+{
+  "functions": {
+    "add_items": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "items",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stays",
+        "default": "NULL"
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "add_links": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "links",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "add_moments": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "moments",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "changes",
+        "default": "NULL"
+      },
+      {
+        "name": "intro",
+        "default": "NULL"
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "add_variants": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "variants",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "add_zones": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "zones",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "date_map": [
+      {
+        "name": "cards",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": null
+      },
+      {
+        "name": "lanes",
+        "default": "NULL"
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "map_options": [
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "orientation",
+        "default": "NULL"
+      },
+      {
+        "name": "motion",
+        "default": "NULL"
+      },
+      {
+        "name": "legend",
+        "default": "NULL"
+      },
+      {
+        "name": "summary",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_columns",
+        "default": "NULL"
+      },
+      {
+        "name": "card_order",
+        "default": "NULL"
+      },
+      {
+        "name": "item_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "item_rows_max",
+        "default": "NULL"
+      },
+      {
+        "name": "item_bands",
+        "default": "NULL"
+      },
+      {
+        "name": "tone_labels",
+        "default": "NULL"
+      },
+      {
+        "name": "tone_labels_at",
+        "default": "NULL"
+      },
+      {
+        "name": "bundle_links",
+        "default": "NULL"
+      },
+      {
+        "name": "flow",
+        "default": "NULL"
+      },
+      {
+        "name": "density",
+        "default": "NULL"
+      },
+      {
+        "name": "full_screen",
+        "default": "NULL"
+      },
+      {
+        "name": "outside_click",
+        "default": "NULL"
+      },
+      {
+        "name": "player",
+        "default": "NULL"
+      },
+      {
+        "name": "panels",
+        "default": "NULL"
+      },
+      {
+        "name": "routing",
+        "default": "NULL"
+      }
+    ],
+    "map_theme": [
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "accent",
+        "default": "NULL"
+      },
+      {
+        "name": "bg",
+        "default": "NULL"
+      },
+      {
+        "name": "fg",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "heading_font",
+        "default": "NULL"
+      },
+      {
+        "name": "mono_font",
+        "default": "NULL"
+      },
+      {
+        "name": "radius",
+        "default": "NULL"
+      },
+      {
+        "name": "roles",
+        "default": "NULL"
+      },
+      {
+        "name": "mode",
+        "default": "c(\"page\", \"light\", \"dark\")"
+      }
+    ],
+    "relay_map": [
+      {
+        "name": "cards",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      }
+    ],
+    "sm_check": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "checks",
+        "default": "c(\"unlinked\", \"dead_end\", \"loop\", \"done_before_input\")"
+      },
+      {
+        "name": "done",
+        "default": "c(\"done\", \"skipped\")"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
+      }
+    ],
+    "sm_code": [
+      {
+        "name": "map",
+        "default": null
+      }
+    ],
+    "sm_compare": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "from",
+        "default": null
+      },
+      {
+        "name": "to",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "sm_disable": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      },
+      {
+        "name": "reason",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "sm_enable": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      }
+    ],
+    "sm_focus": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "statuses",
+        "default": "NULL"
+      },
+      {
+        "name": "values",
+        "default": "NULL"
+      },
+      {
+        "name": "column",
+        "default": "NULL"
+      }
+    ],
+    "sm_fold": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "lanes",
+        "default": "NULL"
+      }
+    ],
+    "sm_hide": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      }
+    ],
+    "sm_highlight": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "links",
+        "default": "NULL"
+      }
+    ],
+    "sm_moment": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "id",
+        "default": null
+      }
+    ],
+    "sm_output": [
+      {
+        "name": "output_id",
+        "default": null
+      },
+      {
+        "name": "width",
+        "default": "\"100%\""
+      },
+      {
+        "name": "height",
+        "default": "\"auto\""
+      }
+    ],
+    "sm_path": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "from",
+        "default": null
+      },
+      {
+        "name": "to",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
+      }
+    ],
+    "sm_proxy": [
+      {
+        "name": "output_id",
+        "default": null
+      },
+      {
+        "name": "session",
+        "default": "shiny::getDefaultReactiveDomain()"
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "defer_until_flush",
+        "default": "TRUE"
+      }
+    ],
+    "sm_render": [
+      {
+        "name": "expr",
+        "default": null
+      },
+      {
+        "name": "env",
+        "default": "parent.frame()"
+      },
+      {
+        "name": "quoted",
+        "default": "FALSE"
+      }
+    ],
+    "sm_select": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stage",
+        "default": "NULL"
+      },
+      {
+        "name": "link",
+        "default": "NULL"
+      }
+    ],
+    "sm_show": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      }
+    ],
+    "sm_tables": [
+      {
+        "name": "map",
+        "default": null
+      }
+    ],
+    "sm_trace": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "ids",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "direction",
+        "default": "c(\"downstream\", \"upstream\", \"both\")"
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "max_distance",
+        "default": "Inf"
+      },
+      {
+        "name": "statuses",
+        "default": "NULL"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
+      }
+    ],
+    "sm_unfold": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "lanes",
+        "default": "NULL"
+      }
+    ],
+    "sm_unlinked": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "linked_to",
+        "default": "NULL"
+      },
+      {
+        "name": "kinds",
+        "default": "NULL"
+      },
+      {
+        "name": "variant",
+        "default": "NULL"
+      }
+    ],
+    "sm_variant": [
+      {
+        "name": "map",
+        "default": null
+      },
+      {
+        "name": "id",
+        "default": null
+      }
+    ],
+    "stage_map": [
+      {
+        "name": "cards",
+        "default": null
+      },
+      {
+        "name": "stages",
+        "default": "NULL"
+      },
+      {
+        "name": "lanes",
+        "default": "NULL"
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "column_names",
+        "default": "NULL"
+      },
+      {
+        "name": "title",
+        "default": "NULL"
+      },
+      {
+        "name": "subtitle",
+        "default": "NULL"
+      },
+      {
+        "name": "alt",
+        "default": "NULL"
+      },
+      {
+        "name": "layout",
+        "default": "\"grid\""
+      },
+      {
+        "name": "statuses",
+        "default": "NULL"
+      },
+      {
+        "name": "focus_column",
+        "default": "NULL"
+      },
+      {
+        "name": "options",
+        "default": "NULL"
+      },
+      {
+        "name": "theme",
+        "default": "getOption(\"stagemap.theme\")"
+      },
+      {
+        "name": "class",
+        "default": "NULL"
+      },
+      {
+        "name": "width",
+        "default": "NULL"
+      },
+      {
+        "name": "height",
+        "default": "NULL"
+      },
+      {
+        "name": "element_id",
+        "default": "NULL"
+      }
+    ],
+    "stagemap_example": [
+      {
+        "name": "name",
+        "default": "NULL"
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ]
+  },
+  "values": {
+    "stage_map(layout)": {
+      "values": [
+        "grid",
+        "dates",
+        "relay"
+      ],
+      "may_grow": true
+    },
+    "map_options(orientation)": {
+      "values": [
+        "landscape",
+        "portrait"
+      ],
+      "may_grow": true
+    },
+    "map_options(motion)": {
+      "values": [
+        "on",
+        "off"
+      ],
+      "may_grow": true
+    },
+    "map_options(bundle_links)": {
+      "values": [
+        "none",
+        "trunk"
+      ],
+      "may_grow": true
+    },
+    "map_options(flow)": {
+      "values": [
+        "off",
+        "on"
+      ],
+      "may_grow": true
+    },
+    "map_options(density)": {
+      "values": [
+        "auto",
+        "compact",
+        "comfortable",
+        "fit"
+      ],
+      "may_grow": true
+    },
+    "map_options(routing)": {
+      "values": [
+        "auto",
+        "fine",
+        "fast"
+      ],
+      "may_grow": true
+    },
+    "map_options(card_order)": {
+      "values": [
+        "auto",
+        "data"
+      ],
+      "may_grow": true
+    },
+    "map_options(tone_labels_at)": {
+      "values": [
+        "cards",
+        "key"
+      ],
+      "may_grow": true
+    },
+    "map_options(outside_click)": {
+      "values": [
+        "drop",
+        "keep"
+      ],
+      "may_grow": true
+    },
+    "sm_trace(direction)": {
+      "values": [
+        "downstream",
+        "upstream",
+        "both"
+      ],
+      "may_grow": false
+    },
+    "sm_check(checks)": {
+      "values": [
+        "unlinked",
+        "dead_end",
+        "loop",
+        "done_before_input"
+      ],
+      "may_grow": true
+    },
+    "map_theme(roles)": {
+      "values": [
+        "page",
+        "panel",
+        "panel-soft",
+        "card",
+        "sidebar",
+        "drawer",
+        "popup",
+        "ink",
+        "muted",
+        "line",
+        "line-strong",
+        "accent",
+        "accent-soft",
+        "accent-ink",
+        "accent-line",
+        "on-accent",
+        "good",
+        "good-soft",
+        "warn",
+        "warn-soft",
+        "bad",
+        "bad-soft",
+        "info",
+        "mark-muted",
+        "focus",
+        "cat-1",
+        "cat-2",
+        "cat-3",
+        "cat-4",
+        "cat-5",
+        "cat-6",
+        "cat-7",
+        "cat-8",
+        "seq-lo",
+        "seq-hi",
+        "div-lo",
+        "div-mid",
+        "div-hi",
+        "into",
+        "fg",
+        "card-line",
+        "card-fill",
+        "band",
+        "selected",
+        "active",
+        "hover",
+        "disabled"
+      ],
+      "may_grow": true
+    },
+    "map_theme(mode)": {
+      "values": [
+        "page",
+        "light",
+        "dark"
+      ],
+      "may_grow": true
+    },
+    "statuses (built in)": {
+      "values": [
+        "done",
+        "active",
+        "waiting",
+        "failed",
+        "skipped"
+      ],
+      "may_grow": true
+    },
+    "statuses$icon": {
+      "values": [
+        "bell",
+        "calendar",
+        "chart-column",
+        "check",
+        "chevron-down",
+        "chevron-left",
+        "chevron-right",
+        "clock",
+        "file-text",
+        "flag",
+        "flask-conical",
+        "git-pull-request",
+        "hourglass",
+        "house",
+        "info",
+        "layout-grid",
+        "list-checks",
+        "lock",
+        "map",
+        "octagon-alert",
+        "panel-left",
+        "panel-right",
+        "settings",
+        "table",
+        "triangle-alert",
+        "users",
+        "x"
+      ],
+      "may_grow": true
+    },
+    "input$<id>_pick$kind": {
+      "values": [
+        "card",
+        "stage",
+        "all",
+        "link",
+        "bundle",
+        "item"
+      ],
+      "may_grow": true
+    },
+    "input$<id>_pick$by": {
+      "values": [
+        "reader",
+        "data"
+      ],
+      "may_grow": false
+    },
+    "cards$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    },
+    "cards$item_rows": {
+      "values": [
+        "aligned",
+        "TRUE",
+        "FALSE"
+      ],
+      "may_grow": true
+    },
+    "stages$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    },
+    "lanes$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    },
+    "statuses$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    },
+    "kinds$line": {
+      "values": [
+        "solid",
+        "dashed",
+        "dotted",
+        "dashdot",
+        "double"
+      ],
+      "may_grow": true
+    },
+    "kinds$end": {
+      "values": [
+        "arrow",
+        "ring",
+        "cross",
+        "diamond",
+        "bar",
+        "tick",
+        "none"
+      ],
+      "may_grow": true
+    },
+    "kinds$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    },
+    "kinds$colour_from": {
+      "values": [
+        "from",
+        "to"
+      ],
+      "may_grow": false
+    },
+    "kinds$effect": {
+      "values": [
+        "move",
+        "back",
+        "note",
+        "stay",
+        "end",
+        "reopen"
+      ],
+      "may_grow": true
+    },
+    "zones$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    },
+    "stays$tone": {
+      "values": [
+        "accent",
+        "good",
+        "warn",
+        "bad",
+        "muted",
+        "orange",
+        "blue",
+        "violet",
+        "pink",
+        "gold",
+        "grey"
+      ],
+      "may_grow": true
+    }
+  },
+  "columns": {
+    "cards": {
+      "id": "in use",
+      "label": "in use",
+      "stage": "in use",
+      "lane": "in use",
+      "subtitle": "in use",
+      "status": "in use",
+      "tone": "in use",
+      "text": "in use",
+      "zone": "in use",
+      "milestone": "in use",
+      "variants": "in use",
+      "hidden": "in use",
+      "disabled": "in use",
+      "reason": "in use",
+      "item_rows": "in use",
+      "appearance": "in use",
+      "after": "in use",
+      "planned_stage": "reserved",
+      "value": "reserved"
+    },
+    "stages": {
+      "id": "in use",
+      "label": "in use",
+      "overline": "in use",
+      "subtitle": "in use",
+      "text": "in use",
+      "date": "in use",
+      "flag": "in use",
+      "tone": "in use",
+      "shade": "in use",
+      "snippet_title": "in use",
+      "snippet": "in use",
+      "snippet_lines": "in use",
+      "width": "in use",
+      "folded": "in use",
+      "parent": "reserved",
+      "gate": "reserved"
+    },
+    "lanes": {
+      "id": "in use",
+      "label": "in use",
+      "tone": "in use",
+      "text": "in use",
+      "height": "in use",
+      "folded": "in use",
+      "parent": "reserved",
+      "gate": "reserved"
+    },
+    "statuses": {
+      "id": "in use",
+      "label": "in use",
+      "tone": "in use",
+      "icon": "in use",
+      "appearance": "in use",
+      "severity": "reserved"
+    },
+    "links": {
+      "id": "in use",
+      "from": "in use",
+      "to": "in use",
+      "kind": "in use",
+      "label": "in use",
+      "text": "in use",
+      "moment": "in use",
+      "variants": "in use",
+      "item": "in use",
+      "value": "reserved",
+      "group": "reserved"
+    },
+    "kinds": {
+      "id": "in use",
+      "label": "in use",
+      "line": "in use",
+      "end": "in use",
+      "tone": "in use",
+      "quiet": "in use",
+      "colour_from": "in use",
+      "effect": "in use",
+      "strong": "in use"
+    },
+    "zones": {
+      "id": "in use",
+      "label": "in use",
+      "text": "in use",
+      "tone": "in use"
+    },
+    "moments": {
+      "id": "in use",
+      "label": "in use",
+      "overline": "in use",
+      "text": "in use",
+      "stage": "in use",
+      "snippet_title": "in use",
+      "snippet": "in use",
+      "snippet_lines": "in use"
+    },
+    "changes": {
+      "moment": "in use",
+      "card": "in use",
+      "status": "in use",
+      "stage": "in use",
+      "hidden": "in use"
+    },
+    "variants": {
+      "id": "in use",
+      "label": "in use"
+    },
+    "items": {
+      "id": "in use",
+      "label": "in use",
+      "group": "in use",
+      "text": "in use",
+      "status": "in use"
+    },
+    "stays": {
+      "item": "in use",
+      "card": "in use",
+      "moment": "in use",
+      "until_moment": "in use",
+      "start": "in use",
+      "end": "in use",
+      "note": "in use",
+      "status": "in use",
+      "tone": "in use"
+    },
+    "groups": {
+      "need": "reserved"
+    }
+  },
+  "shiny": {
+    "selected": {
+      "value": {
+        "type": "ids",
+        "empty": "character(0)"
+      }
+    },
+    "hovered": {
+      "value": {
+        "type": "ids",
+        "empty": "character(0)"
+      }
+    },
+    "pick": {
+      "kind": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "id": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "ids": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "items": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "stage": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "previous": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "label": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "kept": {
+        "type": "list",
+        "empty": "NULL"
+      },
+      "kept$kind": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "kept$id": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "kept$ids": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "kept$items": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "kept$links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "kept$stage": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "by": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "cleared": {
+        "type": "flag",
+        "empty": "FALSE"
+      }
+    },
+    "state": {
+      "kind": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "id": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "ids": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "items": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "stage": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "moment": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "variant": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "highlight": {
+        "type": "record",
+        "empty": "NULL"
+      },
+      "highlight$ids": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "highlight$links": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "highlight$items": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "hidden": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "disabled": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "focus": {
+        "type": "record",
+        "empty": "NULL"
+      },
+      "focus$kinds": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "focus$statuses": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "focus$values": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "focus$column": {
+        "type": "text",
+        "empty": "NULL"
+      },
+      "folded": {
+        "type": "record",
+        "empty": "NULL"
+      },
+      "folded$stages": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "folded$lanes": {
+        "type": "ids",
+        "empty": "character(0)"
+      },
+      "full_screen": {
+        "type": "flag",
+        "empty": "FALSE"
+      },
+      "paused": {
+        "type": "flag",
+        "empty": "FALSE"
+      }
+    }
+  },
+  "pick_kinds": {
+    "card": [
+      "id",
+      "ids",
+      "items",
+      "previous",
+      "label",
+      "kept",
+      "by"
+    ],
+    "stage": [
+      "stage",
+      "previous",
+      "label",
+      "kept",
+      "by"
+    ],
+    "all": [
+      "previous",
+      "by",
+      "cleared"
+    ],
+    "link": [
+      "ids",
+      "links",
+      "items",
+      "previous",
+      "label",
+      "kept",
+      "by"
+    ],
+    "bundle": [
+      "ids",
+      "links",
+      "items",
+      "label",
+      "kept",
+      "by"
+    ],
+    "item": [
+      "ids",
+      "items",
+      "previous",
+      "label",
+      "kept",
+      "by"
+    ]
+  }
+}

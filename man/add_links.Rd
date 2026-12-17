@@ -4,7 +4,7 @@
 \alias{add_links}
 \title{Add links between cards to a stage map}
 \usage{
-add_links(map, links, ..., kinds = NULL)
+add_links(map, links, ..., kinds = NULL, column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -16,48 +16,71 @@ add_links(map, links, ..., kinds = NULL)
 
 \item{kinds}{A data frame with one row per kind of link, named in the legend, or \code{NULL}: every link is then a
 plain arrow. Added only with \code{links}: when \code{links} adds none, so do the kinds.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"links"} or \code{"kinds"}), each
+item a character vector whose names are the map's columns and whose values are yours, such as \code{list(links = c(from = "start", to = "end"))}. In a table that adds nothing (\code{NULL} or no rows, and the kinds when there are no links)
+your columns are not looked for; the tables and the map's column names are checked all the same. A required column
+still missing is taken from a column with a common name for it, as in \code{\link[=stage_map]{stage_map()}}: \code{source} for \code{from}, \code{target}
+for \code{to}, and \code{name} for \code{label} in \code{kinds}. \code{NULL}, the default, renames nothing of its own.}
 }
 \value{
 The widget, with the links added. A widget that has links already is an error of class
 \code{stagemap_error_layer}. A \code{from} or \code{to} that is not the id of a card, a \code{kind} that is not in \code{kinds} (or a
-\code{kind} with no \code{kinds} given), a \code{variants} id that \code{\link[=add_variants]{add_variants()}} has not given, a \code{step} that
-\code{\link[=add_steps]{add_steps()}} has not given, and an id given twice in \code{kinds}, are errors of class \code{stagemap_error_data} that
-name the ids. A \code{step} or \code{variants} id is checked when the table it names arrives, in either order.
+\code{kind} with no \code{kinds} given), a \code{variants} id that \code{\link[=add_variants]{add_variants()}} has not given, a \code{moment} that
+\code{\link[=add_moments]{add_moments()}} has not given, and an id given twice in \code{links} or \code{kinds}, are errors of class
+\code{stagemap_error_data} that name the ids. A \code{moment} or \code{variants} id is checked when the table it names arrives, in
+either order. On a map with items (see \code{\link[=add_items]{add_items()}}), an \code{item} that is not in \code{items} is an error of the same
+class, and the items on no link and in no stay are named in a message of class \code{stagemap_message_lone_item}.
 }
 \description{
-Draws an arrow, or another kind of line, from one card to another: who handed what to whom.
+Draws an arrow, or another kind of line, from one card to another: what leads to what, or what
+passes from one to the next. Plain arrows where each card follows at most one other can also come from the \code{after}
+column of the cards (see \code{\link[=stage_map]{stage_map()}}); this function adds to them.
 }
 \section{Columns}{
 
 Required columns are marked with an asterisk.
 \itemize{
-\item \code{links}: \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{step} (the id of the step the link plays
-at, see \code{\link[=add_steps]{add_steps()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}).
-\item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"} or \code{"dashdot"}), \code{end} (\code{"arrow"},
-\code{"ring"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that kind faint until the reader hovers over,
-focuses or picks them, or a step plays them; in print and in forced colours they are full strength; left out, it
-is \code{FALSE}). Use it for a kind that would otherwise crowd the picture. \code{colour_from}
-(\code{"from"} or \code{"to"}) colours each link of the kind after its start or end card; left out, links take the colour of
-their kind.
+\item \code{links}: \code{id} (the link's own id, which \code{\link[=sm_highlight]{sm_highlight()}} and \verb{input$<id>_pick} name it by; left out, a link is
+named by its row number), \verb{from*}, \verb{to*} (card ids), \code{kind} (a \code{kinds} id), \code{label}, \code{text} (the words in the
+link's details when it is picked, Markdown as a card's \code{text}), \code{moment} (the id of the moment the link plays
+at, see \code{\link[=add_moments]{add_moments()}}), \code{variants} (variant ids separated by commas, see \code{\link[=add_variants]{add_variants()}}), \code{item} (the id of the
+item that travels along the link, see \code{\link[=add_items]{add_items()}}; on a map without items it is the item's name; the relay
+layout draws it).
+\item \code{kinds}: \verb{id*}, \verb{label*}, \code{line} (\code{"solid"}, \code{"dashed"}, \code{"dotted"}, \code{"dashdot"} or \code{"double"}), \code{end} (\code{"arrow"},
+\code{"ring"}, \code{"cross"}, \code{"diamond"}, \code{"bar"}, \code{"tick"} or \code{"none"}), \code{tone}, \code{quiet} (\code{TRUE} draws the links of that
+kind faint until the reader hovers over, focuses or picks them, or a moment plays them; in print and in forced
+colours they are full strength; left out, it is \code{FALSE}). Use it for a kind that would
+otherwise crowd the picture. \code{colour_from} (\code{"from"} or \code{"to"}) colours each link of the kind after its start or
+end card; left out, links take the colour of their kind. \code{effect} says what a link of the kind does for an item
+that travels along it: \code{"move"} (the default, also when left out, \code{NA} or blank), \code{"back"}, \code{"note"}, \code{"stay"},
+\code{"end"} or \code{"reopen"}. As in the other columns that take a set of words, any other value is an error of class
+\code{stagemap_error_data}. Where an item's stays are worked out from its links (see \code{\link[=add_items]{add_items()}}), a link of kind
+\code{"note"} or \code{"stay"} leaves the item where it is, one of kind \code{"end"} ends its journey at the link's \code{to} card, and
+the others take it there; every layout shows the effect in words only. \code{strong} (\code{TRUE} draws the links of the kind
+with a heavier line, never a width that stands for a number; left out, it is \code{FALSE}).
 }
+
+In a column the map may leave out, a blank cell (\code{""} or only spaces) counts as left out, as \code{NA} does.
 
 A column the engine has no field for stays in the data the widget keeps in R and is not sent to the engine.
 }
 
 \examples{
+# A bike repair shop: the part is needed before the tyre is fitted
 map <- stage_map(
   cards = data.frame(
-    id = c("a", "b"),
-    label = c("Draft", "Review"),
-    stage = c("w", "c"),
-    lane = "docs"
+    id = c("part", "tyre"),
+    label = c("Order the part", "Fit the tyre"),
+    stage = c("in", "fix"),
+    lane = "bench"
   ),
-  stages = data.frame(id = c("w", "c"), label = c("Write", "Check")),
-  lanes = data.frame(id = "docs", label = "Docs")
+  stages = data.frame(id = c("in", "fix"), label = c("Booked in", "Repair")),
+  lanes = data.frame(id = "bench", label = "Bench")
 ) |>
   add_links(
-    data.frame(from = "a", to = "b", kind = "hand"),
-    kinds = data.frame(id = "hand", label = "Handed over", line = "dashed")
+    data.frame(from = "part", to = "tyre", kind = "needed"),
+    kinds = data.frame(id = "needed", label = "Needed for", line = "dashed")
   )
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
@@ -66,13 +89,14 @@ map
 }
 \seealso{
 Other stage map:
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_items]{add_items()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_variants]{add_variants()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

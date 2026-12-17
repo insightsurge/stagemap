@@ -10,7 +10,17 @@
 # nolint start: commented_code_linter.
 # CONTRACT. The app and its tests rely on these names and return shapes.
 #
-# recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest.
+# recipes_all()                      named list of recipes, names are the recipe ids; the first is the smallest. Each
+#                                    is list(id, title, about, kinds, parts): `kinds` the ids of recipe_kinds it is
+#                                    written for, the first the one it opens as (its parts are drawn as that kind).
+# recipe_kinds                       data.frame(id, label, fn, layout): the kinds of map, in the order the app offers.
+# recipe_set_kind(parts, kind)       parts drawn as the kind: what the kind does not take sits in parts$parked$kind,
+#                                    and switching there and back gives the same parts.
+# recipe_kind_problem(parts, kind)   why parts cannot be drawn as the kind, in one line of the package's words; NULL
+#                                    when they can.
+# recipe_column_marks(parts, name)   what the kind does with each column of a table: needed, drawn, details,
+#                                    ignored or own.
+# recipe_looks, recipe_set_look()    the looks of the Look row, each a map_theme() written as the map's `theme`.
 # recipe_groups()                    list of recipe ids by picker group, in the order the groups show.
 # recipe_build(parts)                the htmlwidget map; never errors for a recipe from recipes_all().
 # recipe_code(parts)                 the chain only: every table is a variable declared apart (the Data view and Copy
@@ -19,8 +29,9 @@
 #                                    list()): one entry of `spans` per line, each a list of `list(text, class, key)`.
 #                                    `class` as code_tokens() gives it. `key` says which part of the chain the span
 #                                    belongs to:
-#                                      "<call>"        the function name of call number <call> (1 = stage_map());
-#                                      "<call>:<arg>"  an argument of that call, name and value (`1:layout`,
+#                                      "<call>"        the function name of call number <call> (1 = the map's
+#                                                      own function, which the kind gives);
+#                                      "<call>:<arg>"  an argument of that call, name and value (`1:title`,
 #                                                      `1:cards`, `2:links`);
 #                                      NA              anything else (`|>`, blank lines).
 #                                    Keys come from the call list (code_map_calls()), never from parsing the text.
@@ -32,25 +43,29 @@
 #                                    my_map_module_server(), which takes each table as a reactive and returns the
 #                                    reader's pick as one, and a small app that calls them.
 # recipe_calls(parts)                data.frame, one row per call the app knows, in chain order: fn ("stage_map",
-#                                    "add_links", "add_zones", "add_steps", "add_variants"), present (logical), key
-#                                    (its "<call>" key when present, NA otherwise), tables (list column: the tables it
-#                                    takes, present or not), about (one plain line: what the call does), removable
-#                                    (FALSE for stage_map).
+#                                    "add_links", "add_zones", "add_moments", "add_variants", "add_items"), present
+#                                    (logical), key (its "<call>" key when present, NA otherwise), tables (list
+#                                    column: the tables it takes, present or not), about (one plain line: what the call
+#                                    does), removable (FALSE for stage_map). The map's call is "stage_map" here
+#                                    whatever function the kind writes (recipe_map_fn()).
 # recipe_args(parts, fn = "stage_map")
 #                                    data.frame, one row per argument of the call `fn`, written or not, except `...`,
-#                                    the map itself and, for stage_map, cards, stages and lanes: name, written
+#                                    the map itself and, for the map's call, cards, stages and lanes, `layout` (the
+#                                    kind sets it), the arguments its function sets itself and the switches its layout
+#                                    does not draw (recipe_map_args()): name, written
 #                                    (logical), value (the R text as written, or the default's text when not written),
 #                                    kind ("text", "choice", "flag", "count", "table", "kept"), choices (list column;
-#                                    character() when none), help (one line), levels_only (logical: only the levels
-#                                    layout uses it), why (the reason a "kept" argument is not edited here; NA
-#                                    otherwise). A layer's rows include its tables (`links`, `kinds`, ...) as kind
-#                                    "table", so a chip can add one. An argument is "written" when it is in
-#                                    `parts$args`: the code writes it even when it equals the default. The kept
-#                                    arguments (statuses, motion, dismiss, player, panels, width, height, element_id)
-#                                    belong to stage_map(); no layer takes them.
+#                                    character() when none), help (one line), grid_only (logical: of the layouts the app
+#                                    draws, only the grid draws it), why (the reason a "kept" argument is not edited
+#                                    here; NA otherwise). A layer's rows include its tables
+#                                    (`links`, `kinds`, ...) as kind "table", so a chip can add one. An argument is
+#                                    "written" when it is in `parts$args`: the code writes it even when it equals the
+#                                    default. The kept arguments (column_names, statuses, motion, tone_labels,
+#                                    outside_click, player, panels, theme, class, width, height and element_id)
+#                                    belong to the map's call; no layer takes them.
 # recipe_set_arg(parts, name, value, fn = "stage_map", keep_default = FALSE)
 #                                    parts with the argument `name` of the call `fn` set; `name` may also be a table,
-#                                    `intro` (needs add_steps() in the chain) or `highlight`. A value equal to the
+#                                    `intro` (needs add_moments() in the chain) or `highlight`. A value equal to the
 #                                    default is removed, so the code stops writing it, unless `keep_default` (the
 #                                    `+ <name>` chip). A table is set in `parts$tables`; NULL, or no rows, takes it
 #                                    out, and for the table that makes a layer that is recipe_drop_call().
@@ -63,8 +78,8 @@
 #                                    what was parked when it was taken out returns, otherwise a starter table made
 #                                    from the recipe's own tables (stages and lanes from the cards' own values, with a
 #                                    line of text so the code writes them; kinds from the kinds the links name, or one
-#                                    kind that every link gets; one change for the first step). `kinds` needs `links`
-#                                    and `changes` needs `steps` (recipe_needs). Taking one out is
+#                                    kind that every link gets; one change for the first moment). `kinds` needs `links`
+#                                    and `changes` needs `moments` (recipe_needs). Taking one out is
 #                                    recipe_set_arg(parts, name, NULL, fn), which parks it.
 # recipe_id_columns()                data.frame(table, column, refers): the columns that hold a card, stage, lane or
 #                                    link id, for the Data view's cross-table highlight (`refers` is the table whose
@@ -80,7 +95,7 @@
 #     (The page still draws a comma or closing bracket that follows a key inside its button: see rc_code_html().)
 #   - A call's arguments are numbered by the call list, so taking out `add_links()` makes `add_zones()` call 2. An
 #     argument that is written without its name (the first table of a call, `stages` and `lanes` of stage_map()) is
-#     keyed by the table it takes (`1:cards`, `1:stages`, `2:links`, `4:steps`); `sm_highlight()`'s ids are
+#     keyed by the table it takes (`1:cards`, `1:stages`, `2:links`, `4:moments`); `sm_highlight()`'s ids are
 #     `<call>:ids`.
 #   - A call that runs over several lines has its name on the first line (key "<call>"), each argument on its own
 #     lines (key "<call>:<arg>", the same key on every line of that argument), and the closing bracket with no key.
@@ -92,7 +107,7 @@
 # Each recipe's data is made up for this app. The first is the smallest (five cards in a grid). The clinical ones
 # (lineage, qc, submission, startup, trial) each use one more part of the chain; overnight, logistics, manufacturing
 # and scheduler are larger maps that tell a story with lanes, zones, links back to an earlier stage, link labels, mixed
-# statuses and steps; validation shows the levels layout. The eleven learn_ recipes tell the story of the first one
+# statuses and moments; validation shows variants. The eleven learn_ recipes tell the story of the first one
 # step by step: each adds one input or option to the one before.
 
 recipes_all <- function() {
@@ -106,8 +121,12 @@ recipes_all <- function() {
       recipe_overnight(),
       recipe_trial(),
       recipe_logistics(),
+      recipe_desk(),
+      recipe_samples(),
       recipe_manufacturing(),
-      recipe_validation()
+      recipe_validation(),
+      recipe_after(),
+      recipe_columns()
     ),
     recipe_learn(),
     list(recipe_scheduler())
@@ -129,8 +148,12 @@ recipe_groups <- function() {
       "overnight",
       "trial",
       "logistics",
+      "desk",
+      "samples",
       "manufacturing",
-      "validation"
+      "validation",
+      "after",
+      "columns"
     ),
     "Learn step by step" = paste0("learn_", 1:11),
     "Big maps" = "scheduler"
@@ -139,14 +162,19 @@ recipe_groups <- function() {
 
 # One recipe: its id, title, one-line lesson and parts. The tables keep the order of map_table_names, so a recipe
 # that has a call taken out and put back is the same recipe.
-recipe_make <- function(id, title, about, tables, args) {
+recipe_make <- function(id, title, about, tables, args, kinds) {
   checkmate::assert_string(id, min.chars = 1L)
   checkmate::assert_string(title, min.chars = 1L)
   checkmate::assert_string(about, min.chars = 1L)
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
   checkmate::assert_list(args, names = "unique")
   checkmate::assert_subset(names(tables), map_table_names)
-  list(id = id, title = title, about = about, parts = list(tables = recipe_sort_tables(tables), args = args))
+  checkmate::assert_character(kinds, min.len = 1L, any.missing = FALSE, unique = TRUE)
+  checkmate::assert_subset(kinds, recipe_kinds$id)
+  # The kind says the layout: the parts are written as a stage map, then drawn as the first kind.
+  args$layout <- NULL
+  parts <- recipe_set_kind(list(tables = recipe_sort_tables(tables), args = args), kinds[[1L]])
+  list(id = id, title = title, about = about, kinds = kinds, parts = parts)
 }
 
 # `tables` in the order of map_table_names.
@@ -178,6 +206,7 @@ recipe_sample <- function() {
     id = "sample",
     title = "A lab sample's journey",
     about = "A plain grid: five cards placed by stage and lane, each with a status.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = data.frame(
         id = c("draw", "label", "receive", "test", "report"),
@@ -190,7 +219,7 @@ recipe_sample <- function() {
         ),
         stage = c("Collect", "Collect", "Receive", "Test", "Report"),
         lane = c("Clinic", "Clinic", "Lab", "Lab", "Clinic"),
-        status = c("done", "done", "done", "running", "waiting")
+        status = c("done", "done", "done", "active", "waiting")
       )
     ),
     args = list(title = "A lab sample's journey")
@@ -203,6 +232,7 @@ recipe_lineage <- function() {
     id = "lineage",
     title = "Trial analysis lineage",
     about = "Links of two kinds trace each output back through its analysis dataset to the source data.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = data.frame(
         id = c(
@@ -254,16 +284,22 @@ recipe_lineage <- function() {
         ),
         status = c(
           rep("done", 8),
-          c("done", "done", "running", "running"),
-          c("done", "running", "running", "waiting", "waiting", "waiting")
+          c("done", "done", "active", "active"),
+          c("done", "active", "active", "waiting", "waiting", "waiting")
         )
       ),
       stages = data.frame(
         id = c("source", "study", "analysis", "output"),
         label = c("Source data", "Study datasets", "Analysis datasets", "Outputs")
       ),
-      lanes = data.frame(id = c("pop", "safety", "efficacy"), label = c("Population", "Safety", "Efficacy")),
+      lanes = data.frame(
+        id = c("pop", "safety", "efficacy"),
+        label = c("Population", "Safety", "Efficacy"),
+        tone = c("blue", "violet", "gold")
+      ),
       links = data.frame(
+        id = c(rep(NA, 14), "flag-ae", "flag-lab", "flag-eff"),
+        text = c(rep(NA, 14), "The safety population flag comes from the subject-level set.", NA, NA),
         from = c(
           c("src_dm", "src_ae", "src_lb", "src_ef"),
           c("std_dm", "std_ae", "std_lb", "std_ef"),
@@ -281,7 +317,9 @@ recipe_lineage <- function() {
       kinds = data.frame(
         id = c("flow", "pop"),
         label = c("Data flows on", "Population flags"),
-        line = c("solid", "dashed")
+        line = c("solid", "double"),
+        strong = c(FALSE, TRUE),
+        colour_from = c("to", "from")
       )
     ),
     args = list(title = "Trial analysis lineage")
@@ -294,6 +332,7 @@ recipe_qc <- function() {
     id = "qc",
     title = "Double programming and QC",
     about = "Two lanes do the same job apart and a comparison joins them, with a status of your own for a mismatch.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = data.frame(
         id = c("sp14", "pr14", "qc14", "cm14", "sg14", "sp15", "pr15", "qc15", "cm15", "sg15"),
@@ -312,9 +351,10 @@ recipe_qc <- function() {
         stage = rep(c("spec", "prog", "prog", "compare", "signoff"), times = 2),
         lane = rep(c("lead", "prod", "qc", "lead", "lead"), times = 2),
         status = c(
-          c("done", "done", "done", "done", "running"),
+          c("done", "done", "done", "done", "active"),
           c("done", "done", "mismatch", "mismatch", "waiting")
-        )
+        ),
+        appearance = c(rep(NA, 4), "tint", rep(NA, 4), "tint")
       ),
       stages = data.frame(
         id = c("spec", "prog", "compare", "signoff"),
@@ -324,7 +364,7 @@ recipe_qc <- function() {
         id = c("lead", "prod", "qc"),
         label = c("Lead statistician", "Production programmer", "QC programmer")
       ),
-      statuses = data.frame(id = "mismatch", label = "Results differ", tone = "bad"),
+      statuses = data.frame(id = "mismatch", label = "Results differ", tone = "bad", appearance = "tint dashed"),
       links = data.frame(
         from = c("sp14", "sp14", "pr14", "qc14", "cm14", "sp15", "sp15", "pr15", "qc15", "cm15"),
         to = c("pr14", "qc14", "cm14", "cm14", "sg14", "pr15", "qc15", "cm15", "cm15", "sg15"),
@@ -333,7 +373,8 @@ recipe_qc <- function() {
       kinds = data.frame(
         id = c("spec", "result"),
         label = c("Written spec", "Result to compare"),
-        line = c("solid", "dashed")
+        line = c("solid", "dashed"),
+        end = c("arrow", "diamond")
       )
     ),
     args = list(title = "Double programming and QC")
@@ -346,6 +387,7 @@ recipe_submission <- function() {
     id = "submission",
     title = "Submission readiness",
     about = "Zones outline the documents that wait on the same review, with a note on what the reviewers check.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = data.frame(
         id = c(
@@ -390,18 +432,19 @@ recipe_submission <- function() {
         ),
         status = c(
           "done",
-          "running",
-          "running",
+          "active",
+          "active",
           "done",
-          "running",
+          "active",
           "waiting",
-          "running",
+          "active",
           "waiting",
           "waiting",
-          "running",
+          "active",
           "waiting"
         ),
-        zone = c(NA, "medical", "medical", NA, "stats", "stats", "medical", NA, NA, NA, NA)
+        zone = c(NA, "medical", "medical", NA, "stats", "stats", "medical", NA, NA, NA, NA),
+        tone = c(NA, "gold", "gold", NA, "gold", "gold", NA, NA, NA, NA, NA)
       ),
       stages = data.frame(
         id = c("draft", "review", "final", "pack"),
@@ -409,19 +452,25 @@ recipe_submission <- function() {
       ),
       lanes = data.frame(
         id = c("clin", "stats", "safe", "reg"),
-        label = c("Clinical", "Statistics", "Safety", "Regulatory")
+        label = c("Clinical", "Statistics", "Safety", "Regulatory"),
+        folded = c(FALSE, FALSE, FALSE, TRUE)
       ),
       zones = data.frame(
         id = c("medical", "stats"),
         label = c("Medical review", "Statistical review"),
-        note = c(
+        text = c(
           "A physician reads each of these before it goes on.",
           "A second statistician checks the numbers against the plan."
         ),
-        tone = c("teal", "orange")
+        tone = c("accent", "orange")
       )
     ),
-    args = list(title = "Submission readiness")
+    args = list(
+      title = "Submission readiness",
+      subtitle = "What waits on which review",
+      alt = "Submission readiness: the documents by stage and team",
+      tone_labels = c(gold = "Goes to the agency")
+    )
   )
 }
 
@@ -431,6 +480,7 @@ recipe_startup <- function() {
     id = "startup",
     title = "Study start-up",
     about = "The dates layout draws one stage a day, so the plan reads as a calendar.",
+    kinds = c("dates", "stage", "relay"),
     tables = list(
       cards = data.frame(
         id = c(
@@ -480,10 +530,10 @@ recipe_startup <- function() {
           "done",
           "done",
           "done",
-          "running",
+          "active",
           "waiting",
           "done",
-          "running",
+          "active",
           "waiting",
           "done",
           "done",
@@ -503,18 +553,19 @@ recipe_startup <- function() {
         label = c("Regulatory", "Sites", "Supplies", "Data systems")
       )
     ),
-    args = list(title = "Study start-up", layout = "dates")
+    args = list(title = "Study start-up")
   )
 }
 
 # A night of agent work, the way a "who did what" picture tells it: an orchestrator splits the issues, builders write
 # them, gates and CI check them, reviewers read each from one angle, a fix round answers the findings and the
-# orchestrator merges. A finding that goes back to Build, one dropped item, and steps that replay the night.
+# orchestrator merges. A finding that goes back to Build, one dropped item, and moments that replay the night.
 recipe_overnight <- function() {
   recipe_make(
     id = "overnight",
     title = "Overnight AI build run",
-    about = "An orchestrator, builders and reviewers work through the night, and steps replay it hour by hour.",
+    about = "An orchestrator, builders and reviewers work through the night, and moments replay it hour by hour.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = recipe_table(
         "
@@ -526,14 +577,14 @@ pl_speed|Orchestrator: speed issues|plan|speed|done||Split by the orchestrator (
 b_search|Builder A: search box|build|ui|done||Written by Builder A (large model).
 b_theme|Builder B: dark theme|build|ui|done||Written by Builder B (medium model).
 b_import|Builder C: import dates|build|data|done||Written by Builder C (medium model).
-b_export|Builder D: CSV export|build|data|running||Written by Builder D (small model).
+b_export|Builder D: CSV export|build|data|active||Written by Builder D (small model).
 b_help|Builder E: help pages|build|docs|done||Written by Builder E (medium model).
 b_start|Builder F: faster start-up|build|speed|done||Written by Builder F (large model).
-g_search|Gates: search box|gates|ui|running|ci|Run by the build pipeline, with no agent.
-g_theme|Gates: dark theme|gates|ui|running|ci|Run by the build pipeline, with no agent.
-g_import|Gates: import dates|gates|data|running|ci|Run by the build pipeline, with no agent.
-g_help|Gates: help pages|gates|docs|running|ci|Run by the build pipeline, with no agent.
-g_start|Gates: faster start-up|gates|speed|running|ci|Run by the build pipeline, with no agent.
+g_search|Gates: search box|gates|ui|active|ci|Run by the build pipeline, with no agent.
+g_theme|Gates: dark theme|gates|ui|active|ci|Run by the build pipeline, with no agent.
+g_import|Gates: import dates|gates|data|active|ci|Run by the build pipeline, with no agent.
+g_help|Gates: help pages|gates|docs|active|ci|Run by the build pipeline, with no agent.
+g_start|Gates: faster start-up|gates|speed|active|ci|Run by the build pipeline, with no agent.
 rv_search_bug|Reviewer 1, bugs: search box|review|ui|waiting|read|Read for bugs by Reviewer 1 (large model).
 rv_search_api|Reviewer 2, API: search box|review|ui|waiting|read|Read for the API by Reviewer 2 (large model).
 rv_theme_bug|Reviewer 1, bugs: dark theme|review|ui|waiting|read|Read for bugs by Reviewer 1 (large model).
@@ -554,7 +605,7 @@ m_start|Orchestrator: merge start-up|merge|speed|waiting||Merged by the orchestr
       ),
       stages = recipe_table(
         "
-id|label|kicker|text
+id|label|overline|text
 plan|Plan|Evening|The orchestrator splits the issues into work items.
 build|Build|All night|Six builder agents write the code, one item each; the size of each agent's model is on its card.
 gates|Gates and CI|Automatic|The same checks run for every item.
@@ -619,76 +670,77 @@ dropped|Dropped|dashdot|arrow|bad
       ),
       zones = recipe_table(
         "
-id|label|note|tone
-ci|Automatic checks|No agent decides these: a failing check stops the item.|teal
+id|label|text|tone
+ci|Automatic checks|No agent decides these: a failing check stops the item.|accent
 read|Read by someone else|A reviewer never reviews code they wrote.|orange
 "
       ),
-      steps = recipe_table(
+      moments = recipe_table(
         "
-id|label|kicker|text|stage
-h01|Gates and CI|01:00|Five items run the checks; the date import fails once and is run again.|gates
-h02|Reviews, and one drop|02:00|Two reviewers find problems; the orchestrator drops the CSV export as a copy.|review
-h03|A finding goes back|03:00|The date review sends the item back to its builder, and the other two fixes start.|fix
-h04|The fix round|04:00|Two fixes land; the date fix starts.|fix
-h05|Last checks|05:00|The clean items are merged; the fixed ones are checked again.|merge
-h06|Merged|06:00|Everything that passed is merged.|merge
+id|label|overline|text|stage|snippet_title|snippet|snippet_lines
+h01|Gates and CI|01:00|Five items run the checks; the date import fails once and is run again.|gates|||
+h02|Reviews, and one drop|02:00|Two reviewers find problems; the orchestrator drops the CSV export as a copy.|review|||
+h03|A finding goes back|03:00|The date item goes back; two fixes start.|fix|dates.R|as.Date(x, '%d/%m/%Y')|1
+h04|The fix round|04:00|Two fixes land; the date fix starts.|fix|||
+h05|Last checks|05:00|The clean items are merged; the fixed ones are checked again.|merge|||
+h06|Merged|06:00|Everything that passed is merged.|merge|||
 "
       ),
       changes = recipe_table(
         "
-step|card|status
+moment|card|status
 h01|g_search|done
 h01|g_theme|done
 h01|g_import|failed
 h01|g_help|done
 h01|g_start|done
-h01|rv_search_bug|running
-h01|rv_search_api|running
-h01|rv_theme_bug|running
-h01|rv_help_doc|running
-h01|rv_start_bug|running
+h01|rv_search_bug|active
+h01|rv_search_api|active
+h01|rv_theme_bug|active
+h01|rv_help_doc|active
+h01|rv_start_bug|active
 h02|g_import|done
 h02|rv_search_bug|done
 h02|rv_search_api|done
 h02|rv_start_bug|done
 h02|rv_theme_bug|found
 h02|rv_help_doc|found
-h02|rv_import_bug|running
-h02|rv_import_api|running
+h02|rv_import_bug|active
+h02|rv_import_api|active
 h02|b_export|dropped
 h02|m_export|dropped
 h03|rv_import_bug|found
 h03|rv_import_api|done
-h03|b_import|running
-h03|fx_theme|running
-h03|fx_help|running
+h03|b_import|active
+h03|fx_theme|active
+h03|fx_help|active
 h04|fx_theme|done
 h04|fx_help|done
 h04|b_import|done
-h04|fx_import|running
+h04|fx_import|active
 h05|fx_import|done
 h05|m_search|done
 h05|m_start|done
-h05|m_theme|running
-h05|m_help|running
-h05|m_import|running
+h05|m_theme|active
+h05|m_help|active
+h05|m_import|active
 h06|m_theme|done
 h06|m_help|done
 h06|m_import|done
 "
       )
     ),
-    args = list(title = "Overnight AI build run", intro = "Midnight to morning, hour by hour")
+    args = list(title = "Overnight AI build run", flow = "on", intro = "Midnight to morning, hour by hour")
   )
 }
 
-# The validation of one function: the levels layout, and every call of the chain.
+# The validation of one function: variants, and every call of the chain.
 recipe_validation <- function() {
   recipe_make(
     id = "validation",
     title = "Validating a function",
-    about = "The levels layout flows every lane into one target card, and variants show a lighter or a fuller route.",
+    about = "Variants show a lighter or a fuller route from requirements to release, through every call of the chain.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = data.frame(
         id = c(
@@ -735,8 +787,8 @@ recipe_validation <- function() {
           "done",
           "done",
           "done",
-          "running",
-          "running",
+          "active",
+          "active",
           "waiting",
           "waiting",
           "waiting",
@@ -787,17 +839,15 @@ recipe_validation <- function() {
       ),
       zones = data.frame(
         id = "indep",
-        label = "Independent review",
-        note = "Someone other than the author reads these.",
-        tone = "orange"
+        label = "Independent review"
       ),
-      steps = data.frame(
+      moments = data.frame(
         id = c("v1", "v2", "v3", "v4", "v5"),
         label = c("Requirements agreed", "Function written", "Tests pass", "Review done", "Released"),
         stage = c("spec", "build", "test", "review", "ship")
       ),
       changes = data.frame(
-        step = c("v2", "v3", "v3", "v4", "v4", "v4", "v5"),
+        moment = c("v2", "v3", "v3", "v4", "v4", "v4", "v5"),
         card = c("code_err", "test_unit", "test_edge", "rev_code", "rev_tests", "report", "release"),
         status = rep("done", 7)
       ),
@@ -805,8 +855,6 @@ recipe_validation <- function() {
     ),
     args = list(
       title = "Validating a function",
-      layout = "levels",
-      target = "release",
       variant = "high",
       intro = "From requirements to release"
     )
@@ -814,12 +862,13 @@ recipe_validation <- function() {
 }
 
 # A trial analysis from specifications to sign-off, with every dataset programmed twice, a comparison, and one
-# mismatch that sends a dataset back for rework. The steps run on from that mismatch.
+# mismatch that sends a dataset back for rework. The moments run on from that mismatch.
 recipe_trial <- function() {
   recipe_make(
     id = "trial",
     title = "Clinical trial analysis",
     about = "Each dataset is programmed twice and compared, one mismatch goes back, then review and sign-off.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = recipe_table(
         "
@@ -829,7 +878,7 @@ sp_ae|Spec: adverse events|spec|ae|done||
 sp_lb|Spec: lab results|spec|lab|done||
 sp_ef|Spec: efficacy scores|spec|efficacy|done||
 ds_pop|ADSL|adam|pop|done||
-ds_ae|ADAE|adam|ae|running||
+ds_ae|ADAE|adam|ae|active||
 ds_lb|ADLB|adam|lab|done||
 ds_ef|ADEF|adam|efficacy|done||
 qc_pop|ADSL, programmed again|qc|pop|done|indep|
@@ -839,8 +888,8 @@ qc_ef|ADEF, programmed again|qc|efficacy|done|indep|
 cm_pop|Compare ADSL|compare|pop|done||
 cm_ae|Compare ADAE|compare|ae|mismatch||
 cm_lb|Compare ADLB|compare|lab|done||
-cm_ef|Compare ADEF|compare|efficacy|running||
-tb_demog|Demographics table|tfl|pop|running||
+cm_ef|Compare ADEF|compare|efficacy|active||
+tb_demog|Demographics table|tfl|pop|active||
 tb_ae|Adverse event table|tfl|ae|waiting||
 tb_lab|Lab shift table|tfl|lab|waiting||
 tb_eff|Efficacy table|tfl|efficacy|waiting||
@@ -917,21 +966,21 @@ so_eff|so_study|goes|
         "
 id|label|line|end|tone
 spec|Written spec|solid|arrow|
-result|Result to compare|dashed|arrow|
-goes|Goes on to|solid|arrow|muted
-rework|Sent back for rework|dashdot|arrow|bad
+result|Result to compare|dashed|tick|
+goes|Goes on to|solid|none|muted
+rework|Sent back for rework|dashdot|bar|bad
 "
       ),
       zones = recipe_table(
         "
-id|label|note|tone
+id|label|text|tone
 indep|Independent programming|The QC programmer works from the spec alone and never sees the other code.|orange
-read|Read by people|The statistician and the physician read the tables against the spec.|teal
+read|Read by people|The statistician and the physician read the tables against the spec.|accent
 "
       ),
-      steps = recipe_table(
+      moments = recipe_table(
         "
-id|label|kicker|text|stage
+id|label|overline|text|stage
 t1|ADAE is reworked|Day 1|The production programmer fixes the visit rule in ADAE and runs it again.|adam
 t2|The comparison matches|Day 2|ADAE and ADEF now match, and the tables can start.|compare
 t3|The tables are built|Day 3|All four tables are made from datasets that matched.|tfl
@@ -941,32 +990,32 @@ t5|Sign-off|Day 5|Each area is signed off, then the whole analysis.|signoff
       ),
       changes = recipe_table(
         "
-step|card|status
+moment|card|status
 t1|ds_ae|done
-t1|cm_ae|running
+t1|cm_ae|active
 t2|cm_ae|done
 t2|cm_ef|done
 t2|tb_demog|done
-t2|tb_ae|running
-t2|tb_lab|running
-t2|tb_eff|running
+t2|tb_ae|active
+t2|tb_lab|active
+t2|tb_eff|active
 t3|tb_ae|done
 t3|tb_lab|done
 t3|tb_eff|done
-t3|rv_pop|running
-t3|rv_ae|running
-t3|rv_med|running
-t3|rv_lab|running
-t3|rv_eff|running
+t3|rv_pop|active
+t3|rv_ae|active
+t3|rv_med|active
+t3|rv_lab|active
+t3|rv_eff|active
 t4|rv_pop|done
 t4|rv_ae|done
 t4|rv_med|done
 t4|rv_lab|done
 t4|rv_eff|done
-t4|so_pop|running
-t4|so_ae|running
-t4|so_lab|running
-t4|so_eff|running
+t4|so_pop|active
+t4|so_ae|active
+t4|so_lab|active
+t4|so_eff|active
 t5|so_pop|done
 t5|so_ae|done
 t5|so_lab|done
@@ -975,27 +1024,86 @@ t5|so_study|done
 "
       )
     ),
-    args = list(title = "Clinical trial analysis", intro = "From the mismatch to sign-off")
+    args = list(title = "Clinical trial analysis", intro = "From mismatch to sign-off")
+  )
+}
+
+# A bicycle repair told in one table: each card names the one it follows, and add_links() brings the way back.
+recipe_after <- function() {
+  recipe_make(
+    id = "after",
+    title = "A bicycle repair, card by card",
+    about = "Each card names the one it follows in its after column, and add_links() adds the way back with a label.",
+    kinds = c("stage", "relay"),
+    tables = list(
+      cards = data.frame(
+        id = c("book", "inspect", "quote", "fit", "ride", "collect"),
+        label = c(
+          "Book the bicycle in",
+          "Inspect the brakes",
+          "Agree the price",
+          "Fit the new pads",
+          "Take a test ride",
+          "Hand it back"
+        ),
+        stage = c("In", "Check", "Check", "Repair", "Test", "Out"),
+        lane = c("Desk", "Bench", "Desk", "Bench", "Bench", "Desk"),
+        status = c("done", "done", "done", "active", "waiting", "waiting"),
+        after = c(NA, "book", "inspect", "quote", "fit", "ride")
+      ),
+      links = data.frame(from = "ride", to = "fit", kind = "again", label = "Still loose"),
+      kinds = data.frame(id = "again", label = "Do again", line = "dashed")
+    ),
+    args = list(title = "A bicycle repair")
   )
 }
 
 # One order split over two warehouses, carried, held at customs and delivered: a storm delay, and an exception when the
 # invoice is missing, which sends the paperwork back to the warehouse.
-recipe_logistics <- function() {
+recipe_columns <- function() {
   recipe_make(
-    id = "logistics",
-    title = "An order across a border",
-    about = "One order goes through two warehouses, a carrier and customs, with a late truck and a held parcel.",
+    id = "columns",
+    title = "A team's own column names",
+    about = paste(
+      "The tables keep their own names: the map takes name, phase, team, source and target by itself,",
+      "and column_names says that owner is the second line of a card."
+    ),
+    kinds = c("stage", "relay"),
     tables = list(
-      cards = recipe_table(
-        "
-id|label|sub|stage|lane|status|zone|milestone
+      cards = data.frame(
+        id = c("survey", "pack", "label", "move", "shelve", "open"),
+        name = c(
+          "Survey the shelves",
+          "Pack the books",
+          "Label the crates",
+          "Move the crates",
+          "Shelve the books",
+          "Open the new room"
+        ),
+        phase = c("plan", "pack", "pack", "move", "settle", "settle"),
+        team = c("desk", "volunteers", "volunteers", "movers", "volunteers", "desk"),
+        owner = c("Ann", "Bo", "Bo", "Cy", "Ann", "Ann"),
+        status = c("done", "done", "active", "waiting", "waiting", "waiting")
+      ),
+      links = data.frame(
+        source = c("survey", "survey", "pack", "label", "move", "shelve"),
+        target = c("pack", "label", "move", "move", "shelve", "open")
+      )
+    ),
+    args = list(column_names = list(cards = c(subtitle = "owner")), title = "Moving the reading room")
+  )
+}
+
+recipe_logistics <- function() {
+  cards <- recipe_table(
+    "
+id|label|subtitle|stage|lane|status|zone|milestone
 o_place|Order placed|Five items|order|cust|done||TRUE
 o_split|Split over two warehouses||order|east|done||
 o_inv|Issue the invoice|Broker|order|customs|done||
 p_east|Pick and pack three items||pick|east|done||
 p_west|Pick and pack two items||pick|west|done||
-h_east|Collect the east parcel||haul|carrier|running||
+h_east|Collect the east parcel||haul|carrier|active||
 h_west|Collect the west parcel|Road shut|haul|carrier|late|storm|
 h_hub|Sort at the hub||haul|carrier|waiting|storm|
 h_warn|Warn the customer of the delay||haul|cust|waiting||
@@ -1008,7 +1116,19 @@ l_tell|Tell the customer the day||last|cust|waiting||
 l_door|Hand over at the door||done|carrier|waiting||
 d_done|Delivered|Signed for|done|cust|waiting||TRUE
 "
-      ),
+  )
+  # The held parcel's card lines each item up with its own line across the map.
+  cards$item_rows <- ifelse(cards$id == "c_hold", "aligned", NA)
+  recipe_make(
+    id = "logistics",
+    title = "An order across a border",
+    about = paste(
+      "One order goes through two warehouses, a carrier and customs, with a late truck and a held parcel;",
+      "as a relay, each card lists the parcels and papers that pass it."
+    ),
+    kinds = c("relay", "stage"),
+    tables = list(
+      cards = cards,
       stages = data.frame(
         id = c("order", "pick", "haul", "border", "last", "done"),
         label = c("Order and invoice", "Pick and pack", "Haul", "Border", "Cleared and out", "Delivered")
@@ -1026,50 +1146,69 @@ held|Held|bad|lock
       ),
       links = recipe_table(
         "
-from|to|kind|label
-o_place|o_split|paper|
-o_place|o_inv|paper|
-o_split|p_east|goods|
-o_split|p_west|goods|
-p_east|h_east|goods|
-p_west|h_west|goods|
-h_east|h_hub|goods|
-h_west|h_hub|late|A day late
-h_west|h_warn|tell|
-o_inv|c_decl|paper|
-h_hub|c_look|goods|
-c_decl|c_look|paper|
-c_look|c_hold|problem|
-c_hold|o_inv|problem|No invoice
-o_inv|c_clear|paper|New invoice
-c_look|c_clear|goods|
-c_clear|l_van|goods|
-c_clear|l_tell|tell|
-l_van|l_door|goods|
-l_tell|d_done|tell|
-l_door|d_done|goods|
+from|to|kind|label|item
+o_place|o_split|paper||
+o_place|o_inv|paper||invoice
+o_split|p_east|goods||east
+o_split|p_west|goods||west
+p_east|h_east|goods||east
+p_west|h_west|goods||west
+h_east|h_hub|goods||east
+h_west|h_hub|late|A day late|west
+h_west|h_warn|tell||
+o_inv|c_decl|paper||invoice
+h_hub|c_look|goods||parcels
+c_decl|c_look|paper||invoice
+c_look|c_hold|problem||invoice
+c_hold|o_inv|problem|No invoice|invoice
+o_inv|c_clear|paper|New invoice|invoice
+c_look|c_clear|goods||parcels
+c_clear|l_van|goods||parcels
+c_clear|l_tell|tell||
+l_van|l_door|goods||parcels
+l_tell|d_done|tell||
+l_door|d_done|goods||parcels
 "
       ),
       kinds = recipe_table(
         "
-id|label|line|end|tone
-goods|Goods move|solid|arrow|
-paper|Paperwork|dashed|arrow|
-tell|Tells the customer|dotted|arrow|muted
-late|Delay|dashdot|arrow|warn
-problem|Exception|dashdot|arrow|bad
+id|label|line|end|tone|effect
+goods|Goods move|solid|arrow||
+paper|Paperwork|dashed|arrow||
+tell|Tells the customer|dotted|arrow|muted|note
+late|Delay|dashdot|arrow|warn|
+problem|Exception|dashdot|cross|bad|back
 "
       ),
       zones = recipe_table(
         "
-id|label|note|tone
+id|label|text|tone
 storm|Storm delay|The west road is shut for a day, so the west parcel leaves late.|orange
 border|At the border|Nothing passes until the officer has what is asked for.|blue
 "
       ),
-      steps = recipe_table(
+      items = data.frame(
+        id = c("east", "west", "parcels", "invoice"),
+        label = c("East parcel", "West parcel", "Both parcels", "Invoice"),
+        group = c("Goods", "Goods", "Goods", "Papers"),
+        text = c(
+          "Three items from the east warehouse.",
+          "Two items from the west warehouse.",
+          NA,
+          "Raised by the broker."
+        ),
+        status = c(NA, "late", NA, NA)
+      ),
+      stays = recipe_table(
         "
-id|label|kicker|text|stage
+item|card|moment|until_moment|note|tone
+invoice|o_inv|g2|g3|Wednesday: being corrected|warn
+parcels|c_look|g2|g3|Wednesday: held at the border|bad
+"
+      ),
+      moments = recipe_table(
+        "
+id|label|overline|text|stage
 g1|The west truck is late|Tuesday|The east parcel is collected; the customer is told about the delay.|haul
 g2|Customs holds the parcels|Wednesday|The officer finds no invoice, and the broker is asked for one.|border
 g3|The invoice is corrected|Thursday|A new invoice clears the parcels, and the delivery is planned.|last
@@ -1078,19 +1217,19 @@ g4|Delivered|Friday|The van brings both parcels to the door.|done
       ),
       changes = recipe_table(
         "
-step|card|status
+moment|card|status
 g1|h_east|done
 g1|h_warn|done
-g1|h_hub|running
+g1|h_hub|active
 g2|h_west|done
 g2|h_hub|done
 g2|c_look|done
 g2|c_hold|held
-g2|o_inv|running
+g2|o_inv|active
 g3|o_inv|done
 g3|c_hold|done
 g3|c_clear|done
-g3|l_van|running
+g3|l_van|active
 g3|l_tell|done
 g4|l_van|done
 g4|l_door|done
@@ -1098,21 +1237,179 @@ g4|d_done|done
 "
       )
     ),
-    args = list(title = "An order across a border", intro = "One order, Monday to Friday")
+    args = list(
+      title = "An order across a border",
+      item_rows = TRUE,
+      item_bands = TRUE,
+      intro = "One order, Monday to Friday"
+    )
+  )
+}
+
+# A made-up help desk's week, drawn first by day: the stages are the days the tickets were opened, each with its date,
+# and the moments change each ticket's status day by day.
+recipe_desk <- function() {
+  recipe_make(
+    id = "desk",
+    title = "A help desk's week",
+    about = paste(
+      "Nine tickets by the day they came in, one lane for each team: play the week and each ticket's status",
+      "changes as it is worked on."
+    ),
+    kinds = c("dates", "stage"),
+    tables = list(
+      cards = recipe_table(
+        "
+id|label|subtitle|stage|lane|status
+t1|Cannot sign in|Ana|mon|tech|active
+t2|Invoice sent twice|Ben|mon|billing|active
+t3|Change the plan|Cho|tue|accounts|waiting
+t4|Export is slow|Dev|tue|tech|waiting
+t5|Refund for March|Eli|wed|billing|waiting
+t6|Add a second admin|Fay|wed|accounts|waiting
+t7|Report has no totals|Gus|thu|tech|waiting
+t8|Card declined|Hal|thu|billing|waiting
+t9|Close the account|Ivy|fri|accounts|waiting
+"
+      ),
+      stages = data.frame(
+        id = c("mon", "tue", "wed", "thu", "fri"),
+        label = c("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"),
+        date = c("2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06")
+      ),
+      lanes = data.frame(id = c("tech", "billing", "accounts"), label = c("Technical", "Billing", "Accounts")),
+      links = recipe_table(
+        "
+from|to|kind
+t2|t5|waits
+t4|t7|cause
+t3|t6|waits
+"
+      ),
+      kinds = data.frame(
+        id = c("waits", "cause"),
+        label = c("Waits on", "Same cause"),
+        line = c("solid", "dashed")
+      ),
+      moments = data.frame(
+        id = c("d2", "d3", "d4", "d5"),
+        label = c("Tuesday", "Wednesday", "Thursday", "Friday"),
+        text = c(
+          "Sign-in and the double invoice are fixed; the plan change and the slow export start.",
+          "The refund can start now that the invoice is right.",
+          "The plan is changed, the refund is paid and the declined card is looked at.",
+          "The export is faster, the report has totals again and the week's last ticket starts."
+        )
+      ),
+      changes = recipe_table(
+        "
+moment|card|status
+d2|t1|done
+d2|t2|done
+d2|t3|active
+d2|t4|active
+d3|t5|active
+d4|t3|done
+d4|t5|done
+d4|t6|active
+d4|t8|active
+d5|t4|done
+d5|t7|done
+d5|t6|done
+d5|t8|done
+d5|t9|active
+"
+      )
+    ),
+    args = list(title = "A help desk's week", intro = "Monday morning")
+  )
+}
+
+# Three made-up samples and their batch sheet through a lab, drawn first as a relay: the cards are the stations, and
+# each card lists the items that stay there, with the time each came and a note.
+recipe_samples <- function() {
+  recipe_make(
+    id = "samples",
+    title = "Samples through a lab",
+    about = paste(
+      "Three samples and a batch sheet pass from station to station, and each station lists what stays there",
+      "with the time it came and a note."
+    ),
+    kinds = c("relay", "stage"),
+    tables = list(
+      cards = recipe_table(
+        "
+id|label|stage|lane|status
+reception|Reception desk|arrive|desk|done
+spin|Centrifuge|prepare|bench|done
+freezer|Freezer|store|bench|active
+analyser_a|Analyser A|test|machines|active
+analyser_b|Analyser B|test|machines|waiting
+review|Scientist's review|check|office|waiting
+report|Send the results|send|office|waiting
+"
+      ),
+      stages = data.frame(
+        id = c("arrive", "prepare", "store", "test", "check", "send"),
+        label = c("Arrive", "Prepare", "Store", "Test", "Check", "Send")
+      ),
+      lanes = data.frame(
+        id = c("desk", "bench", "machines", "office"),
+        label = c("Front desk", "Bench", "Machines", "Office")
+      ),
+      links = recipe_table(
+        "
+from|to|kind|item
+reception|spin|sample|s101
+reception|spin|sample|s102
+reception|spin|sample|s103
+spin|analyser_a|sample|s101
+spin|freezer|sample|s102
+spin|analyser_a|sample|s103
+freezer|analyser_b|sample|s102
+analyser_a|review|sample|s101
+analyser_a|review|sample|s103
+analyser_b|review|sample|s102
+reception|review|paper|sheet
+review|report|paper|sheet
+"
+      ),
+      kinds = data.frame(
+        id = c("sample", "paper"),
+        label = c("Sample moves", "Paperwork"),
+        line = c("solid", "dashed")
+      ),
+      items = data.frame(
+        id = c("s101", "s102", "s103", "sheet"),
+        label = c("Sample 101", "Sample 102", "Sample 103", "Batch sheet"),
+        group = c("Blood", "Blood", "Urine", "Papers")
+      ),
+      stays = recipe_table(
+        "
+item|card|start|end|note|status
+s101|reception|09:00|09:05|Logged|done
+s101|spin|09:05|09:20||done
+s101|analyser_a|09:20||Running|active
+s102|reception|09:00|09:05|Logged|done
+s102|spin|09:05|09:20||done
+s102|freezer|09:20||Waits for analyser B|waiting
+s103|reception|09:10|09:15|Logged|done
+s103|spin|09:15|09:30||done
+s103|analyser_a|09:30||Queued|waiting
+sheet|review|09:00||Waits for the results|waiting
+"
+      )
+    ),
+    args = list(title = "Samples through a lab", item_rows = TRUE)
   )
 }
 
 # A made-up room thermostat from design to field returns. A cracked hinge comes back from customers and opens a
 # corrective action that goes back to design, then through re-test and a new mould.
 recipe_manufacturing <- function() {
-  recipe_make(
-    id = "manufacturing",
-    title = "A product from design to returns",
-    about = "A thermostat goes from design to production, and field returns open a corrective action.",
-    tables = list(
-      cards = recipe_table(
-        "
-id|label|sub|stage|lane|status|zone|milestone
+  cards <- recipe_table(
+    "
+id|label|subtitle|stage|lane|status|zone|milestone
 d_req|Write the requirements|Quality|req|qual|done||
 d_case|Design the case||design|mech|done||
 ca_hinge|Corrective action: new hinge||design|mech|waiting||
@@ -1129,18 +1426,33 @@ p_board|Assemble the boards|Factory|build|elec|done||
 p_flash|Load the firmware|Factory|build|soft|done||
 p_check|Final inspection|Quality|build|qual|done||
 f_hinge|Returns: cracked hinge|Support|field|mech|failed|home|
-f_sensor|Returns: sensor drift|Support|field|elec|running|home|
-f_review|Review the returns|Quality|response|qual|running||
+f_sensor|Returns: sensor drift|Support|field|elec|active|home|
+f_review|Review the returns|Quality|response|qual|active||
 f_update|Send a firmware update||response|soft|waiting||
 "
-      ),
+  )
+  # Who does each card, to pick cards by: its subtitle's team, else the engineers.
+  cards$team <- ifelse(is.na(cards$subtitle), "Engineering", cards$subtitle)
+  recipe_make(
+    id = "manufacturing",
+    title = "A product from design to returns",
+    about = "A thermostat goes from design to production, and field returns open a corrective action.",
+    kinds = c("stage", "relay"),
+    tables = list(
+      cards = cards,
       stages = data.frame(
         id = c("req", "design", "validate", "release", "build", "field", "response"),
-        label = c("Requirements", "Design", "Validation", "Release", "Production", "Field returns", "Response")
+        label = c("Requirements", "Design", "Validation", "Release", "Production", "Field returns", "Response"),
+        subtitle = c(NA, NA, "Independent lab", NA, "Factory floor", "Customers' homes", NA),
+        width = c(NA, NA, 200, NA, NA, NA, NA),
+        shade = c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
+        folded = c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE)
       ),
       lanes = data.frame(
         id = c("mech", "elec", "soft", "qual"),
-        label = c("Case and hinge", "Electronics", "Firmware", "Quality")
+        label = c("Case and hinge", "Electronics", "Firmware", "Quality"),
+        height = c(200, NA, NA, NA),
+        text = c("Mechanical design and the mould.", NA, NA, "Signs off and reviews.")
       ),
       statuses = data.frame(id = "action", label = "Corrective action", tone = "warn"),
       links = recipe_table(
@@ -1182,12 +1494,12 @@ capa|Corrective action|dashdot|arrow|bad
       zones = data.frame(
         id = c("indep", "home"),
         label = c("Independent tests", "From customers' homes"),
-        note = c("A team that did not design the part runs these.", "Nothing here was seen in the lab."),
-        tone = c("teal", "orange")
+        text = c("A team that did not design the part runs these.", "Nothing here was seen in the lab."),
+        tone = c("accent", "orange")
       ),
-      steps = recipe_table(
+      moments = recipe_table(
         "
-id|label|kicker|text|stage
+id|label|overline|text|stage
 m1|A corrective action opens|Month 10|The review traces the cracks to one hinge and opens a corrective action.|response
 m2|The hinge is redesigned|Month 11|The case team draws a stronger hinge; a firmware update answers the drift.|design
 m3|The new hinge passes|Month 12|The test lab drops and heats the new hinge; the factory starts on the mould.|validate
@@ -1196,36 +1508,41 @@ m4|The mould is changed|Month 13|New cases come off the line, and the returns ar
       ),
       changes = recipe_table(
         "
-step|card|status
+moment|card|status
 m1|f_review|done
 m1|ca_hinge|action
 m2|ca_hinge|done
-m2|v_retest|running
+m2|v_retest|active
 m2|f_update|done
 m2|f_sensor|done
 m3|v_retest|done
-m3|p_remould|running
+m3|p_remould|active
 m4|p_remould|done
 m4|f_hinge|done
 "
       )
     ),
-    args = list(title = "A product from design to returns", intro = "From the first returns to the fix")
+    args = list(
+      title = "A product from design to returns",
+      focus_column = "team",
+      intro = "From the first returns to the fix"
+    )
   )
 }
 
 # The release of version 2 of a small scheduling app: 60 cards in 8 stages and 5 lanes, every kind of link, two zones,
-# a status of its own, and six steps that run from the end of the build to the first numbers. The people named are made
+# a status of its own, and six moments from the end of the build to the first numbers. The people named are made
 # up, and each lane's cards go to the person who owns it.
 recipe_scheduler <- function() {
   recipe_make(
     id = "scheduler",
     title = "Releasing a scheduling app",
-    about = "Sixty cards in eight stages and five lanes, with every kind of link, two zones and six steps.",
+    about = "Sixty cards in eight stages and five lanes, with every kind of link, two zones and six moments.",
+    kinds = c("stage", "relay"),
     tables = list(
       cards = recipe_table(
         "
-id|label|stage|lane|status|text|milestone|zone|sub
+id|label|stage|lane|status|text|milestone|zone|subtitle
 interviews|Customer interviews|disc|prod|done|Twelve calls with people who use it every day.|||Ana
 survey|Usage survey|disc|prod|done||||Ana
 bench|Market scan|disc|prod|done||||Ana
@@ -1248,15 +1565,15 @@ testplan|Test plan|des|qa|done||||Eli
 privacy|Privacy review|des|ops|done|No personal data leaves the app without a reason.|||Ben
 cps|Capacity plan|des|ops|done||||Ben
 shell|App shell|bld|eng|done||||Dev
-cal|Calendar view|bld|eng|running||||Dev
+cal|Calendar view|bld|eng|active||||Dev
 invite|Invitations|bld|eng|blocked|Waits for the privacy review.|||Dev
 remind|Reminders|bld|eng|waiting||||Dev
-sync|Sync service|bld|eng|running||||Dev
+sync|Sync service|bld|eng|active||||Dev
 comps|Component library|bld|dsn|done||||Cho
-copy|Interface text|bld|dsn|running||||Cho
-autotest|Automated tests|bld|qa|running||||Eli
+copy|Interface text|bld|dsn|active||||Cho
+autotest|Automated tests|bld|qa|active||||Eli
 pipeline|Build pipeline|bld|ops|done||||Ben
-unit|Unit tests pass|ver|qa|running||||Eli
+unit|Unit tests pass|ver|qa|active||||Eli
 integ|Integration tests|ver|qa|waiting||||Eli
 access|Accessibility check|ver|qa|waiting|||checks|Eli
 perf|Performance test|ver|qa|failed|Too slow with 5,000 events.||checks|Eli
@@ -1290,25 +1607,25 @@ costs|Cost review|lrn|ops|waiting||||Ben
       ),
       stages = recipe_table(
         "
-id|label|kicker|text|date
-disc|Discover|Month 1|Listen to customers and look at what they use.|2026-03-02
-def|Define|Month 1|Agree the goals, the scope and the risks.|2026-03-09
-des|Design|Month 2|Screens, interfaces and the data model.|2026-03-16
-bld|Build|Months 2 to 4|The features are written and tested as they go.|2026-03-23
-ver|Verify|Month 4|Testing, security and the pilot users.|2026-03-30
-stg|Stage|Month 5|A full rehearsal, and the go / no-go meeting.|2026-04-06
-lch|Launch|Month 5|The release goes out in stages.|2026-04-13
-lrn|Learn|Month 6|What the release did, and what comes next.|2026-04-20
+id|label|overline|text
+disc|Discover|Month 1|Listen to customers and look at what they use.
+def|Define|Month 1|Agree the goals, the scope and the risks.
+des|Design|Month 2|Screens, interfaces and the data model.
+bld|Build|Months 2 to 4|The features are written and tested as they go.
+ver|Verify|Month 4|Testing, security and the pilot users.
+stg|Stage|Month 5|A full rehearsal, and the go / no-go meeting.
+lch|Launch|Month 5|The release goes out in stages.
+lrn|Learn|Month 6|What the release did, and what comes next.
 "
       ),
       lanes = recipe_table(
         "
-id|label|text
-prod|Product|What to build, and for whom.
-dsn|Design|How it looks and reads.
-eng|Engineering|The code.
-qa|Quality|Tests and checks.
-ops|Operations|Servers, people and rollout.
+id|label
+prod|Product
+dsn|Design
+eng|Engineering
+qa|Quality
+ops|Operations
 "
       ),
       statuses = recipe_table(
@@ -1319,7 +1636,7 @@ blocked|Blocked|bad|lock
       ),
       links = recipe_table(
         "
-from|to|kind|label|step
+from|to|kind|label|moment
 interviews|goals|hand||
 survey|goals|hand||
 bench|scope|hand||
@@ -1417,19 +1734,19 @@ hand|Hands over|solid|arrow||
 check|Needs a check|dashed|ring|warn|
 info|Informs|dotted|arrow|muted|TRUE
 block|Waits for|dashdot|ring|bad|
-tie|Belongs together|solid|none|teal|
+tie|Belongs together|solid|none|accent|
 "
       ),
       zones = recipe_table(
         "
-id|label|text|note|tone
-checks|Can stop the release|A failure here holds the release back.|The three checks are re-run after every fix.|violet
-signoff|Needs sign-off|Help pages, release notes and the meeting.|A card here is done when its people say yes.|orange
+id|label|text|tone
+checks|Can stop the release|A failure here holds the release back. The three checks are re-run after every fix.|violet
+signoff|Needs sign-off|Help pages, release notes and the meeting. A card here is done when its people say yes.|orange
 "
       ),
-      steps = recipe_table(
+      moments = recipe_table(
         "
-id|label|kicker|text|stage
+id|label|overline|text|stage
 built|The build wraps up|Month 4|Every feature is in, and the privacy review has let invitations through.|bld
 verified|Verification|Month 4|Most tests pass; the performance test does not.|ver
 fixed|The fixes go back to build|Month 4|The fix list is worked through, and the tests run again.|ver
@@ -1440,7 +1757,7 @@ learned|Learning|Month 6|The first numbers and the first feedback come in.|lrn
       ),
       changes = recipe_table(
         "
-step|card|status|stage|hidden
+moment|card|status|stage|hidden
 built|cal|done||
 built|invite|done||
 built|remind|done||
@@ -1448,11 +1765,11 @@ built|sync|done||
 built|copy|done||
 built|autotest|done||
 verified|unit|done||
-verified|integ|running||
-verified|access|running||
-verified|sec|running||
+verified|integ|active||
+verified|access|active||
+verified|sec|active||
 fixed|perf|done||
-fixed|fixes|running|bld|
+fixed|fixes|active|bld|
 fixed|integ|done||
 fixed|access|done||
 fixed|sec|done||
@@ -1469,25 +1786,25 @@ launched|rollout|done||
 launched|announce|done||
 launched|launch|done||
 launched|hotfix|||TRUE
-learned|metrics|running||
-learned|feedback|running||
-learned|retro|running||
+learned|metrics|active||
+learned|feedback|active||
+learned|retro|active||
 "
       )
     ),
     args = list(
       title = "Releasing version 2 of a scheduling app",
-      bundle_links = TRUE,
+      bundle_links = "trunk",
       intro = "From the end of the build to the first numbers"
     )
   )
 }
 
 # --- The lab sample, step by step: a gallery of eleven recipes, each adding one input or option to the one before ----
-# It is the story of the starter recipe, told in more detail. Everything is made up. A step takes the columns and tables
-# it needs from the full tables below, so the data is written once.
+# It is the story of the starter recipe, told in more detail. Everything is made up. A moment takes the columns and
+# tables it needs from the full tables below, so the data is written once.
 
-# The full tables of the lab sample: every column a card, stage, lane, link, kind, zone, step or change can have here.
+# The full tables of the lab sample: every column a card, stage, lane, link, kind, zone, moment or change can have here.
 recipe_learn_data <- function() {
   list(
     cards = data.frame(
@@ -1506,7 +1823,7 @@ recipe_learn_data <- function() {
       ),
       stage = c("collect", "collect", "test", "test", "test", "test", "test", "report", "report", "report"),
       lane = c("lab", "office", "office", "lab", "lab", "clinic", "clinic", "clinic", "clinic", "office"),
-      sub = c("Ana", "Ana", "Ben", "Cho", "Cho", "Dev", "Dev", "Dev", "Eli", "Ben"),
+      subtitle = c("Ana", "Ana", "Ben", "Cho", "Cho", "Dev", "Dev", "Dev", "Eli", "Ben"),
       text = c(
         "Two tests, *blood count* and **glucose**.",
         NA,
@@ -1519,9 +1836,9 @@ recipe_learn_data <- function() {
         "Goes out at ten.",
         NA
       ),
-      tone = c("blue", NA, NA, NA, NA, NA, NA, NA, "teal", NA),
+      tone = c("blue", NA, NA, NA, NA, NA, NA, NA, "accent", NA),
       milestone = c(NA, NA, NA, NA, NA, NA, NA, NA, TRUE, NA),
-      status = c("done", "done", "running", "waiting", "waiting", "failed", "waiting", "waiting", "waiting", "blocked"),
+      status = c("done", "done", "active", "waiting", "waiting", "failed", "waiting", "waiting", "waiting", "blocked"),
       zone = c(NA, NA, NA, "readers", "readers", NA, NA, "release", "release", NA),
       variants = c(NA, NA, NA, NA, "full", "full", NA, NA, NA, NA),
       hidden = c(NA, NA, NA, NA, NA, TRUE, NA, NA, NA, NA),
@@ -1532,7 +1849,7 @@ recipe_learn_data <- function() {
     stages = data.frame(
       id = c("collect", "test", "report"),
       label = c("Collect", "Test", "Report"),
-      kicker = c("Monday", "Tuesday", "Wednesday"),
+      overline = c("Monday", "Tuesday", "Wednesday"),
       text = c("What to test, and what to collect.", "The lab is busy.", "The results go out."),
       date = c("2026-06-01", "2026-06-02", "2026-06-03"),
       flag = c(NA, "Busy", NA),
@@ -1542,7 +1859,7 @@ recipe_learn_data <- function() {
     lanes = data.frame(
       id = c("lab", "office", "clinic"),
       label = c("Lab", "Office", "Clinic"),
-      text = c("Where the tests are run.", "Forms and records.", "Where the patient is seen.")
+      tone = c("accent", "violet", "orange")
     ),
     links = data.frame(
       from = c("choose", "form", "receive", "receive", "blood", "sugar", "label", "pack", "check", "send", "choose"),
@@ -1564,18 +1881,17 @@ recipe_learn_data <- function() {
     zones = data.frame(
       id = c("readers", "release"),
       label = c("Second reader", "Two to release"),
-      text = c("Nothing is reported unchecked.", "Never one person alone with a result."),
-      note = c(
-        "Two people read each result before it is packed.",
-        "The report is checked and sent by two people."
+      text = c(
+        "Nothing is reported unchecked. Two people read each result before it is packed.",
+        "Never one person alone with a result. The report is checked and sent by two people."
       ),
       tone = c("orange", "good"),
       stringsAsFactors = FALSE
     ),
-    steps = data.frame(
+    moments = data.frame(
       id = c("collected", "tested", "reported"),
       label = c("The sample is collected", "The tests are done", "Report day"),
-      kicker = c("Monday", "Tuesday", "Wednesday"),
+      overline = c("Monday", "Tuesday", "Wednesday"),
       text = c(
         "The tube and its form are in the lab.",
         "The results are packed.",
@@ -1585,9 +1901,9 @@ recipe_learn_data <- function() {
       stringsAsFactors = FALSE
     ),
     changes = data.frame(
-      step = c("collected", "tested", "tested", "reported", "reported", "reported"),
+      moment = c("collected", "tested", "tested", "reported", "reported", "reported"),
       card = c("receive", "blood", "sugar", "pack", "form", "file"),
-      status = c("done", "done", "done", "done", NA, "running"),
+      status = c("done", "done", "done", "done", NA, "active"),
       stage = c(NA, NA, NA, "report", NA, NA),
       hidden = c(NA, NA, NA, NA, TRUE, NA),
       stringsAsFactors = FALSE
@@ -1612,7 +1928,7 @@ recipe_learn_pick <- function(data, name, keep) {
   table[keep]
 }
 
-# The eleven steps of the gallery, in order: `list(title, about, tables, args)` for each.
+# The eleven moments of the gallery, in order: `list(title, about, tables, args)` for each.
 recipe_learn_steps <- function() {
   data <- recipe_learn_data()
   pick <- function(name, keep) recipe_learn_pick(data, name, keep)
@@ -1623,9 +1939,9 @@ recipe_learn_steps <- function() {
   )
   title <- list(title = "A lab sample")
   stages_code <- pick("stages", c("id", "label"))
-  stages_code$file <- c("request-form.txt", NA, NA)
-  stages_code$code <- c("blood count\nglucose\ncholesterol\nthyroid", NA, NA)
-  stages_code$code_lines <- c("2-3", NA, NA)
+  stages_code$snippet_title <- c("request-form.txt", NA, NA)
+  stages_code$snippet <- c("blood count\nglucose\ncholesterol\nthyroid", NA, NA)
+  stages_code$snippet_lines <- c("2-3", NA, NA)
   crowd_cards <- data.frame(
     id = 1:12,
     label = c(
@@ -1644,7 +1960,7 @@ recipe_learn_steps <- function() {
     ),
     stage = c(1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3),
     lane = c(1, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 2),
-    status = c("done", "done", "done", "done", "done", "running", rep("waiting", 6))
+    status = c("done", "done", "done", "done", "done", "active", rep("waiting", 6))
   )
   list(
     list(
@@ -1655,19 +1971,19 @@ recipe_learn_steps <- function() {
     ),
     list(
       title = "A lab sample: stages and lanes",
-      about = "Tables for stages and lanes give them labels and words of their own, such as a kicker and a date.",
+      about = "Tables for stages and lanes give them labels and words of their own, such as an overline and a flag.",
       tables = list(
         cards = pick("cards", c("id", "label", "stage", "lane")),
-        stages = pick("stages", c("id", "label", "kicker", "text", "date", "flag", "tone")),
-        lanes = pick("lanes", c("id", "label", "text"))
+        stages = pick("stages", c("id", "label", "overline", "text", "flag", "tone")),
+        lanes = pick("lanes", c("id", "label", "tone"))
       ),
       args = title
     ),
     list(
       title = "A lab sample: more on a card",
-      about = "A card can have a sub line, a text read as Markdown, a tone and a milestone.",
+      about = "A card can have a subtitle line, a text read as Markdown, a tone and a milestone.",
       tables = c(
-        list(cards = pick("cards", c("id", "label", "stage", "lane", "sub", "text", "tone", "milestone"))),
+        list(cards = pick("cards", c("id", "label", "stage", "lane", "subtitle", "text", "tone", "milestone"))),
         basics
       ),
       args = title
@@ -1708,8 +2024,8 @@ recipe_learn_steps <- function() {
       args = title
     ),
     list(
-      title = "A lab sample: steps and the player",
-      about = "Steps bring a player that changes the status or the stage of cards, and a stage can show a file's code.",
+      title = "A lab sample: moments and the player",
+      about = "Moments bring a player that changes the status or the stage of cards; a stage can show a snippet.",
       tables = list(
         cards = pick("cards", basic),
         stages = stages_code,
@@ -1717,14 +2033,14 @@ recipe_learn_steps <- function() {
         statuses = data$statuses,
         links = pick("links", c("from", "to", "kind", "label")),
         kinds = data$kinds,
-        steps = pick("steps", c("id", "label", "kicker", "text", "stage")),
-        changes = pick("changes", c("step", "card", "status", "stage", "hidden"))
+        moments = pick("moments", c("id", "label", "overline", "text", "stage")),
+        changes = pick("changes", c("moment", "card", "status", "stage", "hidden"))
       ),
       args = c(title, list(intro = "How the report comes together"))
     ),
     list(
-      title = "A lab sample: variants and levels",
-      about = "Variants name versions of the map, and the levels layout flows each lane into one target card.",
+      title = "A lab sample: variants",
+      about = "Variants name versions of the map: each card and link says which versions it belongs to.",
       tables = c(
         list(cards = pick("cards", c(basic, "variants"))),
         basics,
@@ -1735,7 +2051,8 @@ recipe_learn_steps <- function() {
           variants = data$variants
         )
       ),
-      args = c(title, list(layout = "levels", target = "send", variant = "full"))
+      args = c(title, list(variant = "full")),
+      kinds = c("stage", "relay")
     ),
     list(
       title = "A lab sample: the dates layout",
@@ -1744,7 +2061,8 @@ recipe_learn_steps <- function() {
         list(cards = pick("cards", basic)),
         list(stages = pick("stages", c("id", "label", "date")), lanes = basics$lanes, statuses = data$statuses)
       ),
-      args = c(title, list(layout = "dates"))
+      args = title,
+      kinds = c("dates", "stage", "relay")
     ),
     list(
       title = "A lab sample: hidden and disabled cards",
@@ -1773,10 +2091,10 @@ recipe_learn_steps <- function() {
         statuses = c(done = "Finished"),
         legend = FALSE,
         panels = FALSE,
-        motion = FALSE,
+        motion = "off",
         cell_columns = 2,
-        bundle_links = TRUE,
-        dismiss = "any",
+        bundle_links = "trunk",
+        outside_click = "keep",
         player = TRUE
       )
     )
@@ -1785,15 +2103,16 @@ recipe_learn_steps <- function() {
 
 # The gallery as recipes: ids `learn_1` to `learn_11`.
 recipe_learn <- function() {
-  steps <- recipe_learn_steps()
-  lapply(seq_along(steps), function(i) {
-    step <- steps[[i]]
+  moments <- recipe_learn_steps()
+  lapply(seq_along(moments), function(i) {
+    moment <- moments[[i]]
     recipe_make(
       id = paste0("learn_", i),
-      title = step$title,
-      about = step$about,
-      tables = step$tables,
-      args = step$args
+      title = moment$title,
+      about = moment$about,
+      tables = moment$tables,
+      args = moment$args,
+      kinds = moment$kinds %||% c("stage", "relay")
     )
   })
 }
@@ -1815,7 +2134,27 @@ recipe_assert_parts <- function(parts, cards = TRUE) {
 
 # The arguments of stage_map() that the app edits or shows: all but the tables and the dots.
 recipe_arg_names <- function() {
-  setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  # The switches of map_options() are arguments of the map in the app, where stage_map() takes `options`.
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  at <- match("options", own)
+  c(own[seq_len(at - 1L)], names(map_option_defaults), own[-seq_len(at)])
+}
+
+# `args` (named, in any order) with the switches of map_options() among them gathered into one `options` value, made by
+# map_options(), at the place of `options` in stage_map()'s arguments. Callers: recipe_build() and recipe_chain_calls().
+recipe_nest_switches <- function(args) {
+  checkmate::assert_list(args)
+  switch_names <- names(map_option_defaults)
+  is_switch <- names(args) %in% switch_names
+  if (!any(is_switch)) {
+    return(args)
+  }
+  switches <- args[is_switch]
+  switches <- switches[order(match(names(switches), switch_names))]
+  rest <- args[!is_switch]
+  own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+  before <- names(rest) %in% own[seq_len(match("options", own) - 1L)] | !names(rest) %in% own
+  c(rest[before], list(options = do.call(map_options, switches)), rest[!before])
 }
 
 # --- The map ------------------------------------------------------------------------------------------------------
@@ -1831,8 +2170,12 @@ recipe_build <- function(parts) {
   if (has("statuses")) {
     options$statuses <- tables$statuses
   }
+  options <- recipe_nest_switches(options)
+  # The function of the kind the parts are drawn as, without the arguments it sets itself.
+  fn <- recipe_map_fn(parts)
+  options[code_map_refused[[fn]]] <- NULL
   map <- do.call(
-    stage_map,
+    match.fun(fn),
     c(
       list(cards = tables$cards),
       if (!is.null(tables$stages)) list(stages = tables$stages),
@@ -1846,12 +2189,18 @@ recipe_build <- function(parts) {
   if (has("zones")) {
     map <- add_zones(map, zones = tables$zones)
   }
-  if (has("steps")) {
-    steps_args <- list(map, steps = tables$steps, changes = if (has("changes")) tables$changes, intro = args$intro)
-    map <- do.call(add_steps, drop_nulls(steps_args))
+  if (has("moments")) {
+    steps_args <- list(map, moments = tables$moments, changes = if (has("changes")) tables$changes, intro = args$intro)
+    map <- do.call(add_moments, drop_nulls(steps_args))
   }
   if (has("variants")) {
     map <- add_variants(map, variants = tables$variants)
+  }
+  if (has("items")) {
+    map <- do.call(add_items, drop_nulls(list(map, items = tables$items, stays = if (has("stays")) tables$stays)))
+  }
+  if (has("variants") && !is.null(args$variant)) {
+    map <- sm_variant(map, args$variant)
   }
   if (!is.null(args$highlight) && length(args$highlight$ids) > 0L) {
     map <- do.call(sm_highlight, drop_nulls(list(map, ids = args$highlight$ids, links = args$highlight$links)))
@@ -1880,13 +2229,24 @@ recipe_copy_text <- function(parts) {
   c("library(stagemap)", "", laid$defined$lines, if (length(laid$defined$lines) > 0L) "", laid$chain$lines)
 }
 
+# `parts` as a Shiny app draws them: a map beside the app's own buttons and panels keeps the reader's pick on a click
+# outside it, so `outside_click = "keep"` is set unless the recipe says what an outside click does. Callers: the app's
+# map and recipe_module_text(), so the module draws the app's own map.
+recipe_in_app <- function(parts) {
+  recipe_assert_parts(parts)
+  if (is.null(parts$args$outside_click)) {
+    parts$args$outside_click <- "keep"
+  }
+  parts
+}
+
 # What Copy Shiny module copies (see the contract above). The tables and the chain are written by the same writer as
 # the code, so values are quoted as they are there and every edit of the parts is in. Each table the chain takes is a
 # `<name>_data` argument of the server function, and the chain reads it under its own name. The names of the two module
 # functions start with `my_`, so they are not taken for the package's.
 recipe_module_text <- function(parts) {
   recipe_assert_parts(parts)
-  laid <- recipe_layout(parts, indent = 6L)
+  laid <- recipe_layout(recipe_in_app(parts), indent = 6L)
   tables <- laid$variables
   given <- paste0(tables, "_data")
   c(
@@ -1982,6 +2342,9 @@ recipe_arg_key <- function(call, i, j) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
   checkmate::assert_count(j, positive = TRUE)
+  if (!is.null(call$arg_key)) {
+    return(call$arg_key)
+  }
   name <- names(call$args)[[j]]
   value <- call$args[[j]]
   if (!nzchar(name)) {
@@ -2013,13 +2376,29 @@ recipe_chain_calls <- function(tables, args) {
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
   checkmate::assert_list(args, names = "unique")
   calls <- code_map_calls(tables, args)
+  # The variant of sm_variant() is set in the app on add_variants(), so its span carries that call's key.
+  fns <- vapply(calls, function(call) call$fn, "")
+  if ("sm_variant" %in% fns) {
+    calls[[match("sm_variant", fns)]]$arg_key <- paste0(match("add_variants", fns), ":variant")
+  }
   first <- calls[[1L]]$args
+  # The map's switches come back flat, so a default the parts hold is written too, then nest again in map_options().
+  nested <- first[["options"]]
+  first[["options"]] <- NULL
+  if (!is.null(nested)) {
+    first <- c(first, unclass(nested))
+  }
   option <- names(first) %in% recipe_arg_names()
   given <- first[option]
-  extra <- drop_nulls(args[setdiff(intersect(recipe_arg_names(), names(args)), names(given))])
+  # The arguments the kind's function sets itself are never written (code_map_calls() leaves them out too).
+  own <- setdiff(
+    intersect(recipe_arg_names(), names(args)),
+    c(names(given), code_map_refused[[recipe_map_fn(list(args = args))]])
+  )
+  extra <- drop_nulls(args[own])
   options <- c(given, extra)
   options <- options[order(match(names(options), recipe_arg_names()))]
-  calls[[1L]]$args <- c(first[!option], options)
+  calls[[1L]]$args <- c(first[!option], recipe_nest_switches(options))
   calls
 }
 
@@ -2065,6 +2444,37 @@ recipe_layout <- function(parts, indent = 0L) {
 # One call of the pipeline laid out as code_lines() does: on one line when it fits, else its name, one argument on
 # each line (every line of an argument as code_lines() writes it), and the closing bracket.
 recipe_layout_call <- function(call, i, tables, variables) {
+  laid <- recipe_layout_call_plain(call, i, tables, variables)
+  nested <- Filter(function(value) inherits(value, "stagemap_options"), call$args)
+  if (length(nested) == 0L) {
+    return(laid)
+  }
+  recipe_key_switches(laid, nested[[1L]], i)
+}
+
+# `laid` (lines and keys, see recipe_layout_call()) with each `name = value` of the switches `switches`, written inside
+# `map_options()`, keyed `<i>:<name>`, so the app opens each switch as an argument of the map.
+recipe_key_switches <- function(laid, switches, i) {
+  checkmate::assert_list(laid)
+  checkmate::assert_class(switches, "stagemap_options")
+  checkmate::assert_count(i, positive = TRUE)
+  line <- 1L
+  for (name in names(switches)) {
+    text <- paste0(code_name(name), " = ", code_flat(code_value(switches[[name]])))
+    while (line <= length(laid$lines)) {
+      at <- regexpr(text, laid$lines[[line]], fixed = TRUE)
+      if (at > 0L) {
+        laid$keys[[line]][seq(at, length.out = nchar(text))] <- paste0(i, ":", name)
+        break
+      }
+      line <- line + 1L
+    }
+  }
+  laid
+}
+
+# recipe_layout_call() before the switches are keyed: each argument of `call` keyed by recipe_arg_key().
+recipe_layout_call_plain <- function(call, i, tables, variables) {
   checkmate::assert_list(call)
   checkmate::assert_count(i, positive = TRUE)
   checkmate::assert_list(tables, types = "data.frame", names = "unique")
@@ -2117,28 +2527,53 @@ recipe_layout_call <- function(call, i, tables, variables) {
 # --- The calls ----------------------------------------------------------------------------------------------------
 
 # The calls the app knows, in chain order.
-recipe_fns <- c("stage_map", "add_links", "add_zones", "add_steps", "add_variants")
+recipe_fns <- c("stage_map", "add_links", "add_zones", "add_moments", "add_variants", "add_items")
 
 # The tables that are arguments (of stage_map() or of a layer), as they are named in `parts$tables`.
-recipe_table_args <- c("statuses", "stages", "lanes", "links", "kinds", "zones", "steps", "changes", "variants")
+recipe_table_args <- c(
+  "statuses",
+  "stages",
+  "lanes",
+  "links",
+  "kinds",
+  "zones",
+  "moments",
+  "changes",
+  "variants",
+  "items",
+  "stays"
+)
 
 # The tables each call takes.
 recipe_call_tables <- list(
   stage_map = c("cards", "stages", "lanes", "statuses"),
   add_links = c("links", "kinds"),
   add_zones = "zones",
-  add_steps = c("steps", "changes"),
-  add_variants = "variants"
+  add_moments = c("moments", "changes"),
+  add_variants = "variants",
+  add_items = c("items", "stays")
 )
 
-# The tables that need another table first: kinds name what links join, changes happen at steps.
-recipe_needs <- c(kinds = "links", changes = "steps")
+# The tables that need another table first: kinds name what links join, changes happen at moments.
+recipe_needs <- c(kinds = "links", changes = "moments", stays = "items")
 
 # The optional tables that a chip adds and a button takes out: the call that takes each.
-recipe_optional_tables <- c(stages = "stage_map", lanes = "stage_map", kinds = "add_links", changes = "add_steps")
+recipe_optional_tables <- c(
+  stages = "stage_map",
+  lanes = "stage_map",
+  kinds = "add_links",
+  changes = "add_moments",
+  stays = "add_items"
+)
 
 # The table that makes a layer's call: without it the call is not in the chain.
-recipe_primary <- c(add_links = "links", add_zones = "zones", add_steps = "steps", add_variants = "variants")
+recipe_primary <- c(
+  add_links = "links",
+  add_zones = "zones",
+  add_moments = "moments",
+  add_variants = "variants",
+  add_items = "items"
+)
 
 # One row for each call of recipe_fns: what it does, the tables it takes and whether it can be taken out.
 recipe_calls <- function(parts) {
@@ -2146,17 +2581,20 @@ recipe_calls <- function(parts) {
   tables <- parts$tables
   tables$cards <- tables$cards %||% data.frame()
   chain <- vapply(recipe_chain_calls(tables, parts$args), function(call) call$fn, "")
+  # The first call draws the map, with the function of the kind: the app knows it as stage_map().
+  chain[[1L]] <- "stage_map"
   present <- recipe_fns %in% chain
   out <- data.frame(
     fn = recipe_fns,
     present = present,
     key = ifelse(present, as.character(match(recipe_fns, chain)), NA_character_),
     about = c(
-      "Draws the map: cards placed in stages (columns) and lanes (rows), each with a status.",
+      "Draws the map: cards placed in stages and lanes, each with a status.",
       "Adds links between cards, each of a kind that the legend names.",
       "Outlines groups of cards under a label and a note, such as those that wait on one review.",
-      "Adds steps to play through, with a caption for each and the changes it makes to cards.",
-      "Adds versions of the map that the reader switches between."
+      "Adds moments to play through, with a caption for each and the changes it makes to cards.",
+      "Adds versions of the map that the reader switches between.",
+      "Adds the items that travel along the links, and where each stays; a relay lists them on its cards."
     ),
     removable = recipe_fns != "stage_map",
     stringsAsFactors = FALSE
@@ -2170,16 +2608,17 @@ recipe_calls <- function(parts) {
 recipe_effects <- list(
   add_links = list(tables = recipe_call_tables$add_links, columns = list(), args = character()),
   add_zones = list(tables = recipe_call_tables$add_zones, columns = list(c("cards", "zone")), args = character()),
-  add_steps = list(
-    tables = recipe_call_tables$add_steps,
-    columns = list(c("links", "step")),
+  add_moments = list(
+    tables = recipe_call_tables$add_moments,
+    columns = list(c("links", "moment")),
     args = "intro"
   ),
   add_variants = list(
     tables = recipe_call_tables$add_variants,
     columns = list(c("cards", "variants"), c("links", "variants")),
     args = "variant"
-  )
+  ),
+  add_items = list(tables = recipe_call_tables$add_items, columns = list(c("links", "item")), args = character())
 )
 
 # `x` with its items in the order of `order` first (those it has), then the rest.
@@ -2193,11 +2632,12 @@ recipe_reorder <- function(x, order) {
 }
 
 # The keys that tell the rows of the table `name` apart, for a column parked from it: a card by its id, a link by its
-# two ends (the n-th link between the same two cards is "from, to, n"). NULL when the table lacks the columns that tell.
+# two ends (the n-th link between the same two cards is "from, to, n"), a change by its moment and card, a stay by its
+# item and card. NULL when the table lacks the columns that tell.
 recipe_row_keys <- function(name, table) {
   checkmate::assert_string(name)
   checkmate::assert_data_frame(table)
-  columns <- if (identical(name, "links")) c("from", "to") else "id"
+  columns <- switch(name, links = c("from", "to"), changes = c("moment", "card"), stays = c("item", "card"), "id")
   if (!all(columns %in% names(table)) || nrow(table) == 0L) {
     return(if (all(columns %in% names(table))) character() else NULL)
   }
@@ -2206,7 +2646,7 @@ recipe_row_keys <- function(name, table) {
 }
 
 # The order that parked things go back in: the one the parts had when the first of them was parked, kept in every
-# record while any is parked (the order of the columns of the cards and links, and of the arguments), so any order of
+# record while any is parked (the order of the columns of each table, and of the arguments), so any order of
 # taking out and putting back returns the same parts.
 recipe_park_order <- function(parts) {
   checkmate::assert_list(parts)
@@ -2214,14 +2654,14 @@ recipe_park_order <- function(parts) {
     return(parts$parked[[1L]]$order)
   }
   list(
-    columns = lapply(parts$tables[intersect(c("cards", "links"), names(parts$tables))], names),
+    columns = lapply(parts$tables, names),
     args = names(parts$args) %||% character()
   )
 }
 
 # Where the table `name` is: "tables" for a table of the chain, the name of a call for a table that call holds while it
-# is out (its links, say), NA for none. A column of such a table is parked and put back there, so taking out the steps
-# while the links are out still takes the step column of the links.
+# is out (its links, say), NA for none. A column of such a table is parked and put back there, so taking out the moments
+# while the links are out still takes the moment column of the links.
 recipe_table_home <- function(parts, name) {
   checkmate::assert_list(parts)
   checkmate::assert_string(name)
@@ -2260,7 +2700,8 @@ recipe_park_columns <- function(parts, specs) {
   for (spec in specs) {
     home <- recipe_table_home(parts, spec[[1L]])
     table <- if (!is.na(home)) recipe_home_get(parts, home, spec[[1L]])
-    if (is.data.frame(table) && spec[[2L]] %in% names(table)) {
+    # A column whose rows cannot be told apart could not be put back on them, so it stays.
+    if (is.data.frame(table) && spec[[2L]] %in% names(table) && !is.null(recipe_row_keys(spec[[1L]], table))) {
       columns[[length(columns) + 1L]] <- list(
         table = spec[[1L]],
         name = spec[[2L]],
@@ -2306,7 +2747,7 @@ recipe_unpark_columns <- function(parts, columns, order, keep = NULL) {
 }
 
 # `parts` without the call `fn`: its tables move to `parts$parked`, with the columns of the cards and links that name
-# them (zone, step, variants) and the arguments only it uses, so the map never turns into an error card.
+# them (zone, moment, variants) and the arguments only it uses, so the map never turns into an error card.
 recipe_drop_call <- function(parts, fn) {
   recipe_assert_parts(parts, cards = FALSE)
   checkmate::assert_choice(fn, recipe_fns)
@@ -2378,12 +2819,13 @@ recipe_unpark <- function(parts, record) {
 }
 
 # The starter table of the layer `fn`, made from the cards of `parts`: a few links in the order of the cards, a zone
-# round the first two cards, a step for each of the first stages, two variants with the last card in one.
+# round the first two cards, a moment for each of the first stages, two variants with the last card in one.
 recipe_starter <- function(parts, fn) {
   checkmate::assert_list(parts)
   checkmate::assert_choice(fn, names(recipe_primary))
   cards <- parts$tables$cards
-  ids <- as.character(cards$id)
+  read <- recipe_read(parts)$tables$cards
+  ids <- as.character(read$id)
   n <- length(ids)
   if (identical(fn, "add_links")) {
     if (n < 2L) {
@@ -2398,18 +2840,24 @@ recipe_starter <- function(parts, fn) {
     } else {
       cards$zone <- ifelse(seq_len(n) <= 2L, "group", NA_character_)
       parts$tables$cards <- cards
-      parts$tables$zones <- data.frame(id = "group", label = "A group of cards", note = "Cards in a zone share a note.")
+      parts$tables$zones <- data.frame(id = "group", label = "A group of cards", text = "Cards in a zone share a note.")
     }
-  } else if (identical(fn, "add_steps")) {
+  } else if (identical(fn, "add_moments")) {
     stages <- parts$tables$stages
-    stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(cards$stage))
+    stage_ids <- if (is.data.frame(stages)) as.character(stages$id) else unique(as.character(read$stage))
     stage_labels <- if (is.data.frame(stages)) as.character(stages$label) else stage_ids
     k <- min(length(stage_ids), 6L)
-    parts$tables$steps <- data.frame(
-      id = paste0("step", seq_len(k)),
+    parts$tables$moments <- data.frame(
+      id = paste0("moment", seq_len(k)),
       label = stage_labels[seq_len(k)],
       stage = stage_ids[seq_len(k)]
     )
+  } else if (identical(fn, "add_items")) {
+    # One item that travels along every link, so a relay lists it on the cards it passes.
+    parts$tables$items <- data.frame(id = "work", label = "The work")
+    if (is.data.frame(parts$tables$links)) {
+      parts$tables$links$item <- "work"
+    }
   } else {
     parts$tables$variants <- data.frame(id = c("full", "short"), label = c("Full", "Short"))
     if (!"variants" %in% names(cards)) {
@@ -2445,30 +2893,46 @@ recipe_add_table <- function(parts, name) {
   recipe_set_table(parts, unname(recipe_optional_tables[name]), name, value)
 }
 
-# The starter of an optional table, made from the tables of `parts`. A stage or a lane table has a line of text for
-# each, so that the code writes it (a table of only the ids and labels the cards give is what stage_map() makes itself,
-# and is left out of the code). Kinds are the ones the links name; changes is one change, at the first step.
+# The starter of an optional table, made from the tables of `parts`. A stage table has a line of text for each and a
+# lane table a tone, so that the code writes it (a table of only the ids and labels the cards give is what stage_map()
+# makes itself, and is left out of the code). Kinds are the ones the links name; changes is one change, at the first
+# moment.
 recipe_starter_table <- function(parts, name) {
   checkmate::assert_list(parts)
   checkmate::assert_choice(name, names(recipe_optional_tables))
-  tables <- parts$tables
+  tables <- recipe_read(parts)$tables
   if (name %in% c("stages", "lanes")) {
-    word <- if (identical(name, "stages")) "stage" else "lane"
-    ids <- ids_from_cards(tables$cards, word)$id
-    return(data.frame(id = ids, label = ids, text = sprintf("What happens in the %s %s.", ids, word)))
+    if (identical(name, "stages")) {
+      ids <- ids_from_cards(tables$cards, "stage")$id
+      return(data.frame(id = ids, label = ids, text = sprintf("What happens in the %s stage.", ids)))
+    }
+    ids <- ids_from_cards(tables$cards, "lane")$id
+    return(data.frame(id = ids, label = ids, tone = "accent"))
   }
   if (identical(name, "kinds")) {
     named <- unique(as.character(tables$links$kind[!is.na(tables$links$kind)]))
     return(data.frame(id = named, label = ifelse(named == "next", "Next step", named), line = "solid"))
   }
-  steps <- tables$steps
-  if (!is.data.frame(steps) || nrow(steps) == 0L) {
-    cli::cli_abort("{.arg changes} needs steps to change cards at; there are none.", class = "stagemap_error")
+  if (identical(name, "stays")) {
+    # The first item stays at the first card a link takes it to, else at the first card.
+    item <- as.character(tables$items$id[[1L]])
+    links <- tables$links
+    at <- if (is.data.frame(links) && "item" %in% names(links)) {
+      as.character(links$to[which(links$item == item)])
+    } else {
+      character()
+    }
+    card <- if (length(at) > 0L) at[[1L]] else as.character(tables$cards$id[[1L]])
+    return(data.frame(item = item, card = card, note = "Waits here"))
+  }
+  moments <- tables$moments
+  if (!is.data.frame(moments) || nrow(moments) == 0L) {
+    cli::cli_abort("{.arg changes} needs moments to change cards at; there are none.", class = "stagemap_error")
   }
   cards <- tables$cards
-  on_stage <- which(as.character(cards$stage) == as.character(steps$stage[[1L]]))
+  on_stage <- which(as.character(cards$stage) == as.character(moments$stage[[1L]]))
   card <- as.character(cards$id[[if (length(on_stage) > 0L) on_stage[[1L]] else 1L]])
-  data.frame(step = as.character(steps$id[[1L]]), card = card, status = "done")
+  data.frame(moment = as.character(moments$id[[1L]]), card = card, status = "done")
 }
 
 # --- The arguments ------------------------------------------------------------------------------------------------
@@ -2479,39 +2943,61 @@ recipe_arg_notes <- function() {
   kept <- function(help, why) list(kind = "kept", help = help, why = why)
   list(
     title = list(kind = "text", help = "The title drawn above the map; leave it empty for none."),
-    layout = list(kind = "choice", help = "A grid of stages and lanes, levels flowing into a target, or dates."),
-    target = list(kind = "choice", help = "The card the levels layout flows into."),
+    subtitle = list(kind = "text", help = "One line drawn under the title; leave it empty for none."),
+    alt = list(kind = "text", help = "The map's name for screen readers; leave it empty to use the title."),
+    orientation = list(kind = "choice", help = "Which way the stages of a grid run: across the page or down it."),
     variant = list(kind = "choice", help = "The variant the map starts on, once variants are added."),
     statuses = kept(
       "Your own words and looks for the statuses, one row each.",
       "The recipe's own words and looks for the statuses are written as they are, not edited here."
     ),
+    column_names = kept(
+      "Your own column names for the tables, by table. A required column still missing is taken by its common name.",
+      "The recipe names its own columns as it needs, and the app leaves that as written."
+    ),
     motion = kept(
-      "Whether cards glide and dots travel between steps.",
+      "Whether cards glide and dots travel between moments.",
       "Motion follows the reader's own reduced-motion setting, so the app leaves it as the recipe writes it."
     ),
     legend = list(kind = "flag", help = "Whether the legend is shown."),
+    summary = list(kind = "flag", help = "Whether summary tiles above the map count its cards, stages and lanes."),
     cell_columns = list(kind = "count", help = "How many columns of cards a cell holds, from 1 to 6."),
-    bundle_links = list(kind = "flag", help = "Whether links of one kind that leave a card share a trunk."),
-    flow = list(kind = "flag", help = "Whether dots run along the links to show work going on."),
-    lens = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
+    card_order = list(
+      kind = "choice",
+      help = "Whether cards move within a cell to cross fewer lines, or keep the table's order."
+    ),
+    bundle_links = list(kind = "choice", help = "Whether links of one kind that leave a card share a trunk."),
+    flow = list(kind = "choice", help = "Whether dots run along the links to show work going on."),
+    focus_column = list(kind = "choice", help = "The column of the cards to pick cards by, listed after the legend."),
     density = list(kind = "choice", help = "How much room the grid takes."),
     full_screen = list(kind = "flag", help = "Whether the map has a Full screen button."),
-    dismiss = kept(
-      "Whether a click outside the map lets go of the chosen card.",
-      "A click on the app's own buttons must not let go of the chosen card, so this stays as written."
+    outside_click = kept(
+      "Whether a click outside the map lets go of the selected card or stage.",
+      "A click on the app's own buttons must not let go of the selected card, so this stays as written."
     ),
     player = kept(
-      "Whether the step player is shown.",
-      "The step player shows when a recipe has steps, so the app does not write this."
+      "Whether the player is shown.",
+      "The player shows when a recipe has moments, so the app does not write this."
     ),
     panels = kept(
       "Whether the card details, stage panel and zone notes are shown.",
       "The app draws the map with its panels, so this stays as the recipe writes it."
     ),
-    theme = kept(
-      "The map's colours and font, from map_theme().",
-      "The app's map follows the app's own light and dark theme, so a theme is written as the recipe gives it."
+    routing = list(kind = "choice", help = "How a grid routes its links: around the cards, or straight."),
+    item_rows = list(kind = "flag", help = "Whether the cards of a relay list the items that stay there."),
+    item_rows_max = list(kind = "count", help = "How many items a relay card lists before \"+n more\"."),
+    tone_labels = kept(
+      "The word each card colour stands for, shown as a key in the legend and on the cards.",
+      "The recipe's own words for its colours are written as they are, not edited here."
+    ),
+    tone_labels_at = list(
+      kind = "choice",
+      help = "Whether the colour words show on the cards and in the key, or in the key alone."
+    ),
+    item_bands = list(kind = "flag", help = "Whether a relay draws a band for each group of items."),
+    theme = list(
+      kind = "theme",
+      help = "The map's colours, fonts and corners, from map_theme(): set every part in the Theme panel beside the map."
     ),
     class = kept(
       "CSS class names placed on the map's outer box.",
@@ -2526,40 +3012,503 @@ recipe_arg_notes <- function() {
     links = list(kind = "table", help = "One row for each link: the card it leaves, the card it reaches and its kind."),
     kinds = list(kind = "table", help = "The kinds of link, named in the legend, with the look of each line."),
     zones = list(kind = "table", help = "One row for each zone; a card joins one through its zone column."),
-    steps = list(kind = "table", help = "The steps to play through, one row each, in playing order."),
+    moments = list(kind = "table", help = "The moments to play through, one row each, in playing order."),
     changes = list(
       kind = "table",
-      help = "What each step changes on a card: its status, its stage or whether it shows."
+      help = "What each moment changes on a card: its status, its stage or whether it shows."
     ),
-    intro = list(kind = "text", help = "The caption shown before the first step; leave it empty for none."),
-    variants = list(kind = "table", help = "The versions of the map; a card lists the ones it is in.")
+    intro = list(kind = "text", help = "The caption shown before the first moment; leave it empty for none."),
+    variants = list(kind = "table", help = "The versions of the map; a card lists the ones it is in."),
+    items = list(kind = "table", help = "The things that travel along the links, one row each; a link names its item."),
+    stays = list(kind = "table", help = "Where an item stays: its card, and from which moment or date.")
   )
 }
 
-# The choices of the "choice" arguments: the layouts, densities and dismiss values the function accepts, the recipe's
-# cards for the target, their columns for the lens and its variants for the variant.
+# --- Kinds of map ----------------------------------------------------------------------------------------------------
+# A recipe is drawn as one kind of map at a time, and the reader switches the kind over the same data. Each kind is a
+# function of the package and the layout it draws. A recipe's parts are written as a stage map; a kind that does not
+# take some of them (a relay's lanes) has them set aside in `parts$parked$kind`, with the settings
+# its layout does not draw, and they come back when the reader switches again.
+
+# The order the parts keep their arguments in: those of stage_map(), then the ones the app keeps beside them.
+recipe_args_order <- c(recipe_arg_names(), "intro", "variant", "highlight", "made_by")
+
+# The kinds of map, in the order the app offers them: id, the word on the chip, the function and the layout it draws.
+recipe_kinds <- data.frame(
+  id = c("stage", "dates", "relay"),
+  label = c("Stage map", "Dates", "Relay"),
+  fn = c("stage_map", "date_map", "relay_map"),
+  layout = c("grid", "dates", "relay"),
+  stringsAsFactors = FALSE
+)
+
+# What each kind leaves out of the stage map's parts: tables, columns (each `c(table, column)`) and arguments. A relay
+# has no lanes, and only a relay lists items on its cards.
+recipe_kind_effects <- list(
+  stage = list(tables = character(), columns = list(c("cards", "item_rows")), args = character()),
+  dates = list(tables = character(), columns = list(c("cards", "item_rows")), args = character()),
+  relay = list(tables = "lanes", columns = list(c("cards", "lane"), c("changes", "stage")), args = character())
+)
+
+# The kind `parts` are drawn as: the id of recipe_kinds whose function made them.
+recipe_kind_of <- function(parts) {
+  checkmate::assert_list(parts)
+  recipe_kinds$id[[match(parts$args$made_by %||% "stage_map", recipe_kinds$fn)]]
+}
+
+# The function that draws `parts`, as its name.
+recipe_map_fn <- function(parts) {
+  checkmate::assert_list(parts)
+  parts$args$made_by %||% "stage_map"
+}
+
+# `parts` drawn as the kind `kind`: what the kind before set aside comes back, then what this kind does not take is set
+# aside (see recipe_kind_effects), with the settings of the map its layout does not draw.
+recipe_set_kind <- function(parts, kind) {
+  recipe_assert_parts(parts)
+  checkmate::assert_choice(kind, recipe_kinds$id)
+  record <- parts$parked$kind
+  if (!is.null(record)) {
+    parts <- recipe_unparked(recipe_unpark(parts, record), "kind")
+  }
+  row <- recipe_kinds[recipe_kinds$id == kind, ]
+  effect <- recipe_kind_effects[[kind]]
+  layout <- row$layout
+  ignored <- Filter(
+    function(name) identical(sm_support("options", name, layout), "ignores"),
+    intersect(names(parts$args), names(map_option_defaults))
+  )
+  args <- intersect(c(effect$args, ignored), names(parts$args))
+  order <- recipe_park_order(parts)
+  # The arguments go back in the app's own order (see the end), so a call put back later keeps it too.
+  order$args <- recipe_args_order
+  record <- list(
+    tables = parts$tables[intersect(effect$tables, names(parts$tables))],
+    columns = list(),
+    args = parts$args[args],
+    order = order
+  )
+  parts$tables[effect$tables] <- NULL
+  parts$args[args] <- NULL
+  parked_columns <- recipe_park_columns(parts, effect$columns)
+  parts <- parked_columns$parts
+  record$columns <- parked_columns$columns
+  if (length(record$tables) + length(record$columns) + length(record$args) > 0L) {
+    parked <- parts$parked %||% list()
+    parked$kind <- record
+    parts$parked <- parked
+  }
+  parts$args$layout <- if (!identical(layout, "grid")) layout
+  parts$args$made_by <- if (!identical(row$fn, "stage_map")) row$fn
+  # In one order whatever the kinds before, so switching there and back gives the same parts.
+  parts$args <- recipe_reorder(parts$args, recipe_args_order)
+  if (length(parts$args) == 0L) {
+    parts$args <- list()
+  }
+  parts
+}
+
+# The names the map reads the columns of the table `name` of `parts` by, in the table's order: those `column_names`
+# gives, then the common names the map takes for a required column it lacks (`name` for `label`), by the package's own
+# rule. Character(0) for a table that is not there.
+recipe_read_names <- function(parts, name) {
+  recipe_assert_parts(parts, cards = FALSE)
+  checkmate::assert_string(name, min.chars = 1L)
+  table <- parts$tables[[name]]
+  if (!is.data.frame(table)) {
+    return(character())
+  }
+  # A map's own tables need what its layout needs; a layer's tables need the same in every layout.
+  layout <- if (name %in% c("cards", "stages", "lanes", "statuses")) parts$args$layout %||% "grid"
+  given <- parts$args$column_names[intersect(name, names(parts$args$column_names))]
+  read <- suppressMessages(apply_column_names(
+    stats::setNames(list(table), name),
+    if (length(given) > 0L) given,
+    layout = layout,
+    focus_column = parts$args$focus_column
+  ))
+  names(read[[name]])
+}
+
+# `parts` with every table's columns under the names the map reads them by (see recipe_read_names()): what the app
+# looks values up in. The code and the Data view keep the recipe's own names.
+recipe_read <- function(parts) {
+  recipe_assert_parts(parts, cards = FALSE)
+  for (name in names(parts$tables)) {
+    names(parts$tables[[name]]) <- recipe_read_names(parts, name)
+  }
+  parts
+}
+
+# TRUE where the map of `parts` picks a stage: on a grid that shows its panels, with a stage that has a text, an
+# overline or a snippet, or with moments. Elsewhere a click on a stage name and sm_select(stage =) do nothing.
+recipe_stages_open <- function(parts) {
+  recipe_assert_parts(parts)
+  stages <- parts$tables$stages
+  told <- vapply(
+    intersect(c("text", "overline", "snippet"), names(stages)),
+    function(column) any(!is.na(stages[[column]])),
+    logical(1)
+  )
+  moments <- parts$tables$moments
+  identical(parts$args$layout %||% "grid", "grid") &&
+    !isFALSE(parts$args$panels) &&
+    (any(told) || (is.data.frame(moments) && nrow(moments) > 0L))
+}
+
+# The ids a column of flags marks as TRUE: a stage or lane folded, or a card hidden or disabled, at the start.
+recipe_flagged <- function(table, column) {
+  checkmate::assert_data_frame(table, null.ok = TRUE)
+  checkmate::assert_string(column, min.chars = 1L)
+  if (is.null(table[[column]])) character() else as.character(table$id[which(as.logical(table[[column]]))])
+}
+
+# The links the map of `parts` draws: the rows of its links table, under the map's names, then the arrows of the `after`
+# column of its cards (see map_drawn()). NULL when there are none.
+recipe_links <- function(parts) {
+  recipe_assert_parts(parts, cards = FALSE)
+  map_drawn(recipe_read(parts)$tables)$links
+}
+
+# What the map of `parts` draws when it opens: `cards`, `stages` and `lanes` the ids in the picture and not folded away
+# or hidden, `links` the rows of the links table that join two such cards. Only the grid folds. The verbs of the app
+# act on these, so that what they do can be seen.
+recipe_drawn <- function(parts) {
+  recipe_assert_parts(parts)
+  tables <- recipe_read(parts)$tables
+  cards <- tables$cards
+  grid <- identical(parts$args$layout %||% "grid", "grid")
+  variants <- as.character(tables$variants$id)
+  shown <- if (length(variants) > 0L) in_variant(cards, parts$args$variant %||% variants[[1L]]) else TRUE
+  stages <- as.character(if (is.data.frame(tables$stages)) tables$stages$id else unique(cards$stage))
+  lanes <- as.character(if (is.data.frame(tables$lanes)) tables$lanes$id else unique(cards$lane))
+  folded_stages <- if (grid) recipe_flagged(tables$stages, "folded") else character()
+  folded_lanes <- if (grid) recipe_flagged(tables$lanes, "folded") else character()
+  stages <- setdiff(stages, folded_stages)
+  lanes <- setdiff(lanes, folded_lanes)
+  ids <- as.character(cards$id[shown])
+  away <- recipe_flagged(cards, "hidden")
+  in_fold <- as.character(cards$id[as.character(cards$stage) %in% folded_stages])
+  if (grid) {
+    in_fold <- c(in_fold, as.character(cards$id[as.character(cards$lane) %in% folded_lanes]))
+  }
+  ids <- setdiff(ids, c(away, in_fold))
+  links <- recipe_links(parts)
+  drawn_links <- if (is.data.frame(links)) which(links$from %in% ids & links$to %in% ids) else integer()
+  list(cards = ids, stages = stages, lanes = lanes, links = drawn_links)
+}
+
+# The arguments of the sm_select() call that picks what the pick record `record` picked, written as sm_code() writes a
+# picked map.
+recipe_pick_args <- function(record) {
+  checkmate::assert_list(record, names = "unique", min.len = 1L)
+  code_map_start_calls(list(), list(selected = record))[[1L]]$args
+}
+
+# The name the map gives the link in row `row` of the table `links`: its own id, else its row number.
+recipe_link_id <- function(links, row) {
+  checkmate::assert_data_frame(links, min.rows = 1L)
+  checkmate::assert_int(row, lower = 1L, upper = nrow(links))
+  map_link_ids(list(links = links))[[row]]
+}
+
+# What the kind `parts` are drawn as does with each column of the table `name`, from the package's own table of what
+# each layout draws: "needed" (the map cannot do without it), "drawn", "details" (shown in a card's details or a panel,
+# not in the picture), "ignored" (the layout leaves it out) or "own" (a column the map does not read, kept in R).
+recipe_column_marks <- function(parts, name) {
+  recipe_assert_parts(parts, cards = FALSE)
+  checkmate::assert_string(name, min.chars = 1L)
+  table <- parts$tables[[name]]
+  if (!is.data.frame(table)) {
+    return(character())
+  }
+  layout <- parts$args$layout %||% "grid"
+  drawn_as <- support_drawn_as(layout, parts$args$orientation)
+  fields <- sm_read("stage-map.json")$data[[name]]$fields
+  # What a kind needs beyond the fields every map needs: dates a day for each stage.
+  needs <- if (identical(layout, "dates")) "stages$date"
+  read <- recipe_read_names(parts, name)
+  marks <- vapply(
+    read,
+    function(column) {
+      field <- fields[[column]]
+      if (paste0(name, "$", column) %in% needs) {
+        return("needed")
+      }
+      # `after` of the cards is not a field of the map's own: its arrows are drawn as links are (see sm_support()).
+      if (is.null(field) && !column %in% names(r_columns[[name]])) {
+        # A column of the cards the reader picks by (focus_column) is sent to the map; any other is the recipe's own.
+        return(if (identical(name, "cards") && identical(column, parts$args$focus_column)) "drawn" else "own")
+      }
+      if (isTRUE(field$required)) {
+        return("needed")
+      }
+      word <- sm_support(name, column, drawn_as) %||% "draws"
+      switch(word, draws = "drawn", describes = "details", "ignored")
+    },
+    ""
+  )
+  stats::setNames(marks, names(table))
+}
+
+# What the kind `parts` are drawn as has set aside (see recipe_set_kind()), in words: "lanes", "cards$lane".
+recipe_set_aside <- function(parts) {
+  recipe_assert_parts(parts, cards = FALSE)
+  record <- parts$parked$kind
+  c(
+    names(record$tables),
+    vapply(record$columns, function(column) paste0(column$table, "$", column$name), "")
+  )
+}
+
+# The looks the app offers, each a map_theme() or none: the word on its button and the theme it writes.
+recipe_looks <- list(
+  plain = list(label = "Plain", theme = NULL),
+  violet = list(label = "Violet", theme = map_theme(accent = "#6d28d9")),
+  serif = list(label = "Serif", theme = map_theme(accent = "#9a3412", heading_font = "Georgia, serif")),
+  rounded = list(label = "Rounded", theme = map_theme(accent = "#0f766e", radius = 14))
+)
+
+# --- The Theme panel -----------------------------------------------------------------------------------------------
+# The panel beside the map sets every part of map_theme(): the colours `accent`, `bg` and `fg`, the three fonts, the
+# radius, the mode and each colour role. A theme is changed one part at a time (recipe_theme_set()), and map_theme()
+# checks each change, so a colour it cannot take changes nothing and says why.
+
+# The parts of map_theme() the panel sets apart from the roles, in the order it shows them.
+recipe_theme_colours <- c("accent", "bg", "fg")
+recipe_theme_font_parts <- c("font", "heading_font", "mono_font")
+
+# The fonts the panel offers: "" keeps the page's font. A font of the recipe's own is offered beside them.
+recipe_theme_fonts <- c(
+  "(the page's)" = "",
+  Serif = "Georgia, serif",
+  Sans = "Helvetica, Arial, sans-serif",
+  Humanist = "\"Trebuchet MS\", sans-serif",
+  Mono = "ui-monospace, Menlo, monospace"
+)
+
+# The modes of map_theme(): "page", the default, follows the page's light or dark mode.
+recipe_theme_modes <- c("Follow the page" = "page", Light = "light", Dark = "dark")
+
+# The colour roles of map_theme(roles =), in the groups its help names them in, with `_` between words as code writes
+# them. The cards' roles are the map's own, which the package lists apart from the engine's. The tones are named by the
+# word a `tone` column takes, with the role beside it; cat_7 and the scale colours are left out, as no map uses them.
+recipe_theme_roles <- function() {
+  own <- gsub("-", "_", setdiff(theme_role_names(), theme_engine_roles), fixed = TRUE)
+  list(
+    Statuses = c("good", "warn", "bad", "info", "good_soft", "warn_soft", "bad_soft"),
+    Tones = c(
+      "accent (cat_1)" = "cat_1",
+      "orange (cat_2)" = "cat_2",
+      "blue (cat_3)" = "cat_3",
+      "violet (cat_4)" = "cat_4",
+      "pink (cat_5)" = "cat_5",
+      "gold (cat_6)" = "cat_6",
+      "grey (cat_8)" = "cat_8"
+    ),
+    Cards = own,
+    Text = c("ink", "muted", "accent_ink", "on_accent"),
+    Surfaces = c(
+      "page",
+      "card",
+      "panel",
+      "panel_soft",
+      "sidebar",
+      "drawer",
+      "popup",
+      "line",
+      "line_strong",
+      "mark_muted",
+      "accent",
+      "accent_soft",
+      "accent_line",
+      "focus"
+    )
+  )
+}
+
+# `theme` (a map_theme() or NULL) with one part set to `value`: `part` is a part of map_theme() ("accent", "radius")
+# or "roles.<role>"; a value of "" or NULL takes the part out. A colour may be a hex code or a colour name R knows,
+# and map_theme() checks it: a value it cannot take is an error of its own words, which the caller shows.
+recipe_theme_set <- function(theme, part, value) {
+  checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  checkmate::assert_string(part, min.chars = 1L)
+  checkmate::assert(checkmate::check_atomic(value), checkmate::check_null(value), .var.name = "value")
+  spec <- if (is.null(theme)) list() else unclass(theme)
+  blank <- is.null(value) || (length(value) == 1L && (is.na(value) || !nzchar(trimws(as.character(value)))))
+  if (startsWith(part, "roles.")) {
+    role <- substring(part, nchar("roles.") + 1L)
+    checkmate::assert_choice(role, unlist(recipe_theme_roles(), use.names = FALSE), .var.name = "part")
+    roles <- spec$roles %||% list()
+    roles[[role]] <- if (!blank) as.character(value)
+    spec$roles <- if (length(roles) > 0L) roles
+  } else {
+    parts <- c(recipe_theme_colours, recipe_theme_font_parts, "radius", "mode")
+    checkmate::assert_choice(part, parts, .var.name = "part")
+    spec[[part]] <- if (!blank) {
+      if (identical(part, "radius")) as.numeric(value) else as.character(value)
+    }
+    if (identical(spec$mode, "page")) {
+      spec$mode <- NULL
+    }
+  }
+  do.call(map_theme, drop_nulls(spec))
+}
+
+# The roles of `theme` whose colour does not stand out enough from the page behind it: a status or tone under
+# 3:1, a text colour under 4.5:1, as the map warns in the browser's console. The page is the theme's own `page` role,
+# else its `bg`, else white (or near-black in dark mode). A data.frame(role, ratio, floor), no rows when all are fine.
+recipe_theme_contrast <- function(theme) {
+  checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
+  none <- data.frame(role = character(), ratio = numeric(), floor = numeric())
+  roles <- theme$roles
+  if (length(roles) == 0L) {
+    return(none)
+  }
+  groups <- recipe_theme_roles()
+  floors <- c(
+    stats::setNames(rep(3, length(groups$Statuses) + length(groups$Tones)), c(groups$Statuses, unname(groups$Tones))),
+    stats::setNames(rep(4.5, length(groups$Text)), groups$Text)
+  )
+  # The soft fills sit behind words, not on the page: they are not marks.
+  floors <- floors[!endsWith(names(floors), "_soft")]
+  checked <- intersect(names(roles), names(floors))
+  if (length(checked) == 0L) {
+    return(none)
+  }
+  page <- roles$page %||% theme$bg %||% (if (identical(theme$mode, "dark")) "#0d1117" else "#ffffff")
+  ratio <- vapply(checked, function(role) recipe_contrast(roles[[role]], page), numeric(1))
+  out <- data.frame(role = checked, ratio = round(ratio, 1), floor = unname(floors[checked]))
+  rownames(out) <- NULL
+  out[out$ratio < out$floor, , drop = FALSE]
+}
+
+# The contrast ratio of two colours (WCAG 2): 1 when they are the same, 21 for black on white.
+recipe_contrast <- function(a, b) {
+  checkmate::assert_string(a, min.chars = 1L)
+  checkmate::assert_string(b, min.chars = 1L)
+  lum <- function(colour) {
+    rgb <- grDevices::col2rgb(colour)[, 1L] / 255
+    linear <- ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4)
+    sum(c(0.2126, 0.7152, 0.0722) * linear)
+  }
+  light <- sort(c(lum(a), lum(b)), decreasing = TRUE)
+  (light[[1L]] + 0.05) / (light[[2L]] + 0.05)
+}
+
+# The look `parts` are drawn in: the id of recipe_looks whose theme they hold, or NA for a theme of the recipe's own.
+recipe_look_of <- function(parts) {
+  checkmate::assert_list(parts)
+  theme <- parts$args$theme
+  found <- names(recipe_looks)[vapply(recipe_looks, function(look) identical(look$theme, theme), logical(1))]
+  if (length(found) > 0L) found[[1L]] else NA_character_
+}
+
+# `parts` drawn in the look `look`: its theme is written as the map's `theme`, or none for "plain".
+recipe_set_look <- function(parts, look) {
+  recipe_assert_parts(parts, cards = FALSE)
+  checkmate::assert_choice(look, names(recipe_looks))
+  parts$args$theme <- recipe_looks[[look]]$theme
+  parts$args <- recipe_reorder(parts$args, recipe_args_order)
+  parts
+}
+
+# Why `parts` cannot be drawn as `kind`, in the package's own words, or NULL when they can: the map is built, and an
+# error or a warning is the reason.
+recipe_kind_problem <- function(parts, kind) {
+  recipe_assert_parts(parts)
+  checkmate::assert_choice(kind, recipe_kinds$id)
+  # The first reason found, kept outside the handlers that find it.
+  found <- new.env(parent = emptyenv())
+  tryCatch(
+    withCallingHandlers(
+      recipe_build(recipe_set_kind(parts, kind)),
+      warning = function(warning) {
+        found$why <- found$why %||% conditionMessage(warning)
+        invokeRestart("muffleWarning")
+      },
+      message = function(message) invokeRestart("muffleMessage")
+    ),
+    # The error that stopped the build, over any warning before it.
+    error = function(error) found$why <- conditionMessage(error)
+  )
+  if (is.null(found$why)) NULL else recipe_reason(found$why)
+}
+
+# A condition's message as one plain line: its first line, and what is wrong (the line after a cross), without the
+# styling. A line's text runs on over the indented lines under it.
+recipe_reason <- function(text) {
+  checkmate::assert_string(text)
+  lines <- strsplit(cli::ansi_strip(text), "\n")[[1L]]
+  if (length(lines) == 0L) {
+    return("")
+  }
+  parts <- split(lines, cumsum(!grepl("^\\s", lines)))
+  parts <- vapply(parts, function(part) paste(trimws(part), collapse = " "), "")
+  wrong <- grep("^\u2716", parts, value = TRUE)
+  paste(c(parts[[1L]], if (length(wrong) > 0L) trimws(sub("^\u2716", "", wrong[[1L]]))), collapse = " ")
+}
+
+# The layouts the app draws, one for each kind of map (recipe_kinds).
+recipe_layouts <- unique(recipe_kinds$layout)
+
+# TRUE when `name` is a switch of map_options() that, of the layouts the app offers, the grid alone draws, as the
+# engine's table says.
+recipe_grid_only <- function(name) {
+  checkmate::assert_string(name, min.chars = 1L)
+  others <- setdiff(recipe_layouts, "grid")
+  name %in%
+    names(map_option_defaults) &&
+    identical(sm_support("options", name, "grid"), "draws") &&
+    all(vapply(others, function(layout) identical(sm_support("options", name, layout), "ignores"), logical(1)))
+}
+
+# The choices of the "choice" arguments: the layout, orientation, bundle_links and flow values stage_map() draws, the
+# densities, routings, card orders and outside_click values it accepts, the recipe's columns for focus_column and its
+# variants for the variant.
 recipe_arg_choices <- function(name, parts) {
   checkmate::assert_string(name, min.chars = 1L)
   recipe_assert_parts(parts, cards = FALSE)
   options <- sm_spec()$fields$options$fields
+  # A setting only the grid draws offers its default alone in another layout.
+  if (recipe_grid_only(name) && !identical(parts$args$layout %||% "grid", "grid")) {
+    return(as.character(map_option_defaults[[name]]))
+  }
   switch(
     name,
-    layout = options$layout$values,
-    dismiss = options$dismiss$values,
+    outside_click = options$outside_click$values,
     density = options$density$values,
-    lens = recipe_lens_choices(parts$tables$cards),
-    target = as.character(parts$tables$cards$id),
+    routing = options$routing$values,
+    card_order = options$card_order$values,
+    tone_labels_at = options$tone_labels_at$values,
+    bundle_links = ,
+    flow = setdiff(stage_map_choices[[name]], stage_map_later[[name]]),
+    orientation = stage_map_choices$orientation,
+    focus_column = recipe_focus_labels(parts),
     variant = as.character(parts$tables$variants$id),
     character()
   )
 }
 
-# The columns of `cards` a lens can pick by: those of text, factors or numbers, but for the id and for a name the engine
-# uses for its own drawing.
-recipe_lens_choices <- function(cards) {
+# The choices of focus_column for `parts`: the names the map reads the cards' columns by (recipe_focus_choices()),
+# each renamed one labelled with the recipe's own name beside it.
+recipe_focus_labels <- function(parts) {
+  recipe_assert_parts(parts)
+  choices <- recipe_focus_choices(recipe_read(parts)$tables$cards)
+  own <- names(parts$tables$cards)[match(choices, recipe_read_names(parts, "cards"))]
+  renamed <- own != choices
+  if (any(renamed)) {
+    names(choices) <- ifelse(renamed, sprintf("%s (your %s)", choices, own), choices)
+  }
+  choices
+}
+
+# The columns of `cards` a focus_column can pick by: those of text, factors or numbers, but for the id and for a name
+# the engine uses for its own drawing.
+recipe_focus_choices <- function(cards) {
   checkmate::assert_data_frame(cards, null.ok = TRUE)
   usable <- vapply(cards, function(column) is.character(column) || is.factor(column) || is.numeric(column), logical(1))
-  setdiff(as.character(names(cards)[usable]), c("id", stage_map_lens_reserved))
+  setdiff(as.character(names(cards)[usable]), c("id", stage_map_focus_reserved))
 }
 
 # The R text of a value, as the code writes it.
@@ -2575,6 +3524,13 @@ recipe_is_default <- function(name, value) {
   if (is.null(value)) {
     return(TRUE)
   }
+  if (name %in% names(map_option_defaults)) {
+    default <- map_option_defaults[[name]]
+    return(
+      !is.null(default) &&
+        if (is.numeric(value) && is.numeric(default)) isTRUE(value == default) else identical(value, default)
+    )
+  }
   if (!name %in% names(formals(stage_map))) {
     return(FALSE)
   }
@@ -2586,8 +3542,13 @@ recipe_is_default <- function(name, value) {
 recipe_fn_args <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
   # Read from the function itself, so a new argument appears here until it is described.
-  tables <- if (identical(fn, "stage_map")) c("cards", "stages", "lanes") else "map"
-  setdiff(names(formals(match.fun(fn))), c(tables, "..."))
+  # A layer's `column_names` is left out: the app's tables already use the map's column names.
+  if (identical(fn, "stage_map")) {
+    return(recipe_arg_names())
+  }
+  tables <- c("map", "column_names")
+  # The variant to start on is sm_variant()'s, written after add_variants(): the app keeps it with that call.
+  c(setdiff(names(formals(match.fun(fn))), c(tables, "...")), if (identical(fn, "add_variants")) "variant")
 }
 
 # One row of recipe_args(): the argument `name` of the call `fn`, described by `note`.
@@ -2612,7 +3573,11 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value <- parts$args[[name]]
     # Written is being in the parts, even at the default: the code writes it (see recipe_chain_calls()).
     written <- !is.null(value)
-    default <- eval(formals(match.fun(fn))[[name]])
+    default <- if (name %in% names(map_option_defaults)) {
+      map_option_defaults[[name]]
+    } else {
+      eval(formals(match.fun(fn))[[name]])
+    }
     text <- recipe_text(if (written) value else default)
   }
   data.frame(
@@ -2621,7 +3586,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
     value = text,
     kind = note$kind,
     help = note$help,
-    levels_only = identical(fn, "stage_map") && name %in% c("target", "variant"),
+    grid_only = identical(fn, "stage_map") && recipe_grid_only(name),
     why = if (identical(note$kind, "kept")) note$why else NA_character_,
     stringsAsFactors = FALSE
   )
@@ -2631,7 +3596,7 @@ recipe_arg_row <- function(parts, fn, name, note) {
 recipe_args <- function(parts, fn = "stage_map") {
   recipe_assert_parts(parts, cards = FALSE)
   checkmate::assert_choice(fn, recipe_fns)
-  names <- recipe_fn_args(fn)
+  names <- if (identical(fn, "stage_map")) recipe_map_args(parts) else recipe_fn_args(fn)
   notes <- recipe_arg_notes()
   rows <- lapply(names, function(name) {
     note <- notes[[name]] %||% list(kind = "kept", help = "The app does not edit this yet.", why = "Not described yet.")
@@ -2641,21 +3606,37 @@ recipe_args <- function(parts, fn = "stage_map") {
   out$choices <- lapply(seq_along(names), function(i) {
     if (identical(out$kind[[i]], "choice")) recipe_arg_choices(names[[i]], parts) else character()
   })
-  out[c("name", "written", "value", "kind", "choices", "help", "levels_only", "why")]
+  out[c("name", "written", "value", "kind", "choices", "help", "grid_only", "why")]
+}
+
+# The arguments of the map's call that the app shows for the kind `parts` are drawn as: those of stage_map() but the
+# layout, which the kind sets, those the kind's function sets itself and the switches the layout does not draw.
+recipe_map_args <- function(parts) {
+  checkmate::assert_list(parts)
+  fn <- recipe_map_fn(parts)
+  layout <- parts$args$layout %||% "grid"
+  names <- setdiff(recipe_arg_names(), c("layout", code_map_refused[[fn]]))
+  drawn <- vapply(
+    names,
+    function(name) !name %in% names(map_option_defaults) || !identical(sm_support("options", name, layout), "ignores"),
+    logical(1)
+  )
+  names[drawn]
 }
 
 # The names `recipe_set_arg()` takes for the call `fn`: its arguments, and for stage_map() also its tables `stages`
-# and `lanes`, `intro` (of add_steps()) and `highlight` (of sm_highlight()), which the parts keep with the other
+# and `lanes`, `intro` (of add_moments()) and `highlight` (of sm_highlight()), which the parts keep with the other
 # arguments.
 recipe_settable <- function(fn) {
   checkmate::assert_choice(fn, recipe_fns)
-  c(recipe_fn_args(fn), if (identical(fn, "stage_map")) c("stages", "lanes", "intro", "highlight"))
+  # The layout is the kind's (recipe_set_kind()), not an argument set on its own.
+  c(setdiff(recipe_fn_args(fn), "layout"), if (identical(fn, "stage_map")) c("stages", "lanes", "intro", "highlight"))
 }
 
 # `parts` with `args[[name]]` of the call `fn` set to `value`. A value that is what the argument is without it (its
 # default, or NULL) removes the argument, so the code stops writing it; with `keep_default` a default stays, so the code
 # writes it (NULL still removes: it is the argument without a value). A table argument is set in `parts$tables`: NULL,
-# or no rows, takes it out. For the table that makes a layer (`links`, `zones`, `steps`, `variants`) that takes the
+# or no rows, takes it out. For the table that makes a layer (`links`, `zones`, `moments`, `variants`) that takes the
 # call out, with recipe_drop_call(); taking out `kinds` takes the kind column of the links with it.
 recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = FALSE) {
   recipe_assert_parts(parts, cards = FALSE)
@@ -2681,12 +3662,22 @@ recipe_set_arg <- function(parts, name, value, fn = "stage_map", keep_default = 
     checkmate::assert_string(value, null.ok = TRUE, .var.name = "value")
   }
   if (identical(name, "intro")) {
-    if (!is.null(value) && !recipe_calls(parts)$present[recipe_fns == "add_steps"]) {
-      cli::cli_abort("{.arg intro} belongs to {.fn add_steps}, which is not in the chain.", class = "stagemap_error")
+    if (!is.null(value) && !recipe_calls(parts)$present[recipe_fns == "add_moments"]) {
+      cli::cli_abort("{.arg intro} belongs to {.fn add_moments}, which is not in the chain.", class = "stagemap_error")
     }
   }
   keep <- !is.null(value) && (keep_default || !recipe_is_default(name, value))
   parts$args[[name]] <- if (keep) value
+  # A setting the layout does not draw goes, so the code of the map never writes one that warns.
+  layout <- parts$args$layout %||% "grid"
+  for (setting in intersect(names(parts$args), names(map_option_defaults))) {
+    if (
+      identical(sm_support("options", setting, layout), "ignores") &&
+        !recipe_is_default(setting, parts$args[[setting]])
+    ) {
+      parts$args[[setting]] <- NULL
+    }
+  }
   parts
 }
 
@@ -2756,15 +3747,17 @@ recipe_id_columns <- function() {
     data.frame(table = table, column = names(refers), refers = unname(refers), stringsAsFactors = FALSE)
   }
   out <- rbind(
-    columns("cards", id = "cards", stage = "stages", lane = "lanes", zone = "zones"),
+    columns("cards", id = "cards", stage = "stages", lane = "lanes", zone = "zones", after = "cards"),
     columns("stages", id = "stages"),
     columns("lanes", id = "lanes"),
-    columns("links", from = "cards", to = "cards", kind = "kinds", step = "steps"),
+    columns("links", from = "cards", to = "cards", kind = "kinds", moment = "moments", item = "items"),
     columns("kinds", id = "kinds"),
     columns("zones", id = "zones"),
-    columns("steps", id = "steps", stage = "stages"),
-    columns("changes", step = "steps", card = "cards", stage = "stages"),
-    columns("variants", id = "variants")
+    columns("moments", id = "moments", stage = "stages"),
+    columns("changes", moment = "moments", card = "cards", stage = "stages"),
+    columns("variants", id = "variants"),
+    columns("items", id = "items"),
+    columns("stays", item = "items", card = "cards", moment = "moments", until_moment = "moments")
   )
   rownames(out) <- NULL
   out

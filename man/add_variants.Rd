@@ -4,7 +4,7 @@
 \alias{add_variants}
 \title{Add variants to a stage map}
 \usage{
-add_variants(map, variants, ...)
+add_variants(map, variants, ..., column_names = NULL)
 }
 \arguments{
 \item{map}{A \code{\link[=stage_map]{stage_map()}} widget.}
@@ -13,20 +13,25 @@ add_variants(map, variants, ...)
 as \code{data.frame()}), adds no variants.}
 
 \item{...}{Must stay empty. It makes every argument after it a named argument.}
+
+\item{column_names}{Your own column names, as in \code{\link[=stage_map]{stage_map()}}: a list named by table (\code{"variants"}), each item a
+character vector whose names are the map's columns and whose values are yours, such as \code{list(variants = c(id = "variant_id"))}. In a table that adds nothing (\code{NULL} or no rows) your columns are not looked for; the tables and
+the map's column names are checked all the same. A required column still missing is taken from a column with a
+common name for it, as in \code{\link[=stage_map]{stage_map()}}: \code{name} for \code{label}. \code{NULL}, the default, renames nothing of its own.}
 }
 \value{
 The widget, with the variants added. A widget that has variants already is an error of class
-\code{stagemap_error_layer}. A variant id of a card or a link, or the \code{variant} of \code{\link[=stage_map]{stage_map()}}, that is not in
-\code{variants}, and an id given twice in \code{variants}, are errors of class \code{stagemap_error_data} that name the ids.
+\code{stagemap_error_layer}. A variant id of a card or a link that is not in \code{variants}, and an id given twice in
+\code{variants}, are errors of class \code{stagemap_error_data} that name the ids.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
-Variants are versions of one map that the reader switches between, such as a full release and a docs-only one. A
+Variants are versions of one map that the reader switches between, such as a concert's full set and its short one. A
 card or a link lists the variants it belongs to in its \code{variants} column, and one that lists none is in every
-variant. The map draws the cards and links of the chosen variant, in every layout; \code{\link[=stage_map]{stage_map()}}'s \code{variant} says
-which to start on.
+variant. The map draws the cards and links of the selected variant, in every layout; it starts on the first, or on
+the one that \code{\link[=sm_variant]{sm_variant()}} names.
 }
 \section{Columns}{
 
@@ -37,13 +42,19 @@ Required columns are marked with an asterisk.
 }
 
 \examples{
+# A concert: the short set leaves out the ballad and the encore
 map <- stage_map(
-  cards = data.frame(id = "a", label = "Draft", stage = "w", lane = "docs", variants = "full"),
-  stages = data.frame(id = "w", label = "Write"),
-  lanes = data.frame(id = "docs", label = "Docs"),
-  variant = "full"
+  cards = data.frame(
+    id = c("opener", "ballad", "encore"),
+    label = c("Opening song", "Slow ballad", "Encore"),
+    stage = c("first", "first", "last"),
+    lane = "stage",
+    variants = c(NA, "full", "full")
+  ),
+  stages = data.frame(id = c("first", "last"), label = c("First half", "Second half"))
 ) |>
-  add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only")))
+  add_variants(data.frame(id = c("full", "short"), label = c("Full set", "Short set"))) |>
+  sm_variant("short")
 class(map)
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 map
@@ -51,13 +62,14 @@ map
 }
 \seealso{
 Other stage map:
+\code{\link[=add_items]{add_items()}},
 \code{\link[=add_links]{add_links()}},
-\code{\link[=add_steps]{add_steps()}},
+\code{\link[=add_moments]{add_moments()}},
 \code{\link[=add_zones]{add_zones()}},
-\code{\link[=board_map]{board_map()}},
 \code{\link[=date_map]{date_map()}},
-\code{\link[=level_map]{level_map()}},
+\code{\link[=map_options]{map_options()}},
 \code{\link[=map_theme]{map_theme()}},
+\code{\link[=relay_map]{relay_map()}},
 \code{\link[=sm_code]{sm_code()}},
 \code{\link[=sm_tables]{sm_tables()}},
 \code{\link[=stage_map]{stage_map()}}

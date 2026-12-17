@@ -7,6 +7,8 @@ Scripts for working on stagemap. None of them ship with the package (`tools/` is
 | `build-site.R` | Builds the pkgdown site into `site/` |
 | `check-release.R` | The by-hand release check (see below) |
 | `copy-kit.R` | Copies the stage-map engine into `inst/kit/` (see below) |
+| `gallery.R` | Renders the registry gallery pictures into a folder (`Rscript tools/gallery.R <folder>`) |
+| `surface-accept.R` | Writes the baseline of the surface (see below) |
 
 Run every script from the package root, for example `Rscript tools/build-site.R`.
 
@@ -31,16 +33,39 @@ when stagemap starts to use another). A new copy also needs a look at `inst/COPY
 files. `biome.json` leaves `inst/kit/` as built: its override turns the formatter and the lint rules off for the folder instead
 of excluding it, because Biome exits 1 ("No files were processed") when every file under `inst/` is excluded.
 
+## The surface baseline
+
+The surface is what a developer's code can depend on: each export's arguments and defaults, the lists of named values,
+the columns of the map's tables and the fields of the Shiny inputs. `R/registry.R` holds what the engine's contract does
+not say, and `tests/testthat/test-surface.R` compares the package with `tests/testthat/_surface/baseline.json`. It
+passes additions (a new function; a new argument after `...`, or at the end of a function without `...`; a new value in
+a list that may grow; a new Shiny field; a free column becoming reserved; a reserved column coming into use) and fails
+anything else. A column comes into use only after its name has been reserved, so an engine copy that reads a new column
+of a table fails until then. A name is reserved table by table; a table no function takes yet is listed with its
+reserved names alone.
+
+```
+Rscript tools/surface-accept.R
+Rscript tools/surface-accept.R --break "<reason>"
+```
+
+The first form writes the baseline after additions; run it in the pull request that adds something, or the addition is
+not yet protected, and the release check below fails. It refuses anything else. The second records a deliberate break:
+it writes the baseline, adds the reason and what changed to `tests/testthat/_surface/breaks.md`, and the change needs a
+NEWS entry. Never edit either file by hand. The script installs the package into a temporary library first.
+
 ## The release check
 
 Run `Rscript tools/check-release.R` by hand, from the package root, before the repository goes public and before every
-release; it is not part of the tests or the gate. It fails, with one line per problem, when a file in `inst/kit/` is
-missing, is not listed in `inst/kit/kit.json` or does not match its sha256; when the public text (README, DESCRIPTION,
-NEWS, `_pkgdown.yml`, `R/`, `man/`, `vignettes/`, `inst/kit/`, `inst/COPYRIGHTS`, `tools/`, `.github/`) names the project
-the engine is built from; when the maintainer address is a noreply address; when DESCRIPTION has no URL or BugReports;
-or when a founder placeholder is left in a release file. It fetches the links in DESCRIPTION and `_pkgdown.yml` only once
-the repository is public; until then it prints a `SKIP` line and the links are unchecked, so a release needs a run
-without that line.
+release; it is not part of the tests or the gate. It fails, with a `NOT READY:` message per problem, when the surface
+differs from its baseline, additions not yet accepted included (the message lists each difference and the
+`tools/surface-accept.R` command that fixes it; the check installs the package into a temporary library to read the
+surface); when a file in `inst/kit/` is missing, is not listed in `inst/kit/kit.json` or does not match its sha256; when
+the public text (README, DESCRIPTION, NEWS, `_pkgdown.yml`, `R/`, `man/`, `vignettes/`, `inst/kit/`, `inst/COPYRIGHTS`,
+`tools/`, `.github/`) names the project the engine is built from; when the maintainer address is a noreply address; when
+DESCRIPTION has no URL or BugReports; or when a founder placeholder is left in a release file. It fetches the links in
+DESCRIPTION and `_pkgdown.yml` only once the repository is public; until then it prints a `SKIP` line and the links are
+unchecked, so a release needs a run without that line.
 
 ## The quality gate
 

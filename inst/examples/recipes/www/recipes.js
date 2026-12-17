@@ -211,6 +211,38 @@
       focus: (button) => () => (button.isConnected ? button : null),
     },
     {
+      // A kind of map: the row is drawn again with the kind pressed, so the same kind keeps focus.
+      selector: 'button.rc-kind',
+      input: 'rc_kind',
+      attribute: 'kind',
+      focus: (button) => inPage('button.rc-kind', (other) => other.dataset.kind === button.dataset.kind),
+    },
+    {
+      selector: 'button.rc-compare',
+      input: 'rc_compare',
+      attribute: 'compare',
+      focus: () => inPage('button.rc-compare', () => true),
+    },
+    {
+      // A verb sent to the map: the list stays, so the button keeps focus.
+      selector: 'button.rc-verb',
+      input: 'rc_verb',
+      attribute: 'verb',
+      focus: (button) => inPage('button.rc-verb', (other) => other.dataset.verb === button.dataset.verb),
+    },
+    {
+      selector: 'button.rc-look',
+      input: 'rc_look',
+      attribute: 'look',
+      focus: (button) => inPage('button.rc-look', (other) => other.dataset.look === button.dataset.look),
+    },
+    {
+      selector: 'button.rc-beside',
+      input: 'rc_beside',
+      attribute: 'beside',
+      focus: (button) => inPage('button.rc-beside', (other) => other.dataset.beside === button.dataset.beside),
+    },
+    {
       selector: 'button.rc-tab[data-table]',
       input: 'rc_tab',
       attribute: 'table',
@@ -881,6 +913,61 @@
     );
   };
 
+  /* The Theme panel ------------------------------------------------------------------------------------------- */
+
+  // Each control of the panel names the part of map_theme() it sets (data-part). A change is sent at once, one part at
+  // a time, with the panel's drawing number, so the server drops one from a panel it has drawn again since: a colour
+  // when the picker closes or the hex box is left (a picker being dragged only writes its hex box), a choice or the
+  // radius when it changes, and a part's x takes it out. The server never draws the panel again for its own change.
+  const watchTheme = (panel) => {
+    const drawing = () => Number(panel.querySelector('.rc-th')?.dataset.drawing ?? 0);
+    const sendPart = (part, value) => send('rc_theme', { drawing: drawing(), part, value }, { priority: 'event' });
+    const sibling = (el, selector) => el.closest('.rc-th-row')?.querySelector(selector);
+    panel.addEventListener('input', (event) => {
+      const el = event.target;
+      if (el.matches?.('input.rc-th-pick')) {
+        const hex = sibling(el, 'input.rc-th-hex');
+        if (hex) {
+          hex.value = el.value;
+        }
+      }
+    });
+    panel.addEventListener('change', (event) => {
+      const el = event.target;
+      if (!(el instanceof Element) || !el.dataset.part) {
+        return;
+      }
+      if (el.matches('input.rc-th-pick')) {
+        el.removeAttribute('data-unset');
+        const clear = sibling(el, 'button.rc-th-clear');
+        if (clear) {
+          clear.disabled = false;
+        }
+      }
+      if (el.matches('input.rc-th-hex')) {
+        // A hex code also moves the picker; a colour name stays in the box alone.
+        const pick = sibling(el, 'input.rc-th-pick');
+        if (pick && /^#[0-9a-fA-F]{6}$/.test(el.value.trim())) {
+          pick.value = el.value.trim();
+        }
+      }
+      sendPart(el.dataset.part, el.value.trim());
+    });
+    panel.addEventListener('click', (event) => {
+      const clear = event.target instanceof Element ? event.target.closest('button.rc-th-clear') : null;
+      if (!clear) {
+        return;
+      }
+      const hex = sibling(clear, 'input.rc-th-hex');
+      if (hex) {
+        hex.value = '';
+      }
+      clear.disabled = true;
+      sendPart(clear.dataset.part, '');
+      hex?.focus();
+    });
+  };
+
   const start = () => {
     document.addEventListener('focusin', clearOfMap);
     document.addEventListener('click', onActionClick);
@@ -906,6 +993,14 @@
     label(inspector, 'Inspector');
     if (inspector) {
       new MutationObserver(applyFocus).observe(inspector, { childList: true, subtree: true });
+    }
+    // The kind row and the Verbs tab are drawn again by the click on their own buttons: focus follows the button.
+    for (const redrawn of [byId('rc-kinds'), byId('rc-verbs'), byId('compare')]) {
+      if (redrawn) {
+        new MutationObserver(applyFocus).observe(redrawn, { childList: true, subtree: true });
+      }
+    }
+    if (inspector) {
       watchTraceKeys(inspector);
     }
     // Focus leaving a control (Tab to a copy button or to a key) sends what that control holds.
@@ -923,6 +1018,11 @@
     const copies = Array.from(document.querySelectorAll('button[data-copy]'));
     const sources = copies.map((button) => byId(button.dataset.copy));
     hearReady(sources);
+    const themePanel = byId('rc-theme-panel');
+    if (themePanel) {
+      watchTheme(themePanel);
+      hear('rc_theme_open', () => window.rcOpenTheme?.());
+    }
     copies.forEach((button, i) => {
       watchCopy(button, sources[i], sources);
     });

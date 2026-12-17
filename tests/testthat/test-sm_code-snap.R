@@ -10,17 +10,17 @@ describe("sm_code() snapshots", {
       statuses = c(done = "Pass"),
       cell_columns = 2,
       panels = FALSE,
-      variant = "full",
       width = "100%",
       height = "480px"
     ) |>
-      add_steps(
+      add_moments(
         data.frame(id = c("one", "two"), label = c("Start", "Move on"), stage = c("write", "check")),
-        changes = data.frame(step = "two", card = "a", stage = "check"),
+        changes = data.frame(moment = "two", card = "a", stage = "check"),
         intro = "How the notes were written"
       ) |>
       add_variants(data.frame(id = c("full", "docs"), label = c("Full release", "Docs only"))) |>
-      sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+      sm_variant("full") |>
+      sm_highlight(c("a", "b"), links = "1")
     expect_snapshot(sm_code(map))
   })
 })

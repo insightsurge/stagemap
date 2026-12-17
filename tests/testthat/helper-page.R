@@ -4,7 +4,9 @@
 # Saves `widget` as a page with its files beside it, opens it in the shared Chrome and returns the page, with its
 # console messages (warnings and errors) collected in `$messages`.
 # `before` is JavaScript that runs before the page's own scripts: a stand-in for the parts of Shiny the binding talks to.
-open_widget <- function(widget, before = NULL, env = parent.frame()) {
+# `viewport`, as c(width, height) in pixels, sets the window's size before the page loads, so the first draw is at it.
+open_widget <- function(widget, before = NULL, env = parent.frame(), viewport = NULL) {
+  checkmate::assert_integerish(viewport, lower = 1, len = 2L, any.missing = FALSE, null.ok = TRUE)
   dir <- withr::local_tempdir(.local_envir = env)
   file <- file.path(dir, "map.html")
   htmlwidgets::saveWidget(widget, file, selfcontained = FALSE)
@@ -26,6 +28,14 @@ open_widget <- function(widget, before = NULL, env = parent.frame()) {
   if (!is.null(before)) {
     page$Page$enable()
     page$Page$addScriptToEvaluateOnNewDocument(source = before)
+  }
+  if (!is.null(viewport)) {
+    page$Emulation$setDeviceMetricsOverride(
+      width = viewport[[1]],
+      height = viewport[[2]],
+      deviceScaleFactor = 1,
+      mobile = FALSE
+    )
   }
   page$go_to(paste0("file://", file), timeout = browser_timeout / 1000)
   list(session = page, messages = messages)

@@ -55,27 +55,32 @@ reference:
   - title: Stage maps
     contents:
       - stage_map
-      - level_map
       - date_map
-      - board_map
+      - relay_map
       - add_links
       - add_zones
-      - add_steps
+      - add_moments
       - add_variants
+      - add_items
       - map_theme
+      - map_options
       - sm_tables
       - sm_code
   - title: Ask a map
     contents:
       - sm_trace
-      - sm_orphans
-      - sm_missing
+      - sm_unlinked
+      - sm_path
+      - sm_check
+      - sm_compare
+      - summary.stagemap_widget
   - title: Stage maps in Shiny
     contents:
       - sm_output
       - sm_select
-      - sm_filter
+      - sm_focus
       - sm_fold
+      - sm_moment
   - title: Example apps
     contents:
       - stagemap_example

@@ -22,8 +22,10 @@ describe("the join checks", {
   })
 
   it("lists every join problem in one error", {
-    error <- data_error(slim(cards = data.frame(id = "a", label = "A", stage = "x", lane = "y"), target = "q"))
-    for (path in c("cards$stage", "cards$lane", "target")) {
+    error <- data_error(slim(
+      cards = data.frame(id = "a", label = "A", stage = "x", lane = "y")
+    ))
+    for (path in c("cards$stage", "cards$lane")) {
       expect_match(conditionMessage(error), path, fixed = TRUE)
     }
   })
@@ -57,7 +59,6 @@ describe("the join checks", {
         data.frame(id = "v1", label = "V1")
       )
     )
-    expect_error(column_ids("a", NA), "split")
   })
 
   it("refuses a link kind that the kinds lack, and a kind given with no kinds", {
@@ -98,38 +99,31 @@ describe("the join checks", {
     expect_no_error(add_links(small(), links))
   })
 
-  it("refuses a link's step that the steps lack, in either order, and leaves a map with no steps alone", {
-    steps <- data.frame(id = "p", label = "P")
-    links <- data.frame(from = "a", to = "b", step = "zz")
-    error <- data_error(add_links(add_steps(small(), steps), links))
-    expect_match(conditionMessage(error), "links$step", fixed = TRUE)
-    expect_match(conditionMessage(error), "steps$id", fixed = TRUE)
-    error <- data_error(add_steps(add_links(small(), links), steps))
-    expect_match(conditionMessage(error), "links$step", fixed = TRUE)
-    expect_identical(error$call[[1]], quote(add_steps))
+  it("refuses a link's moment that the moments lack, in either order, and leaves a map with no moments alone", {
+    moments <- data.frame(id = "p", label = "P")
+    links <- data.frame(from = "a", to = "b", moment = "zz")
+    error <- data_error(add_links(add_moments(small(), moments), links))
+    expect_match(conditionMessage(error), "links$moment", fixed = TRUE)
+    expect_match(conditionMessage(error), "moments$id", fixed = TRUE)
+    error <- data_error(add_moments(add_links(small(), links), moments))
+    expect_match(conditionMessage(error), "links$moment", fixed = TRUE)
+    expect_identical(error$call[[1]], quote(add_moments))
     expect_no_error(add_links(small(), links))
-    expect_no_error(add_steps(add_links(small(), transform(links, step = "p")), steps))
+    expect_no_error(add_moments(add_links(small(), transform(links, moment = "p")), moments))
   })
 
-  it("refuses a step's stage that the map does not have", {
-    steps <- data.frame(id = "p", label = "P", stage = c("zz"))
-    error <- data_error(add_steps(small(), steps))
-    expect_match(conditionMessage(error), "steps$stage", fixed = TRUE)
+  it("refuses a moment's stage that the map does not have", {
+    moments <- data.frame(id = "p", label = "P", stage = c("zz"))
+    error <- data_error(add_moments(small(), moments))
+    expect_match(conditionMessage(error), "moments$stage", fixed = TRUE)
     expect_match(conditionMessage(error), "stages$id", fixed = TRUE)
-    expect_no_error(add_steps(small(), transform(steps, stage = "s")))
+    expect_no_error(add_moments(small(), transform(moments, stage = "s")))
   })
 
-  it("refuses a target that is not a card, and a variant that is not a variant once variants arrive", {
-    error <- data_error(slim(target = "zz"))
-    expect_match(conditionMessage(error), "target", fixed = TRUE)
-    expect_match(conditionMessage(error), "\"zz\"", fixed = TRUE)
-    expect_no_error(slim(target = "a", layout = "levels"))
+  it("refuses a start variant that is not one of the variants", {
     variants <- data.frame(id = "v1", label = "V1")
-    expect_no_error(slim(variant = "v1"))
-    error <- data_error(add_variants(slim(variant = "zz"), variants))
-    expect_match(conditionMessage(error), "variant", fixed = TRUE)
-    expect_match(conditionMessage(error), "variants$id", fixed = TRUE)
-    expect_no_error(add_variants(slim(variant = "v1"), variants))
+    expect_no_error(sm_variant(add_variants(slim(), variants), "v1"))
+    expect_error(sm_variant(add_variants(slim(), variants), "zz"), "zz", class = "stagemap_error_id")
   })
 })
 
@@ -146,13 +140,13 @@ describe("the checks for an id given twice", {
     expect_match(conditionMessage(error), "lanes$id", fixed = TRUE)
   })
 
-  it("refuses a kind, a zone, a step or a variant given twice, naming the layer's function", {
+  it("refuses a kind, a zone, a moment or a variant given twice, naming the layer's function", {
     twice <- function(id) data.frame(id = c(id, id), label = "X")
     error <- data_error(add_links(small(), data.frame(from = "a", to = "b"), kinds = twice("k")))
     expect_match(conditionMessage(error), "kinds$id", fixed = TRUE)
     expect_identical(error$call[[1]], quote(add_links))
     expect_match(conditionMessage(data_error(add_zones(small(), twice("z")))), "zones$id", fixed = TRUE)
-    expect_match(conditionMessage(data_error(add_steps(small(), twice("p")))), "steps$id", fixed = TRUE)
+    expect_match(conditionMessage(data_error(add_moments(small(), twice("p")))), "moments$id", fixed = TRUE)
     expect_match(conditionMessage(data_error(add_variants(small(), twice("v")))), "variants$id", fixed = TRUE)
   })
 
@@ -184,15 +178,10 @@ describe("the check for empty and blank ids", {
     expect_match(conditionMessage(error), "lanes$id[2]", fixed = TRUE)
   })
 
-  it("refuses an empty or blank id in the links, kinds, zones, variants and steps tables", {
+  it("refuses an empty or blank id in the links, kinds, zones, variants and moments tables", {
     expect_match(
       conditionMessage(data_error(add_links(small(), data.frame(from = "a", to = " ")))),
       "links$to[1]",
-      fixed = TRUE
-    )
-    expect_match(
-      conditionMessage(data_error(add_links(small(), data.frame(from = "a", to = "b", kind = "")))),
-      "links$kind[1]",
       fixed = TRUE
     )
     expect_match(
@@ -215,16 +204,62 @@ describe("the check for empty and blank ids", {
       fixed = TRUE
     )
     expect_match(
-      conditionMessage(data_error(add_steps(small(), data.frame(id = "", stage = "s", label = "Step")))),
-      "steps$id[1]",
+      conditionMessage(data_error(add_moments(small(), data.frame(id = "", stage = "s", label = "Moment")))),
+      "moments$id[1]",
       fixed = TRUE
     )
   })
 
-  it("still takes a blank cell as missing where the column is optional, and whole numbers of any size as ids", {
+  it("still takes a blank cell as missing where the column is optional, and large whole numbers as ids", {
     expect_no_error(slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", zone = NA_character_)))
     cards <- data.frame(id = c(3e9, 1e12), label = c("A", "B"), stage = "s", lane = "l")
     map <- stage_map(cards) |> add_links(data.frame(from = 3e9, to = 1e12))
     expect_identical(data_of(map)$links, list(list(from = "3000000000", to = "1000000000000")))
+  })
+})
+
+describe("the blank rule in the checks across tables", {
+  it("reads a blank in an optional column that names another table's row as no row", {
+    # Given a blank zone, status and link kind, with no zones and no kinds
+    cards <- data.frame(
+      id = c("a", "b"),
+      label = "A",
+      stage = "s",
+      lane = "l",
+      zone = c("", " "),
+      status = c("", "done")
+    )
+    # When the map is built and linked
+    map <- expect_no_error(slim(cards = cards) |> add_links(data.frame(from = "a", to = "b", kind = "\t")))
+    # Then each blank is sent as left out
+    sent <- data_of(map)
+    expect_null(sent$cards[[1]]$zone)
+    expect_null(sent$cards[[1]]$status)
+    expect_identical(sent$cards[[2]]$status, "done")
+    expect_null(sent$links[[1]]$kind)
+  })
+
+  it("still reports an id that the other table lacks beside a blank", {
+    cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", status = c("", "dun"))
+    error <- expect_error(slim(cards = cards), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "\"dun\"", fixed = TRUE)
+    expect_no_match(conditionMessage(error), "\"\"", fixed = TRUE)
+  })
+
+  it("leaves blanks and NA out of the ids a column holds, split or not", {
+    expect_identical(column_ids(c("a", "", " ", NA, "a"), split = FALSE), "a")
+    expect_identical(column_ids(c("v1, ,v2", "", NA), split = TRUE), c("v1", "v2"))
+  })
+})
+
+describe("the check for a link id given twice", {
+  it("refuses two links with one id, naming it, and leaves links without an id alone", {
+    links <- data.frame(id = c("ab", "ab", NA, "", " "), from = "a", to = "b")
+    error <- expect_error(add_links(small(), links), class = "stagemap_error_data")
+    expect_match(conditionMessage(error), "links$id", fixed = TRUE)
+    expect_match(conditionMessage(error), "\"ab\"", fixed = TRUE)
+    expect_match(conditionMessage(error), "its own id", fixed = TRUE)
+    expect_no_error(add_links(small(), data.frame(id = c("ab", NA, "", "ba"), from = "a", to = "b")))
+    expect_identical(column_ids(c("a", "a", "", NA), split = FALSE, unique = FALSE), c("a", "a"))
   })
 })

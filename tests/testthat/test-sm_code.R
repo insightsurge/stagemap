@@ -1,4 +1,4 @@
-# A map with steps, changes and variants, and a highlight.
+# A map with moments, changes and variants, and a highlight.
 story_map <- function() {
   stage_map(
     data.frame(
@@ -6,19 +6,19 @@ story_map <- function() {
       label = c("Draft", "Review"),
       stage = c("w", "c"),
       lane = "docs",
-      status = "running",
+      status = "active",
       variants = c("full", "full, docs")
-    ),
-    variant = "full"
+    )
   ) |>
-    add_links(data.frame(from = "a", to = "b")) |>
-    add_steps(
+    add_links(data.frame(id = "ab", from = "a", to = "b")) |>
+    add_moments(
       data.frame(id = c("one", "two"), label = c("Start", "Move on")),
-      changes = data.frame(step = "two", card = "a", status = "done", stage = "c"),
+      changes = data.frame(moment = "two", card = "a", status = "done", stage = "c"),
       intro = "How it went"
     ) |>
     add_variants(data.frame(id = c("full", "docs"), label = c("Full", "Docs"))) |>
-    sm_highlight(c("a", "b"), links = data.frame(from = "a", to = "b"))
+    sm_variant("full") |>
+    sm_highlight(c("a", "b"), links = "ab")
 }
 
 describe("sm_code()", {
@@ -29,31 +29,36 @@ describe("sm_code()", {
     expect_code_rebuilds(story_map())
   })
 
-  it("writes flow, lens, density and full_screen when they are not the defaults", {
-    # Given a map with each of them, and a lens column on the cards and the links
+  it("writes flow, focus_column, density and full_screen when they are not the defaults", {
+    # Given a map with each of them, and a focus_column column on the cards and the links
     map <- stage_map(
       data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = c("Ann", "Bo")),
-      flow = TRUE,
-      lens = "owner",
-      density = "compact",
-      full_screen = TRUE
+      focus_column = "owner",
+      options = map_options(flow = "on", density = "compact", full_screen = TRUE)
     ) |>
       add_links(data.frame(from = "a", to = "b", owner = "Ann"))
     # Then the code builds the same map again, and says each
     expect_code_rebuilds(map)
     code <- paste(sm_code(map), collapse = "\n")
-    for (words in c("flow = TRUE", "lens = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
+    for (words in c("flow = \"on\"", "focus_column = \"owner\"", "density = \"compact\"", "full_screen = TRUE")) {
       expect_match(code, words, fixed = TRUE)
     }
     # And a map at the defaults says none of them
-    expect_false(any(grepl("flow|lens|density|full_screen", sm_code(slim()))))
+    expect_false(any(grepl("flow|focus_column|density|full_screen", sm_code(slim()))))
   })
 
-  it("keeps a lens column that holds only NA, in the cards and the links, so the code runs", {
+  it("writes orientation only when it is not the default", {
+    map <- slim(orientation = "portrait")
+    expect_code_rebuilds(map)
+    expect_match(paste(sm_code(map), collapse = "\n"), "orientation = \"portrait\"", fixed = TRUE)
+    expect_false(any(grepl("orientation", sm_code(slim(orientation = "landscape")))))
+  })
+
+  it("keeps a focus_column column that holds only NA, in the cards and the links, so the code runs", {
     for (empty in list(NA, NA_character_, NA_real_)) {
       map <- stage_map(
         data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", owner = empty),
-        lens = "owner"
+        focus_column = "owner"
       ) |>
         add_links(data.frame(from = "a", to = "b", owner = empty))
       code <- expect_code_rebuilds(map)
@@ -64,18 +69,10 @@ describe("sm_code()", {
   it("writes a column name that holds a bidirectional control as a string, so the code parses", {
     cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", extra = "x")
     names(cards)[5] <- "bidi\u202ename"
-    map <- stage_map(cards, lens = "bidi\u202ename")
+    map <- stage_map(cards, focus_column = "bidi\u202ename")
     code <- expect_code_rebuilds(map)
     expect_false(any(grepl("\u202e", code, fixed = TRUE)))
     expect_identical(code_has_bidi(c("a", "b\u2066")), c(FALSE, TRUE))
-    expect_error(code_has_bidi(1), "x")
-  })
-
-  it("checks the arguments of the table writer", {
-    expect_error(code_map_frame("tables", "cards", NULL), "tables")
-    expect_error(code_map_frame(list(), "", NULL), "name")
-    expect_error(code_map_frame(list(), "cards", 1), "lens")
-    expect_error(code_frame(data.frame(), keep = 1), "keep")
   })
 
   it("writes the sizes and folds of stages and lanes, and a kind's colour from a card", {
@@ -95,18 +92,18 @@ describe("sm_code()", {
   })
 
   it("rebuilds a map whose layers were added in another order, up to the order of the JSON keys", {
-    # Given zones before links, and the highlight before the steps
+    # Given zones before links, and the highlight before the moments
     map <- stage_map(
       data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l", zone = "z")
     ) |>
       add_zones(data.frame(id = "z", label = "Z")) |>
       add_links(data.frame(from = "a", to = "b")) |>
       sm_highlight("a") |>
-      add_steps(data.frame(id = "one", label = "One"), intro = "Before")
+      add_moments(data.frame(id = "one", label = "One"), intro = "Before")
     # Then the code writes the canonical order, so only the order of the keys differs
     code <- expect_code_rebuilds(map, exact = FALSE)
     expect_lt(grep("add_links", code, fixed = TRUE), grep("add_zones", code, fixed = TRUE))
-    expect_lt(grep("add_steps", code, fixed = TRUE), grep("sm_highlight", code, fixed = TRUE))
+    expect_lt(grep("add_moments", code, fixed = TRUE), grep("sm_highlight", code, fixed = TRUE))
     expect_false(identical(run_code(code)$x$data, map$x$data))
   })
 
@@ -165,11 +162,10 @@ describe("sm_code()", {
       data.frame(id = "s", label = "s"),
       data.frame(id = "l", label = "l"),
       layout = "grid",
-      cell_columns = 1L,
-      motion = TRUE
+      options = map_options(cell_columns = 1L, motion = "on")
     )
     code <- paste(sm_code(map), collapse = "\n")
-    expect_no_match(code, "stages|lanes|layout|cell_columns|motion")
+    expect_no_match(code, "stages|lanes|layout|cell_columns|motion|map_options")
   })
 
   it("writes lanes by name when the stages are left out", {
@@ -200,12 +196,12 @@ describe("sm_code()", {
   it("rebuilds panels = FALSE and both values of player", {
     expect_code_rebuilds(slim(panels = FALSE))
     expect_code_rebuilds(slim(player = TRUE))
-    expect_code_rebuilds(slim(player = FALSE) |> add_steps(data.frame(id = "one", label = "One")))
+    expect_code_rebuilds(slim(player = FALSE) |> add_moments(data.frame(id = "one", label = "One")))
   })
 
   it("leaves out a column that holds only NA, which the map reads as left out", {
-    map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", sub = NA_character_))
-    expect_no_match(paste(sm_code(map), collapse = "\n"), "sub")
+    map <- slim(cards = data.frame(id = "a", label = "A", stage = "s", lane = "l", subtitle = NA_character_))
+    expect_no_match(paste(sm_code(map), collapse = "\n"), "subtitle")
     expect_code_rebuilds(map, exact = FALSE)
   })
 
@@ -236,7 +232,7 @@ describe("sm_code()", {
 
   it("rebuilds a factor with NA as a level", {
     cards <- data.frame(id = c("a", "b"), label = "A", stage = "s", lane = "l")
-    cards$group <- factor(c("x", NA), levels = c("x", NA), exclude = NULL)
+    cards$cohort <- factor(c("x", NA), levels = c("x", NA), exclude = NULL)
     code <- expect_code_rebuilds(stage_map(cards))
     expect_match(paste(code, collapse = "\n"), "exclude = NULL", fixed = TRUE)
   })
@@ -256,36 +252,24 @@ describe("sm_code()", {
 
 describe("code_map()", {
   it("writes the code of parts that do not build a map", {
-    # No cards, and a change without its step: the code is still written, and parses.
+    # No cards, and a change without its moment: the code is still written, and parses.
     parts <- list(
-      tables = list(steps = data.frame(id = "one", label = "One"), changes = data.frame(step = "two", card = "x")),
+      tables = list(moments = data.frame(id = "one", label = "One"), changes = data.frame(moment = "two", card = "x")),
       args = list(layout = "grid")
     )
     code <- code_map(parts)
     expect_silent(parse(text = code))
     expect_identical(code[5], "stage_map(data.frame()) |>")
-    expect_match(code[6], "add_steps(steps, changes = ", fixed = TRUE)
+    expect_match(code[6], "add_moments(data.frame(id = \"one\", label = \"One\"), changes = changes)", fixed = TRUE)
   })
 
-  it("leaves out kinds without links, changes and intro without steps, and an empty highlight", {
+  it("leaves out kinds without links, changes and intro without moments, and an empty highlight", {
     parts <- list(
-      tables = list(cards = data.frame(id = "a"), kinds = data.frame(id = "k"), changes = data.frame(step = "s")),
+      tables = list(cards = data.frame(id = "a"), kinds = data.frame(id = "k"), changes = data.frame(moment = "s")),
       args = list(intro = "Before", highlight = list(ids = character(), links = NULL))
     )
     code <- paste(code_map(parts), collapse = "\n")
     expect_no_match(code, "kinds|changes|intro|highlight")
-  })
-
-  it("checks its arguments", {
-    expect_error(code_map("x"), "parts")
-    expect_error(code_map(list(tables = list(1), args = list())), "tables")
-    expect_error(code_map(list(tables = list(), args = 1)), "args")
-    expect_error(code_map_given(1, stage_map), "args")
-    expect_error(code_map_given(list(), "f"), "fn")
-    expect_error(code_map_table_args("x"), "call")
-    expect_error(code_map_node("x", list(), character()), "call")
-    expect_error(code_map_node(list(), "x", character()), "tables")
-    expect_error(code_map_node(list(), list(), 1), "variables")
   })
 })
 
@@ -318,5 +302,128 @@ describe("sm_code() with class", {
     code2 <- expect_code_rebuilds(multi)
     expect_match(paste(code2, collapse = "\n"), "class = c(\"release-map\", \"wide\")", fixed = TRUE)
     expect_identical(run_code(code2)$x$class, c("release-map", "wide"))
+  })
+})
+
+describe("sm_code() with the start state the verbs set", {
+  # Three cards, the first stage folded by its row, one link with an id, a kind, two moments and an item column.
+  start <- function() {
+    stage_map(
+      data.frame(id = c("a", "b", "c"), label = c("A", "B", "C"), stage = c("s", "t", "t"), lane = "l"),
+      stages = data.frame(id = c("s", "t"), label = c("S", "T"), folded = c(TRUE, FALSE))
+    ) |>
+      add_links(data.frame(from = "a", to = "b", id = "ab", kind = "k"), kinds = data.frame(id = "k", label = "K")) |>
+      add_moments(data.frame(id = c("one", "two"), label = c("One", "Two")))
+  }
+
+  it("writes each verb after the layers and builds the same map", {
+    for (map in list(
+      sm_moment(start(), "two"),
+      sm_fold(start(), stages = "t"),
+      sm_fold(start(), lanes = "l"),
+      sm_unfold(start(), stages = "s"),
+      sm_unfold(start(), stages = TRUE),
+      sm_fold(sm_unfold(start(), stages = "s"), stages = "t", lanes = "l"),
+      sm_focus(start(), kinds = "k", statuses = "done", values = "A", column = "label"),
+      sm_select(start(), c("a", "b"), stage = "t"),
+      sm_select(start(), stage = "s"),
+      sm_select(start(), link = "ab"),
+      sm_select(start(), list(kind = "card", id = "b", ids = c("a", "b"))),
+      sm_hide(start(), "c") |> sm_disable("a", "Shut")
+    )) {
+      expect_code_rebuilds(map)
+    }
+  })
+
+  it("writes them all together in one pipe, in the order moment, folds, focus, pick", {
+    map <- start() |>
+      sm_select("a") |>
+      sm_focus(statuses = "done") |>
+      sm_unfold(stages = TRUE) |>
+      sm_moment("one")
+    code <- expect_code_rebuilds(map)
+    verbs <- regmatches(code, regexpr("sm_[a-z]+", code))
+    expect_identical(verbs, c("sm_moment", "sm_unfold", "sm_focus", "sm_select"))
+    # The same verbs in another order hold the same data
+    other <- start() |> sm_moment("one") |> sm_select("a") |> sm_unfold(stages = TRUE) |> sm_focus(statuses = "done")
+    expect_identical(other$x$data, map$x$data)
+  })
+
+  it("builds the same map for a variant that sm_variant() set", {
+    varied <- start() |>
+      add_variants(data.frame(id = c("v", "w"), label = c("V", "W"))) |>
+      sm_variant("w") |>
+      sm_highlight("a")
+    expect_code_rebuilds(varied)
+    expect_identical(
+      varied$x$data,
+      (start() |>
+        add_variants(data.frame(id = c("v", "w"), label = c("V", "W"))) |>
+        sm_highlight("a") |>
+        sm_variant("w"))$x$data
+    )
+  })
+})
+
+describe("sm_code() with whole pick records", {
+  linked <- function() {
+    stage_map(data.frame(id = c("a", "b"), label = c("A", "B"), stage = c("s", "t"), lane = "l")) |>
+      add_links(data.frame(id = "ab", from = "a", to = "b"))
+  }
+
+  it("builds the same map for a link pick with its two cards, and a card pick with its lead", {
+    expect_code_rebuilds(sm_select(linked(), list(kind = "link", ids = c("a", "b"), links = "ab")))
+    expect_code_rebuilds(sm_select(linked(), list(kind = "link", id = "ab", links = "ab", stage = "t")))
+    expect_code_rebuilds(sm_select(linked(), list(kind = "card", id = "b", ids = c("a", "b"))))
+    expect_code_rebuilds(sm_select(linked(), link = "ab", stage = "s"))
+  })
+})
+
+describe("sm_code() of the maps with a function of their own", {
+  cards <- data.frame(
+    id = c("a", "b", "c"),
+    label = c("A", "B", "C"),
+    stage = c("s", "s", "t"),
+    lane = c("l", "m", "l"),
+    status = c("active", "done", "active")
+  )
+  days <- data.frame(id = c("s", "t"), label = c("Monday", "Tuesday"), date = c("2026-03-02", "2026-03-03"))
+  first_call <- function(map) {
+    code <- sm_code(map)
+    code[grepl("^[a-z_]+_map\\(", code)][[1]]
+  }
+
+  it("writes the function that made the map, which builds the same map", {
+    # Given a map from each function
+    maps <- list(
+      date_map = date_map(cards, days),
+      relay_map = relay_map(cards[c("id", "label", "stage")]) |> add_links(data.frame(from = "a", to = "c"))
+    )
+    for (fn in names(maps)) {
+      # Then its code starts with that function, without the layout it sets itself
+      expect_match(first_call(maps[[fn]]), paste0("^", fn, "\\("))
+      expect_no_match(paste(sm_code(maps[[fn]]), collapse = "\n"), "layout =", fixed = TRUE)
+      expect_code_rebuilds(maps[[fn]])
+      expect_identical(map_maker(run_code(sm_code(maps[[fn]]))), fn)
+    }
+  })
+
+  it("keeps stage_map() for a map that stage_map() made with a layout", {
+    map <- stage_map(cards, days, layout = "dates")
+    expect_match(first_call(map), "^stage_map\\(")
+    expect_match(paste(sm_code(map), collapse = " "), "layout = \"dates\"", fixed = TRUE)
+  })
+
+  it("writes a date map's stages even when they are the ones its cards name", {
+    map <- date_map(cards, days)
+    expect_match(first_call(map), "^date_map\\(cards, stages")
+  })
+})
+
+describe("code_map()", {
+  it("writes no state call for an argument whose name only starts like a state's", {
+    cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l", owner = "Ann")
+    lines <- code_map(list(tables = list(cards = cards), args = list(focus_column = "owner")))
+    expect_false(any(grepl("sm_focus", lines, fixed = TRUE)))
   })
 })

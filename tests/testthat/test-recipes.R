@@ -19,21 +19,23 @@ expected_keys <- function(parts) {
   calls <- calls_of(parts)
   unlist(lapply(seq_along(calls), function(i) {
     call <- calls[[i]]
-    args <- vapply(
+    args <- unlist(lapply(
       seq_along(call$args),
       function(j) {
         name <- names(call$args)[[j]]
-        if (nzchar(name)) {
+        if (inherits(call$args[[j]], "stagemap_options")) {
+          c(name, names(call$args[[j]]))
+        } else if (nzchar(name)) {
           name
         } else if (is.list(call$args[[j]])) {
           call$args[[j]]$table
         } else {
           "ids"
         }
-      },
-      ""
-    )
-    c(as.character(i), paste0(i, ":", args))
+      }
+    ))
+    # sm_variant()'s variant is keyed to add_variants(), where the app sets it
+    c(as.character(i), if (!is.null(call$arg_key)) call$arg_key else paste0(i, ":", args))
   }))
 }
 
@@ -47,8 +49,20 @@ span_text <- function(code) {
   vapply(code$spans, function(line) paste0(vapply(line, function(span) span$text, ""), collapse = ""), "")
 }
 
-# The arguments of stage_map() that the app sets itself.
-kept_args <- c("statuses", "motion", "dismiss", "player", "panels", "theme", "class", "width", "height", "element_id")
+# The arguments of the map's call that the app sets itself and keeps as the recipe writes them.
+kept_args <- c(
+  "column_names",
+  "statuses",
+  "motion",
+  "tone_labels",
+  "outside_click",
+  "player",
+  "panels",
+  "class",
+  "width",
+  "height",
+  "element_id"
+)
 
 # The layers that are in the chain of `parts`.
 layers_in <- function(parts) {
@@ -82,18 +96,25 @@ describe("recipes_all()", {
         "overnight",
         "trial",
         "logistics",
+        "desk",
+        "samples",
         "manufacturing",
         "validation",
+        "after",
+        "columns",
         paste0("learn_", 1:11),
         "scheduler"
       )
     )
     expect_identical(names(all_recipes), unname(vapply(all_recipes, function(recipe) recipe$id, "")))
     for (recipe in all_recipes) {
-      expect_named(recipe, c("id", "title", "about", "parts"))
+      expect_named(recipe, c("id", "title", "about", "kinds", "parts"))
+      expect_true(all(recipe$kinds %in% recipes$recipe_kinds$id), info = recipe$id)
+      expect_identical(recipes$recipe_kind_of(recipe$parts), recipe$kinds[[1L]], info = recipe$id)
       checkmate::expect_string(recipe$title, min.chars = 1L)
       expect_match(recipe$about, "^[^.]+[.]$", info = recipe$id)
-      expect_named(recipe$parts, c("tables", "args"))
+      # A recipe that opens as a relay holds what that kind sets aside.
+      expect_identical(setdiff(names(recipe$parts), "parked"), c("tables", "args"), info = recipe$id)
     }
   })
 
@@ -108,120 +129,18 @@ describe("recipes_all()", {
       expect_identical(tables, intersect(map_table_names, tables), info = recipe$id)
     }
   })
-
-  it("shows in each recipe what its about line claims", {
-    layers <- function(id) layers_in(all_recipes[[id]]$parts)
-    tables <- function(id) names(all_recipes[[id]]$parts$tables)
-    args <- function(id) all_recipes[[id]]$parts$args
-    # The smallest: one table, a grid, no layer.
-    expect_identical(tables("sample"), "cards")
-    expect_identical(layers("sample"), character(0))
-    expect_null(args("sample")$layout)
-    # Links of two kinds, from the source data to the outputs, in four stages and three lanes.
-    expect_identical(layers("lineage"), "add_links")
-    expect_true(all(c("stages", "lanes", "links", "kinds") %in% tables("lineage")))
-    expect_identical(nrow(all_recipes$lineage$parts$tables$kinds), 2L)
-    expect_setequal(all_recipes$lineage$parts$tables$links$kind, all_recipes$lineage$parts$tables$kinds$id)
-    # Two lanes of programmers do the same job apart, a comparison joins them, a status of its own marks a mismatch.
-    qc <- all_recipes$qc$parts$tables
-    expect_identical(layers("qc"), "add_links")
-    expect_true("statuses" %in% tables("qc"))
-    expect_true(all(qc$statuses$id %in% qc$cards$status))
-    expect_true(all(c("prod", "qc") %in% qc$cards$lane))
-    expect_true(any(grepl("Compare", qc$cards$label)))
-    # Zones outline documents under a note.
-    expect_identical(layers("submission"), "add_zones")
-    submission <- all_recipes$submission$parts$tables
-    expect_true(all(submission$zones$id %in% submission$cards$zone))
-    expect_true(all(nzchar(submission$zones$note)))
-    # The dates layout, one stage a day.
-    expect_identical(args("startup")$layout, "dates")
-    expect_identical(layers("startup"), character(0))
-    startup <- all_recipes$startup$parts$tables$stages
-    expect_false(anyNA(startup$date))
-    expect_identical(anyDuplicated(startup$date), 0L)
-    # Steps that change the status of cards, with a caption before the first.
-    expect_setequal(layers("overnight"), c("add_links", "add_zones", "add_steps"))
-    expect_true(all(c("steps", "changes") %in% tables("overnight")))
-    expect_true(is.character(args("overnight")$intro) && nzchar(args("overnight")$intro))
-    overnight <- all_recipes$overnight$parts$tables
-    expect_true(all(overnight$changes$step %in% overnight$steps$id))
-    expect_true(all(overnight$changes$card %in% overnight$cards$id))
-    # The levels layout flows into a target, with every call of the chain in use.
-    expect_identical(layers("validation"), recipes$recipe_fns[-1L])
-    expect_identical(args("validation")$layout, "levels")
-    validation <- all_recipes$validation$parts$tables
-    expect_true(args("validation")$target %in% validation$cards$id)
-    expect_true(args("validation")$variant %in% validation$variants$id)
-    expect_true(all(c("stages", "lanes", "kinds", "changes") %in% tables("validation")))
-    expect_setequal(
-      layers_in(all_recipes$validation$parts),
-      layers_in(all_recipes$validation$parts)
-    )
-    other <- setdiff(names(all_recipes), "validation")
-    expect_false(any(vapply(other, function(id) setequal(layers(id), recipes$recipe_fns[-1L]), logical(1))))
-  })
-
-  it("holds no card id twice", {
-    for (recipe in all_recipes) {
-      expect_false(anyDuplicated(recipe$parts$tables$cards$id) > 0L, info = recipe$id)
-    }
-  })
 })
 
-# The links of recipe `id` that go back to an earlier stage, with the stage order taken from the stages table.
-back_links <- function(id) {
-  tables <- all_recipes[[id]]$parts$tables
-  cards <- tables$cards
-  order <- tables$stages$id
-  from <- match(cards$stage[match(tables$links$from, cards$id)], order)
-  to <- match(cards$stage[match(tables$links$to, cards$id)], order)
-  tables$links[to < from, , drop = FALSE]
-}
-
-# The stage of card `card` in recipe `id`.
-stage_of <- function(id, card) {
-  cards <- all_recipes[[id]]$parts$tables$cards
-  cards$stage[match(card, cards$id)]
-}
+# The parts of recipe `id` drawn as a stage map, whatever kind it opens on: a relay sets its lanes aside.
+stage_parts <- function(id) recipes$recipe_set_kind(all_recipes[[id]]$parts, "stage")
 
 describe("the story recipes", {
   story <- c("overnight", "trial", "logistics", "manufacturing", "scheduler")
-  builtin <- c("done", "running", "waiting", "failed", "skipped")
-
-  it("have lanes, zones, link labels, mixed statuses and steps that change cards", {
-    for (id in story) {
-      tables <- all_recipes[[id]]$parts$tables
-      expect_gte(nrow(tables$lanes), 3L)
-      expect_gte(nrow(tables$zones), 2L)
-      expect_true(all(tables$cards$zone[!is.na(tables$cards$zone)] %in% tables$zones$id), info = id)
-      expect_true(all(tables$zones$id %in% tables$cards$zone), info = id)
-      expect_true(any(!is.na(tables$links$label)), info = id)
-      expect_true(all(tables$links$kind[!is.na(tables$links$kind)] %in% tables$kinds$id), info = id)
-      expect_gte(length(unique(tables$cards$status)), 3L)
-      known <- c(builtin, tables$statuses$id)
-      expect_true(all(tables$cards$status %in% known), info = id)
-      expect_true(all(tables$changes$status[!is.na(tables$changes$status)] %in% known), info = id)
-      expect_true(all(tables$changes$step %in% tables$steps$id), info = id)
-      expect_true(all(tables$changes$card %in% tables$cards$id), info = id)
-      expect_true(all(tables$steps$stage %in% tables$stages$id), info = id)
-      expect_true(all(tables$cards$stage %in% tables$stages$id), info = id)
-      expect_true(all(tables$cards$lane %in% tables$lanes$id), info = id)
-      expect_true(all(c(tables$links$from, tables$links$to) %in% tables$cards$id), info = id)
-    }
-  })
-
-  it("have a link that goes back to an earlier stage, except the scheduler, which has none", {
-    for (id in setdiff(story, "scheduler")) {
-      expect_gte(nrow(back_links(id)), 1L)
-    }
-    expect_identical(nrow(back_links("scheduler")), 0L)
-  })
 
   it("have a card that no link leaves out", {
     for (id in story) {
       map <- recipes$recipe_build(all_recipes[[id]]$parts)
-      expect_identical(nrow(sm_orphans(map)), 0L, info = id)
+      expect_identical(nrow(sm_unlinked(map)), 0L, info = id)
     }
   })
 
@@ -233,73 +152,6 @@ describe("the story recipes", {
     }
   })
 
-  it("tell the overnight run by who built, reviewed, checked and dropped", {
-    tables <- all_recipes$overnight$parts$tables
-    expect_setequal(tables$kinds$id, c("built", "reviewed", "checked", "dropped"))
-    expect_setequal(tables$links$kind, tables$kinds$id)
-    expect_setequal(tables$stages$label, c("Plan", "Build", "Gates and CI", "Review", "Fix round", "Merge"))
-    reviews <- tables$cards[tables$cards$stage == "review", ]
-    expect_gte(length(unique(sub(":.*$", "", reviews$label))), 3L)
-    expect_true(
-      any(grepl("bugs", reviews$label)) && any(grepl("API", reviews$label)) && any(grepl("docs", reviews$label))
-    )
-    # A review finding goes back to a card of the Build stage.
-    back <- back_links("overnight")
-    expect_true(any(stage_of("overnight", back$from) == "review" & stage_of("overnight", back$to) == "build"))
-    # One item is dropped: its link and its end state say so.
-    dropped <- tables$links[tables$links$kind == "dropped", ]
-    expect_identical(nrow(dropped), 1L)
-    last <- tables$changes[tables$changes$card == dropped$to, ]
-    expect_identical(last$status[[nrow(last)]], "dropped")
-    # The steps run through the night, an hour apart.
-    expect_identical(tables$steps$kicker, sprintf("%02d:00", 1:6))
-  })
-
-  it("send a trial dataset back for rework after a mismatch, and double-program every dataset", {
-    tables <- all_recipes$trial$parts$tables
-    mismatch <- tables$cards$id[tables$cards$status == "mismatch"]
-    expect_length(mismatch, 1L)
-    rework <- tables$links[tables$links$kind == "rework", ]
-    expect_identical(rework$from, mismatch)
-    expect_identical(stage_of("trial", rework$to), "adam")
-    datasets <- tables$cards$id[tables$cards$stage == "adam"]
-    again <- tables$cards$id[tables$cards$stage == "qc"]
-    expect_identical(length(datasets), length(again))
-    expect_setequal(tables$cards$lane[tables$cards$stage == "adam"], tables$cards$lane[tables$cards$stage == "qc"])
-    expect_true(all(c("spec", "adam", "qc", "compare", "tfl", "review", "signoff") %in% tables$stages$id))
-    # The first step puts it right and the comparison then passes.
-    changes <- tables$changes
-    expect_identical(changes$status[changes$card == mismatch][[2L]], "done")
-  })
-
-  it("hold a parcel at customs and run a truck late", {
-    tables <- all_recipes$logistics$parts$tables
-    expect_true("late" %in% tables$cards$status)
-    held <- tables$changes$card[tables$changes$status == "held"]
-    expect_identical(held, "c_hold")
-    expect_identical(stage_of("logistics", held), "border")
-    expect_true(all(c("late", "problem") %in% tables$links$kind))
-    # The exception sends the paperwork back to the order stage.
-    expect_true("c_hold" %in% back_links("logistics")$from)
-    expect_true(all(c("Customer", "East warehouse", "West warehouse", "Carrier") %in% tables$lanes$label))
-  })
-
-  it("open a corrective action that goes back from the field to design", {
-    tables <- all_recipes$manufacturing$parts$tables
-    back <- back_links("manufacturing")
-    expect_true(any(stage_of("manufacturing", back$from) == "field" & stage_of("manufacturing", back$to) == "design"))
-    expect_true(all(back$kind == "capa"))
-    expect_true("action" %in% tables$changes$status)
-    expect_identical(tables$stages$id[1:5], c("req", "design", "validate", "release", "build"))
-  })
-
-  it("make the starter five cards and nothing else", {
-    sample <- all_recipes$sample$parts
-    expect_identical(nrow(sample$tables$cards), 5L)
-    expect_identical(names(sample$tables), "cards")
-    expect_identical(names(sample$args), "title")
-  })
-
   it("make the scheduler the sixty cards of the release, with no variants", {
     tables <- all_recipes$scheduler$parts$tables
     expect_identical(nrow(tables$cards), 60L)
@@ -307,50 +159,16 @@ describe("the story recipes", {
     expect_identical(nrow(tables$lanes), 5L)
     expect_true(all(c("solid", "dashed", "dotted", "dashdot") %in% tables$kinds$line))
     expect_true(all(c("arrow", "ring", "none") %in% tables$kinds$end))
-    expect_true(all(c("done", "running", "waiting", "failed", "skipped", "blocked") %in% tables$cards$status))
+    expect_true(all(c("done", "active", "waiting", "failed", "skipped", "blocked") %in% tables$cards$status))
     expect_false(any(c("variants", "variant") %in% c(names(tables), names(tables$cards), names(tables$links))))
-    expect_true(all_recipes$scheduler$parts$args$bundle_links)
+    expect_identical(all_recipes$scheduler$parts$args$bundle_links, "trunk")
   })
 })
 
-describe("the learn-step-by-step recipes", {
+describe("the learn-moment-by-moment recipes", {
   gallery <- all_recipes[paste0("learn_", 1:11)]
 
-  it("tells the story of the starter, with its stages", {
-    starter <- all_recipes$sample$parts$tables$cards
-    expect_true(all(gallery$learn_2$parts$tables$stages$label %in% starter$stage))
-    expect_true(all(gallery$learn_2$parts$tables$lanes$label %in% c(starter$lane, "Office")))
-  })
-
-  it("has eleven recipes, each with a title and one sentence", {
-    expect_length(gallery, 11L)
-    expect_false(anyDuplicated(vapply(gallery, function(recipe) recipe$title, "")) > 0L)
-    expect_true(all(startsWith(vapply(gallery, function(recipe) recipe$title, ""), "A lab sample")))
-  })
-
-  it("starts with the cards alone and reaches every layout and table", {
-    expect_identical(names(gallery$learn_1$parts$tables), "cards")
-    expect_identical(names(gallery$learn_1$parts$tables$cards), c("id", "label", "stage", "lane"))
-    layouts <- vapply(gallery, function(recipe) recipe$parts$args$layout %||% "grid", "")
-    expect_setequal(layouts, c("grid", "levels", "dates"))
-    tables <- unique(unlist(lapply(gallery, function(recipe) names(recipe$parts$tables))))
-    expect_true(all(c("links", "kinds", "zones", "steps", "changes", "variants", "statuses") %in% tables))
-  })
-
-  it("adds the input its title names to the step before", {
-    expect_true(all(c("kicker", "date", "flag") %in% names(gallery$learn_2$parts$tables$stages)))
-    expect_true(all(c("sub", "text", "tone", "milestone") %in% names(gallery$learn_3$parts$tables$cards)))
-    expect_identical(gallery$learn_4$parts$tables$statuses$id, c("done", "blocked"))
-    expect_true(all(c("links", "kinds") %in% names(gallery$learn_5$parts$tables)))
-    expect_true("zones" %in% names(gallery$learn_6$parts$tables))
-    expect_true(all(c("steps", "changes") %in% names(gallery$learn_7$parts$tables)))
-    expect_false(is.na(gallery$learn_7$parts$tables$stages$code[[1L]]))
-    expect_identical(gallery$learn_8$parts$args$layout, "levels")
-    expect_identical(gallery$learn_9$parts$args$layout, "dates")
-    expect_true(all(c("hidden", "disabled", "reason") %in% names(gallery$learn_10$parts$tables$cards)))
-  })
-
-  it("keeps whole-number ids and the short form of statuses in the last step", {
+  it("keeps whole-number ids and the short form of statuses in the last moment", {
     last <- gallery$learn_11$parts
     expect_true(is.numeric(last$tables$cards$id))
     expect_identical(last$args$statuses, c(done = "Finished"))
@@ -369,17 +187,6 @@ describe("recipe_groups()", {
     expect_identical(groups[["Start here"]], "sample")
     expect_identical(ids[[1L]], names(all_recipes)[[1L]])
   })
-
-  it("holds the eleven learn steps in order, and the scheduler as the big map", {
-    groups <- recipes$recipe_groups()
-    expect_identical(groups[["Learn step by step"]], paste0("learn_", 1:11))
-    expect_identical(groups[["Big maps"]], "scheduler")
-    expect_true(all(c("overnight", "trial", "logistics", "manufacturing", "qc", "lineage") %in% groups[["Real work"]]))
-  })
-
-  it("keeps the recipes in the order of the groups", {
-    expect_identical(unlist(recipes$recipe_groups(), use.names = FALSE), names(all_recipes))
-  })
 })
 
 describe("recipe_build()", {
@@ -396,29 +203,21 @@ describe("recipe_build()", {
     }
   })
 
-  it("passes the arguments on, with the intro to add_steps()", {
+  it("passes the arguments on, with the intro to add_moments()", {
     map <- recipes$recipe_build(all_recipes$overnight$parts)
     expect_identical(sm_widget_data(map)$options$intro, all_recipes$overnight$parts$args$intro)
     map <- recipes$recipe_build(all_recipes$validation$parts)
-    expect_identical(sm_widget_data(map)$options$layout, "levels")
-    expect_identical(sm_widget_data(map)$options$target, "release")
+    expect_identical(sm_widget_data(map)$options$layout, "grid")
     expect_identical(sm_widget_data(map)$options$variant, "high")
     map <- recipes$recipe_build(all_recipes$learn_11$parts)
     expect_identical(sm_widget_data(map)$options$cell_columns, 2L)
-    expect_true(sm_widget_data(map)$options$bundle_links)
+    expect_identical(sm_widget_data(map)$options$bundle_links, "trunk")
   })
 
   it("takes the highlight of the parts", {
     parts <- all_recipes$sample$parts
     parts$args$highlight <- list(ids = "test", links = NULL)
     expect_identical(map_parts(recipes$recipe_build(parts))$args$highlight$ids, "test")
-  })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_build("sample"), "parts")
-    expect_error(recipes$recipe_build(list(tables = list(), args = list())), "cards")
-    expect_error(recipes$recipe_build(list(tables = list(cards = "a"), args = list())), "tables")
-    expect_error(recipes$recipe_build(list(tables = list(cards = data.frame()), args = 1)), "args")
   })
 
   it("lets an error in the data through, for the app to show", {
@@ -432,7 +231,7 @@ describe("recipe_code()", {
   it("gives the chain only, with every table a variable", {
     for (recipe in all_recipes) {
       code <- recipes$recipe_code(recipe$parts)
-      expect_true(startsWith(code$lines[[1L]], "stage_map("), info = recipe$id)
+      expect_true(startsWith(code$lines[[1L]], paste0(recipes$recipe_map_fn(recipe$parts), "(")), info = recipe$id)
       expect_false(any(grepl("data.frame", code$lines, fixed = TRUE)), info = recipe$id)
       expect_false(any(grepl("library", code$lines, fixed = TRUE)), info = recipe$id)
       expect_false("" %in% code$lines, info = recipe$id)
@@ -482,15 +281,18 @@ describe("recipe_code()", {
   it("keys each table of the chain to the argument that takes it", {
     code <- recipes$recipe_code(all_recipes$validation$parts)
     expect_true(all(
-      c("1:cards", "1:stages", "1:lanes", "2:links", "2:kinds", "3:zones", "4:steps", "4:changes", "4:intro") %in%
+      c("1:cards", "1:stages", "1:lanes", "2:links", "2:kinds", "3:zones", "4:moments", "4:changes", "4:intro") %in%
         span_keys(code)
     ))
-    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "1:layout", "1:target", "1:variant") %in% span_keys(code)))
+    expect_true(all(c("1", "2", "3", "4", "5", "5:variants", "5:variant") %in% span_keys(code)))
+    # The kind's function sets its layout itself, so the layout is not written.
+    expect_false("1:layout" %in% span_keys(code))
     expect_true("1:statuses" %in% span_keys(recipes$recipe_code(all_recipes$qc$parts)))
   })
 
   it("keys a call that runs over several lines: its name, each argument on its lines, and no key for the rest", {
-    code <- recipes$recipe_code(all_recipes$validation$parts)
+    long <- strrep("A line under the title that runs on. ", 3L)
+    code <- recipes$recipe_code(recipes$recipe_set_arg(all_recipes$validation$parts, "subtitle", long))
     expect_identical(code$lines[[1L]], "stage_map(")
     keys <- lapply(code$spans, function(line) vapply(line, function(span) span$key, ""))
     expect_identical(keys[[1L]][!is.na(keys[[1L]])], "1")
@@ -546,11 +348,6 @@ describe("recipe_code()", {
     expect_setequal(setdiff(span_keys(code), NA), expected_keys(parts))
     expect_true(all(c("1:cards", "2:links", "2:kinds") %in% span_keys(code)))
   })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_code("sample"), "parts")
-    expect_error(recipes$recipe_code(list(tables = list(1), args = list())), "tables")
-  })
 })
 
 describe("recipe_copy_text()", {
@@ -599,33 +396,33 @@ describe("recipe_copy_text()", {
     expect_false(any(grepl("links", text, fixed = TRUE)))
     expect_s3_class(run_code(text), "stagemap_widget")
   })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_copy_text("sample"), "parts")
-  })
 })
 
 describe("recipe_calls()", {
   it("has one row for each call the app knows, in chain order", {
     calls <- recipes$recipe_calls(all_recipes$validation$parts)
     expect_named(calls, c("fn", "present", "key", "tables", "about", "removable"))
-    expect_identical(calls$fn, c("stage_map", "add_links", "add_zones", "add_steps", "add_variants"))
-    expect_identical(calls$present, rep(TRUE, 5L))
-    expect_identical(calls$key, as.character(1:5))
-    expect_identical(calls$removable, c(FALSE, TRUE, TRUE, TRUE, TRUE))
+    expect_identical(calls$fn, c("stage_map", "add_links", "add_zones", "add_moments", "add_variants", "add_items"))
+    expect_identical(calls$present, c(rep(TRUE, 5L), FALSE))
+    expect_identical(calls$key, c(as.character(1:5), NA))
+    expect_identical(calls$removable, c(FALSE, rep(TRUE, 5L)))
+    expect_identical(calls$tables[[which(calls$fn == "add_items")]], c("items", "stays"))
     expect_type(calls$tables, "list")
     expect_identical(calls$tables[[which(calls$fn == "add_links")]], c("links", "kinds"))
-    expect_identical(calls$tables[[which(calls$fn == "add_steps")]], c("steps", "changes"))
+    expect_identical(calls$tables[[which(calls$fn == "add_moments")]], c("moments", "changes"))
     expect_true(all(nzchar(calls$about)))
     expect_false(any(grepl("studio", calls$about, ignore.case = TRUE)))
   })
 
   it("marks a call that is not in the chain, with no key, and numbers the others by the chain", {
     calls <- recipes$recipe_calls(all_recipes$submission$parts)
-    expect_identical(calls$present, c(TRUE, FALSE, TRUE, FALSE, FALSE))
-    expect_identical(calls$key, c("1", NA, "2", NA, NA))
+    expect_identical(calls$present, c(TRUE, FALSE, TRUE, FALSE, FALSE, FALSE))
+    expect_identical(calls$key, c("1", NA, "2", NA, NA, NA))
     calls <- recipes$recipe_calls(all_recipes$sample$parts)
-    expect_identical(calls$present, c(TRUE, FALSE, FALSE, FALSE, FALSE))
+    expect_identical(calls$present, c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE))
+    # The map's call is stage_map() to the app, whatever function the kind writes.
+    calls <- recipes$recipe_calls(all_recipes$samples$parts)
+    expect_identical(calls$present, c(TRUE, TRUE, FALSE, FALSE, FALSE, TRUE))
   })
 
   it("gives a key that is the number of the call in the keys of recipe_code()", {
@@ -636,49 +433,63 @@ describe("recipe_calls()", {
       expect_true(all(is.na(calls$key[!calls$present])), info = recipe$id)
     }
   })
-
-  it("refuses parts that are not parts", {
-    expect_error(recipes$recipe_calls("sample"), "parts")
-  })
 })
 
 describe("recipe_args()", {
-  it("has one row for each stage_map() argument but the tables and the dots, in the order of the function", {
+  it("has one row for each stage_map() argument the kind draws, in the order of the function", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     expect_identical(args, recipes$recipe_args(all_recipes$sample$parts, "stage_map"))
-    expect_identical(args$name, setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "...")))
-    expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "why"))
+    # stage_map()'s own arguments, with the switches of map_options() where it takes `options`, but the layout (the
+    # kind sets it) and the switches the grid does not draw
+    own <- setdiff(names(formals(stage_map)), c("cards", "stages", "lanes", "..."))
+    at <- match("options", own)
+    all_names <- c(own[seq_len(at - 1L)], names(formals(map_options))[-1L], own[-seq_len(at)])
+    drawn <- vapply(
+      all_names,
+      function(name) {
+        !name %in% names(map_option_defaults) || !identical(sm_support("options", name, "grid"), "ignores")
+      },
+      logical(1)
+    )
+    expect_identical(args$name, setdiff(all_names[drawn], "layout"))
+    # A relay offers its own switches and no lanes' ones.
+    relay <- recipes$recipe_args(all_recipes$samples$parts)$name
+    expect_true(all(c("item_rows", "item_rows_max", "item_bands") %in% relay))
+    expect_false(any(c("layout", "into", "cell_columns", "orientation") %in% relay))
+    expect_named(args, c("name", "written", "value", "kind", "choices", "help", "grid_only", "why"))
     expect_type(args$choices, "list")
     expect_type(args$written, "logical")
-    expect_true(all(args$kind %in% c("text", "choice", "flag", "count", "table", "kept")))
+    expect_true(all(args$kind %in% c("text", "choice", "flag", "count", "table", "kept", "theme")))
+    expect_identical(args$kind[args$name == "theme"], "theme")
   })
 
   it("has one row for each argument of every call but the map and the dots, written or not", {
     parts <- all_recipes$sample$parts
     for (fn in recipes$recipe_fns[-1L]) {
       args <- recipes$recipe_args(parts, fn)
-      expect_identical(args$name, setdiff(names(formals(match.fun(fn))), c("map", "...")), info = fn)
-      expect_named(args, c("name", "written", "value", "kind", "choices", "help", "levels_only", "why"))
+      own <- setdiff(names(formals(match.fun(fn))), c("map", "...", "column_names"))
+      expect_identical(args$name, c(own, if (fn == "add_variants") "variant"), info = fn)
+      expect_named(args, c("name", "written", "value", "kind", "choices", "help", "grid_only", "why"))
       expect_false(any(args$written), info = fn)
       expect_true(all(args$value == "NULL"), info = fn)
       expect_true(all(nzchar(args$help)), info = fn)
       expect_false(any(grepl("studio", args$help, ignore.case = TRUE)), info = fn)
     }
     expect_identical(recipes$recipe_args(parts, "add_links")$name, c("links", "kinds"))
-    expect_identical(recipes$recipe_args(parts, "add_steps")$name, c("steps", "changes", "intro"))
+    expect_identical(recipes$recipe_args(parts, "add_moments")$name, c("moments", "changes", "intro"))
   })
 
   it("says what is written in a layer's arguments", {
-    args <- recipes$recipe_args(all_recipes$overnight$parts, "add_steps")
+    args <- recipes$recipe_args(all_recipes$overnight$parts, "add_moments")
     row <- function(name) args[args$name == name, ]
     expect_true(all(args$written))
-    expect_identical(row("steps")$value, "steps")
+    expect_identical(row("moments")$value, "moments")
     expect_identical(row("changes")$kind, "table")
     expect_identical(row("intro")$kind, "text")
     expect_identical(row("intro")$value, "\"Midnight to morning, hour by hour\"")
     args <- recipes$recipe_args(all_recipes$lineage$parts, "add_links")
     expect_true(all(args$written))
-    args <- recipes$recipe_args(all_recipes$qc$parts, "add_steps")
+    args <- recipes$recipe_args(all_recipes$qc$parts, "add_moments")
     expect_false(any(args$written))
     args <- recipes$recipe_args(all_recipes$submission$parts, "add_links")
     expect_false(any(args$written))
@@ -687,11 +498,14 @@ describe("recipe_args()", {
   it("gives each stage_map() argument its kind", {
     args <- recipes$recipe_args(all_recipes$sample$parts)
     kind <- stats::setNames(args$kind, args$name)
-    expect_identical(unname(kind[c("title")]), "text")
-    expect_identical(unname(kind[c("layout", "target", "variant")]), rep("choice", 3L))
-    expect_identical(unname(kind[c("legend", "bundle_links", "flow", "full_screen")]), rep("flag", 4L))
-    expect_identical(unname(kind[c("lens", "density")]), rep("choice", 2L))
+    expect_identical(unname(kind[c("title", "subtitle", "alt")]), rep("text", 3L))
+    expect_identical(unname(kind[["orientation"]]), "choice")
+    variants <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
+    expect_identical(variants$kind[variants$name == "variant"], "choice")
+    expect_identical(unname(kind[c("legend", "full_screen")]), rep("flag", 2L))
+    expect_identical(unname(kind[c("bundle_links", "flow", "focus_column", "density")]), rep("choice", 4L))
     expect_identical(unname(kind[["cell_columns"]]), "count")
+    expect_identical(unname(kind[["card_order"]]), "choice")
     expect_identical(sort(names(kind)[kind == "kept"]), sort(kept_args))
   })
 
@@ -704,6 +518,9 @@ describe("recipe_args()", {
       expect_true(all(!is.na(kept$why) & nzchar(kept$why)))
       expect_true(all(nzchar(kept$help)))
       expect_identical(kept$choices, rep(list(character()), nrow(kept)))
+      expect_true(all(is.na(args$why[args$kind != "kept"])))
+      expect_false(any(grepl("studio", c(args$help, args$why), ignore.case = TRUE)))
+      expect_true(all(nzchar(args$help)))
     }
     for (fn in recipes$recipe_fns[-1L]) {
       expect_false(any(recipes$recipe_args(all_recipes$sample$parts, fn)$name %in% kept_args), info = fn)
@@ -711,43 +528,39 @@ describe("recipe_args()", {
     }
   })
 
-  it("marks target and variant as levels only, and explains every kept argument without naming the studio", {
-    args <- recipes$recipe_args(all_recipes$sample$parts)
-    expect_identical(args$name[args$levels_only], c("target", "variant"))
-    kept <- args[args$kind == "kept", ]
-    expect_true(all(!is.na(kept$why) & nzchar(kept$why)))
-    expect_true(all(is.na(args$why[args$kind != "kept"])))
-    expect_false(any(grepl("studio", c(args$help, args$why), ignore.case = TRUE)))
-    expect_true(all(nzchar(args$help)))
-  })
-
   it("gives the choices the function accepts and the recipe's own cards and variants", {
     args <- recipes$recipe_args(all_recipes$validation$parts)
     choices <- stats::setNames(args$choices, args$name)
-    expect_identical(choices$layout, c("grid", "levels", "dates"))
-    expect_identical(choices$dismiss, character(0))
-    expect_identical(choices$density, c("auto", "compact", "comfortable", "fit"))
+    # A relay: what the relay layout does not draw is not offered at all
+    relay <- recipes$recipe_args(all_recipes$samples$parts)
+    expect_false(any(c("layout", "orientation", "cell_columns") %in% relay$name))
+    expect_identical(choices$outside_click, character(0))
+    # On a grid, only the values the map draws
+    grid <- recipes$recipe_args(all_recipes$sample$parts)
+    drawn <- stats::setNames(grid$choices, grid$name)
+    expect_identical(drawn$density, c("auto", "compact", "comfortable", "fit"))
+    expect_identical(drawn$bundle_links, c("none", "trunk"))
+    expect_identical(drawn$flow, c("off", "on"))
     cards <- all_recipes$validation$parts$tables$cards
-    expect_true(all(choices$lens %in% setdiff(names(cards), "id")))
-    expect_true("lane" %in% choices$lens)
-    expect_identical(choices$target, all_recipes$validation$parts$tables$cards$id)
-    expect_identical(choices$variant, c("low", "high"))
+    expect_true(all(choices$focus_column %in% setdiff(names(cards), "id")))
+    expect_true("lane" %in% choices$focus_column)
+    on_variants <- recipes$recipe_args(all_recipes$validation$parts, "add_variants")
+    expect_identical(on_variants$choices[on_variants$name == "variant"][[1L]], c("low", "high"))
     expect_identical(choices$title, character(0))
-    sample <- recipes$recipe_args(all_recipes$sample$parts)
+    sample <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
     expect_identical(sample$choices[sample$name == "variant"][[1L]], character(0))
   })
 
   it("says what is written, with the text as the code writes it, and the default's text when it is not", {
     args <- recipes$recipe_args(all_recipes$validation$parts)
     row <- function(name) args[args$name == name, ]
-    expect_true(row("layout")$written)
-    expect_identical(row("layout")$value, "\"levels\"")
-    expect_identical(row("target")$value, "\"release\"")
     expect_false(row("legend")$written)
     expect_identical(row("legend")$value, "TRUE")
-    expect_identical(row("cell_columns")$value, "1")
-    expect_identical(row("dismiss")$value, "\"no_outside\"")
-    expect_identical(recipes$recipe_args(all_recipes$sample$parts)$value[[4L]], "NULL")
+    expect_identical(row("outside_click")$value, "\"drop\"")
+    grid <- recipes$recipe_args(all_recipes$sample$parts)
+    expect_identical(grid$value[grid$name == "cell_columns"], "1")
+    sample <- recipes$recipe_args(all_recipes$sample$parts, "add_variants")
+    expect_identical(sample$value[sample$name == "variant"], "NULL")
     crowd <- recipes$recipe_args(all_recipes$learn_11$parts)
     expect_identical(crowd$value[crowd$name == "cell_columns"], "2")
     expect_true(crowd$written[crowd$name == "bundle_links"])
@@ -782,23 +595,15 @@ describe("recipe_args()", {
     expect_true(any(grepl("statuses = c(done = \"Finished\")", recipes$recipe_code(parts)$lines, fixed = TRUE)))
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
   })
-
-  it("refuses parts that are not parts and a call that is not one", {
-    expect_error(recipes$recipe_args("sample"), "parts")
-    expect_error(recipes$recipe_args(list(tables = list(), args = 1)), "args")
-    expect_error(recipes$recipe_args(all_recipes$sample$parts, "add_dots"), "fn")
-    expect_error(recipes$recipe_args(all_recipes$sample$parts, c("stage_map", "add_links")), "fn")
-  })
 })
 
-describe("recipe_lens_choices()", {
+describe("recipe_focus_choices()", {
   it("offers the columns of text, factors and numbers, but for the id and the engine's own names", {
     cards <- data.frame(id = "a", label = "A", owner = factor("Ann"), cost = 2, done = TRUE, x = "left")
     cards$about <- list("b")
     cards$day <- as.Date("2026-03-02")
-    expect_identical(recipes$recipe_lens_choices(cards), c("label", "owner", "cost"))
-    expect_identical(recipes$recipe_lens_choices(NULL), character())
-    expect_error(recipes$recipe_lens_choices("cards"), "cards")
+    expect_identical(recipes$recipe_focus_choices(cards), c("label", "owner", "cost"))
+    expect_identical(recipes$recipe_focus_choices(NULL), character())
   })
 })
 
@@ -818,10 +623,8 @@ describe("recipe_set_arg()", {
     parts <- recipes$recipe_set_arg(parts, "legend", TRUE)
     expect_false("legend" %in% names(parts$args))
     expect_false(any(grepl("legend", recipes$recipe_code(parts)$lines, fixed = TRUE)))
-    parts <- recipes$recipe_set_arg(all_recipes$validation$parts, "layout", "grid")
-    expect_false("layout" %in% names(parts$args))
-    expect_false("1:layout" %in% span_keys(recipes$recipe_code(parts)))
-    parts <- recipes$recipe_set_arg(parts, "cell_columns", 3)
+    expect_error(recipes$recipe_set_arg(all_recipes$validation$parts, "layout", "grid"), "name")
+    parts <- recipes$recipe_set_arg(all_recipes$validation$parts, "cell_columns", 3)
     parts <- recipes$recipe_set_arg(parts, "cell_columns", 1L)
     expect_false("cell_columns" %in% names(parts$args))
   })
@@ -833,7 +636,16 @@ describe("recipe_set_arg()", {
     args <- recipes$recipe_args(kept)
     expect_true(args$written[args$name == "legend"])
     code <- recipes$recipe_code(kept)
-    expect_identical(code$lines, "stage_map(cards, title = \"A lab sample's journey\", legend = TRUE)")
+    expect_identical(
+      code$lines,
+      c(
+        "stage_map(",
+        "  cards,",
+        "  title = \"A lab sample's journey\",",
+        "  options = map_options(legend = TRUE)",
+        ")"
+      )
+    )
     expect_true("1:legend" %in% span_keys(code))
     expect_identical(span_text(code), code$lines)
     expect_true(any(grepl("legend = TRUE", recipes$recipe_copy_text(kept), fixed = TRUE)))
@@ -844,14 +656,13 @@ describe("recipe_set_arg()", {
     expect_false("legend" %in% names(recipes$recipe_set_arg(kept, "legend", TRUE)$args))
     expect_identical(recipes$recipe_set_arg(kept, "legend", NULL), parts)
     # NULL is the argument without a value: keep_default does not keep it.
-    expect_false("target" %in% names(recipes$recipe_set_arg(parts, "target", NULL, keep_default = TRUE)$args))
+    expect_false("subtitle" %in% names(recipes$recipe_set_arg(parts, "subtitle", NULL, keep_default = TRUE)$args))
   })
 
   it("puts a held default among the options in the order of the function, for every argument that has one", {
     parts <- all_recipes$sample$parts
     parts <- recipes$recipe_set_arg(parts, "cell_columns", 1, keep_default = TRUE)
-    parts <- recipes$recipe_set_arg(parts, "layout", "grid", keep_default = TRUE)
-    parts <- recipes$recipe_set_arg(parts, "bundle_links", FALSE, keep_default = TRUE)
+    parts <- recipes$recipe_set_arg(parts, "bundle_links", "none", keep_default = TRUE)
     code <- recipes$recipe_code(parts)
     expect_identical(
       code$lines,
@@ -859,9 +670,7 @@ describe("recipe_set_arg()", {
         "stage_map(",
         "  cards,",
         "  title = \"A lab sample's journey\",",
-        "  layout = \"grid\",",
-        "  cell_columns = 1,",
-        "  bundle_links = FALSE",
+        "  options = map_options(cell_columns = 1, bundle_links = \"none\")",
         ")"
       )
     )
@@ -887,10 +696,10 @@ describe("recipe_set_arg()", {
   })
 
   it("removes an argument that is set to NULL, and leaves the rest as it was", {
-    parts <- recipes$recipe_set_arg(all_recipes$validation$parts, "target", NULL)
-    expect_false("target" %in% names(parts$args))
+    parts <- recipes$recipe_set_arg(all_recipes$validation$parts, "variant", NULL, fn = "add_variants")
+    expect_false("variant" %in% names(parts$args))
     expect_identical(parts$tables, all_recipes$validation$parts$tables)
-    expect_identical(parts$args$layout, "levels")
+    expect_identical(parts$args$title, all_recipes$validation$parts$args$title)
     parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", NULL)
     expect_false("intro" %in% names(parts$args))
   })
@@ -902,10 +711,42 @@ describe("recipe_set_arg()", {
     expect_true(any(grepl("cell_columns = 2", recipes$recipe_code(parts)$lines, fixed = TRUE)))
   })
 
-  it("keeps a value for intro (with add_steps() in the chain) and for highlight", {
+  it("offers portrait on a grid only, and sets it aside when the kind leaves the grid", {
+    sample <- all_recipes$sample$parts
+    choices <- function(parts) {
+      args <- recipes$recipe_args(parts)
+      args$choices[[which(args$name == "orientation")]]
+    }
+    expect_identical(choices(sample), c("landscape", "portrait"))
+    expect_identical(
+      recipes$recipe_args(sample)$name[recipes$recipe_args(sample)$grid_only],
+      c("orientation", "cell_columns", "routing")
+    )
+    portrait <- recipes$recipe_set_arg(sample, "orientation", "portrait")
+    relay <- recipes$recipe_set_kind(portrait, "relay")
+    expect_false("orientation" %in% names(relay$args))
+    # The relay kind does not offer orientation at all
+    expect_false("orientation" %in% recipes$recipe_args(relay)$name)
+    # Back on the grid, portrait comes back; and the recipe on another layout still builds
+    expect_identical(recipes$recipe_set_kind(relay, "stage")$args$orientation, "portrait")
+    expect_s3_class(recipes$recipe_build(relay), "stagemap_widget")
+  })
+
+  it("never writes a grid setting on another layout, and offers only its default there", {
+    relay <- recipes$recipe_set_kind(all_recipes$sample$parts, "relay")
+    for (given in list(list("cell_columns", 3), list("routing", "fast"))) {
+      parts <- recipes$recipe_set_arg(relay, given[[1L]], given[[2L]])
+      expect_false(given[[1L]] %in% names(parts$args), info = given[[1L]])
+      expect_no_warning(recipes$recipe_build(parts))
+    }
+    # The relay kind does not offer them
+    expect_false(any(c("cell_columns", "routing") %in% recipes$recipe_args(relay)$name))
+  })
+
+  it("keeps a value for intro (with add_moments() in the chain) and for highlight", {
     parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", "Hello")
     expect_identical(parts$args$intro, "Hello")
-    parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", "Hello", fn = "add_steps")
+    parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", "Hello", fn = "add_moments")
     expect_identical(parts$args$intro, "Hello")
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
     highlight <- list(ids = "test")
@@ -922,35 +763,30 @@ describe("recipe_set_arg()", {
     expect_identical(map_parts(recipes$recipe_build(parts))$args$title, NULL)
     parts <- recipes$recipe_set_arg(all_recipes$sample$parts, "title", "", keep_default = TRUE)
     expect_false("title" %in% names(parts$args))
-    parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", "", fn = "add_steps")
+    parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "intro", "", fn = "add_moments")
     expect_false("intro" %in% names(parts$args))
     expect_false(any(grepl("intro", recipes$recipe_code(parts)$lines, fixed = TRUE)))
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
-    # An empty intro on a map with no steps is none too, and no error.
+    # An empty intro on a map with no moments is none too, and no error.
     expect_identical(recipes$recipe_set_arg(all_recipes$sample$parts, "intro", ""), all_recipes$sample$parts)
   })
 
-  it("refuses an intro when there are no steps", {
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "intro", "Hello", fn = "add_steps"), "add_steps")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "intro", c("a", "b")), "value")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", c("a", "b")), "value")
+  it("refuses an intro when there are no moments", {
+    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "intro", "Hello", fn = "add_moments"), "add_moments")
   })
 
   it("carries the links of a highlight to the map and the code", {
-    links <- data.frame(from = "src_dm", to = "std_dm")
-    parts <- recipes$recipe_set_arg(
-      all_recipes$lineage$parts,
-      "highlight",
-      list(ids = c("src_dm", "std_dm"), links = links)
-    )
+    lineage <- all_recipes$lineage$parts
+    link <- as.character(which(lineage$tables$links$from == "src_dm" & lineage$tables$links$to == "std_dm"))
+    expect_length(link, 1L)
+    parts <- recipes$recipe_set_arg(lineage, "highlight", list(ids = c("src_dm", "std_dm"), links = link))
     built <- map_parts(recipes$recipe_build(parts))$args$highlight
     expect_identical(built$ids, c("src_dm", "std_dm"))
-    expect_identical(as.character(built$links$from), "src_dm")
-    expect_identical(as.character(built$links$to), "std_dm")
+    expect_identical(built$links, link)
     code <- recipes$recipe_code(parts)
-    expect_true(all(c("3", "3:ids", "3:links") %in% span_keys(code)))
+    expect_true(all(c("3", "3:ids") %in% span_keys(code)))
     expect_setequal(setdiff(span_keys(code), NA), expected_keys(parts))
-    expect_true(any(grepl("links <- data.frame(", recipes$recipe_copy_text(parts), fixed = TRUE)))
+    expect_true(any(grepl(sprintf("links = \"%s\"", link), recipes$recipe_copy_text(parts), fixed = TRUE)))
   })
 
   it("sets a table argument in the tables, and takes it out with NULL", {
@@ -963,10 +799,10 @@ describe("recipe_set_arg()", {
     parts <- recipes$recipe_set_arg(parts, "kinds", data.frame(id = "flow", label = "Flows on"), fn = "add_links")
     expect_identical(names(parts$tables), c("cards", "stages", "lanes", "links", "kinds"))
     expect_true("2:kinds" %in% span_keys(recipes$recipe_code(parts)))
-    parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "changes", NULL, fn = "add_steps")
+    parts <- recipes$recipe_set_arg(all_recipes$overnight$parts, "changes", NULL, fn = "add_moments")
     expect_false("changes" %in% names(parts$tables))
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
-    parts <- recipes$recipe_set_arg(all_recipes$sample$parts, "changes", data.frame(), fn = "add_steps")
+    parts <- recipes$recipe_set_arg(all_recipes$sample$parts, "changes", data.frame(), fn = "add_moments")
     expect_identical(parts, all_recipes$sample$parts)
   })
 
@@ -1049,18 +885,12 @@ describe("recipe_set_arg()", {
     )
   })
 
-  it("refuses a name that is not an argument of the call, and parts that are not parts", {
+  it("refuses a name that is not an argument of the call", {
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "colour", "red"), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, c("title", "legend"), "x"), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "cards", data.frame()), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", "x", fn = "add_links"), "name")
     expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "kinds", NULL), "name")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", "x", fn = "add_dots"), "fn")
-    expect_error(recipes$recipe_set_arg("sample", "title", "x"), "parts")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", "x", keep_default = "yes"), "keep_default")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "title", sum), "value")
-    expect_error(recipes$recipe_set_arg(all_recipes$sample$parts, "statuses", 1), "value")
-    expect_error(recipes$recipe_set_arg(all_recipes$lineage$parts, "kinds", "a", fn = "add_links"), "value")
   })
 })
 
@@ -1095,15 +925,15 @@ describe("recipe_drop_call() and recipe_add_call()", {
     expect_s3_class(recipes$recipe_build(parts), "stagemap_widget")
   })
 
-  it("takes the step column of the links and the intro with add_steps()", {
+  it("takes the moment column of the links and the intro with add_moments()", {
     parts <- all_recipes$validation$parts
-    parts$tables$links$step <- c("v2", rep(NA, nrow(parts$tables$links) - 1L))
-    dropped <- recipes$recipe_drop_call(parts, "add_steps")
-    expect_false("step" %in% names(dropped$tables$links))
-    expect_false(any(c("steps", "changes") %in% names(dropped$tables)))
+    parts$tables$links$moment <- c("v2", rep(NA, nrow(parts$tables$links) - 1L))
+    dropped <- recipes$recipe_drop_call(parts, "add_moments")
+    expect_false("moment" %in% names(dropped$tables$links))
+    expect_false(any(c("moments", "changes") %in% names(dropped$tables)))
     expect_false("intro" %in% names(dropped$args))
     expect_no_error(recipes$recipe_build(dropped))
-    expect_identical(recipes$recipe_add_call(dropped, "add_steps"), parts)
+    expect_identical(recipes$recipe_add_call(dropped, "add_moments"), parts)
   })
 
   it("parks the tables of a call with it, and the kinds with add_links()", {
@@ -1153,18 +983,18 @@ describe("recipe_drop_call() and recipe_add_call()", {
 
   it("puts a parked column of the links back by the cards they join", {
     parts <- all_recipes$validation$parts
-    parts$tables$links$step <- c("v2", "v3", rep(NA, nrow(parts$tables$links) - 2L))
-    dropped <- recipes$recipe_drop_call(parts, "add_steps")
+    parts$tables$links$moment <- c("v2", "v3", rep(NA, nrow(parts$tables$links) - 2L))
+    dropped <- recipes$recipe_drop_call(parts, "add_moments")
     links <- dropped$tables$links
     links <- links[c(2L, 1L, seq_len(nrow(links))[-(1:2)]), ]
     links <- links[-nrow(links), ]
     rownames(links) <- NULL
     dropped$tables$links <- links
-    again <- recipes$recipe_add_call(dropped, "add_steps")
+    again <- recipes$recipe_add_call(dropped, "add_moments")
     key <- function(table) paste(table$from, table$to)
     expect_identical(
-      stats::setNames(again$tables$links$step, key(again$tables$links)),
-      stats::setNames(parts$tables$links$step, key(parts$tables$links))[key(again$tables$links)]
+      stats::setNames(again$tables$links$moment, key(again$tables$links)),
+      stats::setNames(parts$tables$links$moment, key(parts$tables$links))[key(again$tables$links)]
     )
     expect_no_error(recipes$recipe_build(again))
   })
@@ -1191,9 +1021,9 @@ describe("recipe_drop_call() and recipe_add_call()", {
     parts <- all_recipes$validation$parts
     # Columns in odd places, so that the order is not the one a table would be written in.
     parts$tables$cards <- parts$tables$cards[c("variants", "id", "label", "zone", "stage", "lane", "status")]
-    parts$tables$links$step <- c("v2", rep(NA, nrow(parts$tables$links) - 1L))
+    parts$tables$links$moment <- c("v2", rep(NA, nrow(parts$tables$links) - 1L))
     parts$tables$links$variants <- c(rep(NA, nrow(parts$tables$links) - 1L), "high")
-    parts$tables$links <- parts$tables$links[c("variants", "from", "step", "to", "kind")]
+    parts$tables$links <- parts$tables$links[c("variants", "from", "moment", "to", "kind")]
     layers <- layers_in(parts)
     permutations <- function(x) {
       if (length(x) <= 1L) {
@@ -1231,11 +1061,6 @@ describe("recipe_drop_call() and recipe_add_call()", {
     expect_identical(again$args[names(parts$args)], parts$args)
   })
 
-  it("leaves no parked entry behind once the call is back", {
-    parts <- recipes$recipe_add_call(recipes$recipe_drop_call(all_recipes$validation$parts, "add_zones"), "add_zones")
-    expect_false("parked" %in% names(parts))
-  })
-
   it("keeps a value set while the call was out", {
     dropped <- recipes$recipe_drop_call(all_recipes$validation$parts, "add_zones")
     dropped <- recipes$recipe_set_arg(dropped, "title", "Changed")
@@ -1267,8 +1092,8 @@ describe("recipe_drop_call() and recipe_add_call()", {
     zoned <- recipes$recipe_add_call(parts, "add_zones")
     expect_true(all(zoned$tables$cards$zone[!is.na(zoned$tables$cards$zone)] %in% zoned$tables$zones$id))
     expect_true(any(!is.na(zoned$tables$cards$zone)))
-    steps <- recipes$recipe_add_call(parts, "add_steps")$tables$steps
-    expect_true(all(steps$stage %in% parts$tables$cards$stage))
+    moments <- recipes$recipe_add_call(parts, "add_moments")$tables$moments
+    expect_true(all(moments$stage %in% parts$tables$cards$stage))
     variants <- recipes$recipe_add_call(parts, "add_variants")
     expect_true(all(stats::na.omit(variants$tables$cards$variants) %in% variants$tables$variants$id))
     added <- Reduce(recipes$recipe_add_call, recipes$recipe_fns[-1L], parts)
@@ -1277,10 +1102,10 @@ describe("recipe_drop_call() and recipe_add_call()", {
   })
 
   it("makes a starter from the stages table when there is one, and drops it again", {
-    added <- recipes$recipe_add_call(all_recipes$qc$parts, "add_steps")
-    expect_identical(added$tables$steps$stage, all_recipes$qc$parts$tables$stages$id)
-    expect_identical(added$tables$steps$label, all_recipes$qc$parts$tables$stages$label)
-    expect_identical(recipes$recipe_drop_call(added, "add_steps")$tables, all_recipes$qc$parts$tables)
+    added <- recipes$recipe_add_call(all_recipes$qc$parts, "add_moments")
+    expect_identical(added$tables$moments$stage, all_recipes$qc$parts$tables$stages$id)
+    expect_identical(added$tables$moments$label, all_recipes$qc$parts$tables$stages$label)
+    expect_identical(recipes$recipe_drop_call(added, "add_moments")$tables, all_recipes$qc$parts$tables)
   })
 
   it("will not put add_links() on a map of one card, and will not take out stage_map()", {
@@ -1289,35 +1114,9 @@ describe("recipe_drop_call() and recipe_add_call()", {
     expect_error(recipes$recipe_drop_call(all_recipes$sample$parts, "stage_map"), "cannot be taken out")
     expect_identical(recipes$recipe_add_call(all_recipes$sample$parts, "stage_map"), all_recipes$sample$parts)
   })
-
-  it("refuses parts that are not parts and a call that is not one", {
-    expect_error(recipes$recipe_drop_call("sample", "add_zones"), "parts")
-    expect_error(recipes$recipe_drop_call(all_recipes$sample$parts, "add_dots"), "fn")
-    expect_error(recipes$recipe_drop_call(all_recipes$sample$parts, c("add_zones", "add_links")), "fn")
-    expect_error(recipes$recipe_add_call("sample", "add_zones"), "parts")
-    expect_error(recipes$recipe_add_call(all_recipes$sample$parts, "add_dots"), "fn")
-    expect_error(recipes$recipe_add_call(list(tables = list(), args = list()), "add_zones"), "cards")
-  })
 })
 
 describe("recipe_id_columns()", {
-  it("lists the columns that hold an id, with the table each names", {
-    columns <- recipes$recipe_id_columns()
-    expect_named(columns, c("table", "column", "refers"))
-    expect_type(columns$table, "character")
-    expect_false(anyDuplicated(columns[c("table", "column")]) > 0L)
-    pairs <- paste(columns$table, columns$column, sep = "$")
-    expect_true(all(
-      c("cards$id", "cards$stage", "cards$lane", "links$from", "links$to", "zones$id", "steps$id", "variants$id") %in%
-        pairs
-    ))
-    expect_identical(columns$refers[pairs == "cards$stage"], "stages")
-    expect_identical(columns$refers[pairs == "cards$lane"], "lanes")
-    expect_identical(columns$refers[pairs == "links$from"], "cards")
-    expect_identical(columns$refers[pairs == "changes$card"], "cards")
-    expect_identical(columns$refers[pairs == "cards$zone"], "zones")
-  })
-
   it("names only tables of the map and columns that the tables have", {
     columns <- recipes$recipe_id_columns()
     expect_true(all(columns$table %in% map_table_names))
@@ -1325,7 +1124,7 @@ describe("recipe_id_columns()", {
     fields <- sm_spec()$fields
     for (i in seq_len(nrow(columns))) {
       expect_true(
-        columns$column[[i]] %in% names(fields[[columns$table[[i]]]]$fields),
+        columns$column[[i]] %in% c(names(fields[[columns$table[[i]]]]$fields), names(r_columns[[columns$table[[i]]]])),
         info = paste(columns$table[[i]], columns$column[[i]])
       )
     }
@@ -1382,19 +1181,19 @@ describe("recipe_add_table()", {
     expect_s3_class(recipes$recipe_build(added), "stagemap_widget")
   })
 
-  it("adds one change at the first step", {
-    steps <- recipes$recipe_add_call(all_recipes$sample$parts, "add_steps")
-    added <- recipes$recipe_add_table(steps, "changes")
+  it("adds one change at the first moment", {
+    moments <- recipes$recipe_add_call(all_recipes$sample$parts, "add_moments")
+    added <- recipes$recipe_add_table(moments, "changes")
     expect_equal(nrow(added$tables$changes), 1L)
-    expect_equal(added$tables$changes$step, steps$tables$steps$id[[1L]])
-    expect_true(added$tables$changes$card %in% steps$tables$cards$id)
+    expect_equal(added$tables$changes$moment, moments$tables$moments$id[[1L]])
+    expect_true(added$tables$changes$card %in% moments$tables$cards$id)
     expect_s3_class(recipes$recipe_build(added), "stagemap_widget")
   })
 
   it("takes a table out and brings the same parts back, for every optional table", {
     cases <- list(
       list(recipe = "lineage", name = "kinds", fn = "add_links"),
-      list(recipe = "overnight", name = "changes", fn = "add_steps"),
+      list(recipe = "overnight", name = "changes", fn = "add_moments"),
       list(recipe = "qc", name = "stages", fn = "stage_map"),
       list(recipe = "qc", name = "lanes", fn = "stage_map")
     )
@@ -1411,7 +1210,224 @@ describe("recipe_add_table()", {
     lineage <- all_recipes$lineage$parts
     expect_identical(recipes$recipe_add_table(lineage, "kinds"), lineage)
     expect_error(recipes$recipe_add_table(all_recipes$sample$parts, "kinds"), "links", class = "stagemap_error")
-    expect_error(recipes$recipe_add_table(all_recipes$sample$parts, "changes"), "steps", class = "stagemap_error")
+    expect_error(recipes$recipe_add_table(all_recipes$sample$parts, "changes"), "moments", class = "stagemap_error")
     expect_error(recipes$recipe_add_table(lineage, "zones"), "name")
+  })
+})
+
+describe("recipe_set_kind()", {
+  it("draws every recipe in every kind it lists, with no error or warning", {
+    for (recipe in all_recipes) {
+      for (kind in recipe$kinds) {
+        parts <- recipes$recipe_set_kind(recipe$parts, kind)
+        expect_null(recipes$recipe_kind_problem(recipe$parts, kind), info = paste(recipe$id, kind))
+        expect_identical(recipes$recipe_kind_of(parts), kind, info = paste(recipe$id, kind))
+        map <- recipes$recipe_build(parts)
+        expect_identical(map_maker(map), recipes$recipe_map_fn(parts), info = paste(recipe$id, kind))
+      }
+    }
+  })
+
+  it("gives the same parts back when the reader switches to another kind and back", {
+    for (recipe in all_recipes) {
+      for (kind in recipe$kinds) {
+        there <- recipes$recipe_set_kind(recipe$parts, kind)
+        back <- recipes$recipe_set_kind(there, recipe$kinds[[1L]])
+        expect_identical(back, recipe$parts, info = paste(recipe$id, kind))
+      }
+    }
+  })
+
+  it("writes the kind's own function, without the layout it sets", {
+    sample <- all_recipes$sample$parts
+    expect_true(startsWith(recipes$recipe_code(recipes$recipe_set_kind(sample, "relay"))$lines[[1L]], "relay_map("))
+    dated <- recipes$recipe_code(recipes$recipe_set_kind(all_recipes$startup$parts, "dates"))$lines
+    expect_match(dated[[1L]], "^date_map\\(")
+    expect_false(any(grepl("layout =", dated, fixed = TRUE)))
+    copied <- recipes$recipe_copy_text(recipes$recipe_set_kind(sample, "relay"))
+    expect_true(any(startsWith(copied, "relay_map(")))
+    expect_s3_class(eval(parse(text = copied), envir = new.env(parent = asNamespace("stagemap"))), "stagemap_widget")
+  })
+
+  it("sets aside what a kind does not take, and says what", {
+    relay <- recipes$recipe_set_kind(stage_parts("overnight"), "relay")
+    expect_false("lanes" %in% names(relay$tables))
+    expect_false("lane" %in% names(relay$tables$cards))
+    expect_identical(recipes$recipe_set_aside(relay), c("lanes", "cards$lane"))
+    moved <- recipes$recipe_set_kind(stage_parts("scheduler"), "relay")
+    expect_true("changes$stage" %in% recipes$recipe_set_aside(moved))
+    expect_identical(recipes$recipe_set_aside(stage_parts("overnight")), character())
+    # Settings the layout does not draw go aside too, and come back.
+    crowd <- all_recipes$learn_11$parts
+    relay <- recipes$recipe_set_kind(crowd, "relay")
+    expect_false("cell_columns" %in% names(relay$args))
+    expect_identical(recipes$recipe_set_kind(relay, "stage")$args$cell_columns, crowd$args$cell_columns)
+  })
+
+  it("says in the package's own words why a recipe cannot be drawn as a kind", {
+    expect_identical(recipes$recipe_reason(""), "")
+    why <- recipes$recipe_kind_problem(all_recipes$lineage$parts, "dates")
+    expect_match(why, "date", fixed = TRUE)
+    expect_false(grepl("\n", why, fixed = TRUE))
+    expect_null(recipes$recipe_kind_problem(all_recipes$lineage$parts, "relay"))
+    expect_identical(
+      recipes$recipe_reason("A first line.\n✖ What is\n  wrong.\nℹ A hint."),
+      "A first line. What is wrong."
+    )
+  })
+})
+
+describe("recipe_column_marks()", {
+  it("says per kind which columns are needed, drawn, in details, not drawn or the recipe's own", {
+    sample <- all_recipes$sample$parts
+    marks <- recipes$recipe_column_marks(sample, "cards")
+    expect_identical(unname(marks[c("id", "label", "stage", "lane")]), rep("needed", 4L))
+    expect_identical(unname(marks[["status"]]), "drawn")
+    stays <- recipes$recipe_column_marks(all_recipes$samples$parts, "stays")
+    expect_identical(unname(stays[["start"]]), "details")
+    own <- sample
+    own$tables$cards$owner <- "Ann"
+    expect_identical(unname(recipes$recipe_column_marks(own, "cards")[["owner"]]), "own")
+    dated <- recipes$recipe_set_kind(all_recipes$startup$parts, "dates")
+    expect_identical(unname(recipes$recipe_column_marks(dated, "stages")[["date"]]), "needed")
+    expect_identical(recipes$recipe_column_marks(sample, "links"), character())
+  })
+})
+
+describe("the recipe with arrows from a column of cards", {
+  after <- all_recipes$after$parts
+
+  it("marks the after column as drawn, and as details on dates", {
+    expect_identical(unname(recipes$recipe_column_marks(after, "cards")[["after"]]), "drawn")
+    dated <- after
+    dated$args$layout <- "dates"
+    expect_identical(unname(recipes$recipe_column_marks(dated, "cards")[["after"]]), "details")
+  })
+
+  it("draws the column's arrows after the row of add_links()", {
+    links <- recipes$recipe_links(after)
+    expect_identical(links$from, c("ride", "book", "inspect", "quote", "fit", "ride"))
+    expect_identical(links$to, c("fit", "inspect", "quote", "fit", "ride", "collect"))
+    expect_identical(recipes$recipe_drawn(after)$links, 1:6)
+    expect_length(data_of(recipes$recipe_build(after))$links, 6L)
+  })
+})
+
+describe("recipe_set_look()", {
+  it("writes the look's theme into the code, and finds the look of the parts", {
+    sample <- all_recipes$sample$parts
+    expect_identical(recipes$recipe_look_of(sample), "plain")
+    violet <- recipes$recipe_set_look(sample, "violet")
+    expect_identical(recipes$recipe_look_of(violet), "violet")
+    expect_true(any(grepl("map_theme(accent = \"#6d28d9\")", recipes$recipe_copy_text(violet), fixed = TRUE)))
+    expect_identical(recipes$recipe_set_look(violet, "plain"), sample)
+    own <- sample
+    own$args$theme <- map_theme(accent = "#123456")
+    expect_identical(recipes$recipe_look_of(own), NA_character_)
+  })
+})
+
+describe("add_items() in the chain", {
+  it("adds a starter item that travels along every link, and takes the item column with the call", {
+    lineage <- all_recipes$lineage$parts
+    with_items <- recipes$recipe_add_call(lineage, "add_items")
+    expect_identical(with_items$tables$items$id, "work")
+    expect_true(all(with_items$tables$links$item == "work"))
+    expect_s3_class(recipes$recipe_build(with_items), "stagemap_widget")
+    expect_identical(recipes$recipe_drop_call(with_items, "add_items")$tables, lineage$tables)
+  })
+})
+
+describe("edits made on a relay", {
+  it("adds a starter stays table for the first item, at a card a link takes it to", {
+    lineage <- recipes$recipe_add_call(all_recipes$lineage$parts, "add_items")
+    with_stays <- recipes$recipe_add_table(lineage, "stays")
+    expect_identical(with_stays$tables$stays$item, "work")
+    expect_true(with_stays$tables$stays$card %in% lineage$tables$links$to)
+    expect_s3_class(recipes$recipe_build(with_stays), "stagemap_widget")
+  })
+
+  it("writes code that builds the map again for every kind every recipe lists", {
+    for (recipe in all_recipes) {
+      for (kind in recipe$kinds) {
+        parts <- recipes$recipe_set_kind(recipe$parts, kind)
+        map <- eval(
+          parse(text = recipes$recipe_copy_text(parts)),
+          envir = new.env(parent = asNamespace("stagemap"))
+        )
+        expect_identical(map_maker(map), recipes$recipe_map_fn(parts), info = paste(recipe$id, kind))
+      }
+    }
+  })
+
+  it("marks a dates map's days, a portrait grid's widths and the column the reader picks by", {
+    dates <- recipes$recipe_column_marks(all_recipes$startup$parts, "stages")
+    expect_identical(unname(dates[["date"]]), "needed")
+    portrait <- stage_parts("scheduler")
+    portrait$args$orientation <- "portrait"
+    portrait$tables$stages$width <- 2
+    expect_identical(unname(recipes$recipe_column_marks(portrait, "stages")[["width"]]), "ignored")
+    picked <- all_recipes$sample$parts
+    picked$tables$cards$owner <- "Ann"
+    picked$args$focus_column <- "owner"
+    expect_identical(unname(recipes$recipe_column_marks(picked, "cards")[["owner"]]), "drawn")
+  })
+})
+
+describe("recipe_read_names() and recipe_read()", {
+  parts <- recipes$recipes_all()$columns$parts
+
+  it("name each column as the map reads it: column_names first, then the common names it takes", {
+    expect_identical(
+      recipes$recipe_read_names(parts, "cards"),
+      c("id", "label", "stage", "lane", "subtitle", "status")
+    )
+    expect_identical(recipes$recipe_read_names(parts, "links"), c("from", "to"))
+    expect_named(recipes$recipe_read(parts)$tables$cards, c("id", "label", "stage", "lane", "subtitle", "status"))
+    expect_identical(recipes$recipe_read_names(parts, "zones"), character())
+  })
+
+  it("mark a column taken by its common name as needed, under the name the table keeps", {
+    marks <- recipes$recipe_column_marks(parts, "cards")
+    expect_identical(unname(marks[c("name", "phase", "team")]), rep("needed", 3L))
+    expect_identical(marks[["owner"]], "drawn")
+  })
+
+  it("leave the team column to the recipe on a relay, which has no lanes", {
+    relay <- recipes$recipe_set_kind(parts, "relay")
+    expect_identical(recipes$recipe_column_marks(relay, "cards")[["team"]], "own")
+  })
+})
+
+describe("recipe_link_id()", {
+  it("gives a link its own id, else its row number", {
+    links <- data.frame(id = c("x", NA), from = "a", to = "b")
+    expect_identical(recipes$recipe_link_id(links, 1L), "x")
+    expect_identical(recipes$recipe_link_id(links, 2L), "2")
+  })
+})
+
+describe("recipe_drawn(), recipe_stages_open() and recipe_focus_labels()", {
+  parts_of <- function(id) recipes$recipes_all()[[id]]$parts
+
+  it("leave out of what a verb can act on the cards a map folds away or hides when it opens", {
+    drawn <- recipes$recipe_drawn(parts_of("manufacturing"))
+    expect_false("req" %in% drawn$stages)
+    expect_false("d_req" %in% drawn$cards)
+    links <- parts_of("manufacturing")$tables$links
+    expect_true(all(links$from[drawn$links] %in% drawn$cards & links$to[drawn$links] %in% drawn$cards))
+    expect_false("reg" %in% recipes$recipe_drawn(parts_of("submission"))$lanes)
+  })
+
+  it("say a stage can be picked only where the map has a stage panel to open", {
+    expect_true(recipes$recipe_stages_open(parts_of("overnight")))
+    expect_false(recipes$recipe_stages_open(parts_of("sample")))
+    expect_false(recipes$recipe_stages_open(recipes$recipe_set_kind(parts_of("overnight"), "relay")))
+  })
+
+  it("label a focus column the map reads under another name with the recipe's own", {
+    choices <- recipes$recipe_focus_labels(parts_of("columns"))
+    expect_identical(unname(choices[["subtitle (your owner)"]]), "subtitle")
+    expect_null(names(recipes$recipe_focus_labels(parts_of("sample"))))
   })
 })

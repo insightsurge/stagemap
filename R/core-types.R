@@ -20,15 +20,57 @@ as_text <- function(x) {
   as.character(x)
 }
 
-# The one rule for an id, in a table and in an argument: text that is not blank, or a whole number of any size (the
+# TRUE for each value of `x` (text, a factor or anything as.character() takes) that is blank: empty, or only white
+# space as JavaScript's trim() reads it (Unicode spaces, the no-break space and the byte order mark included), so R
+# calls blank what the engine does. NA is not blank. Callers: id_bad(), blank_cells(), column_ids() and
+# text_or_na().
+blank_pattern <- paste0("(*UCP)^[\\s\\p{Z}", "\ufeff", "]*$")
+
+is_blank_text <- function(x) {
+  # Marked as UTF-8 where it is, so a C locale reads the no-break space as one (see utf8_marked()).
+  text <- as.character(x)
+  if (length(text) == 0L) {
+    return(logical())
+  }
+  text <- mark_utf8(text)
+  # The byte order mark is written as itself, so the pattern is UTF-8 and PCRE reads it in UTF mode.
+  !is.na(text) & grepl(blank_pattern, text, perl = TRUE)
+}
+
+# The words of each string of `x`, as a list: split at white space, the no-break space included, and with `commas` at
+# commas too, as the engine splits a string of words. Callers: normalise_class() and prepare_frame().
+split_words <- function(x, commas = FALSE) {
+  checkmate::assert_character(x)
+  checkmate::assert_flag(commas)
+  # The byte order mark is written as itself, so the pattern is UTF-8 and PCRE reads it in UTF mode.
+  at <- paste0("(*UCP)[\\s\\p{Z}", "\ufeff", if (commas) ",", "]+")
+  lapply(strsplit(mark_utf8(x), at, perl = TRUE), function(words) words[nzchar(words)])
+}
+
+# A number from 2^53 on is not exact in R: it was rounded before the package saw it, so two ids can become one, or an
+# id can stop matching the one it came from. Callers: id_bad() and large_id_hint().
+too_large_id <- function(x) {
+  if (!is.numeric(x)) {
+    return(rep(FALSE, length(x)))
+  }
+  is.finite(x) & abs(x) >= 2^53
+}
+
+# What to add to the refusal of the values `x` when the first is a number too large to be an id; else "". Callers:
+# vector_problems() and check_id_values().
+large_id_hint <- function(x) {
+  if (length(x) > 0L && too_large_id(x[[1L]])) " A number this large is not exact in R: give the ids as text." else ""
+}
+
+# The one rule for an id, in a table and in an argument: text that is not blank, or a whole number below 2^53 (the
 # check on a number is not capped at the largest integer, as checkmate's integerish checks are). A factor is its text.
 # `id_bad()` says which non-missing values of a column are not ids; `check_id_values()` and `assert_id_values()` judge
 # an argument.
 id_bad <- function(x) {
   if (is.numeric(x)) {
-    return(!is.finite(x) | x != round(x))
+    return(!is.finite(x) | x != round(x) | too_large_id(x))
   }
-  grepl("^[[:space:]]*$", as.character(x))
+  is_blank_text(x)
 }
 
 # `TRUE` when `x` is a vector of ids, none missing (`len` is the length it must have, `NULL` for any, zero included);
@@ -48,7 +90,10 @@ check_id_values <- function(x, len = NULL) {
   }
   bad <- which(id_bad(x))
   if (length(bad) > 0L) {
-    return(sprintf("Element %d is not an id: an id is text that is not blank, or a whole number", bad[[1]]))
+    out <- sprintf("Element %d is not an id: an id is text that is not blank, or a whole number", bad[[1]])
+    # Checkmate ends its message with a full stop, so the hint gives up its own.
+    hint <- sub("[.]$", "", large_id_hint(x[bad]))
+    return(if (nzchar(hint)) paste0(out, ".", hint) else out)
   }
   TRUE
 }
@@ -67,7 +112,56 @@ assert_id_values <- function(x, label, len = NULL, null_ok = FALSE, call = NULL)
   with_caller_call(checkmate::makeAssertion(x, found, label, NULL), call)
 }
 
+# The engine's blank rule: blank text (see is_blank_text()) in a field a row or the options may leave out is left out,
+# as NA is. A required field still refuses it (an id is never blank), and free text keeps it (string, Markdown and the
+# lists of words or ids), since there the blank is text the engine reads as nothing. `blank_cells()` says which values
+# of `x` (a column or one value of the field `spec`) are such blanks; `blank_as_na()` gives `x` with them as NA, as they
+# are written.
+blank_cells <- function(x, spec) {
+  checkmate::assert_list(spec)
+  if (isTRUE(spec$required) || spec$type %in% c("string", "markdown", vector_types)) {
+    return(rep(FALSE, length(x)))
+  }
+  if (!is.character(x) && !is.factor(x)) {
+    return(rep(FALSE, length(x)))
+  }
+  is_blank_text(x)
+}
+
+blank_as_na <- function(x, spec) {
+  checkmate::assert_list(spec)
+  blank <- blank_cells(x, spec)
+  if (!any(blank)) {
+    return(x)
+  }
+  x <- as.character(x)
+  x[blank] <- NA_character_
+  x
+}
+
+# The values of a column of the enum field `spec` whose contract values hold TRUE or FALSE, as a list of JSON scalars,
+# one per row, so that one column holds booleans and words: TRUE and FALSE, as logicals or as text, become booleans,
+# NA becomes null and a word stays a word. Callers: prepare_frame() and prepare_field().
+enum_cells <- function(x, spec) {
+  checkmate::assert_list(spec)
+  text <- as.character(x)
+  lapply(text, function(value) {
+    if (is.na(value)) {
+      jsonlite::unbox(NA)
+    } else if (value %in% as.character(spec$flags)) {
+      jsonlite::unbox(as.logical(value))
+    } else {
+      jsonlite::unbox(value)
+    }
+  })
+}
+
 date_pattern <- "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+
+# TRUE for a `Date` or a date-time (`POSIXct` or `POSIXlt`).
+is_date_value <- function(x) {
+  inherits(x, c("Date", "POSIXt"))
+}
 
 # The field types that hold a vector, always written as a JSON array, even with one item.
 vector_types <- c("words", "ids")
@@ -94,12 +188,22 @@ type_rules <- list(
     want = function(spec) "text (a character vector or a factor)",
     to = function(x) as.character(x)
   ),
-  # A word or a number that is shown as it is (a label can be a year); written as text, so that joins on it hold.
+  # A word, a number or a date that is shown as it is (a label can be a year); written as text, so that joins on it
+  # hold. A date is written as ISO text: a `Date` as "2026-03-02", a date-time as "2026-03-02T09:30:00" in its own
+  # time zone.
   scalar = list(
-    ok = function(x, spec) is.character(x) || is.factor(x) || is.numeric(x),
-    bad = function(x, spec) if (is.numeric(x)) !is.finite(x) else rep(FALSE, length(x)),
-    want = function(spec) "text or a finite number",
-    to = function(x) as_text(x)
+    ok = function(x, spec) is.character(x) || is.factor(x) || is.numeric(x) || is_date_value(x),
+    bad = function(x, spec) if (is.numeric(x) && !is_date_value(x)) !is.finite(x) else rep(FALSE, length(x)),
+    want = function(spec) "text, a finite number or a date",
+    to = function(x) {
+      if (inherits(x, "Date")) {
+        format(x, "%Y-%m-%d")
+      } else if (inherits(x, "POSIXt")) {
+        format(x, "%Y-%m-%dT%H:%M:%S")
+      } else {
+        as_text(x)
+      }
+    }
   ),
   # A size or a measure the engine draws with: a number, never text. The engine applies its own limits.
   number = list(
@@ -108,16 +212,28 @@ type_rules <- list(
     want = function(spec) "a finite number",
     to = function(x) as.numeric(x)
   ),
+  # A count the engine draws with, such as a most number of rows: a whole number, never text.
+  integer = list(
+    ok = function(x, spec) is.numeric(x),
+    bad = function(x, spec) !is.finite(x) | x != round(x),
+    want = function(spec) "a whole number",
+    to = function(x) as.integer(x)
+  ),
   boolean = list(
     ok = function(x, spec) is.logical(x),
     bad = function(x, spec) rep(FALSE, length(x)),
     want = function(spec) "TRUE or FALSE",
     to = function(x) as.logical(x)
   ),
+  # A set of words. Where the contract's values hold TRUE or FALSE beside words, a logical value is taken too, and
+  # TRUE and FALSE (or their text) are written as JSON booleans: see enum_cells().
   enum = list(
-    ok = function(x, spec) is.character(x) || is.factor(x),
+    ok = function(x, spec) is.character(x) || is.factor(x) || (length(spec$flags) > 0L && is.logical(x)),
     bad = function(x, spec) !(as.character(x) %in% spec$values),
-    want = function(spec) paste0("one of ", paste0("\"", spec$values, "\"", collapse = ", ")),
+    want = function(spec) {
+      shown <- ifelse(spec$values %in% as.character(spec$flags), spec$values, paste0("\"", spec$values, "\""))
+      paste0("one of ", paste(shown, collapse = ", "))
+    },
     to = function(x) as.character(x)
   ),
   # Plain words, always written as a JSON array, even with one word. `values` limit them, when the spec has them.
@@ -141,7 +257,7 @@ type_rules <- list(
     want = function(spec) "a Date, or text like \"2026-03-02\"",
     to = function(x) if (inherits(x, "Date")) format(x, "%Y-%m-%d") else as.character(x)
   ),
-  # The name of one of the engine's icons; the engine knows the names, so R accepts any text.
+  # The name of one of the engine's icons. R accepts any text here; stage_map() checks it against sm_icon_names().
   icon = list(
     ok = function(x, spec) is.character(x) || is.factor(x),
     bad = function(x, spec) rep(FALSE, length(x)),

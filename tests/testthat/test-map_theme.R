@@ -3,17 +3,17 @@ theme_cards <- data.frame(
   label = c("A", "B", "C"),
   stage = c("s", "s", "t"),
   lane = "l",
-  status = c("done", "running", "done")
+  status = c("done", "active", "done")
 )
 
-three_seeds <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", text = "#2e2335", font = "Inter")
+three_seeds <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", font = "Inter")
 
 describe("map_theme()", {
   it("keeps the colours as lower-case six-digit hex codes, from hex codes and from R's colour names", {
-    theme <- map_theme(accent = "#B03A2E", bg = "#fFf", text = "firebrick")
+    theme <- map_theme(accent = "#B03A2E", bg = "#fFf", fg = "firebrick")
     expect_s3_class(theme, "stagemap_theme")
     # firebrick is rgb(178, 34, 34) in R's colour table.
-    expect_identical(unclass(theme), list(accent = "#b03a2e", bg = "#ffffff", text = "#b22222"))
+    expect_identical(unclass(theme), list(accent = "#b03a2e", bg = "#ffffff", fg = "#b22222"))
   })
 
   it("keeps only what it was given, and is empty with nothing", {
@@ -30,7 +30,7 @@ describe("map_theme()", {
   it("refuses a colour that is not one solid colour, naming the argument", {
     expect_error(map_theme(accent = "#12345678"), "accent", class = "stagemap_error_theme")
     expect_error(map_theme(bg = "rgb(1, 2, 3)"), "bg", class = "stagemap_error_theme")
-    expect_error(map_theme(text = "not-a-colour"), "text", class = "stagemap_error_theme")
+    expect_error(map_theme(fg = "not-a-colour"), "fg", class = "stagemap_error_theme")
     expect_error(map_theme(roles = list(good = "#12")), "roles\\$good", class = "stagemap_error_theme")
     expect_error(
       map_theme(roles = list(good = c(light = "#fff", dark = "nope"))),
@@ -80,15 +80,26 @@ describe("map_theme()", {
   })
 
   it("knows the map's own roles from the engine's contract", {
-    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "target")
+    own <- c("card-fill", "card-line", "band", "selected", "hover", "disabled", "into")
     expect_true(all(own %in% theme_role_names()))
     expect_false("motion-flow-speed" %in% theme_role_names())
   })
 
-  it("refuses the corner radius, which is not a colour, and says where to set it", {
+  it("takes no corner radius or line width of a part as a colour role", {
+    tokens <- names(sm_read("stage-map.json")$tokens)
+    sizes <- sub("^--stagemap-stage-map-", "", grep("^--stagemap-stage-map-.*-(radius|stroke)$", tokens, value = TRUE))
+    expect_true(all(c("chip-radius", "link-stroke") %in% sizes))
+    for (name in sizes) {
+      expect_false(name %in% theme_role_names(), info = name)
+    }
+    expect_error(map_theme(roles = list(chip_radius = "#ffffff")), "chip_radius", class = "stagemap_error_theme")
+    expect_error(map_theme(roles = list(link_stroke = "#ffffff")), "link_stroke", class = "stagemap_error_theme")
+  })
+
+  it("refuses the corner radius as a colour role, and says to give it as radius", {
     for (name in c("card_radius", "card-radius")) {
       error <- expect_error(map_theme(roles = stats::setNames(list("#fff"), name)), class = "stagemap_error_theme")
-      expect_match(conditionMessage(error), "--stagemap-stage-map-card-radius", fixed = TRUE)
+      expect_match(conditionMessage(error), "give it as `radius`", fixed = TRUE)
       expect_no_match(conditionMessage(error), "Did you mean", fixed = TRUE)
     }
   })
@@ -101,11 +112,14 @@ describe("map_theme()", {
   it("checks the type of every argument and takes them by name only", {
     expect_error(map_theme(accent = 1), "accent")
     expect_error(map_theme(bg = c("#fff", "#000")), "bg")
-    expect_error(map_theme(text = ""), "text")
+    expect_error(map_theme(fg = ""), "fg")
+    # A colour of a role names the role, in the function the user called
+    error <- expect_error(map_theme(roles = list(good = NA_character_)), "roles\\$good")
+    expect_identical(error$call[[1]], quote(map_theme))
     expect_error(map_theme(font = NA_character_), "font")
     expect_error(map_theme(roles = c(good = "#fff")), "roles")
     expect_error(map_theme(roles = list("#fff")), "roles")
-    expect_error(map_theme("#fff"), class = "stagemap_error_dots")
+    expect_error(map_theme(NULL, "#fff"), class = "stagemap_error_dots")
   })
 
   it("prints the colours and font it sets", {
@@ -121,12 +135,53 @@ describe("map_theme()", {
   })
 })
 
+describe("map_theme() arguments and heading_font", {
+  it("takes every argument by name, and says to name a colour given first by position", {
+    expect_identical(names(formals(map_theme))[[1L]], "...")
+    for (colour in c("#0a7675", " Firebrick ")) {
+      error <- expect_error(map_theme(colour), class = "stagemap_error_dots")
+      expect_match(conditionMessage(error), sprintf("accent = \"%s\"", trimws(colour)), fixed = TRUE, info = colour)
+    }
+    expect_no_match(conditionMessage(expect_error(map_theme("ink"), class = "stagemap_error_dots")), "name it")
+  })
+
+  it("refuses a font or heading_font of nothing but spaces", {
+    expect_error(map_theme(font = "  "), "font", class = "stagemap_error_theme")
+    expect_error(map_theme(heading_font = " \t"), "heading_font", class = "stagemap_error_theme")
+  })
+
+  it("sends heading_font as the engine's display and title fonts, and font as the rest", {
+    expect_identical(
+      theme_look(map_theme(font = "Inter", heading_font = " Georgia "))$fonts,
+      list(body = "Inter", display = "Georgia", title = "Georgia")
+    )
+    expect_identical(
+      theme_look(map_theme(heading_font = "Georgia"))$fonts,
+      list(display = "Georgia", title = "Georgia")
+    )
+  })
+
+  it("prints heading_font, and the code writes it", {
+    theme <- map_theme(heading_font = "Georgia")
+    expect_identical(format(theme), c("<stagemap_theme>", "  heading_font: Georgia"))
+    map <- stage_map(theme_cards, theme = theme)
+    expect_match(paste(sm_code(map), collapse = "\n"), "map_theme(heading_font = \"Georgia\")", fixed = TRUE)
+    expect_code_rebuilds(map)
+  })
+
+  it("refuses a heading_font that is not one family's name", {
+    expect_error(map_theme(heading_font = "'Inter'"), "heading_font", class = "stagemap_error_theme")
+    expect_error(map_theme(heading_font = NA_character_), "heading_font")
+    expect_error(map_theme(heading_font = c("A", "B")), "heading_font")
+  })
+})
+
 describe("theme_look()", {
   it("sends the three colours as the engine's seeds, the font to the body, display and title, and each role per mode", {
     theme <- map_theme(
       accent = "#8a3b6b",
       bg = "#fbf6ee",
-      text = "#2e2335",
+      fg = "#2e2335",
       font = "Inter",
       roles = list(line = "#cccccc", good = c(light = "#1a7f37", dark = "#57d07a"))
     )
@@ -154,14 +209,6 @@ describe("stage_map(theme = )", {
     expect_null(stage_map(theme_cards)$x$look)
   })
 
-  it("reaches every kind of map, through the wrappers' dots", {
-    want <- theme_look(three_seeds())
-    expect_identical(board_map(theme_cards, theme = three_seeds())$x$look, want)
-    expect_identical(level_map(theme_cards, target = "c", theme = three_seeds())$x$look, want)
-    days <- data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
-    expect_identical(date_map(theme_cards, days, theme = three_seeds())$x$look, want)
-  })
-
   it("keeps the theme through every layer", {
     map <- stage_map(theme_cards, theme = three_seeds()) |>
       add_links(data.frame(from = "a", to = "c")) |>
@@ -173,7 +220,10 @@ describe("stage_map(theme = )", {
   it("takes the theme from the option stagemap.theme, and NULL or its own theme wins over it", {
     withr::local_options(stagemap.theme = map_theme(accent = "#006400"))
     expect_identical(stage_map(theme_cards)$x$look, list(seeds = list(accent = "#006400")))
-    expect_identical(board_map(theme_cards)$x$look, list(seeds = list(accent = "#006400")))
+    expect_identical(
+      relay_map(theme_cards[setdiff(names(theme_cards), "lane")])$x$look,
+      list(seeds = list(accent = "#006400"))
+    )
     expect_null(stage_map(theme_cards, theme = NULL)$x$look)
     expect_identical(stage_map(theme_cards, theme = three_seeds())$x$look, theme_look(three_seeds()))
   })
@@ -225,15 +275,14 @@ describe("the rule that every kind of map is themeable", {
     exports <- getNamespaceExports("stagemap")
     # A maker is named <word>_map; sm_render() and sm_output() are the Shiny pair, not makers.
     makers <- exports[grepl("^[a-z]+_map$", exports)]
-    expect_setequal(makers, c("stage_map", "board_map", "level_map", "date_map"))
+    expect_setequal(makers, c("stage_map", "date_map", "relay_map"))
     for (fn in makers) {
       args <- names(formals(getExportedValue("stagemap", fn)))
       expect_true("theme" %in% args || "..." %in% args, info = fn)
     }
     args <- list(
       stage_map = list(theme_cards),
-      board_map = list(theme_cards),
-      level_map = list(theme_cards, target = "c"),
+      relay_map = list(theme_cards[setdiff(names(theme_cards), "lane")]),
       date_map = list(
         theme_cards,
         data.frame(id = c("s", "t"), label = c("Mon", "Tue"), date = c("2026-03-02", "2026-03-03"))
@@ -246,13 +295,126 @@ describe("the rule that every kind of map is themeable", {
   })
 })
 
-describe("a themed map in Shiny", {
-  it("follows the page's light or dark mode, with the theme inside it", {
+describe("map_theme(mono_font =, radius =)", {
+  cards <- data.frame(id = "a", label = "A", stage = "s", lane = "l")
+  theme <- map_theme(mono_font = "Courier New", radius = 0)
+
+  it("sends the fixed-width font as the look's mono font and the radius as its middle radius, in pixels", {
+    look <- theme_look(theme)
+    expect_identical(look$fonts, list(mono = "Courier New"))
+    expect_identical(look$base, list(radius_m = "0px"))
+    expect_identical(theme_look(map_theme(radius = 12.5))$base, list(radius_m = "12.5px"))
+    expect_null(theme_look(map_theme(font = "Inter"))$base)
+    # Never in scientific notation, which the engine does not read, nor with another decimal mark.
+    withr::local_options(OutDec = ",")
+    expect_identical(theme_look(map_theme(radius = 100000))$base$radius_m, "100000px")
+    expect_identical(theme_look(map_theme(radius = 1e-5))$base$radius_m, "0px")
+    expect_identical(theme_look(map_theme(radius = 2.5))$base$radius_m, "2.5px")
+  })
+
+  it("prints them and writes them back in the code of a map", {
+    expect_identical(format(theme), c("<stagemap_theme>", "  mono_font: Courier New", "  radius: 0"))
+    code <- paste(sm_code(stage_map(cards, theme = theme)), collapse = "\n")
+    expect_match(code, "mono_font = \"Courier New\"", fixed = TRUE)
+    expect_match(code, "radius = 0", fixed = TRUE)
+  })
+
+  it("refuses a radius that is not one number of pixels, and a font name it cannot take", {
+    for (radius in list(-1, c(1, 2), "4px", NA_real_, Inf)) {
+      expect_error(map_theme(radius = radius), "radius")
+    }
+    expect_error(map_theme(mono_font = 1), "mono_font")
+    expect_error(map_theme(mono_font = "'Menlo'"), "without quotes", class = "stagemap_error_theme")
+  })
+})
+
+describe("map_theme(mode =)", {
+  dark_theme <- function() map_theme(accent = "#8a3b6b", bg = "#fbf6ee", fg = "#2e2335", mode = "dark")
+
+  it("takes page, light or dark, with page as the default, and refuses another value", {
+    expect_identical(eval(formals(map_theme)$mode), c("page", "light", "dark"))
+    expect_identical(map_theme(mode = "dark")$mode, "dark")
+    expect_identical(map_theme(mode = "light")$mode, "light")
+    # The page's mode is no setting: the theme is the one map_theme() makes
+    expect_identical(map_theme(mode = "page"), map_theme())
+    expect_null(map_theme()$mode)
+    # NULL is the page's mode, as it is the page's colours for accent and bg
+    expect_identical(map_theme(mode = NULL), map_theme())
+    expect_identical(map_theme(accent = "#8a3b6b", mode = NULL), map_theme(accent = "#8a3b6b"))
+    expect_error(map_theme(mode = "night"), "mode")
+    expect_error(map_theme(mode = "Dark"), "mode")
+    expect_error(map_theme(mode = c("light", "dark")), "mode")
+    # The whole default vector given by hand is not one of the words
+    expect_error(map_theme(mode = c("page", "light", "dark")), "mode")
+    expect_error(map_theme(mode = NA_character_), "mode")
+    expect_error(map_theme(mode = TRUE), "mode")
+  })
+
+  it("sends the look's mode only when it is light or dark, after the seeds", {
+    expect_null(theme_look(map_theme(accent = "#8a3b6b", mode = "page"))$mode)
+    expect_identical(theme_look(map_theme(mode = "dark")), list(mode = "dark"))
+    expect_identical(theme_look(map_theme(mode = "light"))$mode, "light")
+    expect_identical(theme_look(dark_theme())$seeds, theme_look(three_seeds())$seeds)
+    expect_identical(theme_look(dark_theme())$mode, "dark")
+  })
+
+  it("sends no mode outside Shiny for the page's mode, and the fixed mode for light or dark", {
+    expect_null(stage_map(theme_cards, theme = three_seeds())$x$look$mode)
+    expect_identical(stage_map(theme_cards, theme = dark_theme())$x$look$mode, "dark")
+    expect_identical(
+      relay_map(theme_cards[setdiff(names(theme_cards), "lane")], theme = map_theme(mode = "light"))$x$look,
+      list(mode = "light")
+    )
+  })
+
+  it("is kept in a Shiny session, where the page's mode becomes host", {
     skip_if_not_installed("shiny")
     session <- shiny::MockShinySession$new()
-    themed <- shiny::withReactiveDomain(session, sm_checked_widget(stage_map(theme_cards, theme = three_seeds())))
-    expect_identical(themed$x$look, c(theme_look(three_seeds()), list(mode = "host")))
-    plain <- shiny::withReactiveDomain(session, sm_checked_widget(stage_map(theme_cards)))
-    expect_identical(plain$x$look, list(mode = "host"))
+    in_session <- function(widget) shiny::withReactiveDomain(session, sm_checked_widget(widget))
+    expect_identical(in_session(stage_map(theme_cards, theme = three_seeds()))$x$look$mode, "host")
+    expect_identical(in_session(stage_map(theme_cards, theme = map_theme(mode = "page")))$x$look, list(mode = "host"))
+    dark <- in_session(stage_map(theme_cards, theme = dark_theme()))
+    expect_identical(dark$x$look, theme_look(dark_theme()))
+    expect_identical(dark$x$look$mode, "dark")
+    light <- in_session(stage_map(theme_cards, theme = map_theme(accent = "#8a3b6b", mode = "light")))
+    expect_identical(light$x$look$mode, "light")
+    # Drawn again in the same session, it is still the same
+    expect_identical(in_session(dark)$x$look$mode, "dark")
+  })
+
+  it("comes from the option stagemap.theme, and a map's own theme wins over it", {
+    withr::local_options(stagemap.theme = map_theme(accent = "#006400", mode = "dark"))
+    expect_identical(stage_map(theme_cards)$x$look, list(seeds = list(accent = "#006400"), mode = "dark"))
+    expect_identical(relay_map(theme_cards[setdiff(names(theme_cards), "lane")])$x$look$mode, "dark")
+    expect_identical(stage_map(theme_cards, theme = map_theme(mode = "light"))$x$look, list(mode = "light"))
+    # A theme of its own with the page's mode follows the page, not the option's mode
+    expect_null(stage_map(theme_cards, theme = map_theme(accent = "#b03a2e"))$x$look$mode)
+    expect_null(stage_map(theme_cards, theme = NULL)$x$look)
+  })
+
+  it("prints the mode it sets, and none for the page's", {
+    expect_identical(
+      format(map_theme(accent = "#b03a2e", mode = "dark")),
+      c("<stagemap_theme>", "  accent: #b03a2e", "  mode: dark")
+    )
+    expect_identical(format(map_theme(mode = "page")), c("<stagemap_theme>", "  (follows the page)"))
+  })
+
+  it("is written by sm_code(), and the code builds the same theme and look", {
+    theme <- map_theme(accent = "#b03a2e", roles = list(good = "#1a7f37"), mode = "dark")
+    map <- stage_map(theme_cards, theme = theme)
+    code <- expect_code_rebuilds(map)
+    expect_match(paste(code, collapse = "\n"), "mode = \"dark\"", fixed = TRUE)
+    rebuilt <- run_code(code)
+    expect_identical(map_parts(rebuilt)$args$theme, theme)
+    expect_identical(rebuilt$x$look, map$x$look)
+    only <- run_code(sm_code(stage_map(theme_cards, theme = map_theme(mode = "light"))))
+    expect_identical(only$x$look, list(mode = "light"))
+    # The page's mode is the default, so nothing is written for it
+    expect_no_match(
+      paste(sm_code(stage_map(theme_cards, theme = map_theme(accent = "#b03a2e", mode = "page"))), collapse = "\n"),
+      "mode",
+      fixed = TRUE
+    )
   })
 })

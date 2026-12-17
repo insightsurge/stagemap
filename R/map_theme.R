@@ -1,38 +1,52 @@
 # The theme of a map: map_theme() makes one, theme_look() turns it into the look the engine takes. Callers: stage_map()
 # (its `theme` argument), map_parts() and the code writer, which write it back.
 
-#' Set a map's colours and font
+#' Set a map's colours, fonts and corner radius
 #'
-#' `map_theme()` gives a stage map its own colours and font. Pass it as `theme =` to [stage_map()] or to any function
-#' that ends in it ([board_map()], [level_map()], [date_map()]). Without a theme, a map follows the colours of the page
-#' it is drawn on.
+#' `map_theme()` gives a stage map its own colours, fonts and corner radius. Pass it as `theme =` to [stage_map()] or to
+#' any function that ends in it ([date_map()], [relay_map()]). Without a theme, a map follows the colours
+#' of the page it is drawn on.
 #'
-#' Three colours are enough: from `accent`, `bg` and `text` the engine works out every other colour of the map (its
-#' panels, lines, muted text, status colours and the colours of link kinds), for light and dark, and moves a derived
-#' colour until it reads on the surfaces it sits on. Give one, two or all three; a colour left out keeps the page's.
-#' `bg` and `text` belong to the mode their lightness suits (a light `bg` to light mode), and the other mode takes their
-#' hue at its own lightness.
+#' Three colours are enough: from `accent`, `bg` and `fg` the engine works out every other colour of the map (its
+#' panels, lines, muted text, status colours and the colours of link kinds; the first link colour follows the accent),
+#' for light and dark, and moves a derived colour until it reads on the surfaces it sits on. Give one, two or all
+#' three; a colour left out keeps the page's. `bg` and `fg` belong to the mode their lightness suits (a light `bg` to
+#' light mode), and the other mode takes their hue at its own lightness.
+#'
+#' A themed map follows the page's light or dark mode: in a Shiny app, it changes with the page's light or dark switch.
+#' To keep a map in one mode whatever the page does, for a dark map on a light page, say, set `mode = "dark"` (or
+#' `"light"`): the seeds are then worked into that mode, in a Shiny app and outside it. In a Shiny app `bg` is a colour
+#' seed and does not decide the mode: a dark `bg` with the default `mode` still follows the page. Outside Shiny, a map
+#' with the default `mode` is drawn light, unless the page's `<html>` element has the attribute
+#' `data-stagemap-mode="dark"` or `bg` is dark; the browser's colour scheme, the page's own background and a Bootstrap
+#' `data-bs-theme` do not change it. Set `mode` to settle it.
 #'
 #' `roles` sets single colours by name, after everything else. A colour given here is drawn as written and never moved.
 #' When the map is drawn, a status, link or text colour given here that does not reach its contrast floor on the page
 #' behind it (3:1 for a mark, 4.5:1 for words) gives one warning in the browser's console, with the role, the mode, the
 #' ratio and the colours, and the colour is kept. The names, with `_` or `-` between words (`card_line` or `card-line`):
 #'
-#' * Statuses: `good` (done), `warn`, `bad` (failed), and the soft fill behind each, `good_soft`, `warn_soft`,
-#'   `bad_soft`.
-#' * Links: `cat_1` to `cat_8`, the colours of the link kinds in order (the first follows `accent`); `seq_lo`,
-#'   `seq_hi`, `div_lo`, `div_mid` and `div_hi` for scales.
+#' * Statuses: `good` (done), `warn`, `bad` (failed), `info` (a blue the status `"active"` takes), and the soft fill
+#'   behind the first three, `good_soft`, `warn_soft`, `bad_soft`.
+#' * Tones: the colours a `tone` column names, on cards, lanes, stage flags and link kinds. `cat_1` is the accent tone
+#'   and follows `accent`; `cat_2` to `cat_6` are `"orange"`, `"blue"`, `"violet"`, `"pink"` and `"gold"`, and `cat_8`
+#'   is `"grey"`, which is also the colour of the link kind `"other"`. These six stay as the theme gives them under any
+#'   `accent`, so a tone looks the same under every accent. If `bg` or `fg` is also set, a tone may move a little in
+#'   lightness, never in hue, to keep its contrast. The accent can equal a tone's colour: the key's word and the
+#'   card's mark still tell them apart. `cat_7` and the scale colours `seq_lo`, `seq_hi`, `div_lo`, `div_mid` and
+#'   `div_hi` are taken too, but no map uses them today.
 #' * Cards, the map's own: `card_fill` (the fill of cards and targets), `card_line` (a card's edge), `band` (a lane's
-#'   band), `selected`, `hover`, `disabled` and `target` (the card the levels flow into). A `card_fill` must keep the
+#'   band), `selected`, `hover`, `disabled`, `active` (the status `"active"`), `fg` (the map's words and lines);
+#'   `into` is taken too, but no map uses it today. A `card_fill` must keep the
 #'   words readable, at 4.5:1 or more with both `ink` and `muted`; the map does not check this.
 #' * Text: `ink` (words), `muted` (quieter words), `accent_ink` (words in the accent colour), `on_accent` (words on an
 #'   accent fill).
 #' * Surfaces and lines: `page`, `card`, `panel`, `panel_soft`, `sidebar`, `drawer`, `popup`, `line`, `line_strong`,
 #'   `mark_muted`, `accent`, `accent_soft`, `accent_line` and `focus` (the focus ring).
 #'
-#' A name not in this list is an error that suggests the closest name. The corner radius of cards is not a colour: set
-#' the CSS variable `--stagemap-stage-map-card-radius` to a length in the page's CSS, with the `class` argument of
-#' [stage_map()] to give it to one map.
+#' A name not in this list is an error that suggests the closest name. The corner radius is not a colour: set it with
+#' `radius`. For one part of the map alone, set its CSS variable, such as `--stagemap-stage-map-chip-radius`, in the
+#' page's CSS, with the `class` argument of [stage_map()] to give it to one map.
 #'
 #' To theme every map of a document or an app, set the option once: `options(stagemap.theme = map_theme(...))`. A
 #' map's own `theme =` wins over it, and `theme = NULL` follows the page again. In a Shiny app the option holds for
@@ -42,44 +56,61 @@
 #' style), or the browser draws the next one it has. A status is never told by colour alone: it also has its word and
 #' its mark.
 #'
-#' @param ... Must stay empty. Every argument is given by name.
-#' @param accent The main colour, used for the chosen card, the focus ring, buttons and the first link kind. One
+#' @param ... Must stay empty. It makes every argument after it a named argument: a colour given first, by position,
+#'   stops with an error of class `stagemap_error_dots` that says to name it, as in `accent = "#b03a2e"`.
+#' @param accent The main colour, used for the selected card, the focus ring, buttons and the first link kind. One
 #'   colour: a hex code such as `"#b03a2e"` or `"#b3e"`, or a name R knows, such as `"firebrick"`. `NULL`, the default,
 #'   keeps the page's.
 #' @param bg The background colour, written like `accent`. `NULL` keeps the page's.
-#' @param text The colour of the words, written like `accent`. `NULL` keeps the page's.
+#' @param fg The colour of the words and lines, written like `accent`. `NULL` keeps the page's.
 #' @param font The name of one font family for the map's words, such as `"Inter"`, without quotes. `NULL` keeps the
 #'   page's font.
+#' @param heading_font The name of one font family for the map's title and stage headers, written like `font`. `NULL`,
+#'   the default, uses `font`.
+#' @param mono_font The name of one font family for the map's fixed-width text (the code of a snippet and the small
+#'   numbers beside names), written like `font`. `NULL`, the default, keeps the page's.
+#' @param radius The corner radius of the map's cards and other boxes, in pixels: one number, 0 or more, where 0 gives
+#'   square corners. No shape is drawn rounder than half its height. `NULL`, the default, keeps the map's own.
+#' @param mode Which light or dark mode the map draws in. `"page"`, the default, follows the page: in a Shiny app the
+#'   map changes with the page's light or dark switch, and outside Shiny it is drawn light, or dark when the page's
+#'   `<html>` element has `data-stagemap-mode="dark"` or `bg` is dark. `"light"` or `"dark"` keeps that mode whatever
+#'   the page or its dark switch does, in a Shiny app and outside it, with the theme's `accent`, `bg`, `fg` and `roles`
+#'   worked into that mode. `NULL` is `"page"`, as `NULL` keeps the page's colours for the other arguments. One of the
+#'   three words, or `NULL`.
 #' @param roles Single colours, as a named list: each name is a colour role (`good` or `card_line`; `_` and `-` both
 #'   work; the names are listed above) and each value is one colour for light and dark, or a character vector
 #'   `c(light = , dark = )` with a colour for each mode. `NULL`, the default, sets none.
 #' @returns A list of class `stagemap_theme`, with the colours as lower-case six-digit hex codes. It prints as the
-#'   colours and font it sets.
+#'   colours, fonts, radius and mode it sets.
 #' @family stage map
 #' @seealso [stage_map()], whose `theme` argument takes it.
 #' @examples
 #' theme <- map_theme(accent = "#b03a2e", font = "Inter")
 #' theme
 #'
+#' # A bakery's morning: the dough is mixed and the loaves are in the oven
 #' cards <- data.frame(
-#'   id = c("draft", "review"),
-#'   label = c("Draft", "Review"),
-#'   stage = c("write", "check"),
-#'   lane = "docs",
-#'   status = c("done", "running")
+#'   id = c("dough", "loaf"),
+#'   label = c("Mix the dough", "Bake the loaves"),
+#'   stage = c("mix", "bake"),
+#'   lane = "bread",
+#'   status = c("done", "active")
 #' )
 #' map <- stage_map(cards, theme = theme)
 #'
-#' # The same theme on a board, with two colours set by name.
-#' board_map(
+#' # Another theme, with two colours set by name.
+#' stage_map(
 #'   cards,
 #'   theme = map_theme(
 #'     bg = "#101418",
-#'     text = "#e8eef2",
+#'     fg = "#e8eef2",
 #'     accent = "#4cc9f0",
 #'     roles = list(good = c(light = "#1a7f37", dark = "#57d07a"))
 #'   )
 #' )
+#'
+#' # A dark map that stays dark on a light page, and in a Shiny app when the page switches to light
+#' map_theme(accent = "#4cc9f0", bg = "#101418", fg = "#e8eef2", mode = "dark")
 #'
 #' # Every map after this line takes the theme, until the option is set back.
 #' old <- options(stagemap.theme = map_theme(accent = "darkgreen"))
@@ -88,30 +119,49 @@
 #' @examplesIf interactive()
 #' map
 #' @export
-map_theme <- function(..., accent = NULL, bg = NULL, text = NULL, font = NULL, roles = NULL) {
-  check_dots(...)
+map_theme <- function(
+  ...,
+  accent = NULL,
+  bg = NULL,
+  fg = NULL,
+  font = NULL,
+  heading_font = NULL,
+  mono_font = NULL,
+  radius = NULL,
+  roles = NULL,
+  mode = c("page", "light", "dark")
+) {
+  # A colour given first, by position, lands in `...`: the error says to name it.
+  first <- if (...length() > 0L && !nzchar((...names() %||% "")[[1L]])) ..1
+  hint <- if (checkmate::test_string(first) && theme_looks_like_colour(first)) {
+    cli::format_inline("To set a colour, name it, as in {.code accent = \"{trimws(first)}\"}.")
+  }
+  check_dots(..., hint = hint)
   checkmate::assert_string(accent, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(bg, min.chars = 1L, null.ok = TRUE)
-  checkmate::assert_string(text, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(fg, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(heading_font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_string(mono_font, min.chars = 1L, null.ok = TRUE)
+  checkmate::assert_number(radius, lower = 0, finite = TRUE, null.ok = TRUE)
   checkmate::assert_list(roles, names = "unique", null.ok = TRUE)
-  call <- rlang::current_env()
-  if (!is.null(font) && grepl("[\"';{}<>\\\\]|/\\*", font)) {
-    sm_abort(
-      c(
-        "{.arg font} must be the name of one font family, without quotes.",
-        "x" = cli_escape(cli::format_inline("It is {.val {font}}."))
-      ),
-      class = "stagemap_error_theme",
-      call = call
-    )
+  # Left out or NULL is the page's mode. The default is the list of words, so it is told from a vector given by hand.
+  if (missing(mode) || is.null(mode)) {
+    mode <- "page"
   }
+  checkmate::assert_choice(mode, c("page", "light", "dark"))
+  call <- rlang::current_env()
   theme <- list(
     accent = theme_colour(accent, "accent", call),
     bg = theme_colour(bg, "bg", call),
-    text = theme_colour(text, "text", call),
-    font = if (!is.null(font)) trimws(font),
-    roles = theme_roles(roles, call)
+    fg = theme_colour(fg, "fg", call),
+    font = theme_font(font, "font", call),
+    heading_font = theme_font(heading_font, "heading_font", call),
+    mono_font = theme_font(mono_font, "mono_font", call),
+    radius = radius,
+    roles = theme_roles(roles, call),
+    # "page" is the absence of a mode, so map_theme(mode = "page") is the theme map_theme() makes.
+    mode = if (!identical(mode, "page")) mode
   )
   structure(drop_nulls(theme), class = "stagemap_theme")
 }
@@ -122,8 +172,12 @@ format.stagemap_theme <- function(x, ...) {
   lines <- c(
     if (!is.null(x$accent)) paste0("accent: ", x$accent),
     if (!is.null(x$bg)) paste0("bg: ", x$bg),
-    if (!is.null(x$text)) paste0("text: ", x$text),
+    if (!is.null(x$fg)) paste0("fg: ", x$fg),
     if (!is.null(x$font)) paste0("font: ", x$font),
+    if (!is.null(x$heading_font)) paste0("heading_font: ", x$heading_font),
+    if (!is.null(x$mono_font)) paste0("mono_font: ", x$mono_font),
+    if (!is.null(x$radius)) paste0("radius: ", x$radius),
+    if (!is.null(x$mode)) paste0("mode: ", x$mode),
     vapply(
       names(x$roles),
       function(role) {
@@ -144,13 +198,39 @@ print.stagemap_theme <- function(x, ...) {
   invisible(x)
 }
 
+# One font family of a theme, trimmed; NULL stays NULL. A blank name, or one with quotes or with characters that would
+# end a CSS rule, is a `stagemap_error_theme` naming the argument `what`.
+theme_font <- function(value, what, call) {
+  checkmate::assert_string(value, null.ok = TRUE)
+  checkmate::assert_string(what, min.chars = 1L)
+  checkmate::assert_environment(call)
+  if (is.null(value)) {
+    return(NULL)
+  }
+  if (!nzchar(trimws(value))) {
+    sm_abort("{.arg {what}} must name a font family: it is blank.", class = "stagemap_error_theme", call = call)
+  }
+  if (grepl("[\"';{}<>\\\\]|/\\*", value)) {
+    sm_abort(
+      c(
+        "{.arg {what}} must be the name of one font family, without quotes.",
+        "x" = cli_escape(cli::format_inline("It is {.val {value}}."))
+      ),
+      class = "stagemap_error_theme",
+      call = call
+    )
+  }
+  trimws(value)
+}
+
 # One colour of a theme as a lower-case six-digit hex code: a hex code of six or three digits, or a colour name R
 # knows (grDevices::colors()). NULL stays NULL. Anything else, a hex code with alpha among it (the engine needs a solid
 # colour), is a `stagemap_error_theme` naming the argument `what`.
 theme_colour <- function(value, what, call) {
-  checkmate::assert_string(value, null.ok = TRUE)
   checkmate::assert_string(what, min.chars = 1L)
   checkmate::assert_environment(call)
+  # Named as the user wrote it (such as `roles$good`), in the function they called.
+  with_caller_call(checkmate::assert_string(value, null.ok = TRUE, .var.name = what), call)
   if (is.null(value)) {
     return(NULL)
   }
@@ -222,15 +302,21 @@ theme_roles <- function(roles, call) {
 }
 
 # The look the engine takes for the theme `theme` (a map_theme() list, or NULL for none): the three colours as its
-# seeds, the font for the body, display and title text, and the roles as colours pinned in each mode. A theme that
-# sets nothing gives NULL, as no theme does: the map follows the page.
+# seeds, the font for the body, the display font (or else the font) for display and title text, the fixed-width font,
+# the corner radius as the look's middle radius, the roles as colours pinned in each mode, and a fixed light or dark
+# mode as the look's mode (a theme with the page's mode sends none, and a Shiny session then adds "host"; see
+# sm_checked_widget()). A theme that sets nothing gives NULL, as no theme does: the map follows the page.
 theme_look <- function(theme) {
   checkmate::assert_class(theme, "stagemap_theme", null.ok = TRUE)
   if (is.null(theme)) {
     return(NULL)
   }
-  seeds <- drop_nulls(list(accent = theme$accent, background = theme$bg, foreground = theme$text))
-  fonts <- if (!is.null(theme$font)) list(body = theme$font, display = theme$font, title = theme$font)
+  seeds <- drop_nulls(list(accent = theme$accent, background = theme$bg, foreground = theme$fg))
+  heading <- theme$heading_font %||% theme$font
+  fonts <- drop_nulls(list(body = theme$font, display = heading, title = heading, mono = theme$mono_font))
+  # A number alone is not a CSS length to the engine, so the radius goes with its unit.
+  # Written in full: the engine does not read "1e+05px". sprintf() writes a point whatever R's decimal mark is.
+  base <- if (!is.null(theme$radius)) list(radius_m = paste0(sub("\\.?0+$", "", sprintf("%.4f", theme$radius)), "px"))
   mode_roles <- function(mode) {
     if (length(theme$roles) == 0L) {
       return(NULL)
@@ -239,9 +325,11 @@ theme_look <- function(theme) {
   }
   look <- drop_nulls(list(
     seeds = if (length(seeds) > 0L) seeds,
-    fonts = fonts,
+    fonts = if (length(fonts) > 0L) fonts,
+    base = base,
     light = mode_roles("light"),
-    dark = mode_roles("dark")
+    dark = mode_roles("dark"),
+    mode = theme$mode
   ))
   if (length(look) > 0L) look
 }
@@ -272,6 +360,7 @@ theme_engine_roles <- c(
   "warn-soft",
   "bad",
   "bad-soft",
+  "info",
   "mark-muted",
   "focus",
   paste0("cat-", 1:8),
@@ -282,9 +371,21 @@ theme_engine_roles <- c(
   "div-hi"
 )
 
-# The map's own tokens that are not colours, so `roles` does not take them. The contract does not say which tokens
-# are colours; test-kit.R checks the others against the engine's list after every copy.
-theme_not_colours <- "card-radius"
+# TRUE when `value` (one string) reads as a colour: a hex code or a colour name R knows, spaces and case aside. Caller:
+# map_theme(), for the hint on a colour given by position.
+theme_looks_like_colour <- function(value) {
+  checkmate::assert_string(value)
+  given <- trimws(value)
+  startsWith(given, "#") || tolower(given) %in% grDevices::colors()
+}
+
+# The map's own tokens that are not colours, so `roles` does not take them: the corner radius and the line width of the
+# map's parts, and the line width of links. The contract does not say which tokens are colours; test-kit.R checks the
+# others against the engine's list after every copy.
+theme_not_colours <- c(
+  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "into"), "-radius"),
+  paste0(c("card", "chip", "badge", "pill", "band", "zone", "stage", "into", "link"), "-stroke")
+)
 
 # Every role name `roles` takes, with `-` between words: the engine's colour roles and the map's own, which the
 # contract lists as tokens (`--stagemap-stage-map-<role>`).
@@ -332,7 +433,7 @@ theme_check_role_names <- function(given, call) {
         "{.arg roles} names a colour role the map does not have.",
         stats::setNames(cli_escape(lines), rep("x", length(lines))),
         if ("card-radius" %in% wanted) {
-          c("i" = "The corner radius is not a colour: set {.code --stagemap-stage-map-card-radius} in the page's CSS.")
+          c("i" = "The corner radius is not a colour: give it as {.code radius}, in pixels.")
         },
         "i" = "The roles are listed in the help of {.fn map_theme}."
       ),

@@ -4,9 +4,10 @@
 #' name, so nobody needs to know where the package is installed.
 #'
 #' The apps are:
-#' * `recipes`: pick a recipe, see its map and the code that builds it, change the code by clicking its arguments, and
-#'   copy it as code or as an app with the map in a `shiny` module.
-#' * `shiny-demo`: a small garden shed project, to try the functions for `shiny` by hand.
+#' * `recipes`: pick a recipe and draw it as a stage map, a date map or a relay, see its map and the code
+#'   that builds it, change the code by clicking its arguments, and copy it as code or as an app with the map in a
+#'   `shiny` module.
+#' * `shiny-demo`: a garden shed built in four stages, to try the functions for `shiny` by hand.
 #'
 #' @param name The name of an example app, as the list shows it, or `NULL` (the default) to list the apps.
 #' @param ... Passed to [shiny::runApp()], for example `port` or `launch.browser`. Only with a `name`: given
@@ -43,8 +44,8 @@ stagemap_example <- function(name = NULL, ...) {
 # The example apps' one-line descriptions, by folder name. An app added under inst/examples/ needs a line here; a test
 # fails until it has one.
 example_about <- c(
-  recipes = "Pick a recipe, edit the code beside the map and copy it, alone or as a Shiny module.",
-  "shiny-demo" = "A garden shed project in a Shiny app, to try the functions for Shiny by hand."
+  recipes = "Pick a recipe, draw it as any kind of map, edit its code and copy it, alone or as a Shiny module.",
+  "shiny-demo" = "A garden shed built in four stages, in a Shiny app, to try the functions for Shiny by hand."
 )
 
 # The names of the example apps: the folders of inst/examples/ that hold an app.R, in alphabetical order.
