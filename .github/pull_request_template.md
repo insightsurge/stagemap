@@ -44,7 +44,7 @@ Release checks belong to the package creator; a contribution does not require a 
 | Command | Result and exit code, or not run and why |
 | --- | --- |
 | gate `fast` | |
-| gate `tests` (if `R/` or `tests/` changed) | |
+| gate `tests --filter ...` (the test files of what changed; the whole `tests` for a big pull request) | |
 
 <!-- Keep applicable items. Check only completed items; leave pending work unchecked.
 For labels you cannot apply, list the suggested labels in Notes so the package creator can apply them. -->

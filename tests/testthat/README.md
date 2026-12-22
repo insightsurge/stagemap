@@ -1,7 +1,7 @@
 # tests/
 
 How the tests are organised, and where each kind runs. The rules (what to test, BDD style, skips, coverage) are in
-`.claude/rules/tests.md`; what each CI workflow runs is in
+`.claude/rules/tests.md` and, for browser tests, `.claude/rules/browser-tests.md`; what each CI workflow runs is in
 [`.github/workflows/README.md`](../../.github/workflows/README.md).
 
 ## In brief
@@ -90,7 +90,7 @@ that makes a change and fires the action without waiting in between, then checks
 - To widen the gap, hold back what the page sends (wrap `Shiny.setInputValue()` so it queues the values until the test
   releases them) or what the server answers, with a helper in `helper-<name>.R`. mascot's studio tests have examples:
   `hold_studio_inputs()` and `hold_studio_replies()` in its `tests/testthat/helper-studio.R`.
-- The app-side rules these tests check are in `.claude/rules/r-code.md` and `.claude/rules/js-css.md` ("Shiny apps").
+- The app-side rules these tests check are in `.claude/rules/shiny.md`.
 
 ## Adding tests for a new R file
 
@@ -130,6 +130,6 @@ shared waits in `helper-wait.R` work on a shinytest2 app, a chromote tab and a p
 | `wait_spot(page, selector)` | the middle of an element, once the element is what lies there and has stopped moving |
 | `wait_polls()`, `wait_stable()` | the same two rules for a check or a value read in R |
 
-The rules for using them are in `.claude/rules/tests.md`. To make a timing failure happen on a fast machine, hold the
+The rules for using them are in `.claude/rules/browser-tests.md`. To make a timing failure happen on a fast machine, hold the
 step that comes late: the page's frames (wrap `requestAnimationFrame()`), the server's messages,
 or slow the page down with the DevTools `Emulation.setCPUThrottlingRate`.
