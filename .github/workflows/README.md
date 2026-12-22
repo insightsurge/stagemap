@@ -15,8 +15,8 @@ and where it runs, so it stays short. Nothing needs installing: GitHub runs thes
 | `github-setup.yaml` | Create the labels and the stage checklists named in `DESCRIPTION` (`Config/launchR/checklists`) | a dry run when the file changes on `main`, by hand |
 | `pkgdown.yaml` | `pkgdown::check_pkgdown()` and the website build, deployed to GitHub Pages; stagemap's own, not launchR's (locally: `Rscript tools/build-site.R`) | pushes to `main`, by hand |
 
-Pull requests and pushes here mean those into `main` or `foundations-interim`, the integration branch whose work
-reaches `main` in one pull request. `pkgdown.yaml` and `github-setup.yaml` run for `main` only.
+Pull requests and pushes here mean those into `main` or `foundations-interim`, an earlier integration branch; a new one
+takes its place in the `branches:` lists. Other branches get no checks. `pkgdown.yaml` and `github-setup.yaml` run for `main` only.
 
 These are the checks chosen when the package was set up. To add another later, come back to the site and choose only
 that check.
@@ -31,8 +31,8 @@ Most tests run in every check. Files whose name ends in a kind run only where th
 | `-snap.R` | Snapshot tests (`expect_snapshot()`) | `full-tests` |
 | `-extended.R` | Slow or detailed tests | `coverage`, `full-tests`, `r-cmd-check-extended` |
 
-Start each browser file with `skip_on_cran()` and each extended file with
-`skip_if_not(identical(Sys.getenv("EXTENDED_TESTS"), "true"))`, so CRAN and R CMD check skip them.
+Start each browser file with `skip_without_chrome()` and each extended file with `skip_unless_extended()`, so CRAN and
+R CMD check skip them (`tests/testthat/README.md`; stagemap's own helpers, so this differs from launchR's text).
 
 ## Codecov
 

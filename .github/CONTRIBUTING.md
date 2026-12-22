@@ -56,7 +56,8 @@ modes, options and exit codes. The modes:
 
 ```sh
 gate fast     # before every commit
-gate tests    # tests and coverage: before a pull request that touches R/ or tests/
+gate tests --filter trace    # the test files of what you changed: before a pull request
+gate tests    # all tests and coverage: a big pull request, or a branch CI does not cover
 gate full     # everything, including the built tarball: before a release
 ```
 

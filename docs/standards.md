@@ -152,10 +152,10 @@ The engine is most of what a user sees, so it has its own rules. All of these ar
 - Maps reach Shiny, Quarto and pkgdown as an **htmlwidget wrapped around stagemap's own engine** (#7, to be
   revisited once the engine is written). htmlwidgets brings printing in documents, `saveWidget()`, the RStudio viewer
   and maps inside reactable cells; the engine keeps stagemap's drawing in one place.
-- The engine is plain JS with its own API: `mount`, `update`, `resize` and `destroy`. The htmlwidget binding calls
-  `mount`, `update` and `resize` (htmlwidgets has no destroy hook; `destroy` serves re-renders and a later own
-  binding). The engine never depends on htmlwidgets, so the wrapper can later be replaced by stagemap's own Shiny
-  output binding (dropping a hard dependency) without changing the engine or the R functions.
+- The engine is plain JS with its own API: `mount`, `update`, `resize`, `send` and `destroy`, and the htmlwidget
+  binding calls only that API (htmlwidgets has no destroy hook, so the binding calls `destroy` itself when the element
+  leaves the page). The engine never depends on htmlwidgets, so the wrapper can later be replaced by stagemap's own
+  Shiny output binding (dropping a hard dependency) without changing the engine or the R functions.
 - The widget's markup is htmlwidgets' own container, sized by the widget's `width` and `height` (htmlwidgets' runtime
   sets sizes through `el.style` in standalone pages, such as `saveWidget()` output and the RStudio viewer).
 - shiny stays in `Suggests`: maps work in Quarto, R Markdown and pkgdown without it.
@@ -163,19 +163,20 @@ The engine is most of what a user sees, so it has its own rules. All of these ar
   stagemap's own R and JS code never uses `JS()` or `onRender()`; a user who adds them opts into that `eval()`.
 - One namespace, `window.stagemap`. Guard against double loading, keep state per element, support several maps on
   one page, and leave no global listeners behind.
-- The engine is versioned with the package (`window.stagemap.version` is the package version, passed from R).
+- The engine carries its own version (`window.stagemap.version`, the one in `inst/kit/kit.json`), so two copies on one
+  page can be told apart.
 - Configuration comes through `data-*` attributes (or a `<script type="application/json">` data block).
 - No `eval` (except htmlwidgets' runtime, above), no `new Function`, no inline `<script>` of our own, no inline
   `style=` for layout.
 
 **Theming**
 
-- Maps follow the page's Bootstrap `--bs-*` colours by default. Public colour hooks use the `--stagemap-*` prefix
-  and take priority over Bootstrap and copied page colours; every other custom property uses the private
-  `--_stagemap-*` prefix.
-- Follow dark mode by watching `data-bs-theme` and Quarto's body classes; with no signal, light (a plain page in
-  an OS dark mode stays light, so the map matches the page).
-- bslib is in `Suggests`, never `Imports`. The package ships no fonts: maps use the host page's font (the app's
+- Maps follow the page's colours by default, or take their own from `map_theme()`. The public CSS hooks use the
+  `--stagemap-*` prefix.
+- In a Shiny app a map follows the page's light or dark switch. Elsewhere it is light, unless `map_theme(mode =)` or
+  `data-stagemap-mode` on the page says otherwise (a plain page in an OS dark mode stays light, so the map matches the
+  page).
+- bslib is not a dependency. The package ships no fonts: maps use the host page's font (the app's
   bslib theme, the Quarto or pkgdown site), never a font service.
 
 **Accessibility**
@@ -194,13 +195,12 @@ itself still uses inline scripts.
 
 **Shiny apps: the page and the server in step**
 
-The widget in a Shiny app, and any Shiny app the package ships, follow five rules, in the [R code rules][r-code]
-("Shiny apps") with their page side in the [JS/CSS rules][js-css]. In a Shiny app the page changes at once and the
-server answers a moment later. Most of the time the gap is too short to matter, but a quick click lands inside it, and
-so does any click on a slow connection or a busy server. Several things widen it: a debounced input (a colour picker
-reports a change only after a pause), Copy of code the server generates, a control the server sets back after the user
-moved it, and a frame that loads its page after the server has drawn it. mascot's example app had bugs of each kind,
-and tests that failed only now and then on CI
+The widget in a Shiny app, and any Shiny app the package ships, follow five rules, in the [Shiny rules][shiny]. In a
+Shiny app the page changes at once and the server answers a moment later. Most of the time the gap is too short to
+matter, but a quick click lands inside it, and so does any click on a slow connection or a busy server. Several things
+widen it: a debounced input (a colour picker reports a change only after a pause), Copy of code the server generates,
+a control the server sets back after the user moved it, and a frame that loads its page after the server has drawn it.
+mascot's example app had bugs of each kind, and tests that failed only now and then on CI
 ([mascot#548](https://github.com/insightsurge/mascot/issues/548),
 [mascot#574](https://github.com/insightsurge/mascot/issues/574)); stagemap sets the rules before its first Shiny view.
 
@@ -238,13 +238,11 @@ Contributor roles distinguish contributions from copyright ownership; see the
 
 **Font licences**
 
-- Font licence and Reserved Font Name terms govern redistribution and renaming; see the
-  [conditional font rule](https://github.com/insightsurge/stagemap/blob/main/.claude/rules/bundled-files.md).
+- The package ships no fonts. If it ever does, font licence and Reserved Font Name terms govern redistribution and
+  renaming: ship each font's licence beside it.
 - Copyright roles identify font holders. bslib provides an example of recording each project; a reviewer may ask
   for `Copyright: See inst/COPYRIGHTS` (**CRAN**). See the
   [copyright rule](https://github.com/insightsurge/stagemap/blob/main/.claude/rules/bundled-files.md).
-- Subsetting reduces bundled size; the
-  [font rule](https://github.com/insightsurge/stagemap/blob/main/.claude/rules/bundled-files.md) owns the format choice.
 
 **Why check the built package?**
 
@@ -273,8 +271,7 @@ Size checks limit download and installation costs; the working limits are in the
 
 **Dependencies:**
 
-- **Imports:** keep dependencies minimal; see [dependency rules][r-code]. Planned once the engine lands: checkmate,
-  cli, htmltools, htmlwidgets and jsonlite (shiny stays in `Suggests`; section 3 says why).
+- **Imports:** keep dependencies minimal; see [dependency rules][r-code]. shiny stays in `Suggests`; section 3 says why.
 - Qualified calls show where functions come from; see the
   [dependency rules](https://github.com/insightsurge/stagemap/blob/main/.claude/rules/r-code.md#dependencies).
 - Guarded optional dependencies let core features work without Suggests; see the
@@ -308,13 +305,13 @@ use plain words in help pages:
   in `tests/testthat/apps/<name>/app.R`.
 - **Browser tests wait for the server's answer, not for the page to change.** The page marks a widget busy until the
   server's stamp matches the request, and tests wait for "not busy and stamped"; waiting for text passes on an older
-  page that already shows it. The [test rules][tests] and the [engine rules][js-css] list the details.
+  page that already shows it. The [browser test rules][browser-tests] and the [Shiny rules][shiny] list the details.
 - **"Do X, then Y at once."** Every action in a Shiny app or view the package ships (Copy, Download, Build, Check, a
   busy button) gets one browser test that makes a change and fires the action without waiting for the server in
   between, then checks that the action used the change. A test that waits after each step lets the server catch up,
   so it passes with the bugs of section 3, "Shiny apps", still in place. How: `tests/testthat/README.md`.
 - Chrome skips respect CRAN's request; app cleanup avoids leftover processes. See the
-  [Shiny test rules](https://github.com/insightsurge/stagemap/blob/main/.claude/rules/tests.md).
+  [browser test rules][browser-tests].
 - **The tests CRAN skips have files of their own** (`-browser.R`, `-snap.R`, `-extended.R`;
   [tests/testthat/README.md](https://github.com/insightsurge/stagemap/blob/main/tests/testthat/README.md)).
   Browser and extended files start with their skip, so CRAN skips the whole file before any of its code runs: in
@@ -348,7 +345,7 @@ gate and the checks in launchR. Three layers run it:
 |---|---|---|
 | Editor settings (`.claude/settings.json`) | While an assistant works in the repo: permission rules deny force-push, pushes to `main`, `--no-verify` and hand edits to `NAMESPACE`, `man/`, `renv/`, `LICENSE`; merging a PR (`gh pr merge`) asks for confirmation each time; attribution lines are off. Formatting is a one-line instruction (`air format .`) | In place |
 | The gate (launchR's quality gate, section 7.2) | On demand, before a commit or PR | In place |
-| CI | On every PR into `main` or `foundations-interim` (the integration branch) and push to either: R CMD check, lint, the no-Suggests check, the secret scan, coverage and every test CRAN skips; Mondays and on demand add R CMD check with the extended tests (`.github/workflows/README.md`); it cannot be skipped | In place |
+| CI | On every PR into, and push to, the branches in the workflows' `branches:` lists ([CI rules][ci]): R CMD check, lint, the no-Suggests check, the secret scan, coverage and every test CRAN skips; Mondays and on demand add R CMD check with the extended tests (`.github/workflows/README.md`); it cannot be skipped | In place |
 
 Editor permission guards do not replace checks. See the
 [contributor workflow](https://github.com/insightsurge/stagemap/blob/main/.github/CONTRIBUTING.md#workflow) for
@@ -380,8 +377,9 @@ checks that the gate fails that step.
 What each workflow runs and when, which test files run where, and the gate mode that reproduces it locally:
 `.github/workflows/README.md`.
 
-A ruleset on `main` blocks force-pushes and deleting the branch; it does not require passing checks, so the rule is:
-CI green, then ask before merging.
+A ruleset on `main` asks for a pull request and for two passing checks (`check / lint` and `check / R-CMD-check`), and
+blocks force-pushes and deleting the branch. The other checks are not required, so the rule is: all of CI green, then
+the package creator merges.
 
 The checks run on Windows, macOS and Ubuntu, and R CMD check also runs on R devel, the previous release and the
 oldest R the package supports, so platform and version differences show before CRAN's own checks. The `full-tests`
@@ -464,5 +462,8 @@ For patch and minor versions, deprecation periods and CRAN tags, see the release
 [tests]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/tests.md
 [description-news]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/description-news.md
 [bundled-files]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/bundled-files.md
+[shiny]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/shiny.md
+[browser-tests]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/browser-tests.md
+[ci]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/ci.md
 [js-css]: https://github.com/insightsurge/stagemap/blob/main/.claude/rules/js-css.md
 [public-text]: https://github.com/insightsurge/stagemap/blob/main/AGENTS.md#public-text

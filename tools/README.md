@@ -99,19 +99,19 @@ to re-run the gate just to find out what failed.
 | Mode | Run it | What it checks |
 |---|---|---|
 | `fast` (the default) | Before every commit | Formatting, lint, help pages in sync, a `\value` on every export, spelling, the pkgdown index, R CMD check without tests |
-| `tests` | Before a PR that touches `R/` or `tests/` | The whole test suite (Chrome tests too) once under covr, coverage of at least 70%, and `new_lines`: every R line the branch adds since it left `origin/HEAD` (uncommitted work counts) is run by a test |
+| `tests` | With `--filter` before a PR, for the test files of what changed; whole for a big PR or a branch CI does not cover | The whole test suite (Chrome tests too) once under covr, coverage of at least 70%, and `new_lines`: every R line the branch adds since it left `origin/HEAD` (uncommitted work counts) is run by a test |
 | `full` | Before a release | All of `fast` and `tests`, R CMD check with tests as CRAN runs it, the check without Suggests, and the package size |
 | `lint` | For a quick style check, or to reproduce CI's lint job | The static checks only |
 | `nosuggests` | When CI's no-Suggests job fails, or before a release | R CMD check with only the required packages, as CRAN also checks |
 
-In short: `fast` while working, `tests` before a PR, `full` before a release.
+In short: `fast` and the touched test files before a PR, CI on the PR, `full` before a release.
 
 ### Options
 
 | Option | Use it to | Merge evidence? |
 |---|---|---|
 | `--steps tests,coverage` | Run only some of the mode's checks, for example after an interrupted run | No: PARTIAL |
-| `--filter layout` | Run only the test files whose names match, while fixing one test | PARTIAL: only for a small follow-up (below) |
+| `--filter layout` | Run only the test files whose names match: the ones for what you changed | PARTIAL: yes, beside `fast` and green CI (below) |
 | `--no-coverage` | Run the tests without covr, more quickly | No: PARTIAL |
 | `--no-retry` | Skip the re-run of failing test files, to see the raw failure | Yes |
 | `--out <folder>` | Put the run folders somewhere else (or set `QUALITY_GATE_OUT`) | Yes |
@@ -119,9 +119,9 @@ In short: `fast` while working, `tests` before a PR, `full` before a release.
 | `--help` | Show every option and the exit codes | Nothing runs |
 | `--update-wordlist` | Add the unknown words to `inst/WORDLIST`, only after the package creator agrees to them | Yes |
 
-A **PARTIAL** run is useful while working, but on its own it isn't proof. Merge evidence is a full `tests` (or
-`full`) run that exits with 0; a small follow-up that adds no `R/` lines may instead show `fast` and a `--filter` run
-of the test files it touches ([test rules](../.claude/rules/tests.md)).
+A **PARTIAL** run is useful while working, but on its own it isn't proof. Merge evidence is `fast`, a `--filter` run of
+the test files of what changed, and green CI on the PR. A big PR, or a branch CI does not cover, needs a whole `tests`
+(or `full`) run that exits with 0 ([test rules](../.claude/rules/tests.md#merge-evidence)).
 
 ### Exit codes
 

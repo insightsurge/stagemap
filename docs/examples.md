@@ -1,8 +1,8 @@
 # Example apps and test apps
 
 For contributors: which app shows what, which test covers it, and what to update with it. The rules for Shiny apps are
-in the [R code rules](../.claude/rules/r-code.md#shiny-apps-the-widget-in-shiny-and-any-app-the-package-ships), the
-[JS and CSS rules](../.claude/rules/js-css.md) and the [test rules](../.claude/rules/tests.md); how the tests are
+in the [Shiny rules](../.claude/rules/shiny.md), the [JS and CSS rules](../.claude/rules/js-css.md) and the
+[browser test rules](../.claude/rules/browser-tests.md); how the tests are
 organised and run is in [`tests/testthat/README.md`](../tests/testthat/README.md).
 
 ## The apps
@@ -41,7 +41,7 @@ An example app:
    `devtools::document()`.
 3. In `tests/testthat/test-example.R`, the app names written out in the tests.
 4. Tests of what a user sees, with `app_driver()`, and one "do X, then Y at once" test for each action
-   ([test rules](../.claude/rules/tests.md)).
+   ([browser test rules](../.claude/rules/browser-tests.md)).
 5. `inst/COPYRIGHTS` and the
    [acceptance checklist](../.claude/rules/bundled-files.md#acceptance-checklist-for-every-new-shipped-file).
 6. `README.md`, `vignettes/stagemap.Rmd` where they name the apps, `NEWS.md`, and a row in the table above.

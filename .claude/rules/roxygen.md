@@ -1,8 +1,9 @@
 ---
 paths:
   - "R/**/*.R"
-  - "man/**"
-  - "NAMESPACE"
+  - "vignettes/**"
+  - "README.md"
+  - "_pkgdown.yml"
 ---
 
 # Documentation (roxygen2)
